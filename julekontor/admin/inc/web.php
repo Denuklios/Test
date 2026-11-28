@@ -167,7 +167,7 @@ function web_pick(array $row, string $field, string $lang): string {
 }
 
 /* ---------- Online-Shop ---------- */
-const WEB_DELIVERY = ['pickup' => 'Abholung im Laden', 'dk' => 'Versand Dänemark', 'de' => 'Versand Deutschland'];
+const WEB_DELIVERY = ['pickup' => 'Abholung nach Absprache', 'dk' => 'Versand Dänemark', 'de' => 'Versand Deutschland'];
 const WEB_PAYMENTS = ['pickup' => 'Bezahlung bei Abholung', 'mobilepay' => 'MobilePay', 'bank' => 'Überweisung', 'card' => 'Karte (SumUp)'];
 const WEB_ORDER_STATUS = ['neu' => 'Neu', 'bestaetigt' => 'Bestätigt', 'versendet' => 'Versendet', 'abgeholt' => 'Abgeholt', 'storniert' => 'Storniert'];
 
