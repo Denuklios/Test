@@ -14,7 +14,7 @@
   var cv = doc.createElement("canvas"), ctx = cv.getContext("2d");
   cv.className = "snowglobe"; cv.setAttribute("aria-hidden", "true");
   doc.body.appendChild(cv);
-  var W = 0, H = 0, dpr = 1, flakes = [], slides = [], ledges = [], swirl = 0, t0 = performance.now();
+  var W = 0, H = 0, dpr = 1, flakes = [], slides = [], globe = [], ledges = [], swirl = 0, t0 = performance.now();
   var mobile = win.matchMedia("(pointer: coarse)").matches;
 
   function resize() {
@@ -44,14 +44,20 @@
       if (el.closest(".top, .modal, dialog, .snowglobe")) return;
       var r = el.getBoundingClientRect();
       if (r.width < 40 || r.height < 14) return;
+      /* schräg gestellte Karten und Bilder: die echte Oberkante ausrechnen */
+      var ang = angleOf(el), w = el.offsetWidth || r.width, hgt = el.offsetHeight || r.height;
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2, co = Math.cos(ang), si = Math.sin(ang);
+      var lx = cx + (-w / 2) * co - (-hgt / 2) * si, ly = cy + (-w / 2) * si + (-hgt / 2) * co;
+      var rx = cx + (w / 2) * co - (-hgt / 2) * si, ry = cy + (w / 2) * si + (-hgt / 2) * co;
+      if (Math.abs(ang) > 0.35) return;            // stark gedreht: dort bleibt kein Schnee liegen
       var cs = win.getComputedStyle(el);
       if (cs.visibility === "hidden" || +cs.opacity < 0.5) return;
       var key = el.__snowId || (el.__snowId = "s" + (++measure.n));
-      var old = keep[key], n = Math.max(2, Math.ceil(r.width / BIN));
+      var old = keep[key], n = Math.max(2, Math.ceil((rx - lx) / BIN));
       var l = old && old.bins.length === n ? old : { id: key, el: el, bins: new Float32Array(n), fresh: !old };
       if (old && old !== l) for (var i = 0; i < n; i++) l.bins[i] = old.bins[Math.min(old.bins.length - 1, Math.floor(i * old.bins.length / n))];
-      l.x0 = r.left + sx; l.x1 = r.right + sx; l.top = r.top + sy; l.w = r.width;
-      l.cap = Math.min(11, 4 + r.width * 0.022);
+      l.x0 = lx + sx; l.x1 = rx + sx; l.y0 = ly + sy; l.y1 = ry + sy; l.w = rx - lx;
+      l.cap = Math.min(11, 4 + l.w * 0.022);
       if (l.fresh) {                              // gleich zu Beginn liegt schon etwas Schnee
         l.fresh = false;
         var base = l.cap * (0.25 + Math.random() * 0.2), ph = Math.random() * 6;
@@ -63,6 +69,17 @@
     ledges = list;
   }
   measure.n = 0;
+  /* Drehung eines Elements samt Eltern (rotate oder transform), in Bogenmaß */
+  function angleOf(el) {
+    var a = 0;
+    for (var i = 0; el && el !== doc.body && i < 5; i++, el = el.parentElement) {
+      var cs = win.getComputedStyle(el);
+      if (cs.rotate && cs.rotate !== "none") { var m = /(-?[\d.]+)deg/.exec(cs.rotate); if (m) a += parseFloat(m[1]) * Math.PI / 180; }
+      if (cs.transform && cs.transform !== "none") { var t = /matrix\(([^,]+),\s*([^,]+)/.exec(cs.transform); if (t) a += Math.atan2(parseFloat(t[2]), parseFloat(t[1])); }
+    }
+    return a;
+  }
+  function surfY(v, i) { return v.y0 + (v.y1 - v.y0) * (i / Math.max(1, v.l.bins.length - 1)); }
 
   function capAt(l, i) {                          // zu den Enden hin weniger Schnee – er rutscht dort ab
     var d = Math.min(i, l.bins.length - 1 - i) * BIN;
@@ -80,21 +97,30 @@
 
   function shake(power) {
     var sy = win.scrollY, sx = win.scrollX;
+    /* liegender Schnee rutscht von den Kanten */
     ledges.forEach(function (l) {
       if (!l.has) return;
-      var top = l.top - sy;
-      if (top > -20 && top < H + 20) {
+      var v = { l: l, y0: l.y0 - sy, y1: l.y1 - sy };
+      if (Math.max(v.y0, v.y1) > -20 && Math.min(v.y0, v.y1) < H + 20) {
         for (var i = 0; i < l.bins.length; i += 2) {
           var h = l.bins[i]; if (h < 0.4) continue;
           var x = l.x0 - sx + i * BIN, dir = i < l.bins.length / 2 ? -1 : 1;
-          slides.push({ x: x, y: top - h * Math.random(), vx: dir * (0.6 + Math.random() * 2.2) * power + (Math.random() - 0.5), vy: -Math.random() * 1.6 * power,
+          slides.push({ x: x, y: surfY(v, i) - h * Math.random(), vx: dir * (0.6 + Math.random() * 2.2) * power + (Math.random() - 0.5), vy: -Math.random() * 1.6 * power,
                         r: 0.9 + Math.min(2.4, h * 0.25) * Math.random(), a: 0.9 });
         }
       }
       l.bins.fill(0); l.has = false;
     });
     if (slides.length > 900) slides.splice(0, slides.length - 900);
-    swirl = Math.min(1.6, swirl + 0.9 * power);
+    /* wie in der Schneekugel: viel Schnee wirbelt auf und sinkt dann langsam ab */
+    var n = Math.round((mobile ? 380 : 600) * Math.min(1.6, power));
+    for (var k = 0; k < n; k++) {
+      var r = 0.9 + Math.random() * Math.random() * 3;
+      globe.push({ x: Math.random() * W, y: Math.random() * H, r: r, vx: (Math.random() - 0.5) * 7 * power, vy: (Math.random() - 0.7) * 6 * power,
+                   ph: Math.random() * 6.3, a: 0.6 + Math.random() * 0.4, age: 0, life: 7000 + Math.random() * 7000, fall: 0.18 + r * 0.12 + Math.random() * 0.15 });
+    }
+    if (globe.length > 1800) globe.splice(0, globe.length - 1800);
+    swirl = Math.min(1.2, swirl + 0.6 * power);
   }
 
   var last = performance.now(), lastMeasure = 0;
@@ -108,8 +134,8 @@
     /* sichtbare Kanten für diesen Frame */
     var vis = [];
     for (var j = 0; j < ledges.length; j++) {
-      var l = ledges[j], top = l.top - sy;
-      if (top > -30 && top < H + 10) vis.push({ l: l, top: top, x0: l.x0 - sx, x1: l.x1 - sx });
+      var l = ledges[j], y0 = l.y0 - sy, y1 = l.y1 - sy;
+      if (Math.max(y0, y1) > -30 && Math.min(y0, y1) < H + 10) vis.push({ l: l, y0: y0, y1: y1, x0: l.x0 - sx, x1: l.x1 - sx });
     }
 
     /* fallende Flocken */
@@ -125,7 +151,7 @@
           var v = vis[k];
           if (nx < v.x0 + 2 || nx > v.x1 - 2) continue;
           var bi = Math.max(0, Math.min(v.l.bins.length - 1, Math.round((nx - v.x0) / BIN)));
-          var surf = v.top - v.l.bins[bi];
+          var surf = surfY(v, bi) - v.l.bins[bi];
           if (p.y <= surf && ny >= surf) {
             if (Math.random() < 0.8) { addSnow(v.l, nx + sx, 0.7 + p.r * 0.35); ny = -1e9; }
             break;
@@ -140,6 +166,35 @@
       ctx.beginPath(); ctx.arc(p.x, p.y + 0.4, p.r + 0.6, 0, 6.2832); ctx.fill();
       ctx.globalAlpha = p.a; ctx.fillStyle = "#ffffff";
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill();
+    }
+
+    /* aufgewirbelter Schnee der Schneekugel */
+    for (var gi = globe.length - 1; gi >= 0; gi--) {
+      var g = globe[gi];
+      g.age += dt * 16.7;
+      if (g.age > g.life) { globe.splice(gi, 1); continue; }
+      var damp = Math.pow(0.965, dt);
+      g.vx = g.vx * damp + Math.sin(t * 1.3 + g.ph) * 0.03 * dt;
+      g.vy = g.vy * damp + (g.fall - g.vy) * 0.025 * dt;
+      var gx = g.x + g.vx * dt, gy = g.y + g.vy * dt;
+      if (g.vy > 0 && g.age > 1200) {
+        for (var gk = 0; gk < vis.length; gk++) {
+          var gv = vis[gk];
+          if (gx < gv.x0 + 2 || gx > gv.x1 - 2) continue;
+          var gb = Math.max(0, Math.min(gv.l.bins.length - 1, Math.round((gx - gv.x0) / BIN)));
+          var gs = surfY(gv, gb) - gv.l.bins[gb];
+          if (g.y <= gs && gy >= gs) { if (Math.random() < 0.45) { addSnow(gv.l, gx + sx, 0.4 + g.r * 0.2); gy = -1e9; } break; }
+        }
+      }
+      if (gy === -1e9 || gy > H + 10) { globe.splice(gi, 1); continue; }
+      if (gx < -10) gx = W + 8; else if (gx > W + 10) gx = -8;
+      if (gy < -20) { gy = -20; g.vy = Math.abs(g.vy) * 0.3; }
+      g.x = gx; g.y = gy;
+      var fade = Math.min(1, (g.life - g.age) / 3000, g.age / 250);
+      ctx.globalAlpha = g.a * fade * 0.5; ctx.fillStyle = "#8a9ab4";
+      ctx.beginPath(); ctx.arc(g.x, g.y + 0.4, g.r + 0.6, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = g.a * fade; ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, 6.2832); ctx.fill();
     }
 
     /* abrutschender Schnee nach dem Schütteln */
@@ -160,13 +215,14 @@
       var b = L.bins, n = b.length, any = false;
       for (var z = 0; z < n; z++) if (b[z] > 0.3) { any = true; break; }
       if (!any) continue;
+      var stepX = (e.x1 - e.x0) / Math.max(1, n - 1);
       ctx.beginPath();
-      ctx.moveTo(e.x0, e.top + 0.5);
+      ctx.moveTo(e.x0, e.y0 + 0.8);
       for (var i = 0; i < n; i++) {
         var hh = b[i], hp = i > 0 ? b[i - 1] : hh, hn = i < n - 1 ? b[i + 1] : hh;
-        ctx.lineTo(e.x0 + i * BIN, e.top + 0.5 - (hp + 2 * hh + hn) / 4);
+        ctx.lineTo(e.x0 + i * stepX, surfY(e, i) + 0.8 - (hp + 2 * hh + hn) / 4);
       }
-      ctx.lineTo(e.x1, e.top + 0.5);
+      ctx.lineTo(e.x1, e.y1 + 0.8);
       ctx.closePath();
       ctx.fillStyle = "#fffdf8";
       ctx.shadowColor = "rgba(70,90,125,.55)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
@@ -174,6 +230,7 @@
       ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
       ctx.fillStyle = "#ffffff";
     }
+    ctx.globalAlpha = 1;
     if (!doc.hidden) raf = requestAnimationFrame(frame);
   }
   var raf = 0;
