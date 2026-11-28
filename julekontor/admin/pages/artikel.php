@@ -53,6 +53,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($start != 0) stock_move($id, $start, 'receipt', $who, '', 'Anfangsbestand');
             flash('Artikel angelegt.');
         }
+        $sg = (string)($_POST['supply_group'] ?? '');
+        $db->prepare('UPDATE products SET supply_group = ? WHERE id = ?')->execute([isset(SUPPLY_GROUPS[$sg]) ? $sg : '', $id]);
         // Foto: neu hochgeladen oder entfernen
         $st = $db->prepare('SELECT image FROM products WHERE id = ?');
         $st->execute([$id]);
@@ -186,7 +188,7 @@ if (isset($_GET['code']) && trim((string)$_GET['code']) !== '') {
 $id = (int)($_GET['id'] ?? 0);
 if ($id || isset($_GET['new'])) {
     $p = ['id' => 0, 'name' => '', 'sku' => '', 'barcode' => (string)($_GET['barcode'] ?? ''), 'category_id' => null, 'price' => 0, 'cost' => 0,
-          'vat' => vat_rates()[0], 'stock' => 0, 'min_stock' => 0, 'unit' => 'Stk.', 'track_stock' => 1, 'open_price' => 0, 'favorite' => 1, 'active' => 1, 'note' => '', 'web' => 0, 'web_kit' => 0, 'web_text' => '', 'web_ship' => 1, 'web_name_da' => '', 'web_name_de' => '', 'web_name_en' => '', 'web_desc_da' => '', 'web_desc_de' => '', 'web_desc_en' => '', 'weight' => 0, 'size_l' => 0, 'size_w' => 0, 'size_h' => 0];
+          'vat' => vat_rates()[0], 'stock' => 0, 'min_stock' => 0, 'unit' => 'Stk.', 'track_stock' => 1, 'open_price' => 0, 'favorite' => 1, 'active' => 1, 'note' => '', 'web' => 0, 'web_kit' => 0, 'web_text' => '', 'web_ship' => 1, 'web_name_da' => '', 'web_name_de' => '', 'web_name_en' => '', 'web_desc_da' => '', 'web_desc_de' => '', 'web_desc_en' => '', 'weight' => 0, 'size_l' => 0, 'size_w' => 0, 'size_h' => 0, 'supply_group' => ''];
     if ($id) {
         $st = $db->prepare('SELECT * FROM products WHERE id = ?');
         $st->execute([$id]);
@@ -262,7 +264,12 @@ if ($id || isset($_GET['new'])) {
         <legend>Online-Shop</legend>
         <label class="check"><input type="checkbox" name="web" value="1" <?= $chk('web') ? 'checked' : '' ?>> Im Online-Shop zeigen (mit Foto und Preis)</label>
         <label class="check"><input type="checkbox" name="web_ship" value="1" <?= $chk('web_ship') ? 'checked' : '' ?>> Kann verschickt werden (ohne Haken: nur Abholung)</label>
-        <label class="check"><input type="checkbox" name="web_kit" value="1" <?= $chk('web_kit') ? 'checked' : '' ?>> Bausatz mit Anleitung zum Selberbauen</label>
+        <label class="check"><input type="checkbox" name="web_kit" value="1" <?= $chk('web_kit') ? 'checked' : '' ?>> Bausatz mit Anleitung zum Selberbauen <span class="muted">(steht im Bereich Bastelzubehör ganz oben als Bastelset)</span></label>
+        <?php $sgv = (string)$v('supply_group', (string)($p['supply_group'] ?? '')); ?>
+        <label>Bastelzubehör im Shop<select name="supply_group">
+          <option value="">– kein Bastelzubehör –</option>
+          <?php foreach (SUPPLY_GROUPS as $k => $g): ?><option value="<?= $k ?>" <?= $sgv === $k ? 'selected' : '' ?>><?= h($g[1]) ?></option><?php endforeach; ?>
+        </select></label>
         <?php $dn = fn(string $k) => ($x = (float)$v($k, (string)($p[$k] ?? 0))) ? rtrim(rtrim(number_format($x, 1, ',', ''), '0'), ',') : ''; ?>
         <div class="row4">
           <label>Gewicht (g)<input name="weight" inputmode="decimal" value="<?= h($dn('weight')) ?>" placeholder="z. B. 450"></label>

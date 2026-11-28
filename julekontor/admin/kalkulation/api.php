@@ -66,7 +66,7 @@ function material_out(array $m): array {
             'sell_units' => (int)$m['sell_units'], 'sell_name' => $m['sell_name'], 'margin' => $m['margin'] === null ? null : (float)$m['margin'],
             'sell_price' => $m['sell_price'] === null ? null : (int)$m['sell_price'] / 100, 'calc_price' => mat_calc_price($m) / 100, 'unit_cost' => mat_unit_cost($m) / 100,
             'weight' => (float)$m['weight'], 'size_l' => (float)$m['size_l'], 'size_w' => (float)$m['size_w'], 'size_h' => (float)$m['size_h'],
-            'image' => img_url_calc((string)$m['image']), 'product' => $prod, 'updated' => $m['updated']];
+            'image' => img_url_calc((string)$m['image']), 'product' => $prod, 'updated' => $m['updated'], 'supply_group' => $m['supply_group']];
 }
 function material_by_id(PDO $db, int $id): array {
     $m = mat_get($id);
@@ -90,7 +90,7 @@ try {
             'vat' => vat_rates()[0] / 10000,           // 2500 = 25 %
             'categories' => array_map(fn($c) => ['id' => (int)$c['id'], 'name' => $c['name']], $db->query('SELECT * FROM calc_categories ORDER BY sort, name')->fetchAll()),
             'materials' => array_map('material_out', $db->query('SELECT * FROM calc_materials ORDER BY grp, name')->fetchAll()),
-            'reasons' => MAT_REASONS,
+            'reasons' => MAT_REASONS, 'supply_groups' => array_map(fn($g) => $g[1], SUPPLY_GROUPS),
             'projects' => array_map(fn($p) => project_out($p, $db), $db->query('SELECT * FROM calc_projects ORDER BY updated DESC')->fetchAll()),
         ]);
     }
@@ -138,8 +138,9 @@ try {
                 $num($in['min_stock'] ?? 0, 0, 1e6), $txt($in['unit'] ?? '', 20) ?: 'Packung', empty($in['craft']) ? 0 : 1, empty($in['sell']) ? 0 : 1,
                 max(1, (int)$num($in['sell_units'] ?? 1, 1, 100000)), $txt($in['sell_name'] ?? '', 120), $numOrNull($in['margin'] ?? null),
                 $sellPrice === null || $sellPrice <= 0 ? null : (int)round($sellPrice * 100),
-                $num($in['weight'] ?? 0, 0, 100000), $num($in['size_l'] ?? 0, 0, 1000), $num($in['size_w'] ?? 0, 0, 1000), $num($in['size_h'] ?? 0, 0, 1000), now()];
-        $cols = 'name=?, grp=?, type=?, price=?, currency=?, pack=?, supplier=?, note=?, min_stock=?, unit=?, craft=?, sell=?, sell_units=?, sell_name=?, margin=?, sell_price=?, weight=?, size_l=?, size_w=?, size_h=?, updated=?';
+                $num($in['weight'] ?? 0, 0, 100000), $num($in['size_l'] ?? 0, 0, 1000), $num($in['size_w'] ?? 0, 0, 1000), $num($in['size_h'] ?? 0, 0, 1000), now(),
+                isset(SUPPLY_GROUPS[$in['supply_group'] ?? '']) ? $in['supply_group'] : 'sonst'];
+        $cols = 'name=?, grp=?, type=?, price=?, currency=?, pack=?, supplier=?, note=?, min_stock=?, unit=?, craft=?, sell=?, sell_units=?, sell_name=?, margin=?, sell_price=?, weight=?, size_l=?, size_w=?, size_h=?, updated=?, supply_group=?';
         $db->beginTransaction();
         if (!empty($in['id'])) {
             $old = material_by_id($db, (int)$in['id']);
@@ -147,7 +148,7 @@ try {
             $id = (int)$old['id'];
             if ((int)$old['sell_units'] !== max(1, (int)$num($in['sell_units'] ?? 1, 1, 100000))) mat_sync_product_stock(mat_get($id), user_name());
         } else {
-            $db->prepare('INSERT INTO calc_materials (name, grp, type, price, currency, pack, supplier, note, min_stock, unit, craft, sell, sell_units, sell_name, margin, sell_price, weight, size_l, size_w, size_h, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')->execute($row);
+            $db->prepare('INSERT INTO calc_materials (name, grp, type, price, currency, pack, supplier, note, min_stock, unit, craft, sell, sell_units, sell_name, margin, sell_price, weight, size_l, size_w, size_h, updated, supply_group) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')->execute($row);
             $id = (int)$db->lastInsertId();
             $start = $num($in['stock'] ?? 0, 0, 1e6);
             if ($start > 0) mat_move($id, $start, 'purchase', user_name(), 'Anfangsbestand', (float)$row[3], $row[4]);

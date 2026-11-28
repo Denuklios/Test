@@ -5,7 +5,7 @@ $posts = db()->query("SELECT * FROM web_posts WHERE published = 1 ORDER BY date 
 $st = db()->prepare("SELECT * FROM web_events WHERE published = 1 AND date >= ? ORDER BY date, time LIMIT 3"); $st->execute([date('Y-m-d')]);
 $events = $st->fetchAll();
 $cats = ['kranse', 'pynt', 'traeer', 'braet', 'mere'];
-$supCat = (int)db()->query("SELECT c.id FROM categories c JOIN products p ON p.category_id = c.id WHERE c.name = 'Bastelbedarf' AND p.web = 1 AND p.active = 1 LIMIT 1")->fetchColumn();
+$supCat = (bool)db()->query("SELECT 1 FROM products WHERE web = 1 AND active = 1 AND (supply_group != '' OR web_kit = 1) LIMIT 1")->fetchColumn();
 $storeAt = strtotime((string)$SITE['countdownTarget']);
 site_head('', 'home');
 hero(false);
@@ -72,7 +72,7 @@ hero(false);
 <?php if ($supCat): ?>
 <section class="sec sec-paper sec-tight">
   <div class="wrap">
-    <a class="supplies reveal" href="<?= h(url('butik', ['k' => $supCat])) ?>">
+    <a class="supplies reveal" href="<?= h(url('butik', ['b' => 1])) ?>">
       <img src="<?= h(slot_img('bastel')) ?>" alt="" loading="lazy" width="1792" height="592">
       <span class="supplies-card"><span class="eyebrow"><?= e('supplies.eyebrow') ?></span><strong><?= e('supplies.title') ?></strong><span><?= e('supplies.text') ?></span><span class="btn btn-small"><?= e('supplies.cta') ?></span></span>
     </a>

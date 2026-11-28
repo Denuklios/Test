@@ -10,6 +10,20 @@ const MAT_REASONS = ['purchase' => 'Einkauf', 'built' => 'Verbastelt', 'built_ba
                      'web' => 'Online-Bestellung', 'web_cancel' => 'Online-Bestellung storniert', 'inventory' => 'Inventur', 'correction' => 'Korrektur',
                      'waste' => 'Bruch / Schwund', 'receipt' => 'Wareneingang'];
 
+/* Feste Gruppen für Bastelzubehör im Shop (Dänisch, Deutsch, Englisch) */
+const SUPPLY_GROUPS = [
+    'baender'  => ['Bånd & snore', 'Bänder & Schnüre', 'Ribbons & cords'],
+    'draht'    => ['Tråd', 'Draht', 'Wire'],
+    'natur'    => ['Naturmaterialer', 'Naturmaterial', 'Natural materials'],
+    'kugeln'   => ['Kugler & vedhæng', 'Kugeln & Anhänger', 'Baubles & ornaments'],
+    'kerzen'   => ['Lys', 'Kerzen', 'Candles'],
+    'werkzeug' => ['Værktøj', 'Werkzeug', 'Tools'],
+    'sonst'    => ['Andet', 'Sonstiges', 'Other'],
+];
+function supply_group_name(string $k, string $lang = 'de'): string {
+    $i = ['da' => 0, 'de' => 1, 'en' => 2][$lang] ?? 1;
+    return SUPPLY_GROUPS[$k][$i] ?? '';
+}
 function eur_rate(): float { return (float)str_replace(',', '.', setting('web_eur_rate')) ?: 7.46; }
 function mat_get(int $id): ?array {
     $st = db()->prepare('SELECT * FROM calc_materials WHERE id = ?');
@@ -79,9 +93,10 @@ function mat_to_product(int $id, string $user): array {
     $name = trim((string)$m['sell_name']) !== '' ? trim((string)$m['sell_name']) : (string)$m['name'];
     $pid = (int)$m['product_id'];
     if ($pid) { $st = $db->prepare('SELECT id, image FROM products WHERE id = ?'); $st->execute([$pid]); $prod = $st->fetch(); if (!$prod) $pid = 0; }
+    $grp = isset(SUPPLY_GROUPS[$m['supply_group'] ?? '']) ? $m['supply_group'] : 'sonst';
     $vals = [$price, mat_unit_cost($m), (float)$m['weight'], (float)$m['size_l'], (float)$m['size_w'], (float)$m['size_h'], now()];
     if ($pid) {
-        $db->prepare('UPDATE products SET price = ?, cost = ?, weight = ?, size_l = ?, size_w = ?, size_h = ?, updated = ?, track_stock = 1, active = 1, web = 1 WHERE id = ?')->execute([...$vals, $pid]);
+        $db->prepare('UPDATE products SET price = ?, cost = ?, weight = ?, size_l = ?, size_w = ?, size_h = ?, updated = ?, track_stock = 1, active = 1, web = 1, supply_group = ? WHERE id = ?')->execute([...$vals, $grp, $pid]);
         $created = false;
     } else {
         $cat = $db->query("SELECT id FROM categories WHERE name = 'Bastelbedarf'")->fetchColumn();
@@ -90,6 +105,7 @@ function mat_to_product(int $id, string $user): array {
                       VALUES (?,?,?,?,?,?,?,?,?,?,?,1,0,1,1,1,'Aus Einkauf & Lager',?,'Stk.')")
            ->execute([$name, null, (int)$cat, ...$vals, vat_rates()[0], now()]);
         $pid = (int)$db->lastInsertId();
+        $db->prepare('UPDATE products SET supply_group = ? WHERE id = ?')->execute([$grp, $pid]);
         $db->prepare('UPDATE calc_materials SET product_id = ? WHERE id = ?')->execute([$pid, $id]);
         $m['product_id'] = $pid;
         $prod = ['image' => ''];

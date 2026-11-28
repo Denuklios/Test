@@ -800,6 +800,17 @@
     }
     return "";
   }
+  /* Vorschlag für die Shop-Gruppe aus der Lager-Gruppe bzw. dem Namen */
+  function guessGroup(d) {
+    const t = ((d.grp || "") + " " + (d.name || "")).toLowerCase();
+    if (/band|bänder|schnur|kordel|garn|wolle|jute/.test(t)) return "baender";
+    if (/draht/.test(t)) return "draht";
+    if (/zapfen|moos|tanne|zweig|orange|zimt|stroh|natur|holz|rinde|anis/.test(t)) return "natur";
+    if (/kugel|anhänger|stern|schmuck|glas/.test(t)) return "kugeln";
+    if (/kerze|docht|wachs/.test(t)) return "kerzen";
+    if (/schere|zange|werkzeug|kleber|pistole|stanz|form/.test(t)) return "werkzeug";
+    return "sonst";
+  }
   function editMaterial(m, done) {
     const isNew = !m;
     const d = m ? JSON.parse(JSON.stringify(m)) : { name: "", grp: "", type: "piece", price: "", currency: "DKK", pack: {}, supplier: "", note: "", stock: "", min_stock: 0, unit: "Packung", craft: true, sell: false, sell_units: 1, sell_name: "", margin: null, sell_price: null, weight: 0, size_l: 0, size_w: 0, size_h: 0 };
@@ -831,7 +842,8 @@
           <label class="field"><span>Aufschlag (leer = Standard ${esc(D.lager.margin)} %)</span><div class="unit" data-u="%"><input id="m-margin" inputmode="decimal" value="${esc(d.margin === null ? "" : inputVal(d.margin))}"></div></label>
           <label class="field"><span>Eigener Preis je Stück (optional)</span><div class="unit" data-u="kr."><input id="m-sp" inputmode="decimal" value="${esc(d.sell_price ? inputVal(d.sell_price) : "")}"></div></label></div>
         <p class="note" id="m-calc" style="margin-top:14px"></p>
-        <label class="field" style="margin-top:16px"><span>Name im Shop (leer = Bezeichnung oben)</span><input id="m-sname" value="${esc(d.sell_name)}" placeholder="z. B. Samtband rot, 1 Meter"></label>
+        <div class="grid2" style="margin-top:16px"><label class="field"><span>Name im Shop (leer = Bezeichnung oben)</span><input id="m-sname" value="${esc(d.sell_name)}" placeholder="z. B. Samtband rot, 1 Meter"></label>
+          <label class="field"><span>Gruppe im Shop (Bastelzubehör)</span><select id="m-sg">${Object.entries(D.supply_groups).map(([k, l]) => `<option value="${k}"${(d.supply_group || guessGroup(d)) === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label></div>
         <h3 class="sub">Für den Versand – je Verkaufsstück</h3>
         <div class="grid4"><label class="field"><span>Gewicht</span><div class="unit" data-u="g"><input id="m-w" inputmode="decimal" value="${esc(v0(d.weight))}"></div></label>
           <label class="field"><span>Länge</span><div class="unit" data-u="cm"><input id="m-l" inputmode="decimal" value="${esc(v0(d.size_l))}"></div></label>
@@ -893,7 +905,7 @@
         const body = { id: m ? m.id : null, name: g("#m-name"), grp: g("#m-grp"), type: d.type, price: num(g("#m-price")), currency: d.currency, pack: readPack(), supplier: g("#m-sup"), note: g("#m-note"),
           unit: g("#m-unit"), min_stock: num(g("#m-min")), stock: num(g("#m-stock")), craft: $("#m-craft", s).checked, sell: $("#m-sell", s).checked,
           sell_units: Math.max(1, Math.round(num(g("#m-su"))) || 1), margin: isEmpty(g("#m-margin")) ? null : num(g("#m-margin")), sell_price: num(g("#m-sp")) > 0 ? num(g("#m-sp")) : null, sell_name: g("#m-sname"),
-          weight: num(g("#m-w")), size_l: num(g("#m-l")), size_w: num(g("#m-b")), size_h: num(g("#m-h")), update_shop: !!($("#m-upd", s) || {}).checked };
+          supply_group: g("#m-sg") || "sonst", weight: num(g("#m-w")), size_l: num(g("#m-l")), size_w: num(g("#m-b")), size_h: num(g("#m-h")), update_shop: !!($("#m-upd", s) || {}).checked };
         if (!body.name.trim()) { toast("Bitte eine Bezeichnung eingeben."); return; }
         if (!body.craft && !body.sell) { toast("Bitte mindestens einen Haken setzen: Bastelmaterial oder Einzeln verkaufen."); return; }
         const r = await api("material", body);

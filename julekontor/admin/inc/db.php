@@ -301,6 +301,14 @@ function migrate(PDO $db): void {
         foreach ($tiers as [$c, $land, $svc, $list, $len, $sum, $note]) foreach ($list as [$g, $pr]) $r->execute([$c, $land, $svc, $g, $len, $sum, $pr, $note]);
         $db->exec('PRAGMA user_version = 9');
     }
+    if ($v < 10) {
+        /* Bastelzubehör: feste Gruppe (siehe SUPPLY_GROUPS) – im Shop als eigener Bereich mit Filtern */
+        $db->exec(<<<SQL
+        ALTER TABLE calc_materials ADD COLUMN supply_group TEXT NOT NULL DEFAULT '';
+        ALTER TABLE products ADD COLUMN supply_group TEXT NOT NULL DEFAULT '';
+        PRAGMA user_version = 10;
+        SQL);
+    }
 }
 
 /* ---------- Einstellungen ---------- */

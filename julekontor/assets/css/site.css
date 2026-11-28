@@ -722,3 +722,10 @@ a.card { text-decoration: none; color: inherit; }
   .postcard h3:first-of-type { padding-right: 88px; min-height: 92px; }
   address { padding-top: 0; }
 }
+
+/* Bastelzubehör im Shop */
+.supplies-shop { margin-bottom: clamp(28px, 4vw, 48px); }
+.sub-head { display: grid; gap: 4px; margin: clamp(26px, 4vw, 44px) 0 22px; text-align: center; justify-items: center; }
+.sub-head h2 { font-size: clamp(1.8rem, 3.4vw, 2.5rem); color: var(--red); }
+.sub-head p { color: var(--ink-soft); margin: 0; }
+.filter + .sub-head { margin-top: 10px; }
