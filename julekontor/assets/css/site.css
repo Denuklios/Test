@@ -711,5 +711,14 @@ a.card { text-decoration: none; color: inherit; }
 
 /* Schneekugel: Schnee über der ganzen Seite (unter der Kopfzeile) */
 .snowglobe { position: fixed; inset: 0; z-index: 39; pointer-events: none; }
+.snowpiles { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 38; pointer-events: none; }
+.snowpiles canvas { position: absolute; left: 0; top: 0; transform-origin: 0 100%; }
 .snow-tip { bottom: 22px; }
-@media print { .snowglobe { display: none; } }
+@media print { .snowglobe, .snowpiles { display: none; } }
+/* Briefmarke auf der Postkarte: Überschrift läuft nicht mehr darunter */
+.postcard h3:first-of-type { padding-right: 120px; }
+@media (max-width: 480px) {
+  .postcard-stamp { width: 78px; right: 18px; top: 18px; padding: 6px 6px 3px; }
+  .postcard h3:first-of-type { padding-right: 88px; min-height: 92px; }
+  address { padding-top: 0; }
+}

@@ -14,6 +14,9 @@
   var cv = doc.createElement("canvas"), ctx = cv.getContext("2d");
   cv.className = "snowglobe"; cv.setAttribute("aria-hidden", "true");
   doc.body.appendChild(cv);
+  /* Liegender Schnee: je Kante ein kleines Bild, das fest in der Seite hängt und beim Scrollen ohne Verzögerung mitwandert */
+  var pileBox = doc.createElement("div"); pileBox.className = "snowpiles"; pileBox.setAttribute("aria-hidden", "true");
+  doc.body.appendChild(pileBox);
   var W = 0, H = 0, dpr = 1, flakes = [], slides = [], globe = [], ledges = [], swirl = 0, t0 = performance.now();
   var mobile = win.matchMedia("(pointer: coarse)").matches;
 
@@ -56,7 +59,7 @@
       var old = keep[key], n = Math.max(2, Math.ceil((rx - lx) / BIN));
       var l = old && old.bins.length === n ? old : { id: key, el: el, bins: new Float32Array(n), fresh: !old };
       if (old && old !== l) for (var i = 0; i < n; i++) l.bins[i] = old.bins[Math.min(old.bins.length - 1, Math.floor(i * old.bins.length / n))];
-      l.x0 = lx + sx; l.x1 = rx + sx; l.y0 = ly + sy; l.y1 = ry + sy; l.w = rx - lx;
+      l.x0 = lx + sx; l.x1 = rx + sx; l.y0 = ly + sy; l.y1 = ry + sy; l.w = rx - lx; l.ang = ang; l.len = Math.hypot(rx - lx, ry - ly); l.dirty = true;
       l.cap = Math.min(11, 4 + l.w * 0.022);
       if (l.fresh) {                              // gleich zu Beginn liegt schon etwas Schnee
         l.fresh = false;
@@ -66,6 +69,7 @@
       }
       list.push(l); id++;
     });
+    ledges.forEach(function (o) { if (list.indexOf(o) < 0 && o.cv) { o.cv.remove(); o.cv = null; } });
     ledges = list;
   }
   measure.n = 0;
@@ -92,7 +96,32 @@
       var v = l.bins[i] + amount * (1 - Math.abs(k) / 5), cap = capAt(l, i);
       l.bins[i] = Math.min(cap, v);
     }
-    l.has = true;
+    l.has = true; l.dirty = true;
+  }
+
+  /* Schneehaufen einer Kante zeichnen (nur wenn sich etwas geändert hat) */
+  function drawPile(l) {
+    l.dirty = false;
+    var b = l.bins, n = b.length, any = false;
+    for (var z = 0; z < n; z++) if (b[z] > 0.3) { any = true; break; }
+    if (!any) { if (l.cv) l.cv.style.display = "none"; return; }
+    var PH = Math.ceil(l.cap + 8), PW = Math.ceil(l.len) + 2;
+    if (!l.cv) { l.cv = doc.createElement("canvas"); pileBox.appendChild(l.cv); }
+    var c = l.cv;
+    if (c.width !== Math.round(PW * dpr) || c.height !== Math.round(PH * dpr)) { c.width = Math.round(PW * dpr); c.height = Math.round(PH * dpr); c.style.width = PW + "px"; c.style.height = PH + "px"; }
+    c.style.display = "block";
+    c.style.transform = "translate(" + l.x0.toFixed(1) + "px," + (l.y0 - PH + 1.5).toFixed(1) + "px) rotate(" + l.ang + "rad)";
+    var g = c.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, PW, PH);
+    var step = l.len / Math.max(1, n - 1), base = PH - 1.5;
+    g.beginPath(); g.moveTo(0, base);
+    for (var i = 0; i < n; i++) {
+      var hh = b[i], hp = i > 0 ? b[i - 1] : hh, hn = i < n - 1 ? b[i + 1] : hh;
+      g.lineTo(i * step, base - (hp + 2 * hh + hn) / 4);
+    }
+    g.lineTo(l.len, base); g.closePath();
+    g.fillStyle = "#fffdf8"; g.shadowColor = "rgba(70,90,125,.55)"; g.shadowBlur = 4; g.shadowOffsetY = 1;
+    g.fill();
   }
 
   function shake(power) {
@@ -109,7 +138,7 @@
                         r: 0.9 + Math.min(2.4, h * 0.25) * Math.random(), a: 0.9 });
         }
       }
-      l.bins.fill(0); l.has = false;
+      l.bins.fill(0); l.has = false; l.dirty = true;
     });
     if (slides.length > 900) slides.splice(0, slides.length - 900);
     /* wie in der Schneekugel: viel Schnee wirbelt auf und sinkt dann langsam ab */
@@ -207,29 +236,8 @@
       ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.2832); ctx.fill();
     }
 
-    /* liegender Schnee auf den Kanten */
-    ctx.globalAlpha = 1;
-    for (var m = 0; m < vis.length; m++) {
-      var e = vis[m], L = e.l;
-      if (!L.has) continue;
-      var b = L.bins, n = b.length, any = false;
-      for (var z = 0; z < n; z++) if (b[z] > 0.3) { any = true; break; }
-      if (!any) continue;
-      var stepX = (e.x1 - e.x0) / Math.max(1, n - 1);
-      ctx.beginPath();
-      ctx.moveTo(e.x0, e.y0 + 0.8);
-      for (var i = 0; i < n; i++) {
-        var hh = b[i], hp = i > 0 ? b[i - 1] : hh, hn = i < n - 1 ? b[i + 1] : hh;
-        ctx.lineTo(e.x0 + i * stepX, surfY(e, i) + 0.8 - (hp + 2 * hh + hn) / 4);
-      }
-      ctx.lineTo(e.x1, e.y1 + 0.8);
-      ctx.closePath();
-      ctx.fillStyle = "#fffdf8";
-      ctx.shadowColor = "rgba(70,90,125,.55)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
-      ctx.fill();
-      ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-      ctx.fillStyle = "#ffffff";
-    }
+    /* liegender Schnee: nur geänderte Haufen neu zeichnen */
+    for (var m = 0; m < ledges.length; m++) if (ledges[m].dirty) drawPile(ledges[m]);
     ctx.globalAlpha = 1;
     if (!doc.hidden) raf = requestAnimationFrame(frame);
   }
