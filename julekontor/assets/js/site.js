@@ -411,6 +411,8 @@
         var sc = Math.max(bw / nw, bh / nh), ox = (bw - nw * sc) * pos[0] / 100, oy = (bh - nh * sc) * pos[1] / 100;
         fx.style.left = img.offsetLeft + "px"; fx.style.top = img.offsetTop + "px"; fx.style.width = bw + "px"; fx.style.height = bh + "px";
         fx.style.setProperty("--k", (nw * sc / 1376 * parseFloat(fx.getAttribute("data-size") || 1)).toFixed(3));
+        fx.style.setProperty("--fw", (parseFloat(fx.getAttribute("data-fw") || 12) * sc).toFixed(1) + "px");
+        fx.style.setProperty("--fh", (parseFloat(fx.getAttribute("data-fh") || 22) * sc).toFixed(1) + "px");
         fx.querySelectorAll("i").forEach(function (i) {
           i.style.left = (ox + parseFloat(i.getAttribute("data-x")) / 100 * nw * sc) + "px";
           i.style.top = (oy + parseFloat(i.getAttribute("data-y")) / 100 * nh * sc) + "px";

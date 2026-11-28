@@ -665,13 +665,20 @@ a.card { text-decoration: none; color: inherit; }
 .arch { position: relative; }
 .fx { position: absolute; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity 1s; --k: 1; }
 .fx.on { opacity: 1; }
-.fx .fl { position: absolute; width: calc(var(--k) * 70px); height: calc(var(--k) * 70px); translate: -50% -50%; border-radius: 50%; mix-blend-mode: screen;
-  background: radial-gradient(circle, #fff6d0d9 0 7%, #ffd2709e 18%, #ff9d3045 40%, #ff8a2000 68%);
-  animation: flick var(--t, 1.6s) var(--d, 0s) infinite alternate ease-in-out; }
-.fx .fl::after { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--k) * 7px); height: calc(var(--k) * 15px); translate: -50% -62%; border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
-  background: radial-gradient(ellipse at 50% 70%, #fffdf2 0 25%, #ffe08a 55%, #ffb24500 80%); transform-origin: 50% 100%; animation: sway calc(var(--t, 1.6s) * .7) var(--d, 0s) infinite alternate ease-in-out; }
-@keyframes flick { 0% { opacity: .7; scale: .9; } 25% { opacity: 1; scale: 1.06; } 45% { opacity: .82; scale: .96; } 70% { opacity: .98; scale: 1.1; } 100% { opacity: .78; scale: .94; } }
-@keyframes sway { 0% { rotate: -4deg; scale: 1 .9; } 50% { rotate: 3deg; scale: .94 1.12; } 100% { rotate: -1deg; scale: 1.04 .96; } }
+.fx .fl { position: absolute; width: var(--fw, 12px); height: var(--fh, 22px); translate: -50% -50%; }
+/* warmer Lichtschein – sichtbar auch auf hellem Grund */
+.fx .fl::before { content: ""; position: absolute; left: 50%; top: 45%; width: calc(var(--fw) * 5); height: calc(var(--fh) * 2.6); translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(ellipse, #ffd77acc 0%, #ffb34a66 28%, #ff9b3022 55%, #ff9b3000 72%); animation: glow var(--g, 1.6s) var(--d, 0s) infinite ease-in-out; }
+/* die Flamme selbst: liegt über der gemalten und wiegt sich */
+.fx .fl::after { content: ""; position: absolute; inset: -6% -14% -4%; border-radius: 50% 50% 48% 48% / 62% 62% 38% 38%;
+  background: radial-gradient(ellipse at 50% 74%, #ffffff 0 16%, #fff6c8 30%, #ffd263 52%, #ff9a26cc 66%, #ff8a1a00 78%);
+  transform-origin: 50% 92%; animation: flame var(--t, .7s) var(--d, 0s) infinite alternate cubic-bezier(.45, .05, .55, .95); }
+@keyframes flame {
+  0% { transform: rotate(-4deg) scale(.94, .9) translateX(-3%); }
+  35% { transform: rotate(3deg) scale(1.04, 1.12) translateX(2%); }
+  60% { transform: rotate(-2deg) scale(.97, 1) translateX(-1%); }
+  100% { transform: rotate(5deg) scale(1.02, 1.16) translateX(3%); } }
+@keyframes glow { 0%, 100% { opacity: .55; transform: scale(.92); } 30% { opacity: .95; transform: scale(1.06); } 55% { opacity: .7; transform: scale(.97); } 80% { opacity: 1; transform: scale(1.1); } }
 .fx .st { position: absolute; width: calc(var(--k) * 46px); height: calc(var(--k) * 90px); translate: -50% -100%; border-radius: 50%;
   background: radial-gradient(ellipse at 50% 60%, #ffffff5c, #ffffff00 70%); filter: blur(calc(var(--k) * 7px)); opacity: 0; animation: steam 4.8s var(--d, 0s) infinite ease-out; }
 @keyframes steam { 0% { opacity: 0; transform: translateY(0) scale(.5, .6); } 20% { opacity: .9; } 60% { opacity: .55; transform: translate(calc(var(--k) * 10px), calc(var(--k) * -110px)) scale(1, 1.2) rotate(6deg); }
@@ -680,7 +687,7 @@ a.card { text-decoration: none; color: inherit; }
 .snowfall i { position: absolute; top: -12px; width: var(--z, 3px); height: var(--z, 3px); border-radius: 50%; background: #fff; opacity: .85; box-shadow: 0 0 4px #fff;
   animation: fall var(--t, 9s) var(--d, 0s) infinite linear; }
 @keyframes fall { 0% { top: -12px; transform: translateX(0); } 50% { transform: translateX(14px); } 100% { top: 104%; transform: translateX(-6px); } }
-@media (prefers-reduced-motion: reduce) { .fx .fl, .fx .fl::after, .fx .st, .snowfall i { animation: none; } .fx .st, .snowfall { display: none; } }
+@media (prefers-reduced-motion: reduce) { .fx .fl::before, .fx .fl::after, .fx .st, .snowfall i { animation: none; } .fx .st, .snowfall { display: none; } }
 
 /* Größenwechsel im Kopfbereich weich statt ruckartig (z. B. beim Drehen des Handys oder Ziehen des Fensters).
    Erst nach dem ersten Einpassen (.fitted), damit beim Laden nichts sichtbar wächst. */
@@ -689,3 +696,20 @@ a.card { text-decoration: none; color: inherit; }
 .fitted .count-num, .fitted .hero-line, .fitted .count-label { transition: font-size 1.2s cubic-bezier(.4, 0, .2, 1); }
 .fitted.js.ready .truck-wrap { transition: opacity 1.6s ease .3s, width 1.2s cubic-bezier(.4, 0, .2, 1), margin-left 1.2s cubic-bezier(.4, 0, .2, 1), left 1.2s cubic-bezier(.4, 0, .2, 1); }
 @media (prefers-reduced-motion: reduce) { .fitted .hero, .fitted .hero-soon, .fitted .logo, .fitted .scene, .fitted .count-unit, .fitted .bell, .fitted .count-num, .fitted .hero-line, .fitted .count-label, .fitted.js.ready .truck-wrap { transition: none; } }
+
+/* ================= Handy quer: Logo rechts, LKW links – Größen nach der Breite statt der (sehr kleinen) Höhe ================= */
+@media (orientation: landscape) and (max-height: 560px) {
+  .hero, .hero-soon { --hh: clamp(480px, 58vw, 620px); height: var(--hh); align-items: center; }
+  .hero { --gar: clamp(64px, 10vw, 120px); --trk: min(44vw, 440px); }
+  .hero-grid { grid-template-columns: minmax(0, .82fr) minmax(0, 1fr); padding: calc(var(--gar) * .7) 0 calc(var(--hh) * .04); }
+  .hero-brand { grid-column: 2; gap: 10px; }
+  .logo { width: min(100%, 400px, calc(var(--hh) * .5)); }
+  .scene { height: calc(var(--hh) * .55); }
+  .truck-wrap { width: var(--trk); left: 3vw; margin-left: 0; bottom: 6%; }
+  .soon-text { display: block; max-width: 34ch; }
+}
+
+/* Schneekugel: Schnee über der ganzen Seite (unter der Kopfzeile) */
+.snowglobe { position: fixed; inset: 0; z-index: 39; pointer-events: none; }
+.snow-tip { bottom: 22px; }
+@media print { .snowglobe { display: none; } }

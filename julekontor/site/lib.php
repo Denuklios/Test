@@ -8,7 +8,7 @@ require __DIR__ . '/../admin/inc/shop.php';
 require __DIR__ . '/../admin/inc/web.php';
 
 const SITE_LOCALE = ['da' => 'da-DK', 'de' => 'de-DE', 'en' => 'en-GB'];
-const SITE_V = '18';   // Versionsnummer für CSS/JS (bei Änderungen erhöhen)
+const SITE_V = '19';   // Versionsnummer für CSS/JS (bei Änderungen erhöhen)
 
 $SITE = web_site();
 $PREVIEW = web_preview($SITE);
@@ -97,9 +97,9 @@ function slot_img(string $slot): string {
     return img_url($f) ?: 'assets/img/' . ($slot === 'werkstatt' ? 'vaerksted' : $slot) . '.webp';
 }
 /* Flackernde Kerzen (und Dampf) über einem Bild: Positionen in % des Originalbilds, JS legt sie passend über das Bild */
-function candle_fx(array $pts, float $size = 1, string $pos = '50 50', array $steam = []): string {
-    $o = '<span class="fx" aria-hidden="true" data-pos="' . h($pos) . '" data-size="' . $size . '">';
-    foreach ($pts as $i => [$x, $y]) $o .= '<i class="fl" data-x="' . $x . '" data-y="' . $y . '" style="--t:' . number_format(1.1 + ($i * 0.37) % 1.1, 2) . 's;--d:-' . number_format(($i * 0.53) % 2, 2) . 's"></i>';
+function candle_fx(array $pts, float $size = 1, string $pos = '50 50', array $steam = [], array $flame = [12, 22]): string {
+    $o = '<span class="fx" aria-hidden="true" data-pos="' . h($pos) . '" data-size="' . $size . '" data-fw="' . $flame[0] . '" data-fh="' . $flame[1] . '">';
+    foreach ($pts as $i => [$x, $y]) $o .= '<i class="fl" data-x="' . $x . '" data-y="' . $y . '" style="--t:' . number_format(0.55 + fmod($i * 0.23, 0.5), 2) . 's;--g:' . number_format(1.3 + fmod($i * 0.41, 1.2), 2) . 's;--d:-' . number_format(fmod($i * 0.53, 2), 2) . 's"></i>';
     foreach ($steam as $i => [$x, $y]) $o .= '<i class="st" data-x="' . $x . '" data-y="' . $y . '" style="--d:-' . ($i * 1.6) . 's"></i>';
     return $o . '</span>';
 }
@@ -130,7 +130,7 @@ function site_js_config(array $extra = []): string {
              'checkout.d.pickup', 'checkout.d.dk', 'checkout.d.de', 'checkout.p.pickup', 'checkout.p.mobilepay', 'checkout.p.bank', 'checkout.p.card',
              'checkout.err.empty', 'checkout.err.changed', 'checkout.err.delivery', 'checkout.err.payment', 'checkout.err.name', 'checkout.err.email',
              'checkout.err.address', 'checkout.err.terms', 'checkout.err.limit', 'checkout.err.card', 'checkout.err.off', 'checkout.err.server', 'shop.approx', 'ribbon',
-             'checkout.from', 'checkout.noship', 'ship.s.shop', 'ship.s.home', 'ship.standard', 'checkout.parcels', 'checkout.freefrom', 'hero.store'];
+             'checkout.from', 'checkout.noship', 'ship.s.shop', 'ship.s.home', 'ship.standard', 'checkout.parcels', 'checkout.freefrom', 'hero.store', 'snow.hint', 'snow.hintPc'];
     $t = [];
     foreach ($keys as $k) $t[$k] = $k === 'ribbon' ? (web_lang_defaults()[$L]['ribbon'] ?? []) : t($k);
     $cfg = ['lang' => $L, 'locale' => SITE_LOCALE[$L], 'now' => date('c'), 'snow' => (bool)$S['snow'], 'currency' => setting('currency'),
@@ -239,6 +239,7 @@ function site_foot(array $js = [], bool $bare = false): void {
 </footer>
 <?= site_js_config($js) ?>
 <script src="assets/js/site.js?v=<?= SITE_V ?>"></script>
+<script src="assets/js/schnee.js?v=<?= SITE_V ?>" defer></script>
 </body>
 </html>
 <?php }

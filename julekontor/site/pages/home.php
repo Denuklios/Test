@@ -22,7 +22,7 @@ hero(false);
     <div class="range">
       <?php foreach ($cats as $i => $c): ?>
       <a class="card<?= $i === 0 ? ' card-big' : '' ?> reveal" href="<?= h(url('butik')) ?>">
-        <div class="arch"><img src="<?= h(slot_img($c)) ?>" alt="" loading="lazy"><?= $c === 'kranse' && slot_img($c) === 'assets/img/kranse.webp' ? candle_fx([[26.4, 21.6], [39.6, 14.8], [61.3, 16.6], [74.2, 22.3]], 2.4, '50 60') : '' ?></div>
+        <div class="arch"><img src="<?= h(slot_img($c)) ?>" alt="" loading="lazy"><?= $c === 'kranse' && slot_img($c) === 'assets/img/kranse.webp' ? candle_fx([[26.14, 22.73], [39.64, 16.17], [61.21, 17.49], [74.18, 23.39]], 2.4, '50 60', [], [24, 74]) : '' ?></div>
         <div class="card-text"><h3><?= e("cat.$c.t") ?></h3><p><?= e("cat.$c.d") ?></p></div>
       </a>
       <?php endforeach; ?>
