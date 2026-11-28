@@ -58,7 +58,7 @@ hero(false);
 <?php if ($storeAt && $storeAt > time()): ?>
 <section class="sec sec-paper store">
   <div class="wrap store-grid">
-    <div class="store-photo reveal"><div class="frame"><img src="assets/img/laden.webp" alt="<?= e('store.alt') ?>" loading="lazy" width="1376" height="768"></div></div>
+    <div class="store-photo reveal"><div class="frame"><img src="<?= h(slot_img('laden')) ?>" alt="<?= e('store.alt') ?>" loading="lazy" width="1376" height="768"></div></div>
     <div class="store-text reveal">
       <p class="eyebrow"><?= e('store.eyebrow') ?></p>
       <h2><?= e('store.title') ?></h2>
@@ -73,7 +73,7 @@ hero(false);
 <section class="sec sec-paper sec-tight">
   <div class="wrap">
     <a class="supplies reveal" href="<?= h(url('butik', ['k' => $supCat])) ?>">
-      <img src="assets/img/bastel.webp" alt="" loading="lazy" width="1792" height="592">
+      <img src="<?= h(slot_img('bastel')) ?>" alt="" loading="lazy" width="1792" height="592">
       <span class="supplies-card"><span class="eyebrow"><?= e('supplies.eyebrow') ?></span><strong><?= e('supplies.title') ?></strong><span><?= e('supplies.text') ?></span><span class="btn btn-small"><?= e('supplies.cta') ?></span></span>
     </a>
   </div>

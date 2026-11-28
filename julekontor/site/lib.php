@@ -175,8 +175,7 @@ function site_head(string $title, string $active = '', string $desc = '', bool $
 <?php }
 
 /* Kopf einer Unterseite: Bild, Überschrift, Einleitung */
-function page_banner(string $eyebrow, string $title, string $lead = '', string $img = 'assets/img/landskab.webp'): void {
-    $photo = in_array($img, ['assets/img/butik-inde.webp', 'assets/img/bastel.webp'], true); ?>
+function page_banner(string $eyebrow, string $title, string $lead = '', string $img = 'assets/img/landskab.webp', bool $photo = false): void { ?>
 <section class="banner<?= $photo ? ' banner-photo' : '' ?>">
   <div class="banner-bg" style="background-image:url('<?= h($img) ?>')"></div>
   <img class="banner-corner l" src="assets/img/hjoerne.webp" alt="" aria-hidden="true" width="528" height="515">

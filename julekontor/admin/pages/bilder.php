@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 $site = web_site();
-$slots = WEB_CATEGORIES + ['werkstatt' => 'Werkstatt (Abschnitt „Handgemacht“)'];
+$slots = WEB_CATEGORIES + ['werkstatt' => 'Werkstatt (Abschnitt „Handgemacht“)', 'laden' => 'Unser Laden (Startseite, Abschnitt „Unser Laden ist unterwegs“) – Platzhalter, bitte echtes Foto', 'bastel' => 'Bastelbedarf (Startseite und Shop-Kopf)', 'butik-inde' => 'Shop-Kopf (Ladeninneres)'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!empty($_POST['remove'])) {
         unset($site['images'][$k]);
         web_save($site); web_delete_image($old);
-        flash('Foto entfernt. Die Website zeigt wieder die Zeichnung.');
+        flash('Foto entfernt. Die Website zeigt wieder das Platzbild.');
     } elseif ($tmp = web_upload('image')) {
         $site['images'][$k] = web_save_image($k, $tmp);
         web_save($site); web_delete_image($old);
@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 page_start('bilder', 'Bilder');
 ?>
-<p class="muted">Die Website zeigt für jeden Bereich eine Zeichnung. Lädst du hier ein eigenes Foto hoch, ersetzt es die Zeichnung. Am besten Querformat.</p>
+<p class="muted">Die Website zeigt für jeden Bereich ein Platzbild (Zeichnung oder Foto). Lädst du hier ein eigenes Foto hoch, ersetzt es das Platzbild. Am besten Querformat.</p>
 <div class="img-grid">
 <?php foreach ($slots as $k => $label): $f = (string)($site['images'][$k] ?? ''); $has = $f !== '' && is_file(WEB_IMG_DIR . '/' . $f); ?>
   <form method="post" enctype="multipart/form-data" class="card img-slot">
@@ -30,7 +30,7 @@ page_start('bilder', 'Bilder');
     <input type="hidden" name="slot" value="<?= h($k) ?>">
     <strong><?= h($label) ?></strong>
     <?php if ($has): ?><img src="../data/bilder/<?= h(rawurlencode($f)) ?>" alt="">
-    <?php else: ?><div class="ph">Noch kein Foto –<br>die Zeichnung wird gezeigt</div><?php endif; ?>
+    <?php else: ?><img src="../assets/img/<?= h($k === 'werkstatt' ? 'vaerksted' : $k) ?>.webp" alt="" style="opacity:.75"><small class="muted">Platzhalter – wird gezeigt, bis du ein eigenes Foto hochlädst</small><?php endif; ?>
     <input type="file" name="image" accept="image/jpeg,image/png,image/webp" <?= $has ? '' : 'required' ?>>
     <div class="actions">
       <button class="btn small" type="submit">Hochladen</button>
