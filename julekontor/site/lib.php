@@ -8,7 +8,7 @@ require __DIR__ . '/../admin/inc/shop.php';
 require __DIR__ . '/../admin/inc/web.php';
 
 const SITE_LOCALE = ['da' => 'da-DK', 'de' => 'de-DE', 'en' => 'en-GB'];
-const SITE_V = '14';   // Versionsnummer für CSS/JS (bei Änderungen erhöhen)
+const SITE_V = '16';   // Versionsnummer für CSS/JS (bei Änderungen erhöhen)
 
 $SITE = web_site();
 $PREVIEW = web_preview($SITE);
@@ -95,6 +95,18 @@ function img_url(string $file): string { return $file !== '' && is_file(WEB_IMG_
 function slot_img(string $slot): string {
     $f = (string)($GLOBALS['SITE']['images'][$slot] ?? '');
     return img_url($f) ?: 'assets/img/' . ($slot === 'werkstatt' ? 'vaerksted' : $slot) . '.webp';
+}
+/* Flackernde Kerzen (und Dampf) über einem Bild: Positionen in % des Originalbilds, JS legt sie passend über das Bild */
+function candle_fx(array $pts, float $size = 1, string $pos = '50 50', array $steam = []): string {
+    $o = '<span class="fx" aria-hidden="true" data-pos="' . h($pos) . '" data-size="' . $size . '">';
+    foreach ($pts as $i => [$x, $y]) $o .= '<i class="fl" data-x="' . $x . '" data-y="' . $y . '" style="--t:' . number_format(1.1 + ($i * 0.37) % 1.1, 2) . 's;--d:-' . number_format(($i * 0.53) % 2, 2) . 's"></i>';
+    foreach ($steam as $i => [$x, $y]) $o .= '<i class="st" data-x="' . $x . '" data-y="' . $y . '" style="--d:-' . ($i * 1.6) . 's"></i>';
+    return $o . '</span>';
+}
+function snowfall(int $n = 18): string {
+    $o = '<span class="snowfall" aria-hidden="true">';
+    for ($i = 0; $i < $n; $i++) $o .= '<i style="left:' . (($i * 37) % 100) . '%;--t:' . (7 + ($i * 13) % 7) . 's;--d:-' . (($i * 29) % 14) . 's;--z:' . (2 + ($i * 7) % 4) . 'px"></i>';
+    return $o . '</span>';
 }
 function has_rows(string $table, string $where = '1'): bool {
     return (bool)db()->query("SELECT 1 FROM $table WHERE $where LIMIT 1")->fetchColumn();

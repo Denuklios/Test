@@ -19,10 +19,11 @@ site_head(t('order.title'), 'kurv');
         <?php if ($o['shipping']): ?><tr><td><?= e('cart.shipping') ?></td><td><?= h(money((int)$o['shipping'])) ?></td></tr><?php endif; ?>
         <tr class="today"><td><?= e('cart.total') ?></td><td><?= h(money((int)$o['total'])) ?></td></tr>
       </table>
-      <p><strong><?= e('order.status') ?>:</strong> <?= e('order.s.' . $o['status']) ?> · <?= e('checkout.d.' . $o['delivery']) ?></p>
+      <p><strong><?= e('order.status') ?>:</strong> <?= e('order.s.' . $o['status']) ?> · <?= e('checkout.d.' . $o['delivery']) ?><?= $o['ship_method'] !== '' ? ' (' . h($o['ship_method']) . ')' : '' ?></p>
       <p class="pay-note"><?= nl2br(h(web_pay_text($o, $LANG))) ?></p>
       <?php if ($card && web_card_ready()): ?><p><a class="btn" href="api.php?a=pay&amp;t=<?= h($o['token']) ?>"><?= e('order.pay.retry') ?></a></p><?php endif; ?>
     </div>
+    <?php if ($o['delivery'] !== 'pickup'): ?><img class="order-parcels" src="assets/img/pakker.webp" alt="" width="900" height="783" loading="lazy"><?php endif; ?>
     <?php endif; ?>
     <p class="center" style="margin-top:28px"><a class="more" href="<?= h(url('butik')) ?>">← <?= e('shop.back') ?></a></p>
   </div>

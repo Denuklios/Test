@@ -655,3 +655,29 @@ a.card { text-decoration: none; color: inherit; }
 /* lange Zeile über dem Countdown: in zwei ausgewogene Zeilen umbrechen statt in die Bäume zu laufen */
 .count-label { max-width: min(30em, 100%); text-align: center; text-wrap: balance; letter-spacing: .12em; }
 .count-label::before, .count-label::after { flex: none; }
+
+/* Paketstapel im Warenkorb und auf der Bestellseite */
+.cart-parcels { display: block; width: min(240px, 62%); height: auto; margin: 22px auto -6px; filter: drop-shadow(0 14px 14px #3b1e1626); }
+.order-parcels { display: block; width: min(300px, 70%); height: auto; margin: 30px auto 0; filter: drop-shadow(0 14px 14px #3b1e1626); }
+.store-photo img { aspect-ratio: 1376 / 768; object-fit: cover; }
+
+/* ---------- Flackernde Kerzen, Dampf und Schnee über Bildern ---------- */
+.arch { position: relative; }
+.fx { position: absolute; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity 1s; --k: 1; }
+.fx.on { opacity: 1; }
+.fx .fl { position: absolute; width: calc(var(--k) * 70px); height: calc(var(--k) * 70px); translate: -50% -50%; border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(circle, #fff6d0d9 0 7%, #ffd2709e 18%, #ff9d3045 40%, #ff8a2000 68%);
+  animation: flick var(--t, 1.6s) var(--d, 0s) infinite alternate ease-in-out; }
+.fx .fl::after { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--k) * 7px); height: calc(var(--k) * 15px); translate: -50% -62%; border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+  background: radial-gradient(ellipse at 50% 70%, #fffdf2 0 25%, #ffe08a 55%, #ffb24500 80%); transform-origin: 50% 100%; animation: sway calc(var(--t, 1.6s) * .7) var(--d, 0s) infinite alternate ease-in-out; }
+@keyframes flick { 0% { opacity: .7; scale: .9; } 25% { opacity: 1; scale: 1.06; } 45% { opacity: .82; scale: .96; } 70% { opacity: .98; scale: 1.1; } 100% { opacity: .78; scale: .94; } }
+@keyframes sway { 0% { rotate: -4deg; scale: 1 .9; } 50% { rotate: 3deg; scale: .94 1.12; } 100% { rotate: -1deg; scale: 1.04 .96; } }
+.fx .st { position: absolute; width: calc(var(--k) * 46px); height: calc(var(--k) * 90px); translate: -50% -100%; border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 60%, #ffffff5c, #ffffff00 70%); filter: blur(calc(var(--k) * 7px)); opacity: 0; animation: steam 4.8s var(--d, 0s) infinite ease-out; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(0) scale(.5, .6); } 20% { opacity: .9; } 60% { opacity: .55; transform: translate(calc(var(--k) * 10px), calc(var(--k) * -110px)) scale(1, 1.2) rotate(6deg); }
+  100% { opacity: 0; transform: translate(calc(var(--k) * -8px), calc(var(--k) * -210px)) scale(1.5, 1.6) rotate(-8deg); } }
+.snowfall { position: absolute; inset: 10px; overflow: hidden; pointer-events: none; }
+.snowfall i { position: absolute; top: -12px; width: var(--z, 3px); height: var(--z, 3px); border-radius: 50%; background: #fff; opacity: .85; box-shadow: 0 0 4px #fff;
+  animation: fall var(--t, 9s) var(--d, 0s) infinite linear; }
+@keyframes fall { 0% { top: -12px; transform: translateX(0); } 50% { transform: translateX(14px); } 100% { top: 104%; transform: translateX(-6px); } }
+@media (prefers-reduced-motion: reduce) { .fx .fl, .fx .fl::after, .fx .st, .snowfall i { animation: none; } .fx .st, .snowfall { display: none; } }

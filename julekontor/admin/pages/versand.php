@@ -87,6 +87,7 @@ $rateRow = function ($id, array $r) use ($kr, $n) { ?>
   <?= csrf_field() ?>
   <fieldset>
     <legend>So rechnet der Shop</legend>
+    <img src="../assets/img/pakker.webp" alt="" width="180" style="float:right;margin:0 0 10px 18px;max-width:30%;height:auto">
     <p class="hint">Beim Bestellen packt der Shop die Ware: große Stücke zuerst, jedes Stück in einen passenden Karton. Passt nicht alles in einen, werden es mehrere Pakete.
       Dann sucht er bei jedem eingeschalteten Versanddienst die passende Gewichtsstufe. Der Kunde sieht alle Dienste mit Preis und wählt selbst.</p>
     <div class="row4">

@@ -391,4 +391,27 @@
       }).catch(function () { tip(t("cal.error")); });
     });
   }
+  /* ---------- Flackernde Kerzen und Dampf über Bildern ---------- */
+  var fxs = document.querySelectorAll(".fx");
+  if (fxs.length) {
+    var placeFx = function () {
+      fxs.forEach(function (fx) {
+        var img = fx.parentNode.querySelector("img");
+        if (!img || !img.naturalWidth) return;
+        var bw = img.offsetWidth, bh = img.offsetHeight, nw = img.naturalWidth, nh = img.naturalHeight;
+        var pos = (fx.getAttribute("data-pos") || "50 50").split(" ").map(Number);
+        var sc = Math.max(bw / nw, bh / nh), ox = (bw - nw * sc) * pos[0] / 100, oy = (bh - nh * sc) * pos[1] / 100;
+        fx.style.left = img.offsetLeft + "px"; fx.style.top = img.offsetTop + "px"; fx.style.width = bw + "px"; fx.style.height = bh + "px";
+        fx.style.setProperty("--k", (nw * sc / 1376 * parseFloat(fx.getAttribute("data-size") || 1)).toFixed(3));
+        fx.querySelectorAll("i").forEach(function (i) {
+          i.style.left = (ox + parseFloat(i.getAttribute("data-x")) / 100 * nw * sc) + "px";
+          i.style.top = (oy + parseFloat(i.getAttribute("data-y")) / 100 * nh * sc) + "px";
+        });
+        fx.classList.add("on");
+      });
+    };
+    fxs.forEach(function (fx) { var img = fx.parentNode.querySelector("img"); if (img && !img.complete) img.addEventListener("load", placeFx); });
+    window.addEventListener("resize", placeFx);
+    placeFx();
+  }
 })();

@@ -22,7 +22,7 @@ hero(false);
     <div class="range">
       <?php foreach ($cats as $i => $c): ?>
       <a class="card<?= $i === 0 ? ' card-big' : '' ?> reveal" href="<?= h(url('butik')) ?>">
-        <div class="arch"><img src="<?= h(slot_img($c)) ?>" alt="" loading="lazy"></div>
+        <div class="arch"><img src="<?= h(slot_img($c)) ?>" alt="" loading="lazy"><?= $c === 'kranse' && slot_img($c) === 'assets/img/kranse.webp' ? candle_fx([[26.4, 21.6], [39.6, 14.8], [61.3, 16.6], [74.2, 22.3]], 2.4, '50 60') : '' ?></div>
         <div class="card-text"><h3><?= e("cat.$c.t") ?></h3><p><?= e("cat.$c.d") ?></p></div>
       </a>
       <?php endforeach; ?>
@@ -58,7 +58,7 @@ hero(false);
 <?php if ($storeAt && $storeAt > time()): ?>
 <section class="sec sec-paper store">
   <div class="wrap store-grid">
-    <div class="store-photo reveal"><div class="frame"><img src="<?= h(slot_img('laden')) ?>" alt="<?= e('store.alt') ?>" loading="lazy" width="1376" height="768"></div></div>
+    <div class="store-photo reveal"><div class="frame"><img src="<?= h(slot_img('laden')) ?>" alt="<?= e('store.alt') ?>" loading="lazy" width="1376" height="768"><?php if (slot_img('laden') === 'assets/img/laden.webp'): ?><?= candle_fx([[19.3, 13.3], [43.75, 42.3], [53.67, 38.4], [55.92, 37.6], [57.3, 38.2], [58.47, 11.2], [63.44, 9.2], [65.4, 6.6], [70.09, 10.4], [71.33, 40.8], [75.98, 40.4], [79.25, 39.6], [87.39, 39.0], [77.76, 14.0], [85.03, 16.3], [88.44, 13.3]], 1, '50 50', [[65.3, 70.5], [66.9, 70], [66.1, 70.8]]) ?><?= snowfall() ?><?php endif; ?></div></div>
     <div class="store-text reveal">
       <p class="eyebrow"><?= e('store.eyebrow') ?></p>
       <h2><?= e('store.title') ?></h2>

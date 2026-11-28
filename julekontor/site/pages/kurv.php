@@ -11,6 +11,7 @@ site_head(t('cart.title'), 'kurv');
         <p class="form-msg err" id="cartNote" role="status"></p>
         <div id="cartLines"></div>
         <dl class="sums" id="cartSums"></dl>
+        <img class="cart-parcels" src="assets/img/pakker.webp" alt="" width="900" height="783" loading="lazy">
       </div>
       <form class="letter" id="orderForm" novalidate>
         <h3><?= e('checkout.delivery') ?></h3>
