@@ -61,6 +61,12 @@
       if (old && old !== l) for (var i = 0; i < n; i++) l.bins[i] = old.bins[Math.min(old.bins.length - 1, Math.floor(i * old.bins.length / n))];
       l.x0 = lx + sx; l.x1 = rx + sx; l.y0 = ly + sy; l.y1 = ry + sy; l.w = rx - lx; l.ang = ang; l.len = Math.hypot(rx - lx, ry - ly); l.dirty = true;
       l.cap = Math.min(11, 4 + l.w * 0.022);
+      /* Tannenzweig in der linken oberen Ecke (Formular, Warenkorb): dort keinen Schnee drüberlegen */
+      l.cut = 0;
+      var bs = win.getComputedStyle(el, "::before");
+      if (bs && bs.content && bs.content !== "none" && bs.content !== "normal" && bs.position === "absolute" && /hjoerne/.test(bs.backgroundImage)) {
+        l.cut = Math.max(0, parseFloat(bs.width) + parseFloat(bs.left) + 8);
+      }
       if (l.fresh) {                              // gleich zu Beginn liegt schon etwas Schnee
         l.fresh = false;
         var base = l.cap * (0.25 + Math.random() * 0.2), ph = Math.random() * 6;
@@ -86,7 +92,9 @@
   function surfY(v, i) { return v.y0 + (v.y1 - v.y0) * (i / Math.max(1, v.l.bins.length - 1)); }
 
   function capAt(l, i) {                          // zu den Enden hin weniger Schnee – er rutscht dort ab
-    var d = Math.min(i, l.bins.length - 1 - i) * BIN;
+    if (l.cut && i * BIN < l.cut) return 0;
+    var d = Math.min(i - (l.cut ? Math.ceil(l.cut / BIN) : 0), l.bins.length - 1 - i) * BIN;
+    if (d < 0) return 0;
     return l.cap * Math.min(1, d / (l.cap * 2.2 + 4));
   }
   function addSnow(l, x, amount) {

@@ -506,7 +506,7 @@ a.card { text-decoration: none; color: inherit; }
 #orderForm { rotate: none; } #addressFields { display: grid; gap: 14px; }
 .receipt { rotate: none; gap: 16px; }
 .pay-note { background: #f3f6ee; border-left: 4px solid var(--pine); padding: 12px 16px; font-weight: 600; }
-@media (max-width: 860px) { .checkout { grid-template-columns: 1fr; } .cart-box { position: static; } }
+@media (max-width: 860px) { .checkout { grid-template-columns: 1fr; } .cart-box { position: relative; top: auto; } }
 @media (max-width: 480px) { .line { grid-template-columns: 52px 1fr auto; } .line img { width: 52px; height: 52px; } .line b { grid-column: 2; text-align: left; } .line-x { grid-column: 3; grid-row: 1; } }
 
 /* Neuigkeiten, Termine, Galerie, Fragen, Über uns */
