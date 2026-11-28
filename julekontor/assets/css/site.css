@@ -681,3 +681,11 @@ a.card { text-decoration: none; color: inherit; }
   animation: fall var(--t, 9s) var(--d, 0s) infinite linear; }
 @keyframes fall { 0% { top: -12px; transform: translateX(0); } 50% { transform: translateX(14px); } 100% { top: 104%; transform: translateX(-6px); } }
 @media (prefers-reduced-motion: reduce) { .fx .fl, .fx .fl::after, .fx .st, .snowfall i { animation: none; } .fx .st, .snowfall { display: none; } }
+
+/* Größenwechsel im Kopfbereich weich statt ruckartig (z. B. beim Drehen des Handys oder Ziehen des Fensters).
+   Erst nach dem ersten Einpassen (.fitted), damit beim Laden nichts sichtbar wächst. */
+.fitted .hero, .fitted .hero-soon { transition: height 1.2s cubic-bezier(.4, 0, .2, 1); }
+.fitted .logo, .fitted .scene, .fitted .count-unit, .fitted .bell { transition: width 1.2s cubic-bezier(.4, 0, .2, 1), height 1.2s cubic-bezier(.4, 0, .2, 1), padding 1.2s cubic-bezier(.4, 0, .2, 1); }
+.fitted .count-num, .fitted .hero-line, .fitted .count-label { transition: font-size 1.2s cubic-bezier(.4, 0, .2, 1); }
+.fitted.js.ready .truck-wrap { transition: opacity 1.6s ease .3s, width 1.2s cubic-bezier(.4, 0, .2, 1), margin-left 1.2s cubic-bezier(.4, 0, .2, 1), left 1.2s cubic-bezier(.4, 0, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .fitted .hero, .fitted .hero-soon, .fitted .logo, .fitted .scene, .fitted .count-unit, .fitted .bell, .fitted .count-num, .fitted .hero-line, .fitted .count-label, .fitted.js.ready .truck-wrap { transition: none; } }

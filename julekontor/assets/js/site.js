@@ -36,14 +36,22 @@
 
   /* Kopfbereich füllt genau das Fenster unter der Kopfzeile – auf jedem Bildschirm */
   var heroEl = $("#hero");
-  function fitHero() {
+  /* Am Handy ändert die ein- und ausblendende Adressleiste beim Scrollen die Fensterhöhe –
+     das soll den Kopfbereich nicht neu berechnen, sonst springt der LKW. Neu gerechnet wird nur,
+     wenn sich die Breite ändert (Drehen) oder am Computer das Fenster wirklich größer/kleiner gezogen wird. */
+  var coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches, lastW = 0, lastH = 0, fitT;
+  function fitHero(force) {
     if (!heroEl) return;
+    var w = window.innerWidth, h = window.innerHeight;
+    if (force !== true && coarse && w === lastW && Math.abs(h - lastH) < 200) return;
+    lastW = w; lastH = h;
     var top = heroEl.getBoundingClientRect().top + window.scrollY;
-    root.style.setProperty("--hero-h", Math.max(0, window.innerHeight - top) + "px");
+    root.style.setProperty("--hero-h", Math.max(0, h - top) + "px");
   }
-  fitHero();
-  window.addEventListener("resize", fitHero);
-  window.addEventListener("orientationchange", fitHero);
+  fitHero(true);
+  requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.add("fitted"); }); });
+  window.addEventListener("resize", function () { clearTimeout(fitT); fitT = setTimeout(fitHero, 120); });
+  window.addEventListener("orientationchange", function () { setTimeout(function () { fitHero(true); }, 250); });
 
   /* ---------- Menü ---------- */
   var burger = $(".burger"), nav = $("#nav");
