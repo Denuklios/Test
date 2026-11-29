@@ -16,6 +16,7 @@ require_once __DIR__ . '/inc/sku.php';
 require_once __DIR__ . '/inc/gtin.php';
 require_once __DIR__ . '/inc/events.php';
 require_once __DIR__ . '/inc/mailbox.php';
+require_once __DIR__ . '/inc/shop.php';
 
 const WF_STATUSES = ['inquiry', 'approval', 'material', 'production', 'done', 'delivered'];
 const WF_PAY = ['open', 'deposit', 'paid'];
@@ -905,6 +906,7 @@ try {
                 $p['processes'] = json_decode((string)$p['processes'], true) ?: [];
                 $p['options'] = json_decode((string)$p['options'], true) ?: [];
                 $p['images'] = $imgs[(int)$p['id']] ?? [];
+                $p['shop_texts'] = json_decode((string)($p['shop_texts'] ?? '{}'), true) ?: new stdClass();
                 return $p;
             }, $db->query('SELECT * FROM products ORDER BY active DESC, sort, name COLLATE NOCASE')->fetchAll())]);
 
@@ -955,6 +957,15 @@ try {
             } else {
                 $db->prepare('INSERT INTO products (name, unit, price, kind, active, processes, category_id, sku, options, supplier, supplier_url, supplier_sku, weight_g, len_mm, wid_mm, hgt_mm, foldable, barcode) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')->execute($vals);
                 $id = (int)$db->lastInsertId();
+            }
+            // Webshop: nur wenn das Formular die Shop-Felder mitschickt (Schnell-Preisänderung lässt sie unverändert)
+            if (array_key_exists('shop', $in)) {
+                $texts = wf_shop_texts_clean($in['shop_texts'] ?? []);
+                if (!empty($in['shop'])) {
+                    $texts = wf_shop_fill_translations($texts, $name);
+                }
+                $db->prepare('UPDATE products SET shop = ?, shop_texts = ?, shop_badge = ?, shop_min = ? WHERE id = ?')
+                   ->execute([!empty($in['shop']) ? 1 : 0, json_encode($texts ?: new stdClass(), JSON_UNESCAPED_UNICODE), s($in, 'shop_badge', 30), max(1, min(10000, (int)($in['shop_min'] ?? 1))), $id]);
             }
             wf_json(['ok' => true, 'id' => $id, 'sku' => $sku]);
         }
@@ -1534,6 +1545,20 @@ try {
                     if (!in_array($cur, wf_cfg('currencies'), true)) {
                         $cur = 'DKK';
                     }
+                    // Bestellung aus dem Webshop: Firma, Adresse, CVR/USt-IdNr. beim Kunden ergänzen, wo dort noch nichts steht
+                    $shopLines = !empty($q['shop_items']) ? (json_decode((string)$q['shop_items'], true) ?: []) : [];
+                    if ($shopLines) {
+                        $cc = $db->prepare('SELECT company, address, vat_id, country, is_business FROM customers WHERE id = ?');
+                        $cc->execute([$cid]);
+                        $cr = $cc->fetch() ?: [];
+                        $country = preg_match('/^[A-Z]{2}$/', (string)($q['country'] ?? '')) ? $q['country'] : ($cr['country'] ?? 'DK');
+                        $db->prepare('UPDATE customers SET company = ?, address = ?, vat_id = ?, country = ?, is_business = ? WHERE id = ?')->execute([
+                            ($cr['company'] ?? '') !== '' ? $cr['company'] : mb_substr(trim((string)($q['company'] ?? '')), 0, 200),
+                            ($cr['address'] ?? '') !== '' ? $cr['address'] : mb_substr(trim((string)($q['address'] ?? '')), 0, 500),
+                            ($cr['vat_id'] ?? '') !== '' ? $cr['vat_id'] : mb_substr(trim((string)($q['vat_id'] ?? '')), 0, 40),
+                            ($cr['address'] ?? '') !== '' ? ($cr['country'] ?? 'DK') : $country,
+                            (int)($cr['is_business'] ?? 0) || trim((string)($q['company'] ?? '')) !== '' ? 1 : 0, $cid]);
+                    }
                     $k = !empty($q['konfig']) ? json_decode((string)$q['konfig'], true) : null;
                     $prod = trim((string)($q['product'] ?? ''));
                     $title = $k && !empty($k['product_name']) ? $k['product_name'] . ($k['tech_name'] ?? '' ? ' – ' . $k['tech_name'] : '') : ($prod !== '' ? $prod : 'Anfrage');
@@ -1541,16 +1566,50 @@ try {
                     $due = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($q['wish_date'] ?? '')) ? $q['wish_date'] : null;
                     $note = 'Aus Website-Anfrage #' . $qid . ' vom ' . date('d.m.Y', strtotime((string)$q['created_at']))
                         . ($q['phone'] ?? '' ? "\nTelefon: " . $q['phone'] : '') . ($q['file_name'] ?? '' ? "\nDatei vom Kunden: " . $q['file_name'] : '');
+                    $items = [];
+                    $sum = 0;
+                    if ($shopLines) {
+                        // Shop-Preise sind Preise in kr: bei Kunden in Euro trotzdem in DKK anlegen, damit die Beträge stimmen
+                        $cur = 'DKK';
+                        [$items, $qty] = wf_shop_order_items($db, $shopLines);
+                        // Produktpreise sind netto; bei Privatkunden (DK/EU) rechnet die App mit Preisen inkl. Moms –
+                        // dann wie im Shop angezeigt mit 25 % Moms übernehmen, damit der Auftrag dem Shop-Betrag entspricht
+                        $cs = $db->prepare('SELECT country, is_business, vat_id FROM customers WHERE id = ?');
+                        $cs->execute([$cid]);
+                        $crow = $cs->fetch() ?: [];
+                        $gross = wf_default_incl(wf_scheme_auto(wf_company(), $crow), $crow) === 1;
+                        $lineNotes = [];
+                        foreach ($items as &$it) {
+                            if ($gross) {
+                                $it['price'] = round($it['price'] * 1.25, 2);
+                            }
+                            $it['processes'] = clean_procs($db, $it['processes']);
+                            if ($it['_note'] !== '') {
+                                $lineNotes[] = $it['name'] . ': ' . $it['_note'];
+                            }
+                            unset($it['_note']);
+                            $sum = round($sum + $it['qty'] * $it['price'], 2);
+                        }
+                        unset($it);
+                        $qty = max(1, $qty);
+                        $title = count($items) === 1 ? $items[0]['name'] : 'Webshop-Bestellung (' . count($items) . ' Artikel)';
+                        $prod = implode(', ', array_column($items, 'name'));
+                        $note = 'Aus Webshop-Bestellung #' . $qid . ' vom ' . date('d.m.Y', strtotime((string)$q['created_at']))
+                            . ($q['phone'] ?? '' ? "\nTelefon: " . $q['phone'] : '')
+                            . (($q['delivery'] ?? '') === 'pickup' ? "\nLieferung: Abholung in Padborg" : "\nLieferung: Versand")
+                            . ($lineNotes ? "\n\nWünsche zu den Artikeln:\n" . implode("\n", $lineNotes) : '')
+                            . ($q['file_name'] ?? '' ? "\nDatei vom Kunden: " . $q['file_name'] : '');
+                    }
                     $nr = wf_next_order_nr($db);
                     $db->prepare('INSERT INTO orders (nr, customer_id, title, description, article, qty, price, deposit, currency, pay_status, status, due_date, worker_id, notes, items, created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-                       ->execute([$nr, $cid, mb_substr($title, 0, 200), mb_substr((string)($q['message'] ?? ''), 0, 5000), $prod !== '' ? mb_substr($prod, 0, 300) : '', $qty, 0, 0, $cur, 'open', 'inquiry', $due, 1, mb_substr($note, 0, 5000), '[]', $user['id'] ?: null]);
+                       ->execute([$nr, $cid, mb_substr($title, 0, 200), mb_substr((string)($q['message'] ?? ''), 0, 5000), $prod !== '' ? mb_substr($prod, 0, 300) : '', $qty, $sum, 0, $cur, 'open', 'inquiry', $due, 1, mb_substr($note, 0, 5000), json_encode($items, JSON_UNESCAPED_UNICODE), $user['id'] ?: null]);
                     $oid = (int)$db->lastInsertId();
                     log_order($db, $oid, ['name' => 'Webseite'], 'created');
                     wf_inq_attach_files($db, $q, $oid);
                     $db->prepare('INSERT INTO inquiry_orders (inquiry_id, order_id) VALUES (?,?)')->execute([$qid, $oid]);
                     $db->commit();
                     $made++;
-                    $list[] = ['id' => $oid, 'nr' => $nr, 'title' => mb_substr($title, 0, 200), 'name' => (string)$q['name']];
+                    $list[] = ['id' => $oid, 'nr' => $nr, 'title' => mb_substr($title, 0, 200), 'name' => (string)$q['name'], 'shop' => (bool)$shopLines];
                 } catch (Throwable $e) {
                     $db->rollBack();
                     error_log('auftraege inquiries_import #' . $qid . ': ' . $e->getMessage());
@@ -1770,6 +1829,31 @@ try {
             $er = wf_rate('EUR');
             wf_json(['ok' => true, 'suggest' => wf_price_suggest(mb_substr((string)($_GET['name'] ?? ''), 0, 300), $er ? (float)$er['rate'] : 7.46038)]);
 
+        // ---------- Webshop ----------
+        case 'shop_info':
+            wf_json(['ok' => true, 'published' => wf_shop_published(), 'count' => (int)$db->query('SELECT COUNT(*) FROM products WHERE shop = 1 AND active = 1')->fetchColumn(),
+                'no_price' => (int)$db->query('SELECT COUNT(*) FROM products WHERE shop = 1 AND active = 1 AND price <= 0')->fetchColumn(),
+                'translate' => wf_deepl_key() !== '']);
+
+        case 'shop_publish': {
+            need_post();
+            if (!wf_shop_set_published(!empty($in['published']))) {
+                wf_fail('no_site_db', 404);
+            }
+            wf_json(['ok' => true, 'published' => wf_shop_published()]);
+        }
+
+        // Shop-Texte auf Dänisch/Englisch vorschlagen (DeepL), ohne zu speichern
+        case 'shop_translate': {
+            need_post();
+            if (wf_deepl_key() === '') {
+                wf_fail('no_translate_key');
+            }
+            $de = wf_shop_texts_clean(['de' => ['name' => $in['name'] ?? '', 'desc' => $in['desc'] ?? '']]);
+            $tr = wf_shop_fill_translations($de, (string)($in['name'] ?? ''));
+            wf_json(['ok' => true, 'texts' => $tr]);
+        }
+
         // ---------- Produkt-Kategorien (Kategorie > Unterkategorie) ----------
         case 'categories':
             wf_json(['ok' => true, 'categories' => $db->query('SELECT * FROM product_categories ORDER BY sort, name COLLATE NOCASE')->fetchAll()]);
@@ -1797,6 +1881,7 @@ try {
                 $db->prepare('INSERT INTO product_categories (parent_id, name) VALUES (?, ?)')->execute([$parent, $name]);
                 $id = (int)$db->lastInsertId();
             }
+            wf_shop_cat_translate($db, $id, $name);   // Kategorienamen für den Shop auf Dänisch/Englisch
             wf_touch();
             wf_json(['ok' => true, 'id' => $id]);
         }

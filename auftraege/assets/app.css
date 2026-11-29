@@ -653,3 +653,4 @@ body.noscroll{overflow:hidden}
 :root[data-theme="dark"] .mtrow.me:hover,:root[data-theme="dark"] .mtrow.me.on{background:#251c33}
 .mtrow.me .mtd{order:-1}
 .mtrow.me .mtt,.mtrow.me .msnip{text-align:right}
+.shopbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.shopbar .ok{color:#1f9d55;font-weight:600}

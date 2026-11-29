@@ -1,638 +1,647 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="da">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Shop – Wunsch-Fabrik.dk</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<meta name="description" content="Unser Online-Shop ist bald da! Bald kannst du hier Produkte direkt bestellen – aktuell sind wir noch fleißig am Aufbauen.">
+<meta name="description" content="Tøj og gaver med dit eget logo, tryk eller broderi – fra 1 stk. Vælg produkt, farve og størrelser, upload dit logo og bestil. Værksted i Padborg.">
+<link rel="canonical" href="https://www.wunsch-fabrik.dk/shop.html">
+<meta property="og:title" content="Shop – Wunsch-Fabrik.dk">
+<meta property="og:description" content="Tøj og gaver med dit eget logo – tryk og broderi fra 1 stk.">
+<meta property="og:image" content="https://www.wunsch-fabrik.dk/wf-logo.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root {
-  --purple: #8B2BE2;
-  --purple-bright: #A855F7;
-  --purple-soft: rgba(168,85,247,0.15);
-  --bg-deep: #090909;
-  --bg-card: #161616;
-  --bg-card2: #1c1c1c;
-  --text-white: #F0EEF5;
-  --text-muted: #888;
-  --text-dim: #555;
-  --border: rgba(139,43,226,0.2);
+  --purple: #8B2BE2; --purple-bright: #A855F7; --purple-soft: rgba(168,85,247,0.14);
+  --bg: #090909; --card: #141317; --card2: #1b1920; --line: rgba(139,43,226,0.22); --line2: rgba(255,255,255,0.08);
+  --text: #F0EEF5; --muted: #9a95a6; --dim: #5d5866; --ok: #5ad19a; --warn: #f5b14a; --bad: #f87171;
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; overflow-x: hidden; }
-body {
-  background: var(--bg-deep);
-  color: var(--text-white);
-  font-family: 'Outfit', sans-serif;
-  line-height: 1.6;
-  overflow-x: hidden;
-  min-height: 100vh;
-  display: flex; flex-direction: column;
-}
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: 'Outfit', system-ui, sans-serif; line-height: 1.55; min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+body.noscroll { overflow: hidden; }
+a { color: var(--purple-bright); }
+button, input, select, textarea { font: inherit; color: inherit; }
+.hidden { display: none !important; }
 
-/* ─── TOP BAR ─── */
-.top-bar {
-  background: var(--purple);
-  color: #fff; text-align: center;
-  padding: 0.45rem 1rem;
-  font-size: 0.78rem; font-weight: 500;
-  letter-spacing: 0.04em;
-}
-
-/* ─── NAV ─── */
-nav {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 1rem 2rem;
-  background: rgba(9,9,9,0.92);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--border);
-}
-.nav-logo {
-  display: flex; align-items: center; gap: 0.6rem;
-  text-decoration: none; color: var(--text-white);
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1rem; letter-spacing: 0.12em;
-}
-.nav-logo img { height: 34px; width: auto; }
-.nav-back {
-  color: var(--text-muted); text-decoration: none;
-  font-size: 0.82rem; font-weight: 500;
-  display: flex; align-items: center; gap: 0.4rem;
-  transition: color 0.2s;
-}
+/* Kopf */
+.top-bar { background: var(--purple); color: #fff; text-align: center; padding: .42rem 1rem; font-size: .78rem; font-weight: 500; letter-spacing: .03em; }
+nav { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: .8rem 1.5rem; background: rgba(9,9,9,.92); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.nav-logo { display: flex; align-items: center; gap: .55rem; text-decoration: none; color: var(--text); font-family: 'Cormorant Garamond', serif; font-size: 1rem; letter-spacing: .12em; white-space: nowrap; }
+.nav-logo img { height: 32px; width: auto; }
+.nav-r { display: flex; align-items: center; gap: 10px; }
+.nav-back { color: var(--muted); text-decoration: none; font-size: .85rem; }
 .nav-back:hover { color: var(--purple-bright); }
+.langs { display: flex; gap: 2px; background: var(--card); border: 1px solid var(--line2); border-radius: 999px; padding: 2px; }
+.langs button { background: none; border: 0; border-radius: 999px; padding: .25rem .55rem; font-size: .75rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.langs button.on { background: var(--purple); color: #fff; }
+.cart-btn { position: relative; background: var(--purple); color: #fff; border: 0; border-radius: 999px; padding: .5rem 1rem; font-weight: 600; font-size: .9rem; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.cart-btn:hover { background: var(--purple-bright); }
+.cart-n { background: #fff; color: var(--purple); border-radius: 999px; min-width: 20px; height: 20px; font-size: .75rem; display: inline-grid; place-items: center; padding: 0 5px; }
+@media (max-width: 640px) { nav { padding: .7rem 1rem; } .nav-back { display: none; } .nav-logo span { display: none; } }
 
-/* ─── HERO ─── */
-.shop-hero {
-  flex: 1;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center;
-  padding: 4rem 1.5rem;
-  background: radial-gradient(ellipse 70% 60% at 50% 40%, rgba(139,43,226,0.12) 0%, transparent 70%);
-}
-.shop-hero-icon {
-  font-size: 3.5rem; margin-bottom: 1.2rem;
-  animation: float 3s ease-in-out infinite;
-}
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-12px); }
-}
-.shop-hero h1 {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: clamp(2rem, 6vw, 3.4rem);
-  font-weight: 700; margin-bottom: 0.8rem;
-}
-.shop-hero h1 em { font-style: italic; color: var(--purple-bright); }
-.shop-hero p {
-  color: var(--text-muted); font-size: 1rem;
-  max-width: 540px; margin: 0 auto 1.5rem;
-  line-height: 1.7;
-}
-.shop-badge {
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  background: var(--purple-soft); border: 1px solid rgba(168,85,247,0.35);
-  border-radius: 50px; padding: 0.5rem 1.4rem;
-  font-size: 0.85rem; font-weight: 600; color: var(--purple-bright);
-  margin-bottom: 2.5rem;
-}
-.shop-badge .dot {
-  width: 8px; height: 8px; border-radius: 50%;
-  background: var(--purple-bright);
-  animation: pulse 2s ease-in-out infinite;
-}
-@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+/* Bald verfügbar */
+.soon { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4rem 1.25rem; background: radial-gradient(ellipse 70% 60% at 50% 40%, rgba(139,43,226,.13) 0%, transparent 70%); }
+.soon .ico { font-size: 3.2rem; margin-bottom: 1rem; }
+.soon h1 { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.15; margin-bottom: .8rem; }
+.soon h1 em { color: var(--purple-bright); }
+.soon p { color: var(--muted); max-width: 520px; margin: 0 auto 1.6rem; }
 
-/* ─── PREVIEW CATEGORIES ─── */
-.preview-section { width: 100%; max-width: 900px; }
-.preview-label {
-  font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase;
-  color: var(--text-dim); margin-bottom: 1.2rem;
-}
-.preview-grid {
-  display: grid; grid-template-columns: repeat(3, 1fr);
-  gap: 0.8rem;
-}
-.preview-item {
-  background: var(--bg-card); border: 1px solid var(--border);
-  border-radius: 12px; padding: 1.2rem 0.8rem;
-  display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
-  transition: border-color 0.2s, transform 0.2s;
-}
-.preview-item:hover { border-color: rgba(168,85,247,0.4); transform: translateY(-3px); }
-.preview-emoji { font-size: 1.8rem; }
-.preview-name {
-  font-size: 0.78rem; font-weight: 600; color: var(--text-muted);
-  text-align: center; line-height: 1.3;
-}
+/* Shop-Kopf */
+.hero { padding: 2.4rem 1.5rem 1.2rem; text-align: center; background: radial-gradient(ellipse 60% 100% at 50% 0%, rgba(139,43,226,.16) 0%, transparent 70%); }
+.hero h1 { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; }
+.hero h1 em { color: var(--purple-bright); }
+.hero p { color: var(--muted); max-width: 640px; margin: .6rem auto 0; }
+.usps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 1.2rem auto 0; font-size: .85rem; color: var(--text); }
+.usps span::before { content: '✓ '; color: var(--ok); font-weight: 700; }
+.preview-note { max-width: 1240px; margin: 12px auto 0; padding: 10px 14px; border: 1px dashed var(--warn); color: var(--warn); border-radius: 12px; font-size: .9rem; text-align: center; }
 
-/* ─── CTA ─── */
-.shop-cta {
-  margin-top: 2.5rem;
-  display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+/* Aufbau: Kategorien links, Produkte rechts */
+.wrap { width: 100%; max-width: 1240px; margin: 0 auto; padding: 1rem 1.5rem 3rem; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 28px; flex: 1; }
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: .6rem 1rem 2.5rem; } }
+.side h3 { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin: 4px 0 8px; }
+.cats { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.cats button { width: 100%; text-align: left; background: none; border: 0; border-radius: 10px; padding: .5rem .7rem; cursor: pointer; color: var(--text); display: flex; justify-content: space-between; gap: 8px; font-size: .95rem; }
+.cats button:hover { background: var(--card); }
+.cats button.on { background: var(--purple-soft); color: #fff; font-weight: 600; }
+.cats button small { color: var(--dim); font-weight: 400; }
+.cats .sub button { padding-left: 1.6rem; font-size: .88rem; color: var(--muted); }
+.cats .sub button.on { color: #fff; }
+.side-box { margin-top: 18px; padding: 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--card); font-size: .85rem; color: var(--muted); }
+.side-box b { color: var(--text); display: block; margin-bottom: 4px; }
+@media (max-width: 860px) {
+  .side h3, .side-box { display: none; }
+  .cats { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 6px; scrollbar-width: none; }
+  .cats::-webkit-scrollbar { display: none; }
+  .cats li { flex: 0 0 auto; }
+  .cats button { border: 1px solid var(--line); border-radius: 999px; padding: .4rem .85rem; white-space: nowrap; font-size: .88rem; }
+  .cats .sub { display: none; }
+  .cats .sub.show { display: block; }
+  .cats .sub button { padding-left: .85rem; }
 }
-.btn-primary-shop {
-  background: var(--purple); color: #fff; text-decoration: none;
-  padding: 0.85rem 1.8rem; border-radius: 8px;
-  font-size: 0.92rem; font-weight: 600;
-  transition: background 0.2s, transform 0.15s;
-}
-.btn-primary-shop:hover { background: var(--purple-bright); transform: translateY(-2px); }
-.btn-secondary-shop {
-  background: none; color: var(--text-muted); text-decoration: none;
-  border: 1px solid var(--border);
-  padding: 0.85rem 1.8rem; border-radius: 8px;
-  font-size: 0.92rem; font-weight: 600;
-  transition: border-color 0.2s, color 0.2s;
-}
-.btn-secondary-shop:hover { border-color: var(--purple); color: var(--text-white); }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.tools .search { flex: 1 1 220px; min-width: 0; background: var(--card); border: 1px solid var(--line2); border-radius: 999px; padding: .6rem 1rem; outline: none; }
+.tools .search:focus { border-color: var(--purple-bright); }
+.tools select { background: var(--card); border: 1px solid var(--line2); border-radius: 999px; padding: .55rem .9rem; }
+.vat { display: flex; background: var(--card); border: 1px solid var(--line2); border-radius: 999px; padding: 3px; }
+.vat button { border: 0; background: none; border-radius: 999px; padding: .4rem .8rem; cursor: pointer; font-size: .82rem; color: var(--muted); white-space: nowrap; }
+.vat button.on { background: var(--purple); color: #fff; }
+.crumb { font-size: .85rem; color: var(--muted); margin-bottom: 10px; }
+.crumb b { color: var(--text); }
 
-/* ─── FOOTER ─── */
-footer {
-  background: var(--bg-deep);
-  border-top: 1px solid var(--border);
-  padding: 3rem 2rem;
-  text-align: center;
-}
-.footer-logo { font-family: 'Cormorant Garamond', serif; font-size: 1.3rem; letter-spacing: 0.15em; color: var(--text-white); margin-bottom: 0.4rem; }
-.footer-logo span { color: var(--text-white); }
-.footer-tag { font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 2rem; }
-.footer-links { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; margin-bottom: 2rem; }
-.footer-links a { color: var(--text-muted); text-decoration: none; font-size: 0.82rem; transition: color 0.2s; }
-.footer-links a:hover { color: var(--purple-bright); }
-.footer-copy { font-size: 0.76rem; color: var(--text-dim); }
-.footer-legal {
-  display: flex; justify-content: center; align-items: center;
-  gap: 0.75rem; margin-bottom: 1rem;
-}
-.footer-legal a {
-  color: var(--text-dim); text-decoration: none;
-  font-size: 0.76rem; transition: color 0.2s;
-}
-.footer-legal a:hover { color: var(--purple-bright); }
-.footer-legal span { color: var(--text-dim); font-size: 0.76rem; }
+/* Produktkarten */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+@media (max-width: 480px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+.card { background: var(--card); border: 1px solid var(--line2); border-radius: 16px; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; transition: border-color .2s, transform .2s; text-align: left; padding: 0; }
+.card:hover, .card:focus-visible { border-color: var(--purple-bright); transform: translateY(-2px); outline: none; }
+.card .img { position: relative; aspect-ratio: 1 / 1; background: #f4f3f6; display: grid; place-items: center; font-size: 2.6rem; }
+.card .img img { width: 100%; height: 100%; object-fit: contain; }
+.badge { position: absolute; top: 10px; left: 10px; background: var(--purple); color: #fff; font-size: .7rem; font-weight: 700; letter-spacing: .04em; padding: .2rem .55rem; border-radius: 999px; text-transform: uppercase; }
+.card .bd { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.card .nm { font-weight: 600; font-size: .98rem; line-height: 1.3; }
+.card .cat { font-size: .75rem; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+.sw { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
+.sw i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); display: inline-block; }
+.sw small { color: var(--dim); font-size: .75rem; }
+.card .pr { margin-top: auto; padding-top: 6px; font-weight: 700; font-size: 1.05rem; }
+.card .pr small { font-weight: 400; color: var(--muted); font-size: .75rem; }
+.empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 3rem 1rem; border: 1px dashed var(--line2); border-radius: 16px; }
 
-/* ─── VISITOR COUNTER ─── */
-.visitor-counter {
-  margin-top: 1rem;
-  display: flex; justify-content: center; align-items: center;
-  gap: 0.6rem; flex-wrap: wrap;
-  font-size: 0.74rem; color: var(--text-dim);
-}
-.vc-item { display: flex; align-items: center; gap: 0.35rem; }
-.vc-sep { color: var(--text-dim); opacity: 0.4; }
-.vc-dot {
-  width: 7px; height: 7px; border-radius: 50%;
-  display: inline-block;
-}
-.vc-online {
-  background: #22c55e;
-  box-shadow: 0 0 6px rgba(34,197,94,0.7);
-  animation: vcPulse 2s ease-in-out infinite;
-}
-@keyframes vcPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
-}
+/* Fenster (Produkt, Warenkorb, Kasse) */
+.ov { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.65); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 4vh 16px; }
+.dlg { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 20px; width: 100%; max-width: 980px; padding: 24px; }
+.dlg.narrow { max-width: 620px; }
+.x { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line2); background: var(--card2); cursor: pointer; font-size: 1rem; }
+@media (max-width: 640px) { .ov { padding: 0; } .dlg { border-radius: 0; min-height: 100vh; padding: 18px 16px 24px; } .dlg:has(.stick) { padding-bottom: 170px; } }
+.pd { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; }
+@media (max-width: 760px) { .pd { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+.gal .main { aspect-ratio: 1 / 1; background: #f4f3f6; border-radius: 14px; display: grid; place-items: center; overflow: hidden; font-size: 4rem; }
+.gal .main img { width: 100%; height: 100%; object-fit: contain; }
+.thumbs { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.thumbs button { width: 58px; height: 58px; border-radius: 10px; border: 2px solid transparent; background: #f4f3f6; padding: 0; overflow: hidden; cursor: pointer; }
+.thumbs button.on { border-color: var(--purple-bright); }
+.thumbs img { width: 100%; height: 100%; object-fit: contain; }
+.pd h2 { font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 1.9rem; line-height: 1.15; padding-right: 40px; }
+.pd .sku { color: var(--dim); font-size: .8rem; margin-top: 2px; }
+.pd .price { font-size: 1.5rem; font-weight: 700; margin: 10px 0 2px; }
+.pd .price small { font-size: .82rem; font-weight: 400; color: var(--muted); }
+.pd .desc { color: var(--muted); white-space: pre-line; margin: 10px 0; font-size: .95rem; }
+.fld { margin-top: 14px; }
+.fld > label, .lbl { display: block; font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { border: 1px solid var(--line2); background: var(--card2); border-radius: 999px; padding: .38rem .8rem; cursor: pointer; font-size: .88rem; display: flex; align-items: center; gap: 6px; }
+.chips button.on { border-color: var(--purple-bright); background: var(--purple-soft); }
+.chips button i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); }
+.sizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.sizes label { display: flex; flex-direction: column; align-items: center; gap: 3px; background: var(--card2); border: 1px solid var(--line2); border-radius: 10px; padding: 6px 4px; font-size: .8rem; color: var(--muted); }
+.sizes input { width: 100%; text-align: center; background: var(--bg); border: 1px solid var(--line2); border-radius: 8px; padding: .35rem; color: var(--text); }
+.sizes label.has { border-color: var(--purple-bright); color: #fff; }
+.qty { display: flex; align-items: center; gap: 6px; }
+.qty button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line2); background: var(--card2); cursor: pointer; font-size: 1.1rem; }
+.qty input { width: 80px; text-align: center; background: var(--bg); border: 1px solid var(--line2); border-radius: 10px; padding: .5rem; }
+.inp, select.inp, textarea.inp { width: 100%; background: var(--bg); border: 1px solid var(--line2); border-radius: 12px; padding: .65rem .85rem; outline: none; }
+.inp:focus { border-color: var(--purple-bright); }
+textarea.inp { resize: vertical; min-height: 70px; }
+.hint { font-size: .82rem; color: var(--muted); margin-top: 6px; }
+.warnline { font-size: .85rem; color: var(--warn); margin-top: 6px; }
+.err { color: var(--bad); font-size: .9rem; margin-top: 8px; }
+.sumrow { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line2); }
+.sumrow b { font-size: 1.25rem; }
+.btn { background: var(--purple); color: #fff; border: 0; border-radius: 999px; padding: .8rem 1.5rem; font-weight: 600; cursor: pointer; font-size: 1rem; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn:hover { background: var(--purple-bright); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn.ghost { background: none; border: 1px solid var(--line); color: var(--text); }
+.btn.wide { width: 100%; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.g3 { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+@media (max-width: 520px) { .g2, .g3 { grid-template-columns: minmax(0, 1fr); } }
+details.fin { margin-top: 14px; border: 1px solid var(--line2); border-radius: 14px; padding: 10px 14px; background: var(--card2); }
+details.fin summary { cursor: pointer; font-weight: 600; }
+.stick { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--card) 30%); padding-top: 14px; }
+@media (max-width: 640px) { .stick { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px; background: var(--card); border-top: 1px solid var(--line); } }
 
-@media (max-width: 600px) {
-  nav { padding: 0.8rem 1.2rem; }
-  .shop-hero { padding: 3rem 1.2rem; }
-  .preview-grid { grid-template-columns: repeat(3, 1fr); }
-}
+/* Warenkorb */
+.cl { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--line2); }
+.cl .im { width: 64px; height: 64px; border-radius: 10px; background: #f4f3f6; display: grid; place-items: center; overflow: hidden; font-size: 1.6rem; }
+.cl .im img { width: 100%; height: 100%; object-fit: contain; }
+.cl small { color: var(--muted); display: block; }
+.cl .r { text-align: right; white-space: nowrap; }
+.cl .rm { background: none; border: 0; color: var(--dim); cursor: pointer; font-size: .82rem; margin-top: 4px; }
+.cl .rm:hover { color: var(--bad); }
+.cl .ed { background: none; border: 0; color: var(--purple-bright); cursor: pointer; font-size: .82rem; margin-top: 4px; padding: 0; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg label { flex: 1 1 160px; border: 1px solid var(--line2); background: var(--card2); border-radius: 12px; padding: 10px 12px; cursor: pointer; display: flex; gap: 8px; align-items: flex-start; font-size: .92rem; }
+.seg label.on { border-color: var(--purple-bright); background: var(--purple-soft); }
+.seg input { accent-color: var(--purple); margin-top: 4px; }
+.chk { display: flex; gap: 8px; align-items: flex-start; font-size: .88rem; color: var(--muted); margin-top: 10px; cursor: pointer; }
+.chk input { accent-color: var(--purple); margin-top: 4px; }
+.done { text-align: center; padding: 20px 0; }
+.done .ico { font-size: 3rem; }
+.done h2 { font-family: 'Cormorant Garamond', serif; font-size: 2rem; font-weight: 600; margin: 8px 0; }
+.done p { color: var(--muted); max-width: 480px; margin: 0 auto 10px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #222; border: 1px solid var(--line); color: #fff; padding: .7rem 1.2rem; border-radius: 999px; z-index: 80; font-size: .92rem; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 
-/* ─── LOADING ─── */
-.shop-loading {
-  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 1rem; padding: 4rem 1.5rem; color: var(--text-muted);
-}
-.shop-loading .shop-hero-icon { animation: float 3s ease-in-out infinite; }
-
-/* ─── LIVE SHOP ─── */
-.live-shop {
-  flex: 1; max-width: 1100px; margin: 0 auto; width: 100%;
-  padding: 2.5rem 1.5rem 4rem;
-}
-.shop-header { text-align: center; margin-bottom: 2rem; }
-.shop-header h1 {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 700; margin-bottom: 0.6rem;
-}
-.shop-header p { color: var(--text-muted); font-size: 0.92rem; max-width: 480px; margin: 0 auto; }
-
-.cat-filter {
-  display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center;
-  margin-bottom: 2rem;
-}
-.cat-btn {
-  background: var(--bg-card); border: 1px solid var(--border);
-  border-radius: 50px; padding: 0.5rem 1.2rem;
-  color: var(--text-muted); font-family: 'Outfit', sans-serif;
-  font-size: 0.8rem; font-weight: 600; cursor: pointer;
-  transition: all 0.2s;
-}
-.cat-btn:hover { border-color: var(--purple); color: var(--text-white); }
-.cat-btn.active { background: var(--purple); border-color: var(--purple); color: #fff; }
-
-.product-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 1.3rem;
-}
-.product-card {
-  background: var(--bg-card); border: 1px solid var(--border);
-  border-radius: 14px; overflow: hidden;
-  transition: transform 0.2s, border-color 0.2s;
-}
-.product-card:hover { transform: translateY(-3px); border-color: rgba(168,85,247,0.4); }
-.product-img {
-  width: 100%; aspect-ratio: 4/3; background: var(--bg-card2);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 2.6rem; position: relative; overflow: hidden;
-}
-.product-img img { width: 100%; height: 100%; object-fit: cover; }
-.product-badge {
-  position: absolute; top: 0.6rem; left: 0.6rem;
-  background: var(--purple); color: #fff;
-  font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em;
-  padding: 0.2rem 0.6rem; border-radius: 50px; text-transform: uppercase;
-}
-.product-body { padding: 1.1rem; }
-.product-cat {
-  font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase;
-  color: var(--purple-bright); margin-bottom: 0.3rem;
-}
-.product-name {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.15rem; font-weight: 700; margin-bottom: 0.4rem; line-height: 1.25;
-}
-.product-desc {
-  font-size: 0.8rem; color: var(--text-muted); line-height: 1.55; margin-bottom: 0.8rem;
-}
-.product-price {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.2rem; font-weight: 700; margin-bottom: 0.5rem;
-}
-.product-price .from { font-size: 0.68rem; font-weight: 400; color: var(--text-muted); }
-.product-info { font-size: 0.72rem; color: var(--text-dim); margin-bottom: 0.8rem; }
-.product-cta {
-  display: block; text-align: center;
-  background: var(--purple); color: #fff; text-decoration: none;
-  padding: 0.6rem; border-radius: 7px;
-  font-size: 0.82rem; font-weight: 600; transition: background 0.2s;
-}
-.product-cta:hover { background: var(--purple-bright); }
-.empty-products {
-  text-align: center; padding: 3rem 1rem; color: var(--text-dim);
-  grid-column: 1 / -1;
-}
+footer { text-align: center; padding: 2.5rem 1rem; border-top: 1px solid var(--line); color: var(--dim); font-size: .8rem; }
+footer .fl { display: flex; justify-content: center; gap: 1.4rem; flex-wrap: wrap; margin: .8rem 0; }
+footer a { color: var(--muted); text-decoration: none; }
+footer a:hover { color: var(--purple-bright); }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 </style>
 </head>
 <body>
 
-<div class="top-bar">🧵 Wir fertigen bereits ab 1 Stück &nbsp;·&nbsp; Siebdruck lohnt sich ab 50 Stück</div>
+<div class="top-bar" id="topBar">🧵 Fra 1 stk · Eget værksted i Padborg · Ordrebekræftelse før du betaler</div>
 
 <nav>
-  <a class="nav-logo" href="index.html">
-    <img src="wf-logo.png" alt="WF">
-    WUNSCH-FABRIK.DK
-  </a>
-  <a class="nav-back" href="index.html" id="navBack">← Zurück zur Website</a>
+  <a class="nav-logo" href="index.html"><img src="wf-logo.png" alt="Wunsch-Fabrik.dk"><span>WUNSCH-FABRIK.DK</span></a>
+  <div class="nav-r">
+    <a class="nav-back" href="index.html" id="navBack">← Til hjemmesiden</a>
+    <div class="langs" id="langs"></div>
+    <button class="cart-btn hidden" id="cartBtn" type="button">🛒 <span id="cartLbl">Kurv</span> <span class="cart-n" id="cartN">0</span></button>
+  </div>
 </nav>
 
-<div class="shop-hero" id="comingSoon" style="display:none;">
-  <div class="shop-hero-icon">🧵✨</div>
-  <h1 id="heroTitle">Unser Shop ist <em>im Aufbau</em></h1>
-  <p id="heroDesc">Wir lesen gerade fleißig Eure Wünsche und packen sie nach und nach in unseren neuen Shop. Bald könnt ihr hier eure Lieblingsprodukte direkt bestellen!</p>
-  <div class="shop-badge" id="heroBadge"><span class="dot"></span> Bald verfügbar</div>
-
-  <div class="preview-section">
-    <div class="preview-label" id="previewLabel">Das erwartet euch demnächst</div>
-    <div class="preview-grid">
-      <div class="preview-item"><span class="preview-emoji">🧵</span><span class="preview-name" data-key="cat_sticken">Bestickte<br>Textilien</span></div>
-      <div class="preview-item"><span class="preview-emoji">🖨</span><span class="preview-name" data-key="cat_dtf">DTF<br>Druck</span></div>
-      <div class="preview-item"><span class="preview-emoji">✂️</span><span class="preview-name" data-key="cat_plotten">Plott &<br>Folie</span></div>
-      <div class="preview-item"><span class="preview-emoji">◇</span><span class="preview-name" data-key="cat_gravieren">Gravur &<br>Geschenke</span></div>
-      <div class="preview-item"><span class="preview-emoji">⊞</span><span class="preview-name" data-key="cat_siebdruck">Sieb-<br>druck</span></div>
-      <div class="preview-item"><span class="preview-emoji">✨</span><span class="preview-name" data-key="cat_mehr">Und noch<br>mehr...</span></div>
-    </div>
-  </div>
-
-  <div class="shop-cta">
-    <a class="btn-primary-shop" href="index.html#kontakt" id="ctaWish">✉ Jetzt schon Wunsch äußern</a>
-    <a class="btn-secondary-shop" href="index.html" id="ctaSite">Zur Website</a>
+<div class="soon hidden" id="soon">
+  <div class="ico">🧵✨</div>
+  <h1 id="soonH"></h1>
+  <p id="soonP"></p>
+  <div class="row" style="justify-content:center">
+    <a class="btn" href="index.html#kontakt" id="soonCta"></a>
+    <a class="btn ghost" href="index.html" id="soonSite"></a>
   </div>
 </div>
 
-<!-- LIVE SHOP -->
-<div class="live-shop" id="liveShop" style="display:none;">
-  <div class="shop-header">
-    <h1 id="shopTitle">Unser Shop</h1>
-    <p id="shopDesc">Wähle Dein Produkt – wir veredeln es mit Herzblut.</p>
+<div id="shop" class="hidden" style="flex:1;display:flex;flex-direction:column">
+  <div class="hero">
+    <h1 id="heroH"></h1>
+    <p id="heroP"></p>
+    <div class="usps" id="usps"></div>
+    <div class="preview-note hidden" id="previewNote"></div>
   </div>
-  <div class="cat-filter" id="catFilter"></div>
-  <div class="product-grid" id="productGrid"></div>
+  <div class="wrap">
+    <aside class="side">
+      <h3 id="catH"></h3>
+      <ul class="cats" id="cats"></ul>
+      <div class="side-box" id="sideBox"></div>
+    </aside>
+    <main>
+      <div class="tools">
+        <input class="search" type="search" id="q" autocomplete="off">
+        <select id="sort"></select>
+        <div class="vat" id="vat"></div>
+      </div>
+      <div class="crumb" id="crumb"></div>
+      <div class="grid" id="grid"></div>
+    </main>
+  </div>
 </div>
 
-<!-- Lade-Anzeige -->
-<div class="shop-loading" id="shopLoading">
-  <div class="shop-hero-icon">🧵</div>
-  <p id="loadingText">Lädt...</p>
-</div>
+<div class="soon" id="loading"><div class="ico">🧵</div><p>…</p></div>
 
 <footer>
-  <div class="footer-logo"><img src="wf-logo.png" alt="WF" style="height:32px;width:auto;vertical-align:middle;margin-right:0.5rem;opacity:0.85;"> <span data-i18n="brand_name">WUNSCH-FABRIK.DK</span></div>
-  <div class="footer-tag" data-i18n="footer_tag">Damit Dein Wunsch kein Wunsch bleiben muss.</div>
-  <div class="footer-links">
-    <a href="index.html#leistungen" data-i18n="nav_services">Leistungen</a>
-    <a href="index.html#portfolio" data-i18n="nav_examples">Impressionen</a>
-    <a href="index.html#referenzen" data-i18n="nav_references">Referenzen</a>
-    <a href="index.html#faq" data-i18n="nav_faq">FAQ</a>
-    <a href="shop.html" data-i18n="nav_shop">Shop</a>
-    <a href="index.html#kontakt" data-i18n="nav_contact">Kontakt</a>
+  <div><img src="wf-logo.png" alt="" style="height:26px;vertical-align:middle;opacity:.85"> WUNSCH-FABRIK.DK</div>
+  <div class="fl">
+    <a href="index.html" id="fHome">Forside</a>
+    <a href="index.html#kontakt" id="fContact">Kontakt</a>
+    <a href="index.html?legal=impressum" id="fImp">Impressum</a>
+    <a href="index.html?legal=agb" id="fAgb">Handelsbetingelser</a>
+    <a href="index.html?legal=datenschutz" id="fPriv">Privatlivspolitik</a>
   </div>
-  <div class="footer-legal">
-    <a href="index.html?legal=impressum" data-i18n="legal_impressum">Impressum</a>
-    <span>·</span>
-    <a href="index.html?legal=agb" data-i18n="legal_agb">AGB</a>
-    <span>·</span>
-    <a href="index.html?legal=datenschutz" data-i18n="legal_privacy">Datenschutz</a>
-  </div>
-  <div class="footer-copy">© 2026 Wunsch-Fabrik.dk · Teglgård 1, Vilsbæk, 6330 Padborg</div>
-  <div class="visitor-counter" id="visitorCounter" style="display:none;">
-    <span class="vc-item"><span class="vc-dot vc-online"></span><span id="vcOnline">–</span> <span data-i18n="vc_online">online</span></span>
-    <span class="vc-sep">·</span>
-    <span class="vc-item"><span id="vcTotal">–</span> <span data-i18n="vc_total">Besucher gesamt</span></span>
-  </div>
+  <div>© 2026 Wunsch-Fabrik.dk · Teglgård 1, Vilsbæk, 6330 Padborg · hej@wunsch-fabrik.dk</div>
 </footer>
 
 <script>
-// ─── ÜBERSETZUNGEN ───────────────────────────────────────────────
-const translations = {
-  de: {
-    nav_back: '← Zurück zur Website',
-    title: 'Unser Shop ist',
-    title_em: 'im Aufbau',
-    desc: 'Wir lesen gerade fleißig Eure Wünsche und packen sie nach und nach in unseren neuen Shop. Bald könnt ihr hier eure Lieblingsprodukte direkt bestellen!',
-    badge: 'Bald verfügbar',
-    preview_label: 'Das erwartet euch demnächst',
-    cat_sticken: 'Bestickte<br>Textilien',
-    cat_dtf: 'DTF<br>Druck',
-    cat_plotten: 'Plott &<br>Folie',
-    cat_gravieren: 'Gravur &<br>Geschenke',
-    cat_siebdruck: 'Sieb-<br>druck',
-    cat_mehr: 'Und noch<br>mehr...',
-    cta_wish: '✉ Jetzt schon Wunsch äußern',
-    cta_site: 'Zur Website',
-    loading: 'Lädt...',
-    shop_title: 'Unser Shop',
-    shop_desc: 'Wähle Dein Produkt – wir veredeln es mit Herzblut.',
-    cat_all: '✦ Alle',
-    cat_label_sticken: '🧵 Sticken',
-    cat_label_dtf: '🖨 DTF Druck',
-    cat_label_plotten: '✂️ Plotten',
-    cat_label_gravieren: '◇ Gravieren',
-    cat_label_siebdruck: '⊞ Siebdruck',
-    cat_label_sonstiges: '✨ Sonstiges',
-    empty_cat: 'Keine Produkte in dieser Kategorie.',
-    from: 'ab',
-    buy_now: '🛒 Jetzt kaufen',
-    footer: '© 2026 Wunsch-Fabrik.dk · Teglgård 1, Vilsbæk, 6330 Padborg',
-  },
+'use strict';
+// ─── Texte ───────────────────────────────────────────────────────────
+const TX = {
   da: {
-    nav_back: '← Tilbage til hjemmesiden',
-    title: 'Vores shop er',
-    title_em: 'under opbygning',
-    desc: 'Vi læser i øjeblikket flittigt jeres ønsker og pakker dem løbende ind i vores nye shop. Snart kan I bestille jeres favoritprodukter direkte her!',
-    badge: 'Snart tilgængelig',
-    preview_label: 'Det kan I se frem til',
-    cat_sticken: 'Broderede<br>tekstiler',
-    cat_dtf: 'DTF<br>tryk',
-    cat_plotten: 'Plot &<br>folie',
-    cat_gravieren: 'Gravering &<br>gaver',
-    cat_siebdruck: 'Silke-<br>tryk',
-    cat_mehr: 'Og meget<br>mere...',
-    cta_wish: '✉ Send allerede dit ønske',
-    cta_site: 'Til hjemmesiden',
-    loading: 'Indlæser...',
-    shop_title: 'Vores shop',
-    shop_desc: 'Vælg dit produkt – vi forædler det med hjerte.',
-    cat_all: '✦ Alle',
-    cat_label_sticken: '🧵 Broderi',
-    cat_label_dtf: '🖨 DTF tryk',
-    cat_label_plotten: '✂️ Plot',
-    cat_label_gravieren: '◇ Gravering',
-    cat_label_siebdruck: '⊞ Silketryk',
-    cat_label_sonstiges: '✨ Andet',
-    empty_cat: 'Ingen produkter i denne kategori.',
-    from: 'fra',
-    buy_now: '🛒 Køb nu',
-    footer: '© 2026 Wunsch-Fabrik.dk · Teglgård 1, Vilsbæk, 6330 Padborg',
+    top: '🧵 Fra 1 stk · Eget værksted i Padborg · Ordrebekræftelse før du betaler', back: '← Til hjemmesiden', cart: 'Kurv',
+    soonH: 'Vores shop er <em>på vej</em>', soonP: 'Vi lægger løbende produkter ind. Indtil da laver vi gerne dit ønske direkte – skriv til os!', soonCta: '✉ Send dit ønske', soonSite: 'Til hjemmesiden',
+    heroH: 'Tøj & gaver med <em>dit logo</em>', heroP: 'Vælg produkt, farve og størrelser, upload dit logo – vi trykker eller broderer det i vores værksted i Padborg.',
+    usps: ['Fra 1 stk', 'Tryk & broderi', 'Ordrebekræftelse før betaling', 'Gratis afhentning i Padborg'],
+    preview: 'Forhåndsvisning – shoppen er endnu ikke online. Bestilling er først mulig, når den er sat online i Auftrags-appen.',
+    catH: 'Kategorier', all: 'Alle produkter', search: 'Søg produkt …', sortRec: 'Anbefalet', sortLow: 'Pris stigende', sortHigh: 'Pris faldende', sortName: 'Navn A–Å',
+    vatIncl: 'Privat · inkl. moms', vatExcl: 'Firma · ekskl. moms', side: '<b>Sådan virker det</b>1. Vælg produkt og størrelser<br>2. Upload logo eller beskriv dit ønske<br>3. Du får en ordrebekræftelse med endelig pris<br>4. Først når du godkender, går vi i gang',
+    none: 'Ingen produkter fundet.', noneAll: 'Der er endnu ingen produkter i shoppen.', n: '{0} produkter', from: 'fra', perUnit: '/ stk', onReq: 'Pris på forespørgsel', incl: 'inkl. moms', excl: 'ekskl. moms', colors: '{0} farver',
+    choose: 'Vælg', qty: 'Antal', sizesH: 'Størrelser og antal', sizesHint: 'Skriv antal pr. størrelse.', min: 'Mindsteantal: {0} stk',
+    finH: '🎨 Logo, tryk eller broderi', tech: 'Teknik', techs: ['Ved ikke endnu – rådgiv mig', 'Tryk', 'Broderi', 'Uden logo'], place: 'Placering', places: ['Bryst venstre', 'Bryst højre', 'Front stor', 'Ryg', 'Ærme', 'Nakke'],
+    note: 'Dit ønske (tekst, farver, størrelse på logo …)', notePh: 'fx “Logo i hvid, ca. 8 cm bredt, navn på ryggen”', logoHint: 'Logoet uploader du til sidst i kassen.',
+    add: 'Læg i kurven', update: 'Opdatér', added: '✓ Lagt i kurven', needOpt: 'Vælg venligst: {0}', needQty: 'Angiv venligst antal', total: 'I alt',
+    cartH: 'Din kurv', cartEmpty: 'Kurven er tom.', edit: 'Ret', remove: 'Fjern', subtotal: 'Subtotal', toCheckout: 'Til bestilling →', goOn: 'Fortsæt med at handle',
+    finalNote: 'Den endelige pris inkl. tryk/broderi og fragt får du i ordrebekræftelsen. Du betaler først, når du har godkendt den.',
+    coH: 'Bestilling', who: 'Jeg bestiller som', priv: 'Privatperson', biz: 'Firma / forening', name: 'Navn *', email: 'E-mail *', phone: 'Telefon', company: 'Firma / forening *', vatId: 'CVR / momsnr.',
+    deliv: 'Levering', pickup: 'Afhentning i Padborg (gratis)', ship: 'Forsendelse (pris i ordrebekræftelsen)', street: 'Adresse *', zip: 'Postnr. *', city: 'By *', country: 'Land', wish: 'Ønsket leveringsdato', msg: 'Besked til os',
+    file: 'Logo / fil (valgfrit)', fileHint: 'PNG, JPG, PDF, SVG, AI … max. 30 MB. Du kan også sende den senere.', terms: 'Jeg har læst <a href="index.html?legal=agb" target="_blank">handelsbetingelserne</a> og <a href="index.html?legal=datenschutz" target="_blank">privatlivspolitikken</a>. *',
+    nl: 'Ja tak til nyhedsbrevet (et par gange om året, kan altid afmeldes).', send: 'Send bestilling', sending: 'Sender …', back2: '← Tilbage til kurven',
+    errInput: 'Udfyld venligst navn, e-mail og accepter betingelserne.', errAddr: 'Udfyld venligst adressen eller vælg afhentning.', errRate: 'For mange bestillinger på kort tid – prøv igen senere.', errOffline: 'Shoppen er ikke online endnu.', errMin: 'Mindsteantal ikke nået for: {0}', errNet: 'Forbindelsesfejl – prøv igen.', errEmpty: 'Kurven er tom.',
+    doneH: 'Tak for din bestilling!', doneP: 'Din bestilling {0} er modtaget. Du får straks en bekræftelse på mail, og inden for 1–2 hverdage sender vi dig ordrebekræftelsen med den endelige pris.', doneBtn: 'Til forsiden',
+    fHome: 'Forside', fContact: 'Kontakt', fImp: 'Impressum', fAgb: 'Handelsbetingelser', fPriv: 'Privatlivspolitik', ctry: { DK: 'Danmark', DE: 'Tyskland', SE: 'Sverige', NO: 'Norge', NL: 'Holland', XX: 'Andet' },
+  },
+  de: {
+    top: '🧵 Ab 1 Stück · Eigene Werkstatt in Padborg · Auftragsbestätigung bevor du zahlst', back: '← Zur Website', cart: 'Warenkorb',
+    soonH: 'Unser Shop ist <em>im Aufbau</em>', soonP: 'Wir stellen nach und nach Produkte ein. Bis dahin machen wir deinen Wunsch gern direkt – schreib uns!', soonCta: '✉ Wunsch senden', soonSite: 'Zur Website',
+    heroH: 'Kleidung & Geschenke mit <em>deinem Logo</em>', heroP: 'Produkt, Farbe und Größen wählen, Logo hochladen – wir drucken oder besticken es in unserer Werkstatt in Padborg.',
+    usps: ['Ab 1 Stück', 'Druck & Stick', 'Auftragsbestätigung vor Zahlung', 'Kostenlose Abholung in Padborg'],
+    preview: 'Vorschau – der Shop ist noch nicht online. Bestellen geht erst, wenn er in der Auftrags-App online geschaltet ist.',
+    catH: 'Kategorien', all: 'Alle Produkte', search: 'Produkt suchen …', sortRec: 'Empfohlen', sortLow: 'Preis aufsteigend', sortHigh: 'Preis absteigend', sortName: 'Name A–Z',
+    vatIncl: 'Privat · inkl. Moms', vatExcl: 'Firma · zzgl. Moms', side: '<b>So funktioniert’s</b>1. Produkt und Größen wählen<br>2. Logo hochladen oder Wunsch beschreiben<br>3. Du bekommst eine Auftragsbestätigung mit Endpreis<br>4. Erst nach deiner Zusage legen wir los',
+    none: 'Keine Produkte gefunden.', noneAll: 'Noch keine Produkte im Shop.', n: '{0} Produkte', from: 'ab', perUnit: '/ Stk.', onReq: 'Preis auf Anfrage', incl: 'inkl. Moms', excl: 'zzgl. Moms', colors: '{0} Farben',
+    choose: 'Wählen', qty: 'Menge', sizesH: 'Größen und Menge', sizesHint: 'Menge je Größe eintragen.', min: 'Mindestmenge: {0} Stk.',
+    finH: '🎨 Logo, Druck oder Stick', tech: 'Technik', techs: ['Weiß ich noch nicht – bitte beraten', 'Druck', 'Stick', 'Ohne Logo'], place: 'Position', places: ['Brust links', 'Brust rechts', 'Vorne groß', 'Rücken', 'Ärmel', 'Nacken'],
+    note: 'Dein Wunsch (Text, Farben, Logogröße …)', notePh: 'z. B. „Logo in Weiß, ca. 8 cm breit, Name auf dem Rücken“', logoHint: 'Das Logo lädst du am Ende bei der Bestellung hoch.',
+    add: 'In den Warenkorb', update: 'Aktualisieren', added: '✓ Im Warenkorb', needOpt: 'Bitte wählen: {0}', needQty: 'Bitte Menge angeben', total: 'Gesamt',
+    cartH: 'Dein Warenkorb', cartEmpty: 'Der Warenkorb ist leer.', edit: 'Ändern', remove: 'Entfernen', subtotal: 'Zwischensumme', toCheckout: 'Zur Bestellung →', goOn: 'Weiter einkaufen',
+    finalNote: 'Den Endpreis inkl. Druck/Stick und Versand bekommst du mit der Auftragsbestätigung. Du zahlst erst, wenn du sie angenommen hast.',
+    coH: 'Bestellung', who: 'Ich bestelle als', priv: 'Privatperson', biz: 'Firma / Verein', name: 'Name *', email: 'E-Mail *', phone: 'Telefon', company: 'Firma / Verein *', vatId: 'CVR / USt-IdNr.',
+    deliv: 'Lieferung', pickup: 'Abholung in Padborg (kostenlos)', ship: 'Versand (Preis in der Auftragsbestätigung)', street: 'Straße und Nr. *', zip: 'PLZ *', city: 'Ort *', country: 'Land', wish: 'Wunschtermin', msg: 'Nachricht an uns',
+    file: 'Logo / Datei (optional)', fileHint: 'PNG, JPG, PDF, SVG, AI … bis 30 MB. Du kannst sie auch später schicken.', terms: 'Ich habe die <a href="index.html?legal=agb" target="_blank">AGB</a> und die <a href="index.html?legal=datenschutz" target="_blank">Datenschutzerklärung</a> gelesen. *',
+    nl: 'Ja, Newsletter bitte (ein paar Mal im Jahr, jederzeit abbestellbar).', send: 'Bestellung absenden', sending: 'Wird gesendet …', back2: '← Zurück zum Warenkorb',
+    errInput: 'Bitte Name und E-Mail ausfüllen und die AGB bestätigen.', errAddr: 'Bitte Adresse ausfüllen oder Abholung wählen.', errRate: 'Zu viele Bestellungen in kurzer Zeit – bitte später noch einmal.', errOffline: 'Der Shop ist noch nicht online.', errMin: 'Mindestmenge nicht erreicht bei: {0}', errNet: 'Verbindungsfehler – bitte noch einmal.', errEmpty: 'Der Warenkorb ist leer.',
+    doneH: 'Danke für deine Bestellung!', doneP: 'Deine Bestellung {0} ist angekommen. Du bekommst gleich eine Bestätigung per Mail und innerhalb von 1–2 Werktagen die Auftragsbestätigung mit dem Endpreis.', doneBtn: 'Zur Startseite',
+    fHome: 'Startseite', fContact: 'Kontakt', fImp: 'Impressum', fAgb: 'AGB', fPriv: 'Datenschutz', ctry: { DK: 'Dänemark', DE: 'Deutschland', SE: 'Schweden', NO: 'Norwegen', NL: 'Niederlande', XX: 'Anderes' },
   },
   en: {
-    nav_back: '← Back to website',
-    title: 'Our shop is',
-    title_em: 'under construction',
-    desc: "We're busy reading your wishes and adding them to our new shop bit by bit. Soon you'll be able to order your favourite products directly here!",
-    badge: 'Coming soon',
-    preview_label: "What's coming up",
-    cat_sticken: 'Embroidered<br>textiles',
-    cat_dtf: 'DTF<br>printing',
-    cat_plotten: 'Plotting &<br>film',
-    cat_gravieren: 'Engraving &<br>gifts',
-    cat_siebdruck: 'Screen<br>printing',
-    cat_mehr: 'And much<br>more...',
-    cta_wish: '✉ Send us your wish now',
-    cta_site: 'To the website',
-    loading: 'Loading...',
-    shop_title: 'Our Shop',
-    shop_desc: "Pick your product – we'll personalise it with love.",
-    cat_all: '✦ All',
-    cat_label_sticken: '🧵 Embroidery',
-    cat_label_dtf: '🖨 DTF printing',
-    cat_label_plotten: '✂️ Plotting',
-    cat_label_gravieren: '◇ Engraving',
-    cat_label_siebdruck: '⊞ Screen printing',
-    cat_label_sonstiges: '✨ Other',
-    empty_cat: 'No products in this category.',
-    from: 'from',
-    buy_now: '🛒 Buy now',
-    footer: '© 2026 Wunsch-Fabrik.dk · Teglgård 1, Vilsbæk, 6330 Padborg',
+    top: '🧵 From 1 piece · Own workshop in Padborg · Order confirmation before you pay', back: '← Back to website', cart: 'Cart',
+    soonH: 'Our shop is <em>on its way</em>', soonP: "We're adding products step by step. Until then we'll happily make your wish directly – just write to us!", soonCta: '✉ Send your wish', soonSite: 'To the website',
+    heroH: 'Clothing & gifts with <em>your logo</em>', heroP: 'Pick a product, colour and sizes, upload your logo – we print or embroider it in our workshop in Padborg.',
+    usps: ['From 1 piece', 'Print & embroidery', 'Order confirmation before payment', 'Free pick-up in Padborg'],
+    preview: 'Preview – the shop is not online yet. Ordering is possible once it is switched online in the order app.',
+    catH: 'Categories', all: 'All products', search: 'Search products …', sortRec: 'Recommended', sortLow: 'Price low–high', sortHigh: 'Price high–low', sortName: 'Name A–Z',
+    vatIncl: 'Private · incl. VAT', vatExcl: 'Business · excl. VAT', side: '<b>How it works</b>1. Pick product and sizes<br>2. Upload your logo or describe your wish<br>3. You get an order confirmation with the final price<br>4. We start once you approve it',
+    none: 'No products found.', noneAll: 'No products in the shop yet.', n: '{0} products', from: 'from', perUnit: '/ pc', onReq: 'Price on request', incl: 'incl. VAT', excl: 'excl. VAT', colors: '{0} colours',
+    choose: 'Choose', qty: 'Quantity', sizesH: 'Sizes and quantity', sizesHint: 'Enter a quantity per size.', min: 'Minimum: {0} pcs',
+    finH: '🎨 Logo, print or embroidery', tech: 'Technique', techs: ["Not sure yet – please advise", 'Print', 'Embroidery', 'No logo'], place: 'Placement', places: ['Left chest', 'Right chest', 'Front large', 'Back', 'Sleeve', 'Neck'],
+    note: 'Your request (text, colours, logo size …)', notePh: 'e.g. “Logo in white, about 8 cm wide, name on the back”', logoHint: 'You upload the logo at the end when ordering.',
+    add: 'Add to cart', update: 'Update', added: '✓ Added to cart', needOpt: 'Please choose: {0}', needQty: 'Please enter a quantity', total: 'Total',
+    cartH: 'Your cart', cartEmpty: 'Your cart is empty.', edit: 'Edit', remove: 'Remove', subtotal: 'Subtotal', toCheckout: 'Checkout →', goOn: 'Continue shopping',
+    finalNote: "You'll get the final price incl. print/embroidery and shipping with the order confirmation. You only pay once you've accepted it.",
+    coH: 'Checkout', who: 'I am ordering as', priv: 'Private person', biz: 'Company / club', name: 'Name *', email: 'Email *', phone: 'Phone', company: 'Company / club *', vatId: 'CVR / VAT no.',
+    deliv: 'Delivery', pickup: 'Pick-up in Padborg (free)', ship: 'Shipping (price in the order confirmation)', street: 'Address *', zip: 'Postcode *', city: 'City *', country: 'Country', wish: 'Requested delivery date', msg: 'Message to us',
+    file: 'Logo / file (optional)', fileHint: 'PNG, JPG, PDF, SVG, AI … up to 30 MB. You can also send it later.', terms: 'I have read the <a href="index.html?legal=agb" target="_blank">terms</a> and the <a href="index.html?legal=datenschutz" target="_blank">privacy policy</a>. *',
+    nl: 'Yes, send me the newsletter (a few times a year, unsubscribe anytime).', send: 'Place order', sending: 'Sending …', back2: '← Back to cart',
+    errInput: 'Please fill in name and email and accept the terms.', errAddr: 'Please fill in the address or choose pick-up.', errRate: 'Too many orders in a short time – please try later.', errOffline: 'The shop is not online yet.', errMin: 'Minimum quantity not reached for: {0}', errNet: 'Connection error – please try again.', errEmpty: 'Your cart is empty.',
+    doneH: 'Thank you for your order!', doneP: 'Your order {0} has arrived. You will get a confirmation email right away, and within 1–2 working days the order confirmation with the final price.', doneBtn: 'To the homepage',
+    fHome: 'Home', fContact: 'Contact', fImp: 'Imprint', fAgb: 'Terms', fPriv: 'Privacy', ctry: { DK: 'Denmark', DE: 'Germany', SE: 'Sweden', NO: 'Norway', NL: 'Netherlands', XX: 'Other' },
   },
 };
-
-const currentLang = localStorage.getItem('wf_lang') || 'de';
-const t = translations[currentLang] || translations.de;
-
-const categoryLabels = {
-  sticken: t.cat_label_sticken,
-  dtf: t.cat_label_dtf,
-  plotten: t.cat_label_plotten,
-  gravieren: t.cat_label_gravieren,
-  siebdruck: t.cat_label_siebdruck,
-  sonstiges: t.cat_label_sonstiges,
+// Eigenschaften und Farben aus der App sind deutsch: für die Anzeige übersetzen (Bestellung bleibt beim Original)
+const OPT_TR = {
+  'farbe': ['Farve', 'Colour'], 'größe': ['Størrelse', 'Size'], 'größen': ['Størrelser', 'Sizes'], 'grösse': ['Størrelse', 'Size'], 'material': ['Materiale', 'Material'], 'ausführung': ['Udførelse', 'Version'], 'variante': ['Variant', 'Variant'], 'modell': ['Model', 'Model'], 'schnitt': ['Pasform', 'Fit'], 'stoff': ['Stof', 'Fabric'],
+  'weiß': ['Hvid', 'White'], 'weiss': ['Hvid', 'White'], 'schwarz': ['Sort', 'Black'], 'grau': ['Grå', 'Grey'], 'grau meliert': ['Gråmeleret', 'Heather grey'], 'anthrazit': ['Antracit', 'Charcoal'], 'navy': ['Navy', 'Navy'], 'marine': ['Marine', 'Navy'],
+  'royalblau': ['Royalblå', 'Royal blue'], 'blau': ['Blå', 'Blue'], 'hellblau': ['Lyseblå', 'Light blue'], 'rot': ['Rød', 'Red'], 'bordeaux': ['Bordeaux', 'Burgundy'], 'flaschengrün': ['Flaskegrøn', 'Bottle green'], 'kelly-grün': ['Kellygrøn', 'Kelly green'], 'grün': ['Grøn', 'Green'],
+  'oliv': ['Oliven', 'Olive'], 'gelb': ['Gul', 'Yellow'], 'orange': ['Orange', 'Orange'], 'pink': ['Pink', 'Pink'], 'rosa': ['Rosa', 'Pink'], 'lila': ['Lilla', 'Purple'], 'sand/beige': ['Sand/beige', 'Sand/beige'], 'beige': ['Beige', 'Beige'], 'braun': ['Brun', 'Brown'], 'natur': ['Natur', 'Natural'],
+  'baumwolle': ['Bomuld', 'Cotton'], 'polyester': ['Polyester', 'Polyester'], 'herren': ['Herre', 'Men'], 'damen': ['Dame', 'Women'], 'kinder': ['Børn', 'Kids'], 'unisex': ['Unisex', 'Unisex'],
 };
-const categoryEmojis = {
-  sticken: '🧵', dtf: '🖨', plotten: '✂️',
-  gravieren: '◇', siebdruck: '⊞', sonstiges: '✨'
-};
+const SWATCH = { 'weiß': '#fff', 'weiss': '#fff', 'schwarz': '#111', 'grau': '#8a8a8a', 'grau meliert': '#a9a9ad', 'anthrazit': '#3b3d42', 'navy': '#1d2a4d', 'marine': '#1d2a4d', 'royalblau': '#2348b8', 'blau': '#2f5fd0', 'hellblau': '#8cc2ec', 'rot': '#c8202a',
+  'bordeaux': '#6b1f2e', 'flaschengrün': '#1f4a33', 'kelly-grün': '#2a9d4b', 'grün': '#2f8f4e', 'oliv': '#6b6b3a', 'gelb': '#f4cf2e', 'orange': '#f07c1f', 'pink': '#ec5fa0', 'rosa': '#f3b5cc', 'lila': '#7a3fb5', 'sand/beige': '#d8c6a3', 'beige': '#d8c6a3', 'braun': '#6b4a2f', 'natur': '#efe6d2' };
+const LANGS = ['da', 'de', 'en'];
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* privat */ } } };
+let lang = (() => { const l = store.get('wf_lang', ''); if (LANGS.includes(l)) return l; const n = (navigator.language || '').slice(0, 2); return n === 'de' ? 'de' : n === 'da' ? 'da' : n === 'en' ? 'en' : 'da'; })();
+let T = TX[lang];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtS = (s, ...a) => s.replace(/\{(\d)\}/g, (_, i) => a[+i]);
+const trOpt = (v) => { if (lang === 'de') return v; const r = OPT_TR[String(v).toLowerCase().trim()]; return r ? r[lang === 'da' ? 0 : 1] : v; };
+const isColor = (g) => /farb|colou?r|farve/i.test(g.name);
+const swatch = (v) => SWATCH[String(v).toLowerCase().trim()] || null;
+const kr = (c) => (c / 100).toLocaleString(lang === 'en' ? 'en-GB' : lang === 'de' ? 'de-DE' : 'da-DK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kr';
+const imgUrl = (id, w) => 'shop_api.php?a=img&id=' + id + '&w=' + (w || 800);
+const PREVIEW = /[?&]vorschau=1/.test(location.search);
 
-let allProducts = [];
-let activeCat = 'alle';
+let D = { products: [], categories: [], moms: true, published: false };
+let cat = null, q = '', sort = 'rec';
+let biz = store.get('wf_shop_biz', '0') === '1';
+let cart = (() => { try { return JSON.parse(store.get('wf_cart', '[]')) || []; } catch (e) { return []; } })();
+const saveCart = () => { store.set('wf_cart', JSON.stringify(cart)); drawCartBtn(); };
+const prodById = (id) => D.products.find((p) => p.id === id);
+const catById = (id) => D.categories.find((c) => c.id === id);
+const unitPrice = (p) => (D.moms && !biz ? Math.round(p.price * 1.25) : p.price);
+const vatLbl = () => (D.moms ? (biz ? T.excl : T.incl) : '');
 
-function escapeHtml(str) {
-  const div = document.createElement('div');
-  div.textContent = str || '';
-  return div.innerHTML;
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2200); }
+
+// ─── Grundgerüst ─────────────────────────────────────────────────────
+function texts() {
+  T = TX[lang];
+  document.documentElement.lang = lang;
+  $('topBar').textContent = T.top; $('navBack').textContent = T.back; $('cartLbl').textContent = T.cart;
+  $('soonH').innerHTML = T.soonH; $('soonP').textContent = T.soonP; $('soonCta').textContent = T.soonCta; $('soonSite').textContent = T.soonSite;
+  $('heroH').innerHTML = T.heroH; $('heroP').textContent = T.heroP; $('usps').innerHTML = T.usps.map((u) => '<span>' + esc(u) + '</span>').join('');
+  $('previewNote').textContent = T.preview; $('catH').textContent = T.catH; $('sideBox').innerHTML = T.side; $('q').placeholder = T.search;
+  $('sort').innerHTML = [['rec', T.sortRec], ['low', T.sortLow], ['high', T.sortHigh], ['name', T.sortName]].map(([v, l]) => `<option value="${v}"${v === sort ? ' selected' : ''}>${esc(l)}</option>`).join('');
+  ['fHome', 'fContact', 'fImp', 'fAgb', 'fPriv'].forEach((k) => { $(k).textContent = T[k]; });
+  $('langs').innerHTML = LANGS.map((l) => `<button type="button" class="${l === lang ? 'on' : ''}" data-l="${l}">${l.toUpperCase()}</button>`).join('');
+  drawVat();
+}
+function drawVat() {
+  $('vat').classList.toggle('hidden', !D.moms);
+  $('vat').innerHTML = `<button type="button" data-b="0" class="${biz ? '' : 'on'}">${esc(T.vatIncl)}</button><button type="button" data-b="1" class="${biz ? 'on' : ''}">${esc(T.vatExcl)}</button>`;
+}
+function drawCartBtn() {
+  const n = cart.reduce((s, l) => s + l.qty, 0);
+  $('cartN').textContent = n;
+  $('cartBtn').classList.toggle('hidden', !D.published && !PREVIEW);
 }
 
-function applyStaticTranslations() {
-  document.documentElement.lang = currentLang;
-  document.getElementById('navBack').textContent = t.nav_back;
-  document.getElementById('heroTitle').innerHTML = `${t.title} <em>${t.title_em}</em>`;
-  document.getElementById('heroDesc').textContent = t.desc;
-  document.getElementById('heroBadge').innerHTML = `<span class="dot"></span> ${t.badge}`;
-  document.getElementById('previewLabel').textContent = t.preview_label;
-  document.getElementById('ctaWish').textContent = t.cta_wish;
-  document.getElementById('ctaSite').textContent = t.cta_site;
-  document.getElementById('loadingText').textContent = t.loading;
-  document.getElementById('shopTitle').textContent = t.shop_title;
-  document.getElementById('shopDesc').textContent = t.shop_desc;
-
-  document.querySelectorAll('.preview-name').forEach(el => {
-    const key = el.dataset.key;
-    if (key && t[key]) el.innerHTML = t[key];
-  });
-}
-
-function init() {
-  applyStaticTranslations();
-  fetch('products_api.php?action=shop_status')
-    .then(r => r.json())
-    .then(data => {
-      const published = data.ok && data.published;
-      document.getElementById('shopLoading').style.display = 'none';
-      if (published) {
-        document.getElementById('liveShop').style.display = 'block';
-        loadProducts();
-      } else {
-        document.getElementById('comingSoon').style.display = 'flex';
-      }
-    })
-    .catch(() => {
-      document.getElementById('shopLoading').style.display = 'none';
-      document.getElementById('comingSoon').style.display = 'flex';
-    });
-}
-
-function loadProducts() {
-  fetch('products_api.php?action=list')
-    .then(r => r.json())
-    .then(data => {
-      if (!data.ok) return;
-      allProducts = data.products;
-      renderCats();
-      renderProducts();
-    });
-}
-
-function renderCats() {
-  const usedCats = [...new Set(allProducts.map(p => p.category))];
-  const wrap = document.getElementById('catFilter');
-  let html = `<button class="cat-btn${activeCat === 'alle' ? ' active' : ''}" onclick="filterCat('alle')">${t.cat_all}</button>`;
-  usedCats.forEach(cat => {
-    html += `<button class="cat-btn${activeCat === cat ? ' active' : ''}" onclick="filterCat('${cat}')">${categoryLabels[cat] || cat}</button>`;
-  });
-  wrap.innerHTML = html;
-}
-
-function filterCat(cat) {
-  activeCat = cat;
-  renderCats();
-  renderProducts();
-}
-
-function renderProducts() {
-  const grid = document.getElementById('productGrid');
-  const filtered = activeCat === 'alle' ? allProducts : allProducts.filter(p => p.category === activeCat);
-
-  if (filtered.length === 0) {
-    grid.innerHTML = `<div class="empty-products">${t.empty_cat}</div>`;
-    return;
+// ─── Kategorien und Produktliste ─────────────────────────────────────
+const inCat = (p, c) => c === null || p.cat === c || (catById(p.cat) && catById(p.cat).parent === c);
+function drawCats() {
+  const tops = D.categories.filter((c) => c.parent === null || !catById(c.parent));
+  const cnt = (c) => D.products.filter((p) => inCat(p, c)).length;
+  const loose = D.products.filter((p) => p.cat === null).length;
+  const active = cat !== null ? (catById(cat) && catById(cat).parent !== null && catById(catById(cat).parent) ? catById(cat).parent : cat) : null;
+  let html = `<li><button type="button" data-c="" class="${cat === null ? 'on' : ''}">${esc(T.all)} <small>${D.products.length}</small></button></li>`;
+  for (const c of tops) {
+    html += `<li><button type="button" data-c="${c.id}" class="${cat === c.id ? 'on' : ''}">${esc(c.name[lang])} <small>${cnt(c.id)}</small></button></li>`;
+    const subs = D.categories.filter((s) => s.parent === c.id);
+    for (const s of subs) html += `<li class="sub${active === c.id ? ' show' : ''}"><button type="button" data-c="${s.id}" class="${cat === s.id ? 'on' : ''}">${esc(s.name[lang])} <small>${cnt(s.id)}</small></button></li>`;
   }
-
-  grid.innerHTML = filtered.map(p => {
-    const imgHtml = p.image
-      ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}">`
-      : `<span>${categoryEmojis[p.category] || '📦'}</span>`;
-    const priceLabel = p.price_from ? `<span class="from">${t.from}</span> ` : '';
-    return `
-      <div class="product-card">
-        <div class="product-img">
-          ${imgHtml}
-          ${p.badge ? `<div class="product-badge">${escapeHtml(p.badge)}</div>` : ''}
-        </div>
-        <div class="product-body">
-          <div class="product-cat">${categoryLabels[p.category] || p.category}</div>
-          <div class="product-name">${escapeHtml(p.name)}</div>
-          ${p.description ? `<div class="product-desc">${escapeHtml(p.description)}</div>` : ''}
-          <div class="product-price">${priceLabel}${Number(p.price).toLocaleString('de-DE')} ${escapeHtml(p.price_unit || '')}</div>
-          ${p.info ? `<div class="product-info">${escapeHtml(p.info)}</div>` : ''}
-          <button class="product-cta" onclick="buyProduct(${p.id})">${t.buy_now}</button>
-        </div>
-      </div>`;
-  }).join('');
+  $('cats').innerHTML = html;
 }
-
-// ─── STRIPE CHECKOUT (Vorbereitung) ──────────────────────────────
-function buyProduct(productId) {
-  const product = allProducts.find(p => p.id === productId);
-  if (!product) return;
-
-  fetch('stripe_checkout.php', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `product_id=${productId}`
-  })
-    .then(r => r.json())
-    .then(data => {
-      if (data.ok && data.checkout_url) {
-        window.location.href = data.checkout_url;
-      } else if (data.error === 'stripe_not_configured') {
-        alert(currentLang === 'de'
-          ? 'Die Online-Bezahlung wird gerade eingerichtet. Bitte schreib uns kurz über das Kontaktformular – wir kümmern uns gerne persönlich um deine Bestellung!'
-          : currentLang === 'da'
-          ? 'Online betaling er ved at blive opsat. Skriv venligst til os via kontaktformularen – vi tager os personligt af din bestilling!'
-          : "Online payment is currently being set up. Please reach out via the contact form – we'll happily take care of your order personally!");
-      } else {
-        alert(currentLang === 'de' ? 'Es gab ein Problem. Bitte versuch es später erneut.'
-          : currentLang === 'da' ? 'Der opstod et problem. Prøv venligst igen senere.'
-          : 'Something went wrong. Please try again later.');
-      }
-    })
-    .catch(() => {
-      alert(currentLang === 'de' ? 'Verbindungsfehler. Bitte versuch es später erneut.'
-        : currentLang === 'da' ? 'Forbindelsesfejl. Prøv venligst igen senere.'
-        : 'Connection error. Please try again later.');
-    });
+function visible() {
+  const ql = q.trim().toLowerCase();
+  let list = D.products.filter((p) => inCat(p, cat) && (!ql || [p.name[lang], p.name.de, p.desc[lang], p.sku, catById(p.cat) ? catById(p.cat).name[lang] : ''].join(' ').toLowerCase().includes(ql)));
+  if (sort === 'low') list = [...list].sort((a, b) => (a.price || 1e12) - (b.price || 1e12));
+  if (sort === 'high') list = [...list].sort((a, b) => b.price - a.price);
+  if (sort === 'name') list = [...list].sort((a, b) => a.name[lang].localeCompare(b.name[lang], lang));
+  return list;
 }
+function priceHtml(p) {
+  if (!p.price) return `<span>${esc(T.onReq)}</span>`;
+  return `${kr(unitPrice(p))} <small>${esc(T.perUnit)}${vatLbl() ? ' · ' + esc(vatLbl()) : ''}</small>`;
+}
+function swatchesHtml(p) {
+  const g = p.options.find(isColor);
+  if (!g) return '';
+  const dots = g.values.map(swatch).filter(Boolean).slice(0, 8);
+  return `<div class="sw">${dots.map((c) => `<i style="background:${c}"></i>`).join('')}${g.values.length > dots.length || !dots.length ? `<small>${esc(fmtS(T.colors, g.values.length))}</small>` : ''}</div>`;
+}
+function drawGrid() {
+  const list = visible();
+  const c = catById(cat);
+  $('crumb').innerHTML = (c ? (c.parent && catById(c.parent) ? esc(catById(c.parent).name[lang]) + ' › ' : '') + '<b>' + esc(c.name[lang]) + '</b> · ' : '') + esc(fmtS(T.n, list.length));
+  if (!list.length) { $('grid').innerHTML = `<div class="empty">${esc(D.products.length ? T.none : T.noneAll)}</div>`; return; }
+  $('grid').innerHTML = list.map((p) => `<button type="button" class="card" data-p="${p.id}">
+    <div class="img">${p.images.length ? `<img src="${imgUrl(p.images[0], 400)}" alt="${esc(p.name[lang])}" loading="lazy">` : '🧵'}${p.badge ? `<span class="badge">${esc(p.badge)}</span>` : ''}</div>
+    <div class="bd">${catById(p.cat) ? `<span class="cat">${esc(catById(p.cat).name[lang])}</span>` : ''}<span class="nm">${esc(p.name[lang])}</span>${swatchesHtml(p)}<span class="pr">${priceHtml(p)}</span></div></button>`).join('');
+}
+function drawAll() { texts(); drawCats(); drawGrid(); drawCartBtn(); }
 
-// ─── BESUCHERZÄHLER (eigene Datenbank) ──────────────────────────
-(function() {
-  function updateCounters() {
-    // Zählt den Besuch ohne Cookie (Zahlen sieht man nur im Admin-Bereich)
-    fetch('track.php?tz=' + encodeURIComponent((() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })()), { credentials: 'same-origin' }).catch(() => {});
-  }
+// ─── Fenster ─────────────────────────────────────────────────────────
+let ovEl = null;
+function openOv(html, narrow) {
+  closeOv();
+  ovEl = document.createElement('div');
+  ovEl.className = 'ov';
+  ovEl.innerHTML = `<div class="dlg${narrow ? ' narrow' : ''}" role="dialog" aria-modal="true"><button type="button" class="x" aria-label="✕">✕</button>${html}</div>`;
+  ovEl.addEventListener('click', (e) => { if (e.target === ovEl || e.target.classList.contains('x')) closeOv(); });
+  document.body.append(ovEl); document.body.classList.add('noscroll');
+  return ovEl.querySelector('.dlg');
+}
+function closeOv() { if (ovEl) { ovEl.remove(); ovEl = null; document.body.classList.remove('noscroll'); } }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOv(); });
 
-  window.addEventListener('DOMContentLoaded', () => {
-    updateCounters();
-    setInterval(updateCounters, 60000);
+// ─── Produkt ─────────────────────────────────────────────────────────
+function openProduct(p, editIdx) {
+  const line = editIdx != null ? cart[editIdx] : null;
+  const sel = Object.assign({}, line ? line.opts : {});
+  const sizes = Object.assign({}, line ? line.sizes : {});
+  const split = p.options.find((g) => g.split);
+  const pick = p.options.filter((g) => !g.split);
+  pick.forEach((g) => { if (!sel[g.name] && g.values.length === 1) sel[g.name] = g.values[0]; });
+  const fin = line ? line.fin : { tech: 0, places: [], note: '' };
+  const imgs = p.images;
+  const dlg = openOv(`<div class="pd">
+    <div class="gal"><div class="main" id="pMain">${imgs.length ? `<img src="${imgUrl(imgs[0], 1400)}" alt="${esc(p.name[lang])}">` : '🧵'}</div>
+      ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((id, i) => `<button type="button" data-i="${id}" class="${i ? '' : 'on'}"><img src="${imgUrl(id, 400)}" alt=""></button>`).join('')}</div>` : ''}</div>
+    <div>
+      <h2>${esc(p.name[lang])}</h2><div class="sku">${esc(p.sku || '')}</div>
+      <div class="price">${priceHtml(p)}</div>
+      ${p.desc[lang] ? `<div class="desc">${esc(p.desc[lang])}</div>` : ''}
+      ${pick.map((g, gi) => `<div class="fld"><span class="lbl">${esc(trOpt(g.name))}${sel[g.name] ? ': <b style="color:var(--text);text-transform:none;letter-spacing:0">' + esc(trOpt(sel[g.name])) + '</b>' : ''}</span>
+        <div class="chips" data-g="${gi}">${g.values.map((v) => `<button type="button" data-v="${esc(v)}" class="${sel[g.name] === v ? 'on' : ''}">${isColor(g) && swatch(v) ? `<i style="background:${swatch(v)}"></i>` : ''}${esc(trOpt(v))}</button>`).join('')}</div></div>`).join('')}
+      ${split ? `<div class="fld"><span class="lbl">${esc(T.sizesH)}</span><div class="sizes">${split.values.map((v) => `<label class="${sizes[v] ? 'has' : ''}">${esc(trOpt(v))}<input type="number" min="0" max="10000" inputmode="numeric" data-s="${esc(v)}" value="${sizes[v] || ''}" placeholder="0"></label>`).join('')}</div><div class="hint">${esc(T.sizesHint)}</div></div>`
+        : `<div class="fld"><span class="lbl">${esc(T.qty)}</span><div class="qty"><button type="button" data-d="-1">−</button><input type="number" id="pQty" min="1" max="10000" value="${line ? line.qty : p.min}"><button type="button" data-d="1">+</button></div></div>`}
+      ${p.min > 1 ? `<div class="hint">${esc(fmtS(T.min, p.min))}</div>` : ''}
+      <details class="fin"${line && (fin.tech || fin.places.length || fin.note) ? ' open' : ''}><summary>${esc(T.finH)}</summary>
+        <div class="fld"><span class="lbl">${esc(T.tech)}</span><div class="chips" id="fTech">${T.techs.map((l, i) => `<button type="button" data-t="${i}" class="${fin.tech === i ? 'on' : ''}">${esc(l)}</button>`).join('')}</div></div>
+        <div class="fld"><span class="lbl">${esc(T.place)}</span><div class="chips" id="fPlace">${T.places.map((l, i) => `<button type="button" data-pl="${i}" class="${fin.places.includes(i) ? 'on' : ''}">${esc(l)}</button>`).join('')}</div></div>
+        <div class="fld"><label for="fNote">${esc(T.note)}</label><textarea class="inp" id="fNote" maxlength="400" placeholder="${esc(T.notePh)}">${esc(fin.note)}</textarea><div class="hint">${esc(T.logoHint)}</div></div>
+      </details>
+      <div class="stick"><div class="sumrow"><span id="pSumL">${esc(T.total)}</span><b id="pSum"></b></div><div class="err hidden" id="pErr"></div>
+        <button type="button" class="btn wide" id="pAdd" style="margin-top:10px">🛒 ${esc(line ? T.update : T.add)}</button></div>
+    </div></div>`);
+  const qtyNow = () => (split ? Object.values(sizes).reduce((s, v) => s + (+v || 0), 0) : Math.max(1, +(dlg.querySelector('#pQty') || {}).value || 1));
+  const drawSum = () => { const n = qtyNow(); dlg.querySelector('#pSumL').textContent = T.total + (n ? ' · ' + n + ' ' + T.perUnit.replace('/ ', '') : ''); dlg.querySelector('#pSum').textContent = p.price && n ? kr(unitPrice(p) * n) : (p.price ? '' : T.onReq); };
+  dlg.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.i) { dlg.querySelector('#pMain').innerHTML = `<img src="${imgUrl(+b.dataset.i, 1400)}" alt="">`; dlg.querySelectorAll('.thumbs button').forEach((x) => x.classList.toggle('on', x === b)); }
+    const chips = b.closest('.chips');
+    if (chips && chips.dataset.g !== undefined) {
+      const g = pick[+chips.dataset.g]; sel[g.name] = b.dataset.v;
+      chips.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      chips.previousElementSibling.innerHTML = esc(trOpt(g.name)) + ': <b style="color:var(--text);text-transform:none;letter-spacing:0">' + esc(trOpt(b.dataset.v)) + '</b>';
+    }
+    if (b.dataset.t !== undefined) { fin.tech = +b.dataset.t; dlg.querySelectorAll('#fTech button').forEach((x) => x.classList.toggle('on', x === b)); }
+    if (b.dataset.pl !== undefined) { const i = +b.dataset.pl; fin.places = fin.places.includes(i) ? fin.places.filter((x) => x !== i) : [...fin.places, i]; b.classList.toggle('on'); }
+    if (b.dataset.d) { const inp = dlg.querySelector('#pQty'); inp.value = Math.max(1, (+inp.value || 1) + +b.dataset.d); drawSum(); }
+    if (b.id === 'pAdd') {
+      const err = dlg.querySelector('#pErr');
+      const missing = pick.filter((g) => !sel[g.name]).map((g) => trOpt(g.name));
+      const n = qtyNow();
+      err.classList.add('hidden');
+      if (missing.length) { err.textContent = fmtS(T.needOpt, missing.join(', ')); err.classList.remove('hidden'); return; }
+      if (!n) { err.textContent = T.needQty; err.classList.remove('hidden'); return; }
+      if (n < p.min) { err.textContent = fmtS(T.min, p.min); err.classList.remove('hidden'); return; }
+      fin.note = dlg.querySelector('#fNote').value.trim();
+      const cleanSizes = {}; Object.entries(sizes).forEach(([k, v]) => { if (+v > 0) cleanSizes[k] = +v; });
+      const nl = { id: p.id, opts: { ...sel }, sizes: cleanSizes, qty: n, fin: { ...fin } };
+      if (line) cart[editIdx] = nl; else cart.push(nl);
+      saveCart(); closeOv(); toast(T.added);
+      if (line) openCart();
+    }
   });
-})();
+  dlg.addEventListener('input', (e) => {
+    if (e.target.dataset.s !== undefined) { sizes[e.target.dataset.s] = Math.max(0, Math.min(10000, +e.target.value || 0)); e.target.parentElement.classList.toggle('has', sizes[e.target.dataset.s] > 0); }
+    drawSum();
+  });
+  drawSum();
+}
 
+// ─── Warenkorb ───────────────────────────────────────────────────────
+function lineNote(l) {
+  const f = l.fin || { tech: 0, places: [], note: '' };
+  const parts = [];
+  if (f.tech) parts.push(TX.de.techs[f.tech]);
+  if (f.places.length) parts.push(f.places.map((i) => TX.de.places[i]).join(', '));
+  if (f.note) parts.push(f.note);
+  return parts.join(' · ');
+}
+function lineDesc(l) {
+  const f = l.fin || { tech: 0, places: [], note: '' };
+  const a = Object.values(l.opts).map(trOpt);
+  const s = Object.entries(l.sizes).map(([k, v]) => trOpt(k) + ' × ' + v);
+  const fin = [f.tech ? T.techs[f.tech] : '', f.places.map((i) => T.places[i]).join(', ')].filter(Boolean).join(' · ');
+  return [a.join(' · '), s.join(', '), fin, f.note ? '“' + f.note + '”' : ''].filter(Boolean).map(esc).join('<br>');
+}
+function cartTotal() { return cart.reduce((s, l) => { const p = prodById(l.id); return s + (p ? unitPrice(p) * l.qty : 0); }, 0); }
+function openCart() {
+  cart = cart.filter((l) => prodById(l.id));
+  saveCart();
+  const dlg = openOv(`<h2 style="font-family:'Cormorant Garamond',serif;font-size:1.9rem;font-weight:600">${esc(T.cartH)}</h2>
+    ${cart.length ? cart.map((l, i) => { const p = prodById(l.id); return `<div class="cl"><div class="im">${p.images.length ? `<img src="${imgUrl(p.images[0], 400)}" alt="">` : '🧵'}</div>
+      <div><b>${esc(p.name[lang])}</b><small>${lineDesc(l)}</small><button type="button" class="ed" data-e="${i}">${esc(T.edit)}</button></div>
+      <div class="r"><b>${l.qty} ×</b><small>${p.price ? kr(unitPrice(p) * l.qty) : esc(T.onReq)}</small><button type="button" class="rm" data-r="${i}">${esc(T.remove)}</button></div></div>`; }).join('')
+      + `<div class="sumrow"><span>${esc(T.subtotal)}${vatLbl() ? ' · ' + esc(vatLbl()) : ''}</span><b>${kr(cartTotal())}</b></div><p class="hint">${esc(T.finalNote)}</p>
+      <div class="row" style="margin-top:16px;justify-content:space-between"><button type="button" class="btn ghost" id="cGo">${esc(T.goOn)}</button><button type="button" class="btn" id="cCo">${esc(T.toCheckout)}</button></div>`
+      : `<p class="hint" style="margin:20px 0">${esc(T.cartEmpty)}</p><button type="button" class="btn ghost" id="cGo">${esc(T.goOn)}</button>`}`, true);
+  dlg.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.r) { cart.splice(+b.dataset.r, 1); saveCart(); openCart(); }
+    if (b.dataset.e) { const i = +b.dataset.e; openProduct(prodById(cart[i].id), i); }
+    if (b.id === 'cGo') closeOv();
+    if (b.id === 'cCo') openCheckout();
+  });
+}
+
+// ─── Kasse ───────────────────────────────────────────────────────────
+function openCheckout() {
+  if (!cart.length) { toast(T.errEmpty); return; }
+  const saved = (() => { try { return JSON.parse(store.get('wf_shop_me', '{}')) || {}; } catch (e) { return {}; } })();
+  const v = (k) => esc(saved[k] || '');
+  const ctry = saved.country || (lang === 'de' ? 'DE' : 'DK');
+  const dlg = openOv(`<h2 style="font-family:'Cormorant Garamond',serif;font-size:1.9rem;font-weight:600">${esc(T.coH)}</h2>
+    <form id="co" novalidate>
+      <div class="fld"><span class="lbl">${esc(T.who)}</span><div class="seg" id="coWho">
+        <label class="${biz ? '' : 'on'}"><input type="radio" name="who" value="0"${biz ? '' : ' checked'}> ${esc(T.priv)}</label>
+        <label class="${biz ? 'on' : ''}"><input type="radio" name="who" value="1"${biz ? ' checked' : ''}> ${esc(T.biz)}</label></div></div>
+      <div class="g2 fld"><div><label>${esc(T.name)}</label><input class="inp" name="name" required maxlength="120" autocomplete="name" value="${v('name')}"></div>
+        <div><label>${esc(T.email)}</label><input class="inp" name="email" type="email" required maxlength="190" autocomplete="email" value="${v('email')}"></div></div>
+      <div class="g2 fld"><div><label>${esc(T.phone)}</label><input class="inp" name="phone" type="tel" maxlength="40" autocomplete="tel" value="${v('phone')}"></div><div></div></div>
+      <div class="g2 fld" id="coBiz"><div><label>${esc(T.company)}</label><input class="inp" name="company" maxlength="200" autocomplete="organization" value="${v('company')}"></div>
+        <div><label>${esc(T.vatId)}</label><input class="inp" name="vat_id" maxlength="40" value="${v('vat_id')}"></div></div>
+      <div class="fld"><span class="lbl">${esc(T.deliv)}</span><div class="seg" id="coDel">
+        <label class="${saved.delivery === 'pickup' ? 'on' : ''}"><input type="radio" name="delivery" value="pickup"${saved.delivery === 'pickup' ? ' checked' : ''}> ${esc(T.pickup)}</label>
+        <label class="${saved.delivery === 'pickup' ? '' : 'on'}"><input type="radio" name="delivery" value="ship"${saved.delivery === 'pickup' ? '' : ' checked'}> ${esc(T.ship)}</label></div></div>
+      <div id="coAddr"><div class="fld"><label>${esc(T.street)}</label><input class="inp" name="street" maxlength="200" autocomplete="street-address" value="${v('street')}"></div>
+        <div class="g3 fld"><div><label>${esc(T.zip)}</label><input class="inp" name="zip" maxlength="20" autocomplete="postal-code" value="${v('zip')}"></div><div><label>${esc(T.city)}</label><input class="inp" name="city" maxlength="100" autocomplete="address-level2" value="${v('city')}"></div></div>
+        <div class="fld"><label>${esc(T.country)}</label><select class="inp" name="country">${Object.entries(T.ctry).map(([c, n]) => `<option value="${c}"${c === ctry ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div></div>
+      <div class="g2 fld"><div><label>${esc(T.wish)}</label><input class="inp" name="wish_date" type="date" min="${new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 10)}"></div><div></div></div>
+      <div class="fld"><label>${esc(T.msg)}</label><textarea class="inp" name="message" maxlength="3000"></textarea></div>
+      <div class="fld"><label>${esc(T.file)}</label><input class="inp" name="file" type="file" accept=".png,.jpg,.jpeg,.gif,.webp,.heic,.pdf,.svg,.ai,.eps,.psd,.tif,.tiff,.zip"><div class="hint">${esc(T.fileHint)}</div></div>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="chk"><input type="checkbox" name="terms" value="1"> <span>${T.terms}</span></label>
+      <label class="chk"><input type="checkbox" name="newsletter" value="1"> <span>${esc(T.nl)}</span></label>
+      <div class="sumrow"><span>${esc(T.subtotal)}${vatLbl() ? ' · ' + esc(vatLbl()) : ''}</span><b id="coSum">${kr(cartTotal())}</b></div><p class="hint">${esc(T.finalNote)}</p>
+      <div class="err hidden" id="coErr"></div>
+      <div class="row" style="margin-top:16px;justify-content:space-between"><button type="button" class="btn ghost" id="coBack">${esc(T.back2)}</button><button type="submit" class="btn" id="coSend">${esc(T.send)}</button></div>
+    </form>`, true);
+  const f = dlg.querySelector('#co');
+  const ts = Date.now();
+  const sync = () => {
+    const isBiz = f.who.value === '1';
+    dlg.querySelector('#coBiz').classList.toggle('hidden', !isBiz);
+    dlg.querySelector('#coAddr').classList.toggle('hidden', f.delivery.value === 'pickup');
+    dlg.querySelectorAll('.seg label').forEach((l) => l.classList.toggle('on', l.querySelector('input').checked));
+    if (isBiz !== biz) { biz = isBiz; store.set('wf_shop_biz', biz ? '1' : '0'); drawVat(); drawGrid(); dlg.querySelector('#coSum').textContent = kr(cartTotal()); dlg.querySelectorAll('.sumrow span')[0].textContent = T.subtotal + (vatLbl() ? ' · ' + vatLbl() : ''); }
+  };
+  f.addEventListener('change', sync); sync();
+  dlg.querySelector('#coBack').addEventListener('click', openCart);
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = dlg.querySelector('#coErr'); err.classList.add('hidden');
+    const show = (m) => { err.textContent = m; err.classList.remove('hidden'); };
+    if (!f.name.value.trim() || !/^\S+@\S+\.\S+$/.test(f.email.value.trim()) || !f.terms.checked || (f.who.value === '1' && !f.company.value.trim())) return show(T.errInput);
+    if (f.delivery.value === 'ship' && (!f.street.value.trim() || !f.zip.value.trim() || !f.city.value.trim())) return show(T.errAddr);
+    if (!D.published) return show(T.errOffline);
+    const me = {}; ['name', 'email', 'phone', 'company', 'vat_id', 'street', 'zip', 'city', 'country', 'delivery'].forEach((k) => { me[k] = f[k].value; });
+    store.set('wf_shop_me', JSON.stringify(me));
+    const fd = new FormData(f);
+    if (f.who.value !== '1') { fd.set('company', ''); fd.set('vat_id', ''); }
+    fd.append('lang', lang); fd.append('ts', ts);
+    fd.append('lines', JSON.stringify(cart.map((l) => ({ id: l.id, qty: l.qty, opts: l.opts, sizes: l.sizes, note: lineNote(l) }))));
+    const btn = dlg.querySelector('#coSend'); btn.disabled = true; btn.textContent = T.sending;
+    try {
+      const r = await fetch('shop_api.php?a=order', { method: 'POST', body: fd }).then((x) => x.json());
+      if (!r.ok) { btn.disabled = false; btn.textContent = T.send; return show({ input: T.errInput, address: T.errAddr, rate: T.errRate, offline: T.errOffline, empty: T.errEmpty, min: fmtS(T.errMin, r.product || '') }[r.error] || T.errNet); }
+      cart = []; saveCart();
+      const d2 = openOv(`<div class="done"><div class="ico">🎉</div><h2>${esc(T.doneH)}</h2><p>${esc(fmtS(T.doneP, r.nr || ''))}</p><a class="btn" href="index.html">${esc(T.doneBtn)}</a></div>`, true);
+      void d2;
+    } catch (x) { btn.disabled = false; btn.textContent = T.send; show(T.errNet); }
+  });
+}
+
+// ─── Start ───────────────────────────────────────────────────────────
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || ovEl && ovEl.contains(b)) return;
+  if (b.dataset.l) { lang = b.dataset.l; store.set('wf_lang', lang); drawAll(); }
+  if (b.dataset.b !== undefined) { biz = b.dataset.b === '1'; store.set('wf_shop_biz', biz ? '1' : '0'); drawVat(); drawGrid(); }
+  if (b.dataset.c !== undefined) { cat = b.dataset.c === '' ? null : +b.dataset.c; drawCats(); drawGrid(); history.replaceState(null, '', cat ? '#k' + cat : location.pathname + location.search); }
+  if (b.dataset.p) openProduct(prodById(+b.dataset.p));
+  if (b.id === 'cartBtn') openCart();
+});
+$('q').addEventListener('input', (e) => { q = e.target.value; drawGrid(); });
+$('sort').addEventListener('change', (e) => { sort = e.target.value; drawGrid(); });
+
+async function init() {
+  texts();
+  let r = null;
+  try { r = await fetch('shop_api.php?a=catalog' + (PREVIEW ? '&vorschau=1' : '')).then((x) => x.json()); } catch (e) { r = null; }
+  $('loading').classList.add('hidden');
+  if (!r || !r.ok) { $('soon').classList.remove('hidden'); return; }
+  D = r;
+  $('shop').classList.remove('hidden');
+  $('previewNote').classList.toggle('hidden', !!D.published);
+  const m = location.hash.match(/^#k(\d+)$/); if (m && catById(+m[1])) cat = +m[1];
+  const pm = location.hash.match(/^#p(\d+)$/);
+  drawAll();
+  if (pm && prodById(+pm[1])) openProduct(prodById(+pm[1]));
+}
+// Besuch zählen (ohne Cookie)
+fetch('track.php?tz=' + encodeURIComponent((() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })()), { credentials: 'same-origin' }).catch(() => {});
 init();
 </script>
-
 </body>
 </html>

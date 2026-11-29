@@ -65,7 +65,9 @@ function wf_ensure_tables($mysqli) {
         $mysqli->query("ALTER TABLE inquiries ADD COLUMN lang VARCHAR(8) NOT NULL DEFAULT 'de' AFTER file_name");
     }
     // Vorschau-Tool: Auswahl (JSON), Vorschaubild und Logo (Dateien in anfrage-vorschau/)
-    foreach (['konfig' => 'TEXT NULL', 'preview_file' => 'VARCHAR(64) NULL', 'logo_file' => 'VARCHAR(64) NULL', 'logo_name' => 'VARCHAR(255) NULL', 'upload_file' => 'VARCHAR(64) NULL'] as $col => $def) {
+    foreach (['konfig' => 'TEXT NULL', 'preview_file' => 'VARCHAR(64) NULL', 'logo_file' => 'VARCHAR(64) NULL', 'logo_name' => 'VARCHAR(255) NULL', 'upload_file' => 'VARCHAR(64) NULL',
+             // Webshop-Bestellungen: Positionen (JSON) und Rechnungs-/Lieferangaben
+             'shop_items' => 'TEXT NULL', 'company' => 'VARCHAR(200) NULL', 'vat_id' => 'VARCHAR(40) NULL', 'address' => 'TEXT NULL', 'country' => 'CHAR(2) NULL', 'delivery' => 'VARCHAR(16) NULL'] as $col => $def) {
         $c = $mysqli->query("SHOW COLUMNS FROM inquiries LIKE '$col'");
         if ($c && $c->num_rows === 0) {
             $mysqli->query("ALTER TABLE inquiries ADD COLUMN $col $def");

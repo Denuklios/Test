@@ -1133,7 +1133,8 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
             <p class="shop-status-desc">
               Solange der Shop nicht veröffentlicht ist, sehen Besucher die "Im Aufbau"-Seite.
               Wenn du fertig bist, klicke auf "Shop veröffentlichen" – dann sehen alle Besucher
-              sofort deine aktiven Produkte. Du kannst jederzeit zurückschalten.
+              sofort die Produkte, die in der Auftrags-App „Im Webshop zeigen“ haben. Du kannst jederzeit zurückschalten
+              (das geht auch in der Auftrags-App unter Produkte).
             </p>
           </div>
           <button class="btn-publish" id="shopPublishBtn" onclick="toggleShopPublish()">Lädt…</button>
@@ -1141,14 +1142,17 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
       </div>
 
       <div class="panel">
-        <div class="panel-title">
-          Shop-Produkte
-          <button class="btn-secondary" onclick="openProductForm()">+ Neues Produkt</button>
-        </div>
-        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1rem;">
-          Diese Produkte werden im Shop angezeigt, sobald er veröffentlicht wird. Inaktive Produkte sind nur hier sichtbar.
+        <div class="panel-title">Shop-Produkte</div>
+        <p style="color:var(--text-muted); font-size:0.9rem; line-height:1.6; margin-bottom:1rem;">
+          Produkte, Kategorien, Preise, Farben, Größen und Bilder pflegst du jetzt an <b>einer</b> Stelle: in der
+          Auftrags-App unter <b>Produkte</b>. Beim Produkt im Abschnitt <b>🛒 Webshop</b> „Im Webshop zeigen“ anhaken –
+          schon steht es im Shop. Bestellungen aus dem Shop kommen dort automatisch als Auftrag „Angefragt“ an.
         </p>
-        <div class="product-list" id="productList"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="btn-secondary" href="auftraege/#/products" target="_blank" rel="noopener" style="text-decoration:none;">📦 Produkte in der Auftrags-App</a>
+          <a class="btn-secondary" href="shop.html?vorschau=1" target="_blank" rel="noopener" style="text-decoration:none;">👀 Shop-Vorschau</a>
+        </div>
+        <div class="product-list" id="productList" hidden></div>
       </div>
 
       <!-- PRODUCT FORM (Modal) -->

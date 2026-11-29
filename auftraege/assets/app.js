@@ -373,7 +373,7 @@ function inqImportedPopup(list) {
       h('p', { class: 'muted', style: 'margin:0 0 12px' }, t('inq_pop_text')),
       h('div', { class: 'grid', style: 'grid-template-columns:minmax(0,1fr);gap:6px;max-height:50vh;overflow:auto' },
         list.map((o) => h('a', { class: 'mrow', href: `#/order/${o.id}`, onclick: close, style: 'display:block;padding:10px 12px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit' },
-          h('b', {}, o.title), h('div', { class: 'muted', style: 'font-size:.85rem' }, [o.nr, o.name].filter(Boolean).join(' · '))))),
+          h('b', {}, (o.shop ? '🛒 ' : '') + o.title), h('div', { class: 'muted', style: 'font-size:.85rem' }, [o.shop ? t('shop_order') : '', o.nr, o.name].filter(Boolean).join(' · '))))),
       h('div', { class: 'row end', style: 'margin-top:14px' }, h('button', { type: 'button', class: 'btn primary', onclick: close }, t('inq_pop_ok')))));
   document.body.append(m);
 }
@@ -1516,6 +1516,7 @@ route(/^\/products(?:\?c=(-?\d+))?$/, async (cParam) => {
       h('div', { class: 'grid c2', style: 'margin-top:8px' }, h('div', {}, h('label', {}, t('calc_mat')), mat), h('div', {}, h('label', {}, t('calc_min')), mins)), calcOut);
     if (!p.id) setTimeout(askSug, 0);
     const shipf = shipFields(p);
+    const shopf = shopFields(p, nm);
     // Daten zum Barcode aus offenen Produktdatenbanken: Vorschlag anzeigen, Übernehmen füllt nur leere Felder
     const bcOut = h('div', { class: 'bcout hidden' });
     const lookup = async () => {
@@ -1555,6 +1556,7 @@ route(/^\/products(?:\?c=(-?\d+))?$/, async (cParam) => {
         h('small', { class: 'muted', style: 'display:block;margin-bottom:6px' }, t('op_hint')), oped.el),
       sec('⏱', t('ps_production'), nProcs ? procLabel(p.processes) : t('ps_none_yet'), false,
         h('label', {}, t('prod_procs')), ppick, ppTime),
+      sec('🛒', t('shop_sec'), +p.shop ? '✓ ' + t('shop_on_short') : t('shop_off_short'), false, shopf.el),
       sec('📦', t('ship_title'), +p.weight_g || +p.len_mm ? [+p.weight_g ? kgFmt(+p.weight_g) : '', +p.len_mm ? dimFmt(p) : ''].filter(Boolean).join(' · ') : t('ps_none_yet'), false, shipf.el),
       sec('▮▯', t('ps_barcode_src'), [p.barcode, p.supplier].filter(Boolean).join(' · ') || t('ps_none_yet'), false,
         h('label', {}, t('barcode')), h('div', { class: 'row', style: 'gap:6px;flex-wrap:nowrap' }, bc, scanBtn((c) => { bc.value = c; if (/^\d{8,14}$/.test(c)) lookup(); }),
@@ -1562,7 +1564,7 @@ route(/^\/products(?:\?c=(-?\d+))?$/, async (cParam) => {
         h('div', { style: 'margin-top:10px' }, h('label', {}, '🛒 ' + t('src_title')), h('small', { class: 'muted', style: 'display:block;margin:2px 0 6px' }, t('src_hint')), psrc.el)),
       h('div', { class: 'pfoot' },
         h('label', { class: 'row', style: 'margin:0;gap:8px;text-transform:none;letter-spacing:0;font-size:.9rem;color:var(--text)' }, act, t('active')),
-        h('div', { class: 'row', style: 'gap:8px' }, delBtn, h('button', { class: 'btn primary', onclick: async () => { try { await api('product_save', { body: { id: p.id || 0, name: nm.value, unit: un.value, price: await priceDkk(), kind: kd.value, active: act.checked ? 1 : 0, processes: ppick.get(), category_id: catSel.value || null, sku: sku.value, barcode: bc.value, options: oped.get(), supplier: psrc.get().name, supplier_url: psrc.get().url, supplier_sku: psrc.get().sku, ...shipf.get() } }).then(async (r) => { if (pendingImgs.length) { toast(t('uploading_files')); await uploadProductImages(r.id, pendingImgs); } return r; }); toast(t('saved')); closeDrawer(); render(); } catch (e) { toast(e.message); } } }, p.id ? t('save') : '+ ' + t('prod_add')))));
+        h('div', { class: 'row', style: 'gap:8px' }, delBtn, h('button', { class: 'btn primary', onclick: async () => { try { await api('product_save', { body: { id: p.id || 0, name: nm.value, unit: un.value, price: await priceDkk(), kind: kd.value, active: act.checked ? 1 : 0, processes: ppick.get(), category_id: catSel.value || null, sku: sku.value, barcode: bc.value, options: oped.get(), supplier: psrc.get().name, supplier_url: psrc.get().url, supplier_sku: psrc.get().sku, ...shipf.get(), ...shopf.get() } }).then(async (r) => { if (pendingImgs.length) { toast(t('uploading_files')); await uploadProductImages(r.id, pendingImgs); } return r; }); toast(t('saved')); closeDrawer(); render(); } catch (e) { toast(e.message); } } }, p.id ? t('save') : '+ ' + t('prod_add')))));
     // Versandfelder sind schon ein eigener Abschnitt: dort nicht noch einmal zuklappen
     shipf.el.open = true; shipf.el.classList.add('flat');
     return form;
@@ -1637,14 +1639,14 @@ route(/^\/products(?:\?c=(-?\d+))?$/, async (cParam) => {
   // eine Zeile je Produkt: Bild, Name + Nummer, Varianten, Zeit, Preis
   const compactRow = (p) => h('div', { class: 'prow' + (+p.active ? '' : ' inactive') + (p.images.length ? '' : ' noimg'), role: 'button', tabindex: '0', onclick: () => openDrawer(p), onkeydown: (e) => { if (e.key === 'Enter') openDrawer(p); } },
     p.images.length ? h('img', { class: 'pthumb', src: pimgUrl(p.images[0]), alt: '', loading: 'lazy' }) : null,
-    h('span', { class: 'pn' }, h('b', {}, p.name), h('small', { class: 'muted' }, [p.sku, +p.active ? '' : t('inactive')].filter(Boolean).join(' · '))),
+    h('span', { class: 'pn' }, h('b', {}, p.name), h('small', { class: 'muted' }, [p.sku, +p.shop ? '🛒 ' + t('shop_on_short') : '', +p.active ? '' : t('inactive')].filter(Boolean).join(' · '))),
     h('span', { class: 'pv muted' }, (p.options || []).length ? optSummary(p) : ''),
     h('span', { class: 'pt muted' }, p.processes.length ? '⏱ ' + procLabel(p.processes) : ''),
     priceCell(p));
   let onlyMissing = false, showInactive = false;
   const sumLine = h('div', { class: 'psum' });
   const visible = () => products.filter((p) => (prodQ || inCat(cats, p, prodCat)) && (showInactive || +p.active || prodQ) && (!onlyMissing || !+p.price)
-    && (!prodQ || (p.name + ' ' + (p.sku || '') + ' ' + (p.barcode || '') + ' ' + catPath(cats, p.category_id)).toLowerCase().includes(prodQ.toLowerCase())));
+    && (!prodQ || (p.name + ' ' + (p.sku || '') + ' ' + (p.barcode || '') + ' ' + catPath(cats, p.category_id) + (+p.shop ? ' 🛒' : '')).toLowerCase().includes(prodQ.toLowerCase())));
   const drawSum = () => {
     const scope = products.filter((p) => prodQ || inCat(cats, p, prodCat));
     const miss = scope.filter((p) => +p.active && !+p.price).length, inact = scope.filter((p) => !+p.active).length;
@@ -1710,6 +1712,7 @@ route(/^\/products(?:\?c=(-?\d+))?$/, async (cParam) => {
     h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'eyebrow' }, t('tab_products')), h('h1', {}, t('prod_h1_a'), ' ', h('em', {}, t('prod_h1_b')))),
       h('div', { class: 'row', style: 'gap:8px' }, h('a', { class: 'btn', href: '#/konfig' }, '🎨 ' + t('konfig_btn')), h('button', { class: 'btn', onclick: manage }, '⚙ ' + t('prod_manage')), h('button', { class: 'btn primary', onclick: () => openDrawer({}) }, '+ ' + t('prod_add')))),
     !products.length ? catalogCard() : null,
+    shopBar(products),
     h('div', { class: 'ptools' },
       h('div', { class: 'row', style: 'gap:8px;flex-wrap:nowrap' }, search,
         scanBtn((c) => {
@@ -1723,6 +1726,58 @@ route(/^\/products(?:\?c=(-?\d+))?$/, async (cParam) => {
   if (prodCat && prodCat !== -1 && !cats.some((c) => +c.id === prodCat)) prodCat = 0;
   draw();
 });
+
+// ---------- Webshop: Leiste über der Produktliste und Abschnitt im Produkt-Editor ----------
+function shopBar(products) {
+  const box = h('div', { class: 'card shopbar' }, h('span', { class: 'muted' }, '🛒 ' + t('shop_title') + ' …'));
+  (async () => {
+    let info;
+    try { info = await api('shop_info'); } catch (e) { box.remove(); return; }
+    const pub = info.published;
+    const btn = pub === null ? null : h('button', { type: 'button', class: 'btn small' + (pub ? '' : ' primary'), onclick: async () => {
+      if (!pub && !info.count) { toast(t('shop_need_products')); return; }
+      if (!confirm(pub ? t('shop_off_q') : t('shop_on_q', info.count))) return;
+      try { await api('shop_publish', { body: { published: pub ? 0 : 1 } }); toast(t('saved')); render(); } catch (x) { toast(x.message); }
+    } }, pub ? t('shop_go_off') : t('shop_go_on'));
+    box.replaceChildren(
+      h('div', { style: 'min-width:0' },
+        h('b', {}, '🛒 ' + t('shop_title') + ': '),
+        h('span', { class: pub ? 'ok' : 'muted' }, pub === null ? t('shop_no_site') : pub ? '● ' + t('shop_online') : '○ ' + t('shop_offline')),
+        h('div', { class: 'muted', style: 'font-size:.85rem' }, t('shop_count', info.count) + (info.no_price ? ' · ⚠ ' + t('shop_no_price', info.no_price) : '') + (info.translate ? '' : ' · ' + t('shop_no_deepl')))),
+      h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
+        h('a', { class: 'btn small', href: '../shop.html' + (pub ? '' : '?vorschau=1'), target: '_blank', rel: 'noopener' }, pub ? t('shop_view') : t('shop_preview')),
+        products.length ? h('button', { type: 'button', class: 'btn small', onclick: () => { prodQ = '🛒'; render(); } }, t('shop_list')) : null, btn));
+  })();
+  return box;
+}
+
+function shopFields(p, nameInput) {
+  const tx = (() => { try { return typeof p.shop_texts === 'string' ? JSON.parse(p.shop_texts || '{}') : (p.shop_texts || {}); } catch (e) { return {}; } })();
+  const on = h('input', { type: 'checkbox', checked: !!+p.shop, style: 'width:22px;height:22px;min-height:0' });
+  const badge = h('input', { value: p.shop_badge || '', maxlength: 30, placeholder: t('shop_badge_ph') });
+  const min = h('input', { type: 'number', min: 1, max: 10000, value: +p.shop_min || 1 });
+  const L = { de: '🇩🇪 Deutsch', da: '🇩🇰 Dansk', en: '🇬🇧 English' };
+  const f = {};
+  for (const l of ['de', 'da', 'en']) {
+    f[l] = { name: h('input', { value: (tx[l] || {}).name || '', maxlength: 200, placeholder: l === 'de' ? t('shop_name_ph') : t('shop_tr_ph') }),
+      desc: h('textarea', { rows: 3, maxlength: 4000, placeholder: l === 'de' ? t('shop_desc_ph') : t('shop_tr_ph') }, (tx[l] || {}).desc || '') };
+  }
+  const trBtn = h('button', { type: 'button', class: 'btn small', onclick: async () => {
+    try {
+      const r = await api('shop_translate', { body: { name: f.de.name.value || nameInput.value, desc: f.de.desc.value } });
+      for (const l of ['da', 'en']) { if (r.texts[l]) { f[l].name.value = r.texts[l].name || f[l].name.value; f[l].desc.value = r.texts[l].desc || f[l].desc.value; } }
+      toast(t('shop_tr_done'));
+    } catch (x) { toast(x.message); }
+  } }, '🌐 ' + t('shop_tr_btn'));
+  const el = h('div', {},
+    h('label', { class: 'row', style: 'margin:0 0 8px;gap:8px;text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--text)' }, on, t('shop_show')),
+    h('small', { class: 'muted', style: 'display:block;margin-bottom:8px' }, t('shop_hint')),
+    h('div', { class: 'grid c2' }, h('div', {}, h('label', {}, t('shop_badge')), badge), h('div', {}, h('label', {}, t('shop_min')), min)),
+    ...['de', 'da', 'en'].map((l) => h('div', { style: 'margin-top:10px' }, h('label', {}, L[l]), f[l].name, h('div', { style: 'height:6px' }), f[l].desc)),
+    h('div', { class: 'row', style: 'margin-top:8px;gap:8px;flex-wrap:wrap' }, trBtn, h('small', { class: 'muted' }, t('shop_tr_hint'))));
+  return { el, get: () => ({ shop: on.checked ? 1 : 0, shop_badge: badge.value, shop_min: +min.value || 1,
+    shop_texts: Object.fromEntries(['de', 'da', 'en'].map((l) => [l, { name: f[l].name.value, desc: f[l].desc.value }])) }) };
+}
 
 route(/^\/customers$/, async () => {
   const list = h('div', { class: 'orders' });

@@ -75,6 +75,24 @@ function wf_migrate(PDO $db): void
         wf_migrate_v22($db);
     }
     wf_migrate_v23($db);
+    wf_migrate_v24($db);
+}
+
+/**
+ * Version 24: Webshop. Produkte mit shop = 1 erscheinen im Shop der Webseite (shop.html liest sie direkt hier).
+ * shop_texts: {"de":{"name":…,"desc":…},"da":{…},"en":{…}}; shop_badge: kurzer Hinweis (z. B. „Neu“); shop_min: Mindestmenge.
+ */
+function wf_migrate_v24(PDO $db): void
+{
+    $cols = array_column($db->query('PRAGMA table_info(products)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+    $db->beginTransaction();
+    foreach (['shop' => 'INTEGER NOT NULL DEFAULT 0', 'shop_texts' => "TEXT NOT NULL DEFAULT '{}'", 'shop_badge' => "TEXT NOT NULL DEFAULT ''", 'shop_min' => 'INTEGER NOT NULL DEFAULT 1'] as $c => $def) {
+        if (!in_array($c, $cols, true)) {
+            $db->exec("ALTER TABLE products ADD COLUMN $c $def");
+        }
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '24')");
+    $db->commit();
 }
 
 /**
