@@ -10,6 +10,15 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    override fun onResume() {
+        super.onResume()
+        // Handy gefunden: entsperrt und Hjemme geöffnet → Klingeln beenden
+        val km = getSystemService(android.app.KeyguardManager::class.java)
+        if (!km.isKeyguardLocked) Ringer.stop(this)
+        // Standortdienst sicherstellen (z. B. nach Update)
+        LocationService.start(this)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hjemme/native").setMethodCallHandler { call, result ->

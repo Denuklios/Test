@@ -113,6 +113,8 @@ Future<List<Ev>> notifyNew(List<Ev> events, List<Circle> circles, String meId, {
     if (e.target == meId && (e.type == 'ring' || e.type == 'locate' || e.type == 'ring_stop')) commands.add(e);
     final kind = kindOf(e.type);
     if (kind == null || off.contains(kind)) continue;
+    // Klingeln und SOS-Alarm spielt der Android-Standortdienst selbst (laut, auch bei geschlossener App)
+    if (const {'ring', 'sos', 'sos_cancel', 'sos_ok'}.contains(e.type)) continue;
     if (e.type == 'chat' && appVisible && openChatCircle == e.circle) continue;
     if (e.type == 'locate') continue;
     final c = circles.where((c) => c.id == e.circle).firstOrNull;

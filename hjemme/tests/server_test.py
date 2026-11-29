@@ -54,7 +54,11 @@ try:
     h = call('history', who=mama, qs=f'&member={kind["id"]}&from={now-3600000}&to={now+3600000}')
     check('Verlauf 3 Punkte', len(h['points']) == 3)
     check('Fremder sieht keinen Verlauf', not call('history', who=fremd, qs=f'&member={kind["id"]}', expect_ok=False)['ok'])
+    cc = call('cmd', who=kind, qs='&since=0')['cursor']
     call('send', {'circle': c['id'], 'type': 'ring', 'target': kind['id']}, mama)
+    cm = call('cmd', who=kind, qs=f'&since={cc}')
+    check('Klingel-Befehl für den Dienst', [e['type'] for e in cm['events']] == ['ring'] and cm['events'][0]['who'] == 'Mama')
+    check('Mama bekommt ihren eigenen Befehl nicht', call('cmd', who=mama, qs=f'&since={cc}')['events'] == [])
     pk = call('poll', who=kind, qs=f'&since={p2["cursor"]}')
     check('Klingeln kommt an', any(e['type'] == 'ring' and e['target'] == kind['id'] for e in pk['events']))
     call('share', {'paused': True}, kind)

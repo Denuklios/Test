@@ -471,6 +471,24 @@ function route(string $a): void {
             out(['ok' => true]);
         }
 
+        case 'cmd': {
+            // Für den Standortdienst auf dem Handy: nur Befehle an mich (Klingeln, Orten) und SOS aus meinen Kreisen.
+            $me = me();
+            $since = (int) ($_GET['since'] ?? 0);
+            $maxId = (int) q('SELECT COALESCE(MAX(id), 0) FROM events')->fetchColumn();
+            if ($since <= 0) out(['ok' => true, 'cursor' => $maxId, 'events' => []]);
+            $cids = myCircleIds($me['id']);
+            $in = $cids ? implode(',', $cids) : '0';
+            $rows = q("SELECT e.*, m.name AS who FROM events e LEFT JOIN members m ON m.id = e.member_id
+                       WHERE e.id > ? AND e.id <= ? AND (
+                         (e.target = ? AND e.type IN ('ring','ring_stop','locate'))
+                         OR (e.circle_id IN ($in) AND e.type IN ('sos','sos_cancel','sos_ok') AND e.member_id <> ?)
+                       ) ORDER BY e.id LIMIT 50", [$since, $maxId, $me['id'], $me['id']])->fetchAll();
+            $ev = [];
+            foreach ($rows as $r) { $v = eventView($r); $v['who'] = $r['who'] ?? 'Jemand'; $ev[] = $v; }
+            out(['ok' => true, 'cursor' => $maxId, 'events' => $ev]);
+        }
+
         case 'poll': {
             $me = me();
             $since = (int) ($_GET['since'] ?? 0);

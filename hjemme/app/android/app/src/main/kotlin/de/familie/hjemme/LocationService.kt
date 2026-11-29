@@ -121,6 +121,7 @@ class LocationService : Service() {
             setReferenceCounted(false)
         }
         request()
+        pollCommands()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -209,6 +210,61 @@ class LocationService : Service() {
                 handler.postDelayed(this, 5 * 60_000L)
             }
         }, 5 * 60_000L)
+    }
+
+    // ---------- Befehle vom Server: Klingeln, Orten, SOS (alle 15 s) ----------
+    private var pollPosted = false
+    private fun pollCommands() {
+        if (pollPosted) return
+        pollPosted = true
+        handler.post(object : Runnable {
+            override fun run() {
+                io.execute { try { fetchCommands() } catch (_: Exception) {} }
+                handler.postDelayed(this, 15_000L)
+            }
+        })
+    }
+
+    private fun fetchCommands() {
+        val fp = getSharedPreferences("FlutterSharedPreferences", MODE_PRIVATE)
+        val member = fp.getString("flutter.memberId", null) ?: return
+        val token = fp.getString("flutter.token", null) ?: return
+        val server = fp.getString("flutter.server", null) ?: "https://www.wunsch-fabrik.dk/hjemme/api.php"
+        val prefs = getSharedPreferences(QUEUE_PREFS, MODE_PRIVATE)
+        val since = prefs.getLong("cmdCursor", 0L)
+        val c = URL("$server?a=cmd&since=$since").openConnection() as HttpURLConnection
+        c.connectTimeout = 15_000
+        c.readTimeout = 20_000
+        c.setRequestProperty("User-Agent", "Hjemme-Familienapp/1.0")
+        c.setRequestProperty("X-Member", member)
+        c.setRequestProperty("X-Token", token)
+        if (c.responseCode !in 200..299) { c.disconnect(); return }
+        val j = JSONObject(c.inputStream.bufferedReader().readText())
+        c.disconnect()
+        prefs.edit().putLong("cmdCursor", j.optLong("cursor", since)).apply()
+        if (since == 0L) return // erster Abruf: nur Zähler übernehmen, nichts Altes auslösen
+        val evs = j.optJSONArray("events") ?: return
+        val now = System.currentTimeMillis()
+        for (i in 0 until evs.length()) {
+            val e = evs.getJSONObject(i)
+            if (now - e.optLong("ts") > 10 * 60_000L) continue // zu alt
+            val who = e.optString("who", "Jemand")
+            val text = e.optJSONObject("data")?.optString("text", "") ?: ""
+            handler.post {
+                when (e.optString("type")) {
+                    "ring" -> Ringer.ring(this, who)
+                    "ring_stop" -> Ringer.stop(this)
+                    "locate" -> try {
+                        fused.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null).addOnSuccessListener { l ->
+                            if (l != null) { enqueue(l); flush() }
+                        }
+                    } catch (_: SecurityException) {}
+                    "sos" -> Ringer.sos(this, e.optInt("id"), who, text)
+                    "sos_cancel" -> { Ringer.stop(this); Ringer.info(this, e.optInt("id"), "✅ SOS abgebrochen", "$who hat den Alarm zurückgenommen.") }
+                    "sos_ok" -> { Ringer.stop(this); Ringer.info(this, e.optInt("id"), "💚 $who ist in Sicherheit", "$who hat sich nach dem SOS als „okay“ gemeldet.") }
+                }
+            }
+        }
     }
 
     private fun enqueue(l: Location) {
