@@ -31,3 +31,9 @@ Erst in den anderen Chats/Sitzungen nachsehen, ob die Antwort dort schon steht.
 ## Play Protect nicht reizen
 - Zugangsdaten nie verschleiern (XOR o. ä.) – das wertet Play Protect als Schadsoftware. Klartext in BuildConfig.
 - Keine REQUEST_IGNORE_BATTERY_OPTIMIZATIONS-Anfrage, stattdessen die allgemeine Akku-Einstellungsseite öffnen.
+
+## Wunsch-Fabrik / Instagram (@wunsch_fabrik_dk)
+- Standort ist **Vilsbæk** – NIE Padborg schreiben (weder in Bildern noch in Texten oder Hashtags).
+- Posts: 1080x1350 (4:5), Poppins, dunkles Violett, WF-Logo, Texte erst Deutsch, dann Dänisch, hej@wunsch-fabrik.dk, 5–8 Hashtags.
+- Echte Fotos (z. B. Oskar, Hundejacke) sind KEINE KI-Bilder: kein KI-Hinweis, isAiGenerated=false.
+- Metricool: Zeitzone Europe/Copenhagen, Standard 12:00 Uhr. Bilder und Text vor dem Einplanen zeigen, außer „direkt posten“.
