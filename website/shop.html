@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Shop – Wunsch-Fabrik.dk</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<meta name="description" content="Tøj og gaver med dit eget logo, tryk eller broderi – fra 1 stk. Vælg produkt, farve og størrelser, upload dit logo og bestil. Værksted i Padborg.">
+<meta name="description" content="Færdige, håndlavede ting fra vores værksted i Padborg – broderet, trykt og graveret. Mange kan personaliseres med navn eller logo. Bestil online, afhent gratis eller få det sendt.">
 <link rel="canonical" href="https://www.wunsch-fabrik.dk/shop.html">
 <meta property="og:title" content="Shop – Wunsch-Fabrik.dk">
-<meta property="og:description" content="Tøj og gaver med dit eget logo – tryk og broderi fra 1 stk.">
+<meta property="og:description" content="Færdige, håndlavede ting fra Padborg – mange kan personaliseres.">
 <meta property="og:image" content="https://www.wunsch-fabrik.dk/wf-logo.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
@@ -257,69 +257,72 @@ footer a:hover { color: var(--purple-bright); }
 // ─── Texte ───────────────────────────────────────────────────────────
 const TX = {
   da: {
-    top: '🧵 Fra 1 stk · Eget værksted i Padborg · Ordrebekræftelse før du betaler', back: '← Til hjemmesiden', cart: 'Kurv',
+    top: '🧵 Håndlavet i vores værksted i Padborg · Ordrebekræftelse før du betaler', back: '← Til hjemmesiden', cart: 'Kurv',
     soonH: 'Vores shop er <em>på vej</em>', soonP: 'Vi lægger løbende produkter ind. Indtil da laver vi gerne dit ønske direkte – skriv til os!', soonCta: '✉ Send dit ønske', soonSite: 'Til hjemmesiden',
-    heroH: 'Tøj & gaver med <em>dit logo</em>', heroP: 'Vælg produkt, farve og størrelser, upload dit logo – vi trykker eller broderer det i vores værksted i Padborg.',
-    usps: ['Fra 1 stk', 'Tryk & broderi', 'Ordrebekræftelse før betaling', 'Gratis afhentning i Padborg'],
+    heroH: 'Færdigt fra <em>vores værksted</em>', heroP: 'Unikke ting, broderet, trykt og graveret i Padborg – klar til at sende. Under „Personaliseret“ finder du ting, vi laver med dit navn eller logo.',
+    usps: ['Færdige varer, klar til levering', 'Personaliseret efter ønske', 'Ordrebekræftelse før betaling', 'Gratis afhentning i Padborg'],
     preview: 'Forhåndsvisning – shoppen er endnu ikke online. Bestilling er først mulig, når den er sat online i Auftrags-appen.',
     catH: 'Kategorier', all: 'Alle produkter', search: 'Søg produkt …', sortRec: 'Anbefalet', sortLow: 'Pris stigende', sortHigh: 'Pris faldende', sortName: 'Navn A–Å',
-    vatIncl: 'Privat · inkl. moms', vatExcl: 'Firma · ekskl. moms', side: '<b>Sådan virker det</b>1. Vælg produkt og størrelser<br>2. Upload logo eller beskriv dit ønske<br>3. Du får en ordrebekræftelse med endelig pris<br>4. Først når du godkender, går vi i gang',
+    vatIncl: 'Privat · inkl. moms', vatExcl: 'Firma · ekskl. moms', side: '<b>Sådan virker det</b>1. Læg varer i kurven<br>2. Send bestillingen<br>3. Du får en ordrebekræftelse med endelig pris inkl. fragt<br>4. Først når du godkender, sender vi (eller går i gang med personaliseringen)',
     none: 'Ingen produkter fundet.', noneAll: 'Der er endnu ingen produkter i shoppen.', n: '{0} produkter', from: 'fra', perUnit: '/ stk', onReq: 'Pris på forespørgsel', incl: 'inkl. moms', excl: 'ekskl. moms', colors: '{0} farver',
     choose: 'Vælg', qty: 'Antal', sizesH: 'Størrelser og antal', sizesHint: 'Skriv antal pr. størrelse.', min: 'Mindsteantal: {0} stk',
-    finH: '🎨 Logo, tryk eller broderi', tech: 'Teknik', techs: ['Ved ikke endnu – rådgiv mig', 'Tryk', 'Broderi', 'Uden logo'], place: 'Placering', places: ['Bryst venstre', 'Bryst højre', 'Front stor', 'Ryg', 'Ærme', 'Nakke'],
-    note: 'Dit ønske (tekst, farver, størrelse på logo …)', notePh: 'fx “Logo i hvid, ca. 8 cm bredt, navn på ryggen”', logoHint: 'Logoet uploader du til sidst i kassen.',
+    finH: '✨ Personalisering: logo, navn, tryk eller broderi', tech: 'Teknik', techs: ['Ved ikke endnu – rådgiv mig', 'Tryk', 'Broderi', 'Uden personalisering'], place: 'Placering', places: ['Bryst venstre', 'Bryst højre', 'Front stor', 'Ryg', 'Ærme', 'Nakke'],
+    note: 'Dit ønske (tekst, navn, farver, størrelse på logo …)', notePh: 'fx “Navnet Emma i hvid på ryggen”', logoHint: 'Et logo kan du uploade til sidst i kassen.',
+    custom: '✨ Personaliseret', customTag: 'Kan personaliseres', asIs: 'Færdig vare – du får den, som den er vist.', soldOut: 'Udsolgt', stockN: 'Kun {0} på lager', errStock: 'Der er kun {1} stk. på lager af: {0}',
     add: 'Læg i kurven', update: 'Opdatér', added: '✓ Lagt i kurven', needOpt: 'Vælg venligst: {0}', needQty: 'Angiv venligst antal', total: 'I alt',
     cartH: 'Din kurv', cartEmpty: 'Kurven er tom.', edit: 'Ret', remove: 'Fjern', subtotal: 'Subtotal', toCheckout: 'Til bestilling →', goOn: 'Fortsæt med at handle',
-    finalNote: 'Den endelige pris inkl. tryk/broderi og fragt får du i ordrebekræftelsen. Du betaler først, når du har godkendt den.',
+    finalNote: 'Den endelige pris inkl. fragt (og evt. personalisering) får du i ordrebekræftelsen. Du betaler først, når du har godkendt den.',
     coH: 'Bestilling', who: 'Jeg bestiller som', priv: 'Privatperson', biz: 'Firma / forening', name: 'Navn *', email: 'E-mail *', phone: 'Telefon', company: 'Firma / forening *', vatId: 'CVR / momsnr.',
     deliv: 'Levering', pickup: 'Afhentning i Padborg (gratis)', ship: 'Forsendelse (pris i ordrebekræftelsen)', street: 'Adresse *', zip: 'Postnr. *', city: 'By *', country: 'Land', wish: 'Ønsket leveringsdato', msg: 'Besked til os',
-    file: 'Logo / fil (valgfrit)', fileHint: 'PNG, JPG, PDF, SVG, AI … max. 30 MB. Du kan også sende den senere.', terms: 'Jeg har læst <a href="index.html?legal=agb" target="_blank">handelsbetingelserne</a> og <a href="index.html?legal=datenschutz" target="_blank">privatlivspolitikken</a>. *',
+    file: 'Logo / fil til personaliseringen (valgfrit)', fileHint: 'PNG, JPG, PDF, SVG, AI … max. 30 MB. Du kan også sende den senere.', terms: 'Jeg har læst <a href="index.html?legal=agb" target="_blank">handelsbetingelserne</a> og <a href="index.html?legal=datenschutz" target="_blank">privatlivspolitikken</a>. *',
     nl: 'Ja tak til nyhedsbrevet (et par gange om året, kan altid afmeldes).', send: 'Send bestilling', sending: 'Sender …', back2: '← Tilbage til kurven',
     errInput: 'Udfyld venligst navn, e-mail og accepter betingelserne.', errAddr: 'Udfyld venligst adressen eller vælg afhentning.', errRate: 'For mange bestillinger på kort tid – prøv igen senere.', errOffline: 'Shoppen er ikke online endnu.', errMin: 'Mindsteantal ikke nået for: {0}', errNet: 'Forbindelsesfejl – prøv igen.', errEmpty: 'Kurven er tom.',
     doneH: 'Tak for din bestilling!', doneP: 'Din bestilling {0} er modtaget. Du får straks en bekræftelse på mail, og inden for 1–2 hverdage sender vi dig ordrebekræftelsen med den endelige pris.', doneBtn: 'Til forsiden',
     fHome: 'Forside', fContact: 'Kontakt', fImp: 'Impressum', fAgb: 'Handelsbetingelser', fPriv: 'Privatlivspolitik', ctry: { DK: 'Danmark', DE: 'Tyskland', SE: 'Sverige', NO: 'Norge', NL: 'Holland', XX: 'Andet' },
   },
   de: {
-    top: '🧵 Ab 1 Stück · Eigene Werkstatt in Padborg · Auftragsbestätigung bevor du zahlst', back: '← Zur Website', cart: 'Warenkorb',
+    top: '🧵 Handgemacht in unserer Werkstatt in Padborg · Auftragsbestätigung bevor du zahlst', back: '← Zur Website', cart: 'Warenkorb',
     soonH: 'Unser Shop ist <em>im Aufbau</em>', soonP: 'Wir stellen nach und nach Produkte ein. Bis dahin machen wir deinen Wunsch gern direkt – schreib uns!', soonCta: '✉ Wunsch senden', soonSite: 'Zur Website',
-    heroH: 'Kleidung & Geschenke mit <em>deinem Logo</em>', heroP: 'Produkt, Farbe und Größen wählen, Logo hochladen – wir drucken oder besticken es in unserer Werkstatt in Padborg.',
-    usps: ['Ab 1 Stück', 'Druck & Stick', 'Auftragsbestätigung vor Zahlung', 'Kostenlose Abholung in Padborg'],
+    heroH: 'Fertig aus <em>unserer Werkstatt</em>', heroP: 'Einzelstücke, bestickt, bedruckt und graviert in Padborg – fertig zum Versand. Unter „Personalisiert“ findest du Sachen, die wir mit deinem Namen oder Logo machen.',
+    usps: ['Fertige Ware, sofort lieferbar', 'Personalisiert auf Wunsch', 'Auftragsbestätigung vor Zahlung', 'Kostenlose Abholung in Padborg'],
     preview: 'Vorschau – der Shop ist noch nicht online. Bestellen geht erst, wenn er in der Auftrags-App online geschaltet ist.',
     catH: 'Kategorien', all: 'Alle Produkte', search: 'Produkt suchen …', sortRec: 'Empfohlen', sortLow: 'Preis aufsteigend', sortHigh: 'Preis absteigend', sortName: 'Name A–Z',
-    vatIncl: 'Privat · inkl. Moms', vatExcl: 'Firma · zzgl. Moms', side: '<b>So funktioniert’s</b>1. Produkt und Größen wählen<br>2. Logo hochladen oder Wunsch beschreiben<br>3. Du bekommst eine Auftragsbestätigung mit Endpreis<br>4. Erst nach deiner Zusage legen wir los',
+    vatIncl: 'Privat · inkl. Moms', vatExcl: 'Firma · zzgl. Moms', side: '<b>So funktioniert’s</b>1. Artikel in den Warenkorb<br>2. Bestellung absenden<br>3. Du bekommst eine Auftragsbestätigung mit Endpreis inkl. Versand<br>4. Erst nach deiner Zusage schicken wir los (oder fangen mit der Personalisierung an)',
     none: 'Keine Produkte gefunden.', noneAll: 'Noch keine Produkte im Shop.', n: '{0} Produkte', from: 'ab', perUnit: '/ Stk.', onReq: 'Preis auf Anfrage', incl: 'inkl. Moms', excl: 'zzgl. Moms', colors: '{0} Farben',
     choose: 'Wählen', qty: 'Menge', sizesH: 'Größen und Menge', sizesHint: 'Menge je Größe eintragen.', min: 'Mindestmenge: {0} Stk.',
-    finH: '🎨 Logo, Druck oder Stick', tech: 'Technik', techs: ['Weiß ich noch nicht – bitte beraten', 'Druck', 'Stick', 'Ohne Logo'], place: 'Position', places: ['Brust links', 'Brust rechts', 'Vorne groß', 'Rücken', 'Ärmel', 'Nacken'],
-    note: 'Dein Wunsch (Text, Farben, Logogröße …)', notePh: 'z. B. „Logo in Weiß, ca. 8 cm breit, Name auf dem Rücken“', logoHint: 'Das Logo lädst du am Ende bei der Bestellung hoch.',
+    finH: '✨ Personalisierung: Logo, Name, Druck oder Stick', tech: 'Technik', techs: ['Weiß ich noch nicht – bitte beraten', 'Druck', 'Stick', 'Ohne Personalisierung'], place: 'Position', places: ['Brust links', 'Brust rechts', 'Vorne groß', 'Rücken', 'Ärmel', 'Nacken'],
+    note: 'Dein Wunsch (Text, Name, Farben, Logogröße …)', notePh: 'z. B. „Name Emma in Weiß auf dem Rücken“', logoHint: 'Ein Logo kannst du am Ende bei der Bestellung hochladen.',
+    custom: '✨ Personalisiert', customTag: 'Personalisierbar', asIs: 'Fertige Ware – du bekommst sie so, wie sie abgebildet ist.', soldOut: 'Ausverkauft', stockN: 'Nur noch {0} vorrätig', errStock: 'Nur noch {1} Stück vorrätig von: {0}',
     add: 'In den Warenkorb', update: 'Aktualisieren', added: '✓ Im Warenkorb', needOpt: 'Bitte wählen: {0}', needQty: 'Bitte Menge angeben', total: 'Gesamt',
     cartH: 'Dein Warenkorb', cartEmpty: 'Der Warenkorb ist leer.', edit: 'Ändern', remove: 'Entfernen', subtotal: 'Zwischensumme', toCheckout: 'Zur Bestellung →', goOn: 'Weiter einkaufen',
-    finalNote: 'Den Endpreis inkl. Druck/Stick und Versand bekommst du mit der Auftragsbestätigung. Du zahlst erst, wenn du sie angenommen hast.',
+    finalNote: 'Den Endpreis inkl. Versand (und ggf. Personalisierung) bekommst du mit der Auftragsbestätigung. Du zahlst erst, wenn du sie angenommen hast.',
     coH: 'Bestellung', who: 'Ich bestelle als', priv: 'Privatperson', biz: 'Firma / Verein', name: 'Name *', email: 'E-Mail *', phone: 'Telefon', company: 'Firma / Verein *', vatId: 'CVR / USt-IdNr.',
     deliv: 'Lieferung', pickup: 'Abholung in Padborg (kostenlos)', ship: 'Versand (Preis in der Auftragsbestätigung)', street: 'Straße und Nr. *', zip: 'PLZ *', city: 'Ort *', country: 'Land', wish: 'Wunschtermin', msg: 'Nachricht an uns',
-    file: 'Logo / Datei (optional)', fileHint: 'PNG, JPG, PDF, SVG, AI … bis 30 MB. Du kannst sie auch später schicken.', terms: 'Ich habe die <a href="index.html?legal=agb" target="_blank">AGB</a> und die <a href="index.html?legal=datenschutz" target="_blank">Datenschutzerklärung</a> gelesen. *',
+    file: 'Logo / Datei für die Personalisierung (optional)', fileHint: 'PNG, JPG, PDF, SVG, AI … bis 30 MB. Du kannst sie auch später schicken.', terms: 'Ich habe die <a href="index.html?legal=agb" target="_blank">AGB</a> und die <a href="index.html?legal=datenschutz" target="_blank">Datenschutzerklärung</a> gelesen. *',
     nl: 'Ja, Newsletter bitte (ein paar Mal im Jahr, jederzeit abbestellbar).', send: 'Bestellung absenden', sending: 'Wird gesendet …', back2: '← Zurück zum Warenkorb',
     errInput: 'Bitte Name und E-Mail ausfüllen und die AGB bestätigen.', errAddr: 'Bitte Adresse ausfüllen oder Abholung wählen.', errRate: 'Zu viele Bestellungen in kurzer Zeit – bitte später noch einmal.', errOffline: 'Der Shop ist noch nicht online.', errMin: 'Mindestmenge nicht erreicht bei: {0}', errNet: 'Verbindungsfehler – bitte noch einmal.', errEmpty: 'Der Warenkorb ist leer.',
     doneH: 'Danke für deine Bestellung!', doneP: 'Deine Bestellung {0} ist angekommen. Du bekommst gleich eine Bestätigung per Mail und innerhalb von 1–2 Werktagen die Auftragsbestätigung mit dem Endpreis.', doneBtn: 'Zur Startseite',
     fHome: 'Startseite', fContact: 'Kontakt', fImp: 'Impressum', fAgb: 'AGB', fPriv: 'Datenschutz', ctry: { DK: 'Dänemark', DE: 'Deutschland', SE: 'Schweden', NO: 'Norwegen', NL: 'Niederlande', XX: 'Anderes' },
   },
   en: {
-    top: '🧵 From 1 piece · Own workshop in Padborg · Order confirmation before you pay', back: '← Back to website', cart: 'Cart',
+    top: '🧵 Handmade in our workshop in Padborg · Order confirmation before you pay', back: '← Back to website', cart: 'Cart',
     soonH: 'Our shop is <em>on its way</em>', soonP: "We're adding products step by step. Until then we'll happily make your wish directly – just write to us!", soonCta: '✉ Send your wish', soonSite: 'To the website',
-    heroH: 'Clothing & gifts with <em>your logo</em>', heroP: 'Pick a product, colour and sizes, upload your logo – we print or embroider it in our workshop in Padborg.',
-    usps: ['From 1 piece', 'Print & embroidery', 'Order confirmation before payment', 'Free pick-up in Padborg'],
+    heroH: 'Ready-made in <em>our workshop</em>', heroP: 'One-offs, embroidered, printed and engraved in Padborg – ready to ship. Under “Personalised” you find items we make with your name or logo.',
+    usps: ['Ready-made, ready to ship', 'Personalised on request', 'Order confirmation before payment', 'Free pick-up in Padborg'],
     preview: 'Preview – the shop is not online yet. Ordering is possible once it is switched online in the order app.',
     catH: 'Categories', all: 'All products', search: 'Search products …', sortRec: 'Recommended', sortLow: 'Price low–high', sortHigh: 'Price high–low', sortName: 'Name A–Z',
-    vatIncl: 'Private · incl. VAT', vatExcl: 'Business · excl. VAT', side: '<b>How it works</b>1. Pick product and sizes<br>2. Upload your logo or describe your wish<br>3. You get an order confirmation with the final price<br>4. We start once you approve it',
+    vatIncl: 'Private · incl. VAT', vatExcl: 'Business · excl. VAT', side: '<b>How it works</b>1. Add items to the cart<br>2. Send your order<br>3. You get an order confirmation with the final price incl. shipping<br>4. We ship (or start personalising) once you approve it',
     none: 'No products found.', noneAll: 'No products in the shop yet.', n: '{0} products', from: 'from', perUnit: '/ pc', onReq: 'Price on request', incl: 'incl. VAT', excl: 'excl. VAT', colors: '{0} colours',
     choose: 'Choose', qty: 'Quantity', sizesH: 'Sizes and quantity', sizesHint: 'Enter a quantity per size.', min: 'Minimum: {0} pcs',
-    finH: '🎨 Logo, print or embroidery', tech: 'Technique', techs: ["Not sure yet – please advise", 'Print', 'Embroidery', 'No logo'], place: 'Placement', places: ['Left chest', 'Right chest', 'Front large', 'Back', 'Sleeve', 'Neck'],
-    note: 'Your request (text, colours, logo size …)', notePh: 'e.g. “Logo in white, about 8 cm wide, name on the back”', logoHint: 'You upload the logo at the end when ordering.',
+    finH: '✨ Personalisation: logo, name, print or embroidery', tech: 'Technique', techs: ["Not sure yet – please advise", 'Print', 'Embroidery', 'No personalisation'], place: 'Placement', places: ['Left chest', 'Right chest', 'Front large', 'Back', 'Sleeve', 'Neck'],
+    note: 'Your request (text, name, colours, logo size …)', notePh: 'e.g. “The name Emma in white on the back”', logoHint: 'You can upload a logo at the end when ordering.',
+    custom: '✨ Personalised', customTag: 'Can be personalised', asIs: 'Ready-made – you get it exactly as shown.', soldOut: 'Sold out', stockN: 'Only {0} left', errStock: 'Only {1} left of: {0}',
     add: 'Add to cart', update: 'Update', added: '✓ Added to cart', needOpt: 'Please choose: {0}', needQty: 'Please enter a quantity', total: 'Total',
     cartH: 'Your cart', cartEmpty: 'Your cart is empty.', edit: 'Edit', remove: 'Remove', subtotal: 'Subtotal', toCheckout: 'Checkout →', goOn: 'Continue shopping',
-    finalNote: "You'll get the final price incl. print/embroidery and shipping with the order confirmation. You only pay once you've accepted it.",
+    finalNote: "You'll get the final price incl. shipping (and personalisation, if any) with the order confirmation. You only pay once you've accepted it.",
     coH: 'Checkout', who: 'I am ordering as', priv: 'Private person', biz: 'Company / club', name: 'Name *', email: 'Email *', phone: 'Phone', company: 'Company / club *', vatId: 'CVR / VAT no.',
     deliv: 'Delivery', pickup: 'Pick-up in Padborg (free)', ship: 'Shipping (price in the order confirmation)', street: 'Address *', zip: 'Postcode *', city: 'City *', country: 'Country', wish: 'Requested delivery date', msg: 'Message to us',
-    file: 'Logo / file (optional)', fileHint: 'PNG, JPG, PDF, SVG, AI … up to 30 MB. You can also send it later.', terms: 'I have read the <a href="index.html?legal=agb" target="_blank">terms</a> and the <a href="index.html?legal=datenschutz" target="_blank">privacy policy</a>. *',
+    file: 'Logo / file for personalisation (optional)', fileHint: 'PNG, JPG, PDF, SVG, AI … up to 30 MB. You can also send it later.', terms: 'I have read the <a href="index.html?legal=agb" target="_blank">terms</a> and the <a href="index.html?legal=datenschutz" target="_blank">privacy policy</a>. *',
     nl: 'Yes, send me the newsletter (a few times a year, unsubscribe anytime).', send: 'Place order', sending: 'Sending …', back2: '← Back to cart',
     errInput: 'Please fill in name and email and accept the terms.', errAddr: 'Please fill in the address or choose pick-up.', errRate: 'Too many orders in a short time – please try later.', errOffline: 'The shop is not online yet.', errMin: 'Minimum quantity not reached for: {0}', errNet: 'Connection error – please try again.', errEmpty: 'Your cart is empty.',
     doneH: 'Thank you for your order!', doneP: 'Your order {0} has arrived. You will get a confirmation email right away, and within 1–2 working days the order confirmation with the final price.', doneBtn: 'To the homepage',
@@ -386,13 +389,16 @@ function drawCartBtn() {
 }
 
 // ─── Kategorien und Produktliste ─────────────────────────────────────
-const inCat = (p, c) => c === null || p.cat === c || (catById(p.cat) && catById(p.cat).parent === c);
+const inCat = (p, c) => c === null || (c === 'custom' ? p.custom : p.cat === c || (catById(p.cat) && catById(p.cat).parent === c));
+const soldOut = (p) => p.stock !== null && p.stock <= 0;
 function drawCats() {
   const tops = D.categories.filter((c) => c.parent === null || !catById(c.parent));
   const cnt = (c) => D.products.filter((p) => inCat(p, c)).length;
   const loose = D.products.filter((p) => p.cat === null).length;
-  const active = cat !== null ? (catById(cat) && catById(cat).parent !== null && catById(catById(cat).parent) ? catById(cat).parent : cat) : null;
+  const active = cat !== null && cat !== 'custom' ? (catById(cat) && catById(cat).parent !== null && catById(catById(cat).parent) ? catById(cat).parent : cat) : null;
   let html = `<li><button type="button" data-c="" class="${cat === null ? 'on' : ''}">${esc(T.all)} <small>${D.products.length}</small></button></li>`;
+  const nCustom = D.products.filter((p) => p.custom).length;
+  if (nCustom) html += `<li><button type="button" data-c="custom" class="${cat === 'custom' ? 'on' : ''}">${esc(T.custom)} <small>${nCustom}</small></button></li>`;
   for (const c of tops) {
     html += `<li><button type="button" data-c="${c.id}" class="${cat === c.id ? 'on' : ''}">${esc(c.name[lang])} <small>${cnt(c.id)}</small></button></li>`;
     const subs = D.categories.filter((s) => s.parent === c.id);
@@ -421,11 +427,11 @@ function swatchesHtml(p) {
 function drawGrid() {
   const list = visible();
   const c = catById(cat);
-  $('crumb').innerHTML = (c ? (c.parent && catById(c.parent) ? esc(catById(c.parent).name[lang]) + ' › ' : '') + '<b>' + esc(c.name[lang]) + '</b> · ' : '') + esc(fmtS(T.n, list.length));
+  $('crumb').innerHTML = cat === 'custom' ? '<b>' + esc(T.custom) + '</b> · ' + esc(fmtS(T.n, list.length)) : (c ? (c.parent && catById(c.parent) ? esc(catById(c.parent).name[lang]) + ' › ' : '') + '<b>' + esc(c.name[lang]) + '</b> · ' : '') + esc(fmtS(T.n, list.length));
   if (!list.length) { $('grid').innerHTML = `<div class="empty">${esc(D.products.length ? T.none : T.noneAll)}</div>`; return; }
   $('grid').innerHTML = list.map((p) => `<button type="button" class="card" data-p="${p.id}">
-    <div class="img">${p.images.length ? `<img src="${imgUrl(p.images[0], 400)}" alt="${esc(p.name[lang])}" loading="lazy">` : '🧵'}${p.badge ? `<span class="badge">${esc(p.badge)}</span>` : ''}</div>
-    <div class="bd">${catById(p.cat) ? `<span class="cat">${esc(catById(p.cat).name[lang])}</span>` : ''}<span class="nm">${esc(p.name[lang])}</span>${swatchesHtml(p)}<span class="pr">${priceHtml(p)}</span></div></button>`).join('');
+    <div class="img">${p.images.length ? `<img src="${imgUrl(p.images[0], 400)}" alt="${esc(p.name[lang])}" loading="lazy">` : '🧵'}${soldOut(p) ? `<span class="badge" style="background:#555">${esc(T.soldOut)}</span>` : p.badge ? `<span class="badge">${esc(p.badge)}</span>` : ''}</div>
+    <div class="bd">${catById(p.cat) ? `<span class="cat">${esc(catById(p.cat).name[lang])}</span>` : ''}<span class="nm">${esc(p.name[lang])}</span>${swatchesHtml(p)}${p.custom ? `<span class="cat" style="color:var(--purple-bright)">✨ ${esc(T.customTag)}</span>` : ''}<span class="pr">${priceHtml(p)}</span></div></button>`).join('');
 }
 function drawAll() { texts(); drawCats(); drawGrid(); drawCartBtn(); }
 
@@ -460,18 +466,19 @@ function openProduct(p, editIdx) {
       <h2>${esc(p.name[lang])}</h2><div class="sku">${esc(p.sku || '')}</div>
       <div class="price">${priceHtml(p)}</div>
       ${p.desc[lang] ? `<div class="desc">${esc(p.desc[lang])}</div>` : ''}
+      <div class="hint">${p.custom ? '✨ ' + esc(T.customTag) : esc(T.asIs)}${p.stock !== null && p.stock > 0 && p.stock <= 10 ? ' · ' + esc(fmtS(T.stockN, p.stock)) : ''}</div>
       ${pick.map((g, gi) => `<div class="fld"><span class="lbl">${esc(trOpt(g.name))}${sel[g.name] ? ': <b style="color:var(--text);text-transform:none;letter-spacing:0">' + esc(trOpt(sel[g.name])) + '</b>' : ''}</span>
         <div class="chips" data-g="${gi}">${g.values.map((v) => `<button type="button" data-v="${esc(v)}" class="${sel[g.name] === v ? 'on' : ''}">${isColor(g) && swatch(v) ? `<i style="background:${swatch(v)}"></i>` : ''}${esc(trOpt(v))}</button>`).join('')}</div></div>`).join('')}
       ${split ? `<div class="fld"><span class="lbl">${esc(T.sizesH)}</span><div class="sizes">${split.values.map((v) => `<label class="${sizes[v] ? 'has' : ''}">${esc(trOpt(v))}<input type="number" min="0" max="10000" inputmode="numeric" data-s="${esc(v)}" value="${sizes[v] || ''}" placeholder="0"></label>`).join('')}</div><div class="hint">${esc(T.sizesHint)}</div></div>`
-        : `<div class="fld"><span class="lbl">${esc(T.qty)}</span><div class="qty"><button type="button" data-d="-1">−</button><input type="number" id="pQty" min="1" max="10000" value="${line ? line.qty : p.min}"><button type="button" data-d="1">+</button></div></div>`}
+        : `<div class="fld"><span class="lbl">${esc(T.qty)}</span><div class="qty"><button type="button" data-d="-1">−</button><input type="number" id="pQty" min="1" max="${p.stock !== null ? Math.max(1, p.stock) : 10000}" value="${line ? line.qty : p.min}"><button type="button" data-d="1">+</button></div></div>`}
       ${p.min > 1 ? `<div class="hint">${esc(fmtS(T.min, p.min))}</div>` : ''}
-      <details class="fin"${line && (fin.tech || fin.places.length || fin.note) ? ' open' : ''}><summary>${esc(T.finH)}</summary>
+      ${p.custom ? `<details class="fin"${line && (fin.tech || fin.places.length || fin.note) ? ' open' : ''}><summary>${esc(T.finH)}</summary>
         <div class="fld"><span class="lbl">${esc(T.tech)}</span><div class="chips" id="fTech">${T.techs.map((l, i) => `<button type="button" data-t="${i}" class="${fin.tech === i ? 'on' : ''}">${esc(l)}</button>`).join('')}</div></div>
         <div class="fld"><span class="lbl">${esc(T.place)}</span><div class="chips" id="fPlace">${T.places.map((l, i) => `<button type="button" data-pl="${i}" class="${fin.places.includes(i) ? 'on' : ''}">${esc(l)}</button>`).join('')}</div></div>
         <div class="fld"><label for="fNote">${esc(T.note)}</label><textarea class="inp" id="fNote" maxlength="400" placeholder="${esc(T.notePh)}">${esc(fin.note)}</textarea><div class="hint">${esc(T.logoHint)}</div></div>
-      </details>
+      </details>` : ''}
       <div class="stick"><div class="sumrow"><span id="pSumL">${esc(T.total)}</span><b id="pSum"></b></div><div class="err hidden" id="pErr"></div>
-        <button type="button" class="btn wide" id="pAdd" style="margin-top:10px">🛒 ${esc(line ? T.update : T.add)}</button></div>
+        <button type="button" class="btn wide" id="pAdd" style="margin-top:10px"${soldOut(p) ? ' disabled' : ''}>${soldOut(p) ? esc(T.soldOut) : '🛒 ' + esc(line ? T.update : T.add)}</button></div>
     </div></div>`);
   const qtyNow = () => (split ? Object.values(sizes).reduce((s, v) => s + (+v || 0), 0) : Math.max(1, +(dlg.querySelector('#pQty') || {}).value || 1));
   const drawSum = () => { const n = qtyNow(); dlg.querySelector('#pSumL').textContent = T.total + (n ? ' · ' + n + ' ' + T.perUnit.replace('/ ', '') : ''); dlg.querySelector('#pSum').textContent = p.price && n ? kr(unitPrice(p) * n) : (p.price ? '' : T.onReq); };
@@ -486,7 +493,7 @@ function openProduct(p, editIdx) {
     }
     if (b.dataset.t !== undefined) { fin.tech = +b.dataset.t; dlg.querySelectorAll('#fTech button').forEach((x) => x.classList.toggle('on', x === b)); }
     if (b.dataset.pl !== undefined) { const i = +b.dataset.pl; fin.places = fin.places.includes(i) ? fin.places.filter((x) => x !== i) : [...fin.places, i]; b.classList.toggle('on'); }
-    if (b.dataset.d) { const inp = dlg.querySelector('#pQty'); inp.value = Math.max(1, (+inp.value || 1) + +b.dataset.d); drawSum(); }
+    if (b.dataset.d) { const inp = dlg.querySelector('#pQty'); inp.value = Math.min(p.stock !== null ? Math.max(1, p.stock) : 10000, Math.max(1, (+inp.value || 1) + +b.dataset.d)); drawSum(); }
     if (b.id === 'pAdd') {
       const err = dlg.querySelector('#pErr');
       const missing = pick.filter((g) => !sel[g.name]).map((g) => trOpt(g.name));
@@ -495,7 +502,9 @@ function openProduct(p, editIdx) {
       if (missing.length) { err.textContent = fmtS(T.needOpt, missing.join(', ')); err.classList.remove('hidden'); return; }
       if (!n) { err.textContent = T.needQty; err.classList.remove('hidden'); return; }
       if (n < p.min) { err.textContent = fmtS(T.min, p.min); err.classList.remove('hidden'); return; }
-      fin.note = dlg.querySelector('#fNote').value.trim();
+      if (p.stock !== null && n > p.stock) { err.textContent = fmtS(T.errStock, p.name[lang], p.stock); err.classList.remove('hidden'); return; }
+      fin.note = p.custom ? dlg.querySelector('#fNote').value.trim() : '';
+      if (!p.custom) { fin.tech = 0; fin.places = []; }
       const cleanSizes = {}; Object.entries(sizes).forEach(([k, v]) => { if (+v > 0) cleanSizes[k] = +v; });
       const nl = { id: p.id, opts: { ...sel }, sizes: cleanSizes, qty: n, fin: { ...fin } };
       if (line) cart[editIdx] = nl; else cart.push(nl);
@@ -570,7 +579,7 @@ function openCheckout() {
         <div class="fld"><label>${esc(T.country)}</label><select class="inp" name="country">${Object.entries(T.ctry).map(([c, n]) => `<option value="${c}"${c === ctry ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div></div>
       <div class="g2 fld"><div><label>${esc(T.wish)}</label><input class="inp" name="wish_date" type="date" min="${new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 10)}"></div><div></div></div>
       <div class="fld"><label>${esc(T.msg)}</label><textarea class="inp" name="message" maxlength="3000"></textarea></div>
-      <div class="fld"><label>${esc(T.file)}</label><input class="inp" name="file" type="file" accept=".png,.jpg,.jpeg,.gif,.webp,.heic,.pdf,.svg,.ai,.eps,.psd,.tif,.tiff,.zip"><div class="hint">${esc(T.fileHint)}</div></div>
+      <div class="fld${cart.some((l) => (prodById(l.id) || {}).custom) ? '' : ' hidden'}"><label>${esc(T.file)}</label><input class="inp" name="file" type="file" accept=".png,.jpg,.jpeg,.gif,.webp,.heic,.pdf,.svg,.ai,.eps,.psd,.tif,.tiff,.zip"><div class="hint">${esc(T.fileHint)}</div></div>
       <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <label class="chk"><input type="checkbox" name="terms" value="1"> <span>${T.terms}</span></label>
       <label class="chk"><input type="checkbox" name="newsletter" value="1"> <span>${esc(T.nl)}</span></label>
@@ -605,7 +614,7 @@ function openCheckout() {
     const btn = dlg.querySelector('#coSend'); btn.disabled = true; btn.textContent = T.sending;
     try {
       const r = await fetch('shop_api.php?a=order', { method: 'POST', body: fd }).then((x) => x.json());
-      if (!r.ok) { btn.disabled = false; btn.textContent = T.send; return show({ input: T.errInput, address: T.errAddr, rate: T.errRate, offline: T.errOffline, empty: T.errEmpty, min: fmtS(T.errMin, r.product || '') }[r.error] || T.errNet); }
+      if (!r.ok) { btn.disabled = false; btn.textContent = T.send; return show({ input: T.errInput, address: T.errAddr, rate: T.errRate, offline: T.errOffline, empty: T.errEmpty, min: fmtS(T.errMin, r.product || ''), stock: fmtS(T.errStock, r.product || '', r.stock) }[r.error] || T.errNet); }
       cart = []; saveCart();
       const d2 = openOv(`<div class="done"><div class="ico">🎉</div><h2>${esc(T.doneH)}</h2><p>${esc(fmtS(T.doneP, r.nr || ''))}</p><a class="btn" href="index.html">${esc(T.doneBtn)}</a></div>`, true);
       void d2;
@@ -618,7 +627,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || ovEl && ovEl.contains(b)) return;
   if (b.dataset.l) { lang = b.dataset.l; store.set('wf_lang', lang); drawAll(); }
   if (b.dataset.b !== undefined) { biz = b.dataset.b === '1'; store.set('wf_shop_biz', biz ? '1' : '0'); drawVat(); drawGrid(); }
-  if (b.dataset.c !== undefined) { cat = b.dataset.c === '' ? null : +b.dataset.c; drawCats(); drawGrid(); history.replaceState(null, '', cat ? '#k' + cat : location.pathname + location.search); }
+  if (b.dataset.c !== undefined) { cat = b.dataset.c === '' ? null : b.dataset.c === 'custom' ? 'custom' : +b.dataset.c; drawCats(); drawGrid(); history.replaceState(null, '', cat ? (cat === 'custom' ? '#personalisiert' : '#k' + cat) : location.pathname + location.search); }
   if (b.dataset.p) openProduct(prodById(+b.dataset.p));
   if (b.id === 'cartBtn') openCart();
 });
@@ -635,6 +644,7 @@ async function init() {
   $('shop').classList.remove('hidden');
   $('previewNote').classList.toggle('hidden', !!D.published);
   const m = location.hash.match(/^#k(\d+)$/); if (m && catById(+m[1])) cat = +m[1];
+  if (location.hash === '#personalisiert') cat = 'custom';
   const pm = location.hash.match(/^#p(\d+)$/);
   drawAll();
   if (pm && prodById(+pm[1])) openProduct(prodById(+pm[1]));

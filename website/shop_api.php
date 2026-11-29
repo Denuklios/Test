@@ -50,7 +50,7 @@ function wf_shop_catalog() {
     try {
         $co = json_decode((string)($pdo->query("SELECT value FROM meta WHERE key = 'company'")->fetchColumn() ?: '{}'), true) ?: [];
         $catI18n = json_decode((string)($pdo->query("SELECT value FROM meta WHERE key = 'shop_cat_i18n'")->fetchColumn() ?: '{}'), true) ?: [];
-        $rows = $pdo->query('SELECT id, name, unit, price, category_id, sku, options, shop_texts, shop_badge, shop_min, sort FROM products WHERE shop = 1 AND active = 1 ORDER BY sort, name COLLATE NOCASE')->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $pdo->query('SELECT * FROM products WHERE shop = 1 AND active = 1 ORDER BY sort, name COLLATE NOCASE')->fetchAll(PDO::FETCH_ASSOC);
     } catch (Throwable $e) {
         return ['products' => [], 'categories' => [], 'moms' => true];   // App noch nicht auf Shop-Stand
     }
@@ -83,7 +83,9 @@ function wf_shop_catalog() {
         }
         $products[] = ['id' => (int)$p['id'], 'sku' => $p['sku'], 'name' => $name, 'desc' => $desc, 'cat' => $cid, 'unit' => $p['unit'],
             'price' => (int)$p['price'], 'options' => json_decode((string)$p['options'], true) ?: [], 'images' => $imgs[(int)$p['id']] ?? [],
-            'badge' => (string)$p['shop_badge'], 'min' => max(1, (int)$p['shop_min'])];
+            'badge' => (string)$p['shop_badge'], 'min' => max(1, (int)$p['shop_min']),
+            // fertige Ware: so wie sie ist; nur custom = 1 lässt Personalisierung zu. stock null = ohne Grenze
+            'custom' => !empty($p['shop_custom']), 'stock' => array_key_exists('shop_stock', $p) && $p['shop_stock'] !== null ? (int)$p['shop_stock'] : null];
     }
     return ['products' => $products, 'categories' => array_values(array_intersect_key($cats, $used)), 'moms' => !empty($co['moms_registered']) || !array_key_exists('moms_registered', $co)];
 }
@@ -179,6 +181,7 @@ if ($a === 'order') {
     $byId = [];
     foreach (($cat['products'] ?? []) as $p) $byId[$p['id']] = $p;
     $lines = [];
+    $used = [];
     $raw = json_decode((string)($_POST['lines'] ?? '[]'), true);
     foreach (array_slice(is_array($raw) ? $raw : [], 0, 50) as $ln) {
         $p = $byId[(int)($ln['id'] ?? 0)] ?? null;
@@ -195,14 +198,16 @@ if ($a === 'order') {
         }
         $qty = $sizes ? array_sum($sizes) : max(1, min(10000, (int)($ln['qty'] ?? 1)));
         if ($qty < $p['min']) wf_shop_json(['ok' => false, 'error' => 'min', 'product' => $p['name'][$lang]]);
-        $note = mb_substr(trim(str_replace("\r", '', (string)($ln['note'] ?? ''))), 0, 500);
+        $used[$p['id']] = ($used[$p['id']] ?? 0) + $qty;   // mehrere Zeilen desselben Artikels zusammen zählen
+        if ($p['stock'] !== null && $used[$p['id']] > $p['stock']) wf_shop_json(['ok' => false, 'error' => 'stock', 'product' => $p['name'][$lang], 'stock' => $p['stock']]);
+        $note = $p['custom'] ? mb_substr(trim(str_replace("\r", '', (string)($ln['note'] ?? ''))), 0, 500) : '';
         $lines[] = ['id' => $p['id'], 'qty' => $qty, 'opts' => $opts, 'sizes' => $sizes, 'note' => $note, '_p' => $p];
     }
     if (!$lines) wf_shop_json(['ok' => false, 'error' => 'empty']);
 
     // Logo/Datei vom Kunden (für die Auftrags-App in anfrage-vorschau/, von außen gesperrt)
     $upload = null; $fileName = null;
-    $f = $_FILES['file'] ?? null;
+    $f = array_filter($lines, fn($l) => $l['_p']['custom']) ? ($_FILES['file'] ?? null) : null;   // Logo nur bei personalisierbaren Artikeln
     if ($f && ($f['error'] ?? 1) === 0 && $f['size'] <= 30 * 1024 * 1024 && is_uploaded_file($f['tmp_name'])) {
         $ext = strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION));
         if ($ext === 'jpeg') $ext = 'jpg';
@@ -241,13 +246,13 @@ if ($a === 'order') {
     // ─── Mails ───
     $T = [
         'de' => ['subj' => 'Deine Bestellung Nr. W{nr} – Wunsch-Fabrik.dk', 'hi' => 'Hallo {name},', 'thanks' => 'vielen Dank für deine Bestellung im Shop von Wunsch-Fabrik.dk! Das hast du bestellt:',
-                 'next' => "So geht es weiter: Wir prüfen alles (auch dein Logo) und schicken dir eine Auftragsbestätigung mit dem Endpreis inkl. Druck/Stick und Versand. Erst wenn du sie annimmst, ist die Bestellung verbindlich – vorher zahlst du nichts.",
+                 'next' => "So geht es weiter: Wir prüfen deine Bestellung und schicken dir eine Auftragsbestätigung mit dem Endpreis inkl. Versand (bei personalisierten Artikeln inkl. Druck/Stick). Erst wenn du sie annimmst, ist die Bestellung verbindlich – vorher zahlst du nichts.",
                  'sum' => 'Zwischensumme', 'incl' => 'inkl. 25 % Moms', 'excl' => 'zzgl. 25 % Moms', 'pickup' => 'Abholung in Padborg', 'ship' => 'Versand an', 'bye' => "Liebe Grüße\nDein Wunsch-Fabrik-Team", 'sizes' => 'Größen', 'note' => 'Wunsch', 'file' => 'Datei'],
         'da' => ['subj' => 'Din bestilling nr. W{nr} – Wunsch-Fabrik.dk', 'hi' => 'Hej {name},', 'thanks' => 'tak for din bestilling i Wunsch-Fabrik.dk’s shop! Det har du bestilt:',
-                 'next' => "Sådan går det videre: Vi gennemgår alt (også dit logo) og sender dig en ordrebekræftelse med den endelige pris inkl. tryk/broderi og fragt. Først når du godkender den, er bestillingen bindende – du betaler ikke noget inden.",
+                 'next' => "Sådan går det videre: Vi gennemgår din bestilling og sender dig en ordrebekræftelse med den endelige pris inkl. fragt (ved personaliserede varer inkl. tryk/broderi). Først når du godkender den, er bestillingen bindende – du betaler ikke noget inden.",
                  'sum' => 'Subtotal', 'incl' => 'inkl. 25 % moms', 'excl' => 'ekskl. 25 % moms', 'pickup' => 'Afhentning i Padborg', 'ship' => 'Levering til', 'bye' => "Mange hilsner\nDit Wunsch-Fabrik team", 'sizes' => 'Størrelser', 'note' => 'Ønske', 'file' => 'Fil'],
         'en' => ['subj' => 'Your order no. W{nr} – Wunsch-Fabrik.dk', 'hi' => 'Hi {name},', 'thanks' => 'thank you for your order in the Wunsch-Fabrik.dk shop! This is what you ordered:',
-                 'next' => "What happens next: we check everything (including your logo) and send you an order confirmation with the final price incl. print/embroidery and shipping. Your order only becomes binding once you accept it – you pay nothing before that.",
+                 'next' => "What happens next: we check your order and send you an order confirmation with the final price incl. shipping (for personalised items incl. print/embroidery). Your order only becomes binding once you accept it – you pay nothing before that.",
                  'sum' => 'Subtotal', 'incl' => 'incl. 25 % VAT', 'excl' => 'excl. 25 % VAT', 'pickup' => 'Pick-up in Padborg', 'ship' => 'Delivery to', 'bye' => "Best regards\nThe Wunsch-Fabrik Team", 'sizes' => 'Sizes', 'note' => 'Request', 'file' => 'File'],
     ][$lang];
     $biz = $company !== '' && !empty($cat['moms']);

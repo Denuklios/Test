@@ -1639,7 +1639,7 @@ route(/^\/products(?:\?c=(-?\d+))?$/, async (cParam) => {
   // eine Zeile je Produkt: Bild, Name + Nummer, Varianten, Zeit, Preis
   const compactRow = (p) => h('div', { class: 'prow' + (+p.active ? '' : ' inactive') + (p.images.length ? '' : ' noimg'), role: 'button', tabindex: '0', onclick: () => openDrawer(p), onkeydown: (e) => { if (e.key === 'Enter') openDrawer(p); } },
     p.images.length ? h('img', { class: 'pthumb', src: pimgUrl(p.images[0]), alt: '', loading: 'lazy' }) : null,
-    h('span', { class: 'pn' }, h('b', {}, p.name), h('small', { class: 'muted' }, [p.sku, +p.shop ? '🛒 ' + t('shop_on_short') : '', +p.active ? '' : t('inactive')].filter(Boolean).join(' · '))),
+    h('span', { class: 'pn' }, h('b', {}, p.name), h('small', { class: 'muted' }, [p.sku, +p.shop ? '🛒 ' + t('shop_on_short') + (+p.shop_custom ? ' ✨' : '') + (p.shop_stock != null ? ' · ' + t('shop_stock_n', p.shop_stock) : '') : '', +p.active ? '' : t('inactive')].filter(Boolean).join(' · '))),
     h('span', { class: 'pv muted' }, (p.options || []).length ? optSummary(p) : ''),
     h('span', { class: 'pt muted' }, p.processes.length ? '⏱ ' + procLabel(p.processes) : ''),
     priceCell(p));
@@ -1756,6 +1756,8 @@ function shopFields(p, nameInput) {
   const on = h('input', { type: 'checkbox', checked: !!+p.shop, style: 'width:22px;height:22px;min-height:0' });
   const badge = h('input', { value: p.shop_badge || '', maxlength: 30, placeholder: t('shop_badge_ph') });
   const min = h('input', { type: 'number', min: 1, max: 10000, value: +p.shop_min || 1 });
+  const custom = h('input', { type: 'checkbox', checked: !!+p.shop_custom, style: 'width:22px;height:22px;min-height:0' });
+  const stock = h('input', { type: 'number', min: 0, max: 100000, value: p.shop_stock == null ? '' : p.shop_stock, placeholder: t('shop_stock_ph') });
   const L = { de: '🇩🇪 Deutsch', da: '🇩🇰 Dansk', en: '🇬🇧 English' };
   const f = {};
   for (const l of ['de', 'da', 'en']) {
@@ -1772,10 +1774,13 @@ function shopFields(p, nameInput) {
   const el = h('div', {},
     h('label', { class: 'row', style: 'margin:0 0 8px;gap:8px;text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--text)' }, on, t('shop_show')),
     h('small', { class: 'muted', style: 'display:block;margin-bottom:8px' }, t('shop_hint')),
-    h('div', { class: 'grid c2' }, h('div', {}, h('label', {}, t('shop_badge')), badge), h('div', {}, h('label', {}, t('shop_min')), min)),
+    h('div', { class: 'grid c2' }, h('div', {}, h('label', {}, t('shop_stock')), stock), h('div', {}, h('label', {}, t('shop_min')), min)),
+    h('div', { class: 'grid c2', style: 'margin-top:8px' }, h('div', {}, h('label', {}, t('shop_badge')), badge), h('div', {})),
+    h('label', { class: 'row', style: 'margin:10px 0 0;gap:8px;text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--text)' }, custom, t('shop_custom')),
+    h('small', { class: 'muted', style: 'display:block;margin-top:4px' }, t('shop_custom_hint')),
     ...['de', 'da', 'en'].map((l) => h('div', { style: 'margin-top:10px' }, h('label', {}, L[l]), f[l].name, h('div', { style: 'height:6px' }), f[l].desc)),
     h('div', { class: 'row', style: 'margin-top:8px;gap:8px;flex-wrap:wrap' }, trBtn, h('small', { class: 'muted' }, t('shop_tr_hint'))));
-  return { el, get: () => ({ shop: on.checked ? 1 : 0, shop_badge: badge.value, shop_min: +min.value || 1,
+  return { el, get: () => ({ shop: on.checked ? 1 : 0, shop_badge: badge.value, shop_min: +min.value || 1, shop_custom: custom.checked ? 1 : 0, shop_stock: stock.value.trim(),
     shop_texts: Object.fromEntries(['de', 'da', 'en'].map((l) => [l, { name: f[l].name.value, desc: f[l].desc.value }])) }) };
 }
 

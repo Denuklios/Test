@@ -347,7 +347,7 @@ try {
       foreach ($db->query('SELECT order_id, date, start_time, minutes FROM order_days ORDER BY id') as $r) echo $r['order_id'] . '@' . $r['date'] . ' ' . $r['start_time'] . '+' . $r['minutes'] . ';';
       $o = $db->query('SELECT total_min, worker_id, plan_date FROM orders WHERE id = 1')->fetch(); echo ',', $o['total_min'], '/', $o['worker_id'], '/', $o['plan_date'];
       echo ',', $db->query('SELECT COUNT(*) FROM order_days WHERE order_id = 2')->fetchColumn(), ',', $db->query('SELECT COUNT(*) FROM customers')->fetchColumn();`;
-    assert.equal(execFileSync('php', ['-r', code]).toString(), '4,24,4,1@2030-05-06 08:00+180;3@2030-05-06 11:00+90;,180/1/2030-05-06,0,1');
+    assert.equal(execFileSync('php', ['-r', code]).toString(), '4,25,4,1@2030-05-06 08:00+180;3@2030-05-06 11:00+90;,180/1/2030-05-06,0,1');
   });
 
   await ok('Gerät merken: nach Login öffnet die App mit dem Geräte-Cookie allein, Abmelden sperrt sofort', async () => {
@@ -404,11 +404,11 @@ try {
   });
   await ok('Webshop: Shop-Felder speichern, Schnell-Preis lässt sie stehen, Bestellzeilen nur mit gültigen Werten und Preis aus der App', async () => {
     const r = await call('product_save', { body: { name: 'Shop-Shirt', price: '100,00', options: [{ name: 'Farbe', values: 'Weiß, Navy' }, { name: 'Größe', values: 'S, M, L', split: true }],
-      shop: 1, shop_badge: 'Neu', shop_min: 2, shop_texts: { de: { name: '', desc: 'Weich' }, da: { name: 'Blød T-shirt', desc: '' } } } });
+      shop: 1, shop_custom: 1, shop_stock: '7', shop_badge: 'Neu', shop_min: 2, shop_texts: { de: { name: '', desc: 'Weich' }, da: { name: 'Blød T-shirt', desc: '' } } } });
     assert.equal(r.j.ok, true);
     const id = r.j.id;
     let p = (await call('products')).j.products.find((x) => x.id === id);
-    assert.equal(+p.shop, 1); assert.equal(p.shop_badge, 'Neu'); assert.equal(+p.shop_min, 2); assert.equal(p.shop_texts.da.name, 'Blød T-shirt'); assert.equal(p.shop_texts.de.desc, 'Weich');
+    assert.equal(+p.shop, 1); assert.equal(+p.shop_custom, 1); assert.equal(+p.shop_stock, 7); assert.equal(p.shop_badge, 'Neu'); assert.equal(+p.shop_min, 2); assert.equal(p.shop_texts.da.name, 'Blød T-shirt'); assert.equal(p.shop_texts.de.desc, 'Weich');
     // Preisänderung ohne Shop-Felder (wie die Schnell-Eingabe in der Liste) ändert den Shop nicht
     await call('product_save', { body: { id, name: 'Shop-Shirt', price: '120', options: p.options } });
     p = (await call('products')).j.products.find((x) => x.id === id);
@@ -420,6 +420,16 @@ try {
       [$it, $q] = wf_shop_order_items(wf_db(), [['id' => ${id}, 'price' => 1, 'opts' => ['Farbe' => 'Navy'], 'sizes' => ['S' => 2, 'M' => 1, 'XXL' => 9]], ['id' => ${id}, 'opts' => ['Farbe' => 'Lila'], 'qty' => 3], ['id' => 99999, 'qty' => 1]]);
       echo $q, '|', count($it), '|', $it[0]['price'], '|', json_encode($it[0]['sizes']), '|', json_encode($it[1]['opts']);`;
     assert.equal(execFileSync('php', ['-r', code]).toString(), '6|2|120|{"S":2,"M":1}|{}');
+  });
+  await ok('Datenbank-Update ab v23: bestehende Datenbank bekommt die Shop-Felder (v24/v25)', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const code = `putenv('WF_TEST_DATA_DIR=${data}'); chdir('${root}'); require 'inc/bootstrap.php'; $d = wf_db();
+      foreach (['shop', 'shop_texts', 'shop_badge', 'shop_min', 'shop_custom', 'shop_stock'] as $c) { $d->exec("ALTER TABLE products DROP COLUMN $c"); }
+      $d->exec("UPDATE meta SET value = '23' WHERE key = 'schema_version'");
+      wf_migrate($d);
+      $cols = array_column($d->query('PRAGMA table_info(products)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+      echo $d->query("SELECT value FROM meta WHERE key = 'schema_version'")->fetchColumn(), ',', count(array_intersect(['shop', 'shop_texts', 'shop_badge', 'shop_min', 'shop_custom', 'shop_stock'], $cols));`;
+    assert.equal(execFileSync('php', ['-r', code]).toString(), '25,6');
   });
   await ok('Artikelnummern nach SKU-Schema: automatisch je Kategorie, eindeutig, Barcode, Umstellung alter Nummern', async () => {
     const cat = (await call('category_save', { body: { name: 'Textil SKU' } })).j.id;

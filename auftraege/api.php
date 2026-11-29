@@ -964,8 +964,10 @@ try {
                 if (!empty($in['shop'])) {
                     $texts = wf_shop_fill_translations($texts, $name);
                 }
-                $db->prepare('UPDATE products SET shop = ?, shop_texts = ?, shop_badge = ?, shop_min = ? WHERE id = ?')
-                   ->execute([!empty($in['shop']) ? 1 : 0, json_encode($texts ?: new stdClass(), JSON_UNESCAPED_UNICODE), s($in, 'shop_badge', 30), max(1, min(10000, (int)($in['shop_min'] ?? 1))), $id]);
+                $stock = isset($in['shop_stock']) && trim((string)$in['shop_stock']) !== '' ? max(0, min(100000, (int)$in['shop_stock'])) : null;
+                $db->prepare('UPDATE products SET shop = ?, shop_texts = ?, shop_badge = ?, shop_min = ?, shop_custom = ?, shop_stock = ? WHERE id = ?')
+                   ->execute([!empty($in['shop']) ? 1 : 0, json_encode($texts ?: new stdClass(), JSON_UNESCAPED_UNICODE), s($in, 'shop_badge', 30), max(1, min(10000, (int)($in['shop_min'] ?? 1))),
+                       !empty($in['shop_custom']) ? 1 : 0, $stock, $id]);
             }
             wf_json(['ok' => true, 'id' => $id, 'sku' => $sku]);
         }
@@ -1591,6 +1593,11 @@ try {
                             $sum = round($sum + $it['qty'] * $it['price'], 2);
                         }
                         unset($it);
+                        // Bestand der fertigen Ware herunterzählen (nicht unter 0)
+                        $dec = $db->prepare('UPDATE products SET shop_stock = MAX(0, shop_stock - ?) WHERE id = ? AND shop_stock IS NOT NULL');
+                        foreach ($items as $it) {
+                            $dec->execute([(int)$it['qty'], (int)$it['product_id']]);
+                        }
                         $qty = max(1, $qty);
                         $title = count($items) === 1 ? $items[0]['name'] : 'Webshop-Bestellung (' . count($items) . ' Artikel)';
                         $prod = implode(', ', array_column($items, 'name'));

@@ -5,7 +5,7 @@ function wf_migrate(PDO $db): void
 {
     $db->exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
-    if ($v >= 23) {
+    if ($v >= 25) {
         return;
     }
     if ($v < 1) {
@@ -76,6 +76,25 @@ function wf_migrate(PDO $db): void
     }
     wf_migrate_v23($db);
     wf_migrate_v24($db);
+    wf_migrate_v25($db);
+}
+
+/**
+ * Version 25: Webshop verkauft fertige Ware. shop_custom = 1: Kunde kann Personalisierung (Druck/Stick, Logo, Text) wünschen,
+ * erscheint zusätzlich in der Shop-Kategorie „Personalisiert“. shop_stock: vorrätige Stück (NULL = ohne Grenze).
+ */
+function wf_migrate_v25(PDO $db): void
+{
+    $cols = array_column($db->query('PRAGMA table_info(products)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+    $db->beginTransaction();
+    if (!in_array('shop_custom', $cols, true)) {
+        $db->exec('ALTER TABLE products ADD COLUMN shop_custom INTEGER NOT NULL DEFAULT 0');
+    }
+    if (!in_array('shop_stock', $cols, true)) {
+        $db->exec('ALTER TABLE products ADD COLUMN shop_stock INTEGER');
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '25')");
+    $db->commit();
 }
 
 /**

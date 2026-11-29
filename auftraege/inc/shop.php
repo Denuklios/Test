@@ -137,7 +137,7 @@ function wf_shop_order_items(PDO $db, array $lines): array
         $items[] = ['product_id' => (int)$p['id'], 'name' => (string)$p['name'], 'qty' => $qty, 'price' => round((int)$p['price'] / 100, 2), 'disc' => 0, 'disc_type' => 'pct',
             'processes' => json_decode((string)$p['processes'], true) ?: [], 'sku' => (string)$p['sku'], 'opts' => (object)$opts, 'sizes' => (object)$sizes,
             'src_name' => (string)$p['supplier'], 'src_url' => (string)$p['supplier_url'], 'src_sku' => (string)$p['supplier_sku'],
-            '_note' => mb_substr(trim((string)($ln['note'] ?? '')), 0, 500)];
+            '_note' => (int)($p['shop_custom'] ?? 0) ? mb_substr(trim((string)($ln['note'] ?? '')), 0, 500) : ''];
     }
     return [$items, array_sum(array_column($items, 'qty'))];
 }
