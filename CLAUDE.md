@@ -34,6 +34,7 @@ Erst in den anderen Chats/Sitzungen nachsehen, ob die Antwort dort schon steht.
 
 ## Wunsch-Fabrik / Instagram (@wunsch_fabrik_dk)
 - Standort ist **Vilsbæk** – NIE Padborg schreiben (weder in Bildern noch in Texten oder Hashtags).
-- Posts: 1080x1350 (4:5), Poppins, dunkles Violett, WF-Logo, Texte erst Deutsch, dann Dänisch, hej@wunsch-fabrik.dk, 5–8 Hashtags.
+- Posts: 1080x1350 (4:5) für Metricool; zum Selbst-Posten in der Instagram-App zusätzlich echte Quadrate 1080x1080 (keine Unschärfe-Ränder), nummeriert 1_…, 2_… Immer eine Stick-Nahaufnahme einbauen.
+- Gestaltung: Poppins, dunkles Violett, WF-Logo, Texte erst Deutsch, dann Dänisch, hej@wunsch-fabrik.dk, 5–8 Hashtags.
 - Echte Fotos (z. B. Oskar, Hundejacke) sind KEINE KI-Bilder: kein KI-Hinweis, isAiGenerated=false.
 - Metricool: Zeitzone Europe/Copenhagen, Standard 12:00 Uhr. Bilder und Text vor dem Einplanen zeigen, außer „direkt posten“.
