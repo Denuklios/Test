@@ -1,9 +1,9 @@
 /* Veredelungs-Tycoon (spiel.html) */
 WFI18N.add({
   "Wunsch-Fabrik.dk – Veredelungs-Tycoon": ["Wunsch-Fabrik.dk – Forædlings-tycoon", "Wunsch-Fabrik.dk – Finishing Tycoon"],
-  "Das Spiel zur Wunsch-Fabrik: Baue deine eigene Textilveredlung in Padborg auf – Sticken, Plotten, Lasern, Gravieren, Siebdruck und DTF-Druck.":
-    ["Spillet om Wunsch-Fabrik: Byg din egen tekstilforædling op i Padborg – broderi, plot, laser, gravering, serigrafi og DTF-tryk.",
-     "The Wunsch-Fabrik game: build your own textile finishing business in Padborg – embroidery, plotting, laser, engraving, screen and DTF printing."],
+  "Das Spiel zur Wunsch-Fabrik: Baue deine eigene Textilveredlung in Vilsbæk auf – Sticken, Plotten, Lasern, Gravieren, Siebdruck und DTF-Druck.":
+    ["Spillet om Wunsch-Fabrik: Byg din egen tekstilforædling op i Vilsbæk – broderi, plot, laser, gravering, serigrafi og DTF-tryk.",
+     "The Wunsch-Fabrik game: build your own textile finishing business in Vilsbæk – embroidery, plotting, laser, engraving, screen and DTF printing."],
   "VEREDELUNGS-TYCOON": ["FORÆDLINGS-TYCOON", "FINISHING TYCOON"],
 
   /* Kopf & Lager */
@@ -95,7 +95,7 @@ WFI18N.add({
   "Großhandel": ["Engroshandel", "Wholesale"],
   "Skandinavien-Netz": ["Skandinavisk netværk", "Scandinavia network"],
   "Weltweiter Versand": ["Verdensomspændende forsendelse", "Worldwide shipping"],
-  "Laufkundschaft direkt aus Padborg.": ["Kunder fra gaden direkte i Padborg.", "Walk-in customers straight from Padborg."],
+  "Laufkundschaft direkt aus Vilsbæk.": ["Kunder fra gaden direkte i Vilsbæk.", "Walk-in customers straight from Vilsbæk."],
   "hej@wunsch-fabrik.dk klingelt durch.": ["hej@wunsch-fabrik.dk ringer igennem.", "hej@wunsch-fabrik.dk keeps ringing."],
   "wunsch-fabrik.dk – rund um die Uhr geöffnet.": ["wunsch-fabrik.dk – åbent døgnet rundt.", "wunsch-fabrik.dk – open around the clock."],
   "Reichweite gegen Provision.": ["Rækkevidde mod provision.", "Reach in exchange for commission."],
@@ -110,7 +110,7 @@ WFI18N.add({
   "Palettenregal": ["Pallereol", "Pallet rack"],
   "Hochregallager": ["Højlager", "High-bay storage"],
   "Lagerhalle": ["Lagerhal", "Warehouse"],
-  "Zentrallager Padborg": ["Centrallager Padborg", "Padborg central warehouse"],
+  "Zentrallager Vilsbæk": ["Centrallager Vilsbæk", "Vilsbæk central warehouse"],
   "Just-in-Time-Netz": ["Just-in-time-netværk", "Just-in-time network"],
   "Ordnung ist schon halbe Kapazität.": ["Orden er allerede halv kapacitet.", "Tidiness is half the capacity."],
   "Endlich Platz für ganze Serien.": ["Endelig plads til hele serier.", "Finally room for whole batches."],
@@ -220,7 +220,7 @@ WFI18N.add({
   "Chrom-Helden e.V.": ["Krom-heltene", "Chrome Heroes club"],
   "Bäckerei Møller": ["Bageri Møller", "Møller Bakery"],
   "Segelclub Flensborg": ["Sejlklub Flensborg", "Flensborg Sailing Club"],
-  "Speditionsverband Padborg": ["Speditørforeningen Padborg", "Padborg Freight Association"],
+  "Speditionsverband Vilsbæk": ["Speditørforeningen Vilsbæk", "Vilsbæk Freight Association"],
   "Malerbetrieb Petersen": ["Malerfirma Petersen", "Petersen Painters"],
   "Hofladen Kruse": ["Gårdbutik Kruse", "Kruse Farm Shop"],
 
@@ -290,7 +290,7 @@ WFI18N.add({
   "· Goldene Nadel: <b>Rausverkauf</b>": ["· Gylden nål: <b>udsalg</b>", "· Golden needle: <b>clearance sale</b>"],
   "· Goldene Nadel: <b>Barzahlung</b> +{0}": ["· Gylden nål: <b>kontant betaling</b> +{0}", "· Golden needle: <b>cash payment</b> +{0}"],
   "· <b>Fabrik neu aufgestellt</b> – {0} Goldnadeln aktiv": ["· <b>Fabrikken startet på ny</b> – {0} guldnåle aktive", "· <b>Factory rebuilt</b> – {0} golden pins active"],
-  "· Werkstatt eröffnet in <b>Padborg</b>. Viel Erfolg!": ["· Værkstedet er åbnet i <b>Padborg</b>. Held og lykke!", "· Workshop opened in <b>Padborg</b>. Good luck!"],
+  "· Werkstatt eröffnet in <b>Vilsbæk</b>. Viel Erfolg!": ["· Værkstedet er åbnet i <b>Vilsbæk</b>. Held og lykke!", "· Workshop opened in <b>Vilsbæk</b>. Good luck!"],
   "· Abwesenheit {0}: <b>+{1}</b>": ["· Fravær {0}: <b>+{1}</b>", "· Away {0}: <b>+{1}</b>"],
 
   /* Rückfragen */
@@ -305,7 +305,7 @@ WFI18N.add({
   "Online-Bestenliste": ["Online-rangliste", "Online leaderboard"],
   "Die größten Fabriken": ["De største fabrikker", "The biggest factories"],
   "Dein Fabrikname": ["Navnet på din fabrik", "Your factory name"],
-  "z. B. Robert aus Padborg": ["f.eks. Robert fra Padborg", "e.g. Robert from Padborg"],
+  "z. B. Robert aus Vilsbæk": ["f.eks. Robert fra Vilsbæk", "e.g. Robert from Vilsbæk"],
   "Anmelden": ["Tilmeld", "Join"],
   "Gewertet wird der <b>Gesamtumsatz</b>. Dein Stand wird alle zwei Minuten automatisch übertragen, solange du angemeldet bist.":
     ["Der tælles <b>samlet omsætning</b>. Din stilling sendes automatisk hvert andet minut, så længe du er tilmeldt.", "Ranking is by <b>total revenue</b>. Your progress is sent automatically every two minutes while you're signed up."],
@@ -375,7 +375,7 @@ WFI18N.add({
     ["Via <b>⛁</b> øverst kan du gemme spillet, flytte det til en anden enhed eller slette alt med <b>RESET</b>.", "With <b>⛁</b> at the top you can back up your game, move it to another device or delete everything with <b>RESET</b>."],
   "<b>♪</b> schaltet die Klänge stumm.": ["<b>♪</b> slår lydene fra.", "<b>♪</b> mutes the sounds."],
   "Los geht’s": ["Så er det nu!", "Let's go!"],
-  "Teglgård 1 · Vilsbæk · 6330 Padborg · Danmark<br> © <span>{0}</span><a>wunsch-fabrik.dk</a><br><a>Impressum</a> · <a>Datenschutz</a> · <a>hej@wunsch-fabrik.dk</a>":
-    ["Teglgård 1 · Vilsbæk · 6330 Padborg · Danmark<br> © <span>{0}</span><a>wunsch-fabrik.dk</a><br><a>Kolofon</a> · <a>Privatlivspolitik</a> · <a>hej@wunsch-fabrik.dk</a>",
-     "Teglgård 1 · Vilsbæk · 6330 Padborg · Denmark<br> © <span>{0}</span><a>wunsch-fabrik.dk</a><br><a>Legal notice</a> · <a>Privacy</a> · <a>hej@wunsch-fabrik.dk</a>"]
+  "Teglgård 1 · 6330 Vilsbæk · Danmark<br> © <span>{0}</span><a>wunsch-fabrik.dk</a><br><a>Impressum</a> · <a>Datenschutz</a> · <a>hej@wunsch-fabrik.dk</a>":
+    ["Teglgård 1 · 6330 Vilsbæk · Danmark<br> © <span>{0}</span><a>wunsch-fabrik.dk</a><br><a>Kolofon</a> · <a>Privatlivspolitik</a> · <a>hej@wunsch-fabrik.dk</a>",
+     "Teglgård 1 · 6330 Vilsbæk · Denmark<br> © <span>{0}</span><a>wunsch-fabrik.dk</a><br><a>Legal notice</a> · <a>Privacy</a> · <a>hej@wunsch-fabrik.dk</a>"]
 });

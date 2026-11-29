@@ -247,13 +247,13 @@ if ($a === 'order') {
     $T = [
         'de' => ['subj' => 'Deine Bestellung Nr. W{nr} – Wunsch-Fabrik.dk', 'hi' => 'Hallo {name},', 'thanks' => 'vielen Dank für deine Bestellung im Shop von Wunsch-Fabrik.dk! Das hast du bestellt:',
                  'next' => "So geht es weiter: Wir prüfen deine Bestellung und schicken dir eine Auftragsbestätigung mit dem Endpreis inkl. Versand (bei personalisierten Artikeln inkl. Druck/Stick). Erst wenn du sie annimmst, ist die Bestellung verbindlich – vorher zahlst du nichts.",
-                 'sum' => 'Zwischensumme', 'incl' => 'inkl. 25 % Moms', 'excl' => 'zzgl. 25 % Moms', 'pickup' => 'Abholung in Padborg', 'ship' => 'Versand an', 'bye' => "Liebe Grüße\nDein Wunsch-Fabrik-Team", 'sizes' => 'Größen', 'note' => 'Wunsch', 'file' => 'Datei'],
+                 'sum' => 'Zwischensumme', 'incl' => 'inkl. 25 % Moms', 'excl' => 'zzgl. 25 % Moms', 'pickup' => 'Abholung in Vilsbæk', 'ship' => 'Versand an', 'bye' => "Liebe Grüße\nDein Wunsch-Fabrik-Team", 'sizes' => 'Größen', 'note' => 'Wunsch', 'file' => 'Datei'],
         'da' => ['subj' => 'Din bestilling nr. W{nr} – Wunsch-Fabrik.dk', 'hi' => 'Hej {name},', 'thanks' => 'tak for din bestilling i Wunsch-Fabrik.dk’s shop! Det har du bestilt:',
                  'next' => "Sådan går det videre: Vi gennemgår din bestilling og sender dig en ordrebekræftelse med den endelige pris inkl. fragt (ved personaliserede varer inkl. tryk/broderi). Først når du godkender den, er bestillingen bindende – du betaler ikke noget inden.",
-                 'sum' => 'Subtotal', 'incl' => 'inkl. 25 % moms', 'excl' => 'ekskl. 25 % moms', 'pickup' => 'Afhentning i Padborg', 'ship' => 'Levering til', 'bye' => "Mange hilsner\nDit Wunsch-Fabrik team", 'sizes' => 'Størrelser', 'note' => 'Ønske', 'file' => 'Fil'],
+                 'sum' => 'Subtotal', 'incl' => 'inkl. 25 % moms', 'excl' => 'ekskl. 25 % moms', 'pickup' => 'Afhentning i Vilsbæk', 'ship' => 'Levering til', 'bye' => "Mange hilsner\nDit Wunsch-Fabrik team", 'sizes' => 'Størrelser', 'note' => 'Ønske', 'file' => 'Fil'],
         'en' => ['subj' => 'Your order no. W{nr} – Wunsch-Fabrik.dk', 'hi' => 'Hi {name},', 'thanks' => 'thank you for your order in the Wunsch-Fabrik.dk shop! This is what you ordered:',
                  'next' => "What happens next: we check your order and send you an order confirmation with the final price incl. shipping (for personalised items incl. print/embroidery). Your order only becomes binding once you accept it – you pay nothing before that.",
-                 'sum' => 'Subtotal', 'incl' => 'incl. 25 % VAT', 'excl' => 'excl. 25 % VAT', 'pickup' => 'Pick-up in Padborg', 'ship' => 'Delivery to', 'bye' => "Best regards\nThe Wunsch-Fabrik Team", 'sizes' => 'Sizes', 'note' => 'Request', 'file' => 'File'],
+                 'sum' => 'Subtotal', 'incl' => 'incl. 25 % VAT', 'excl' => 'excl. 25 % VAT', 'pickup' => 'Pick-up in Vilsbæk', 'ship' => 'Delivery to', 'bye' => "Best regards\nThe Wunsch-Fabrik Team", 'sizes' => 'Sizes', 'note' => 'Request', 'file' => 'File'],
     ][$lang];
     $biz = $company !== '' && !empty($cat['moms']);
     $fmt = fn($c) => number_format($c / 100, 2, ',', '.') . ' kr';

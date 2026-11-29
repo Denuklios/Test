@@ -1603,7 +1603,7 @@ try {
                         $prod = implode(', ', array_column($items, 'name'));
                         $note = 'Aus Webshop-Bestellung #' . $qid . ' vom ' . date('d.m.Y', strtotime((string)$q['created_at']))
                             . ($q['phone'] ?? '' ? "\nTelefon: " . $q['phone'] : '')
-                            . (($q['delivery'] ?? '') === 'pickup' ? "\nLieferung: Abholung in Padborg" : "\nLieferung: Versand")
+                            . (($q['delivery'] ?? '') === 'pickup' ? "\nLieferung: Abholung in Vilsbæk" : "\nLieferung: Versand")
                             . ($lineNotes ? "\n\nWünsche zu den Artikeln:\n" . implode("\n", $lineNotes) : '')
                             . ($q['file_name'] ?? '' ? "\nDatei vom Kunden: " . $q['file_name'] : '');
                     }

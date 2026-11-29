@@ -188,7 +188,7 @@ function build_auftrag_pdf($a) {
     $pdf->SetXY(90, 11);
     $pdf->SetFont('Arial', '', 8.5);
     $pdf->SetTextColor(110, 100, 125);
-    $pdf->MultiCell(88, 4.2, pdf_txt("Teglgard 1, 6330 Padborg\nhej@wunsch-fabrik.dk  -  www.wunsch-fabrik.dk"), 0, 'R');
+    $pdf->MultiCell(88, 4.2, pdf_txt("Teglgard 1, 6330 Vilsbaek\nhej@wunsch-fabrik.dk  -  www.wunsch-fabrik.dk"), 0, 'R');
 
     $pdf->SetXY(12, 26);
     $pdf->SetFont('Arial', 'I', 9);
@@ -543,7 +543,7 @@ switch ($action) {
                     $bodyKunde = "Hallo " . $auftrag['kunde_name'] . ",\n\n"
                         . "vielen Dank für Ihre Bestätigung! Im Anhang finden Sie Ihre Auftragsbestätigung als PDF.\n\n"
                         . "Wunsch-Fabrik.dk\n"
-                        . "Teglgård 1, 6330 Padborg\n"
+                        . "Teglgård 1, 6330 Vilsbæk\n"
                         . "hej@wunsch-fabrik.dk";
 
                     if (!empty($auftrag['kunde_email'])) {

@@ -1,9 +1,9 @@
 /* Veredelungs-Rausch (rausch.html) */
 WFI18N.add({
   "Wunsch-Fabrik.dk – Veredelungs-Rausch": ["Wunsch-Fabrik.dk – Forædlings-rus", "Wunsch-Fabrik.dk – Finishing Frenzy"],
-  "Das Kombinationsspiel der Wunsch-Fabrik: Verbinde Stickerei, Druck und Laser zu Dreierketten und erfülle Aufträge aus Padborg und Umgebung.":
-    ["Wunsch-Fabriks kombinationsspil: Forbind broderi, tryk og laser til tre på stribe og løs ordrer fra Padborg og omegn.",
-     "The Wunsch-Fabrik match-3 game: match embroidery, print and laser in rows of three and complete orders from Padborg and the surrounding area."],
+  "Das Kombinationsspiel der Wunsch-Fabrik: Verbinde Stickerei, Druck und Laser zu Dreierketten und erfülle Aufträge aus Vilsbæk und Umgebung.":
+    ["Wunsch-Fabriks kombinationsspil: Forbind broderi, tryk og laser til tre på stribe og løs ordrer fra Vilsbæk og omegn.",
+     "The Wunsch-Fabrik match-3 game: match embroidery, print and laser in rows of three and complete orders from Vilsbæk and the surrounding area."],
   "Das Kombinationsspiel": ["Kombinationsspillet", "The match-3 game"],
   "Tipp anzeigen": ["Vis tip", "Show hint"],
   "Level <span>{0}</span>": ["Bane <span>{0}</span>", "Level <span>{0}</span>"],
@@ -64,7 +64,7 @@ WFI18N.add({
   "Chrom-Helden e.V.": ["Krom-heltene", "Chrome Heroes club"],
   "Bäckerei Møller": ["Bageri Møller", "Møller Bakery"],
   "Segelclub Flensborg": ["Sejlklub Flensborg", "Flensborg Sailing Club"],
-  "Speditionsverband Padborg": ["Speditørforeningen Padborg", "Padborg Freight Association"],
+  "Speditionsverband Vilsbæk": ["Speditørforeningen Vilsbæk", "Vilsbæk Freight Association"],
   "Malerbetrieb Petersen": ["Malerfirma Petersen", "Petersen Painters"],
   "Hofladen Kruse": ["Gårdbutik Kruse", "Kruse Farm Shop"],
   "Tischlerei Hansen, Kruså ist begeistert!": ["Snedkeri Hansen, Kruså er begejstret!", "Hansen Joinery, Kruså is delighted!"]

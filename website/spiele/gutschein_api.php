@@ -711,7 +711,7 @@ function wf_send_voucher_mail($email, $name, $lang, $code, $pct, $expires, $minO
             'intro'   => "gut gespielt! Für <b>$reason</b> bekommst du von uns einen Gutschein über <b>$pct %</b>.",
             'code'    => 'Dein Gutscheincode',
             'gueltig' => "Gültig bis <b>$bis</b> · ab $minOrder kr Bestellwert · einmalig einlösbar · nicht mit anderen Rabatten kombinierbar",
-            'wie'     => 'Nenne den Code einfach bei deiner nächsten Anfrage oder Bestellung – per Mail, telefonisch oder direkt bei uns in Padborg.',
+            'wie'     => 'Nenne den Code einfach bei deiner nächsten Anfrage oder Bestellung – per Mail, telefonisch oder direkt bei uns in Vilsbæk.',
             'gruss'   => "Liebe Grüße<br>Dein Wunsch-Fabrik-Team",
             'dsgvo'   => "Wir speichern deinen Namen und deine E-Mail-Adresse nur so lange, "
                        . "bis dieser Gutschein eingelöst oder abgelaufen ist. Eine Woche danach "
@@ -723,7 +723,7 @@ function wf_send_voucher_mail($email, $name, $lang, $code, $pct, $expires, $minO
             'intro'   => "flot spillet! For <b>$reason</b> giver vi dig en rabatkode på <b>$pct %</b>.",
             'code'    => 'Din rabatkode',
             'gueltig' => "Gyldig til <b>$bis</b> · ved køb over $minOrder kr · kan kun bruges én gang · kan ikke kombineres med andre rabatter",
-            'wie'     => 'Nævn blot koden ved din næste forespørgsel eller bestilling – på mail, telefon eller direkte hos os i Padborg.',
+            'wie'     => 'Nævn blot koden ved din næste forespørgsel eller bestilling – på mail, telefon eller direkte hos os i Vilsbæk.',
             'gruss'   => "Mange hilsner<br>Dit Wunsch-Fabrik team",
             'dsgvo'   => "Vi gemmer kun dit navn og din e-mailadresse, indtil rabatkoden er "
                        . "brugt eller udløbet. En uge derefter slettes alle data automatisk.",
@@ -734,7 +734,7 @@ function wf_send_voucher_mail($email, $name, $lang, $code, $pct, $expires, $minO
             'intro'   => "well played! For <b>$reason</b> here's a voucher worth <b>$pct%</b>.",
             'code'    => 'Your voucher code',
             'gueltig' => "Valid until <b>$bis</b> · on orders from $minOrder kr · single use · cannot be combined with other discounts",
-            'wie'     => 'Just mention the code with your next enquiry or order – by email, phone or in person in Padborg.',
+            'wie'     => 'Just mention the code with your next enquiry or order – by email, phone or in person in Vilsbæk.',
             'gruss'   => "Best regards<br>The Wunsch-Fabrik Team",
             'dsgvo'   => "We only store your name and email address until this voucher has been "
                        . "redeemed or has expired. One week later all related data is deleted "
@@ -751,7 +751,7 @@ function wf_send_voucher_mail($email, $name, $lang, $code, $pct, $expires, $minO
   font-family:Segoe UI,Helvetica,Arial,sans-serif;">
   <tr><td style="padding:26px 26px 6px;text-align:center;">
     <div style="font-size:22px;font-weight:700;color:#F0EEF5;letter-spacing:2px;">WUNSCH-FABRIK</div>
-    <div style="font-size:10px;letter-spacing:3px;color:#A855F7;text-transform:uppercase;margin-top:4px;">Padborg</div>
+    <div style="font-size:10px;letter-spacing:3px;color:#A855F7;text-transform:uppercase;margin-top:4px;">Vilsbæk</div>
   </td></tr>
   <tr><td style="padding:18px 26px 0;color:#C9C4D2;font-size:15px;line-height:1.7;">
     <p style="margin:0 0 12px;color:#F0EEF5;font-size:16px;">' . $x['hallo'] . '</p>
@@ -782,7 +782,7 @@ function wf_send_voucher_mail($email, $name, $lang, $code, $pct, $expires, $minO
   </td></tr>
   <tr><td style="padding:22px 26px 24px;border-top:1px solid rgba(139,43,226,0.2);margin-top:16px;
     color:#555;font-size:11px;line-height:1.7;text-align:center;">
-    Wunsch-Fabrik · Teglgård 1 · Vilsbæk · 6330 Padborg · Danmark<br>
+    Wunsch-Fabrik · Teglgård 1 · 6330 Vilsbæk · Danmark<br>
     <a href="https://www.wunsch-fabrik.dk" style="color:#A855F7;text-decoration:none;">wunsch-fabrik.dk</a>
     · <a href="mailto:hej@wunsch-fabrik.dk" style="color:#A855F7;text-decoration:none;">hej@wunsch-fabrik.dk</a>
   </td></tr>

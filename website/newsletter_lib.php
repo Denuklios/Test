@@ -244,10 +244,10 @@ function wf_nl_render($nl, $lang, $sub = null) {
         . '<span style="color:#ffffff;font-family:Georgia,serif;font-size:18px;letter-spacing:2px;vertical-align:middle;margin-left:8px;">' . $brand . '</span></td></tr>'
         . '<tr><td style="padding:28px 28px 8px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#2a2733;">' . wf_nl_markup($body, $name) . '</td></tr>'
         . '<tr><td style="padding:18px 28px 26px;border-top:1px solid #eee8f5;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#7a7488;">'
-        . wf_nl_esc(wf_nl_t($lang, 'foot')) . '<br>Wunsch-Fabrik.dk · Teglgård 1, Vilsbæk · 6330 Padborg · Danmark<br>'
+        . wf_nl_esc(wf_nl_t($lang, 'foot')) . '<br>Wunsch-Fabrik.dk · Teglgård 1 · 6330 Vilsbæk · Danmark<br>'
         . '<a href="' . WF_NL_BASE . '" style="color:#7e22ce;">www.wunsch-fabrik.dk</a> · <a href="' . wf_nl_esc($unsub) . '" style="color:#7e22ce;">' . wf_nl_esc(wf_nl_t($lang, 'unsub_link')) . '</a>'
         . '</td></tr></table></td></tr></table></body></html>';
-    $text = wf_nl_plain($body, $name) . "\n\n--\nWunsch-Fabrik.dk · Teglgård 1, Vilsbæk · 6330 Padborg\n" . wf_nl_t($lang, 'unsub_link') . ': ' . $unsub;
+    $text = wf_nl_plain($body, $name) . "\n\n--\nWunsch-Fabrik.dk · Teglgård 1 · 6330 Vilsbæk\n" . wf_nl_t($lang, 'unsub_link') . ': ' . $unsub;
     return ['subject' => $subj, 'html' => $html, 'text' => $text, 'unsub' => $unsub, 'lang' => $lang];
 }
 

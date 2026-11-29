@@ -7,9 +7,9 @@ WFI18N.add({
   "Hej & velkommen!": ["Hej & velkommen!", "Hi & welcome!"],
   "Spiel dich durch die Werkstatt": ["Spil dig gennem værkstedet", "Play your way through the workshop"],
   "Schön, dass du da bist!": ["Hvor dejligt, at du er her!", "Great to have you here!"],
-  "Wir sind die <b>Wunsch-Fabrik</b> aus Vilsbæk bei Padborg. Bei uns werden aus Wünschen bestickte Vereinstrikots, bedruckte Hoodies, gravierte Schilder und vieles mehr.":
-    ["Vi er <b>Wunsch-Fabrik</b> fra Vilsbæk ved Padborg. Hos os bliver ønsker til broderede klubtrøjer, trykte hoodies, graverede skilte og meget mere.",
-     "We are the <b>Wunsch-Fabrik</b> from Vilsbæk near Padborg. We turn wishes into embroidered club shirts, printed hoodies, engraved signs and much more."],
+  "Wir sind die <b>Wunsch-Fabrik</b> aus Vilsbæk. Bei uns werden aus Wünschen bestickte Vereinstrikots, bedruckte Hoodies, gravierte Schilder und vieles mehr.":
+    ["Vi er <b>Wunsch-Fabrik</b> fra Vilsbæk. Hos os bliver ønsker til broderede klubtrøjer, trykte hoodies, graverede skilte og meget mere.",
+     "We are the <b>Wunsch-Fabrik</b> from Vilsbæk. We turn wishes into embroidered club shirts, printed hoodies, engraved signs and much more."],
   "Weil es in unserer Werkstatt manchmal ganz schön wuselig zugeht, haben wir daraus <b>sechs kleine Spiele</b> gemacht: Hier stickst, sortierst, springst und fädelst du dich durch unseren Alltag – mit Nadel, Faden, Presse und Laser.":
     ["Fordi der indimellem er godt gang i værkstedet, har vi lavet <b>seks små spil</b> ud af det: Her broderer, sorterer, hopper og trækker du tråd dig igennem vores hverdag – med nål, tråd, presse og laser.",
      "Because things can get pretty hectic in our workshop, we turned it into <b>six little games</b>: here you embroider, sort, jump and thread your way through our everyday work – with needle, thread, press and laser."],
@@ -52,9 +52,9 @@ WFI18N.add({
      "Goods roll onto the belt – send every item to the right technique before it falls off. From 40,000 points and shift 8 you get 5 %, the draw for 10 % from 80,000 points and shift 10."],
   "Schicht beginnen →": ["Start skiftet →", "Start the shift →"],
   "Kombination · endlos": ["Kombination · uendeligt", "Match-3 · endless"],
-  "Verbinde Stickerei, Druck und Laser zu Dreierketten und erfülle Aufträge aus Padborg und Umgebung. Mit Nadelsteinen, Lasersteinen und dem Wunsch-Stein.":
-    ["Forbind broderi, tryk og laser til tre på stribe og løs ordrer fra Padborg og omegn. Med nålesten, lasersten og ønskestenen.",
-     "Match embroidery, print and laser in rows of three and complete orders from Padborg and the surrounding area. With needle stones, laser stones and the wish stone."],
+  "Verbinde Stickerei, Druck und Laser zu Dreierketten und erfülle Aufträge aus Vilsbæk und Umgebung. Mit Nadelsteinen, Lasersteinen und dem Wunsch-Stein.":
+    ["Forbind broderi, tryk og laser til tre på stribe og løs ordrer fra Vilsbæk og omegn. Med nålesten, lasersten og ønskestenen.",
+     "Match embroidery, print and laser in rows of three and complete orders from Vilsbæk and the surrounding area. With needle stones, laser stones and the wish stone."],
   "Kombinieren →": ["Kombinér →", "Match →"],
   "Aufbau · Langzeit": ["Opbygning · lang tid", "Builder · long-term"],
   "Bau deine eigene Textilveredlung auf – von der Handarbeit bis zur Veredelungsstraße. Mit Lager, Vertrieb, Team, Aufträgen und Online-Bestenliste.":

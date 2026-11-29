@@ -627,7 +627,7 @@ function labelCard() {
   const auto = h('select', {}, ['off', 'paid', 'done', 'delivered'].map((k) => h('option', { value: k, selected: k === cfg.auto }, t('label_auto_' + k))));
   const store = () => { labelSave({ fmt: fmt.value, auto: auto.value }); toast(t('saved')); };
   fmt.addEventListener('change', store); auto.addEventListener('change', store);
-  const test = h('button', { class: 'btn small', onclick: () => printLabel({ nr: 'TEST-0001', customer_name: 'Max Mustermann', customer_company: '', customer_address: 'Musterweg 1\n6330 Padborg', customer_country: 'DK', customer_phone: '', package: { total_g: 1240, parcels: 1, carton: { name: 'Karton M', len_mm: 350, wid_mm: 250, hgt_mm: 150 } }, tracking_no: '' }) }, '🏷 ' + t('label_test'));
+  const test = h('button', { class: 'btn small', onclick: () => printLabel({ nr: 'TEST-0001', customer_name: 'Max Mustermann', customer_company: '', customer_address: 'Musterweg 1\n6330 Vilsbæk', customer_country: 'DK', customer_phone: '', package: { total_g: 1240, parcels: 1, carton: { name: 'Karton M', len_mm: 350, wid_mm: 250, hgt_mm: 150 } }, tracking_no: '' }) }, '🏷 ' + t('label_test'));
   return h('div', { class: 'card' }, h('h3', {}, '🏷 ' + t('label_title')), h('p', { class: 'muted' }, t('label_text')),
     h('div', { class: 'grid c2' }, h('div', {}, h('label', {}, t('label_fmt')), fmt), h('div', {}, h('label', {}, t('label_auto')), auto)),
     h('div', { class: 'row', style: 'margin-top:10px;flex-wrap:wrap' }, test),

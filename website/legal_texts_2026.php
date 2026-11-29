@@ -14,7 +14,7 @@ return [
 Wunsch-Fabrik.dk
 Inhaberin: Jeannine Fuhlbrügge (Einzelunternehmen)
 Teglgård 1, Vilsbæk
-6330 Padborg
+6330 Vilsbæk
 Dänemark
 
 Kontakt
@@ -40,7 +40,7 @@ Texte, Fotos und Logos auf dieser Seite gehören Wunsch-Fabrik.dk bzw. den jewei
 Wunsch-Fabrik.dk
 Indehaver: Jeannine Fuhlbrügge (enkeltmandsvirksomhed)
 Teglgård 1, Vilsbæk
-6330 Padborg
+6330 Vilsbæk
 Danmark
 
 Kontakt
@@ -66,7 +66,7 @@ Tekster, fotos og logoer på siden tilhører Wunsch-Fabrik.dk eller de respektiv
 Wunsch-Fabrik.dk
 Owner: Jeannine Fuhlbrügge (sole trader)
 Teglgård 1, Vilsbæk
-6330 Padborg
+6330 Vilsbæk
 Denmark
 
 Contact
@@ -96,7 +96,7 @@ Keine Cookies, kein Tracking, keine Werbung. Wir verarbeiten deine Daten nur, um
 
 Verantwortlich
 Jeannine Fuhlbrügge, Wunsch-Fabrik.dk
-Teglgård 1, Vilsbæk, 6330 Padborg, Dänemark
+Teglgård 1, 6330 Vilsbæk, Dänemark
 E-Mail: hej@wunsch-fabrik.dk · Telefon: [TELEFON]
 
 Hosting
@@ -143,7 +143,7 @@ Ingen cookies, ingen sporing, ingen reklamer. Vi behandler kun dine oplysninger 
 
 Dataansvarlig
 Jeannine Fuhlbrügge, Wunsch-Fabrik.dk
-Teglgård 1, Vilsbæk, 6330 Padborg, Danmark
+Teglgård 1, 6330 Vilsbæk, Danmark
 E-mail: hej@wunsch-fabrik.dk · Telefon: [TELEFON]
 
 Hosting
@@ -190,7 +190,7 @@ No cookies, no tracking, no ads. We only process your data to handle your reques
 
 Controller
 Jeannine Fuhlbrügge, Wunsch-Fabrik.dk
-Teglgård 1, Vilsbæk, 6330 Padborg, Denmark
+Teglgård 1, 6330 Vilsbæk, Denmark
 Email: hej@wunsch-fabrik.dk · Phone: [TELEFON]
 
 Hosting
@@ -235,7 +235,7 @@ October 2026",
     'agb' => [
         'title_de' => 'Allgemeine Geschäftsbedingungen',
         'content_de' => "1. Anbieter und Geltung
-Wunsch-Fabrik.dk, Inhaberin Jeannine Fuhlbrügge (Einzelunternehmen), Teglgård 1, Vilsbæk, 6330 Padborg, Dänemark, CVR-Nr. 46733428, hej@wunsch-fabrik.dk, Telefon: [TELEFON].
+Wunsch-Fabrik.dk, Inhaberin Jeannine Fuhlbrügge (Einzelunternehmen), Teglgård 1, 6330 Vilsbæk, Dänemark, CVR-Nr. 46733428, hej@wunsch-fabrik.dk, Telefon: [TELEFON].
 Diese Bedingungen gelten für alle Angebote, Aufträge und Verkäufe – an Privatkunden (Verbraucher) und an Firmenkunden (Unternehmen, Vereine, Behörden). Wo etwas nur für eine Gruppe gilt, steht das dabei. Abweichende Bedingungen von Firmenkunden gelten nur, wenn wir ihnen schriftlich zustimmen.
 
 2. Unsere Leistungen
@@ -266,7 +266,7 @@ Kaufst du als Privatkunde Standardware über Fernkommunikation (Webseite, E-Mail
 Um zu widerrufen, teile uns innerhalb der 14 Tage eindeutig mit, dass du den Vertrag widerrufst, z. B. per E-Mail an hej@wunsch-fabrik.dk oder per Post an die Adresse oben. Du kannst dafür das Muster unten verwenden, musst es aber nicht. Schicke die Ware spätestens 14 Tage nach deinem Widerruf an uns zurück; die direkten Kosten der Rücksendung trägst du. Wir erstatten alle Zahlungen einschließlich der Standard-Versandkosten innerhalb von 14 Tagen nach Eingang deines Widerrufs, mit demselben Zahlungsmittel. Wir dürfen die Erstattung zurückhalten, bis die Ware wieder bei uns ist oder du die Rücksendung nachgewiesen hast. Für einen Wertverlust haftest du nur, wenn er auf einen Umgang mit der Ware zurückgeht, der zur Prüfung von Beschaffenheit und Funktion nicht nötig war.
 
 11. Muster-Widerrufsformular
-An: Wunsch-Fabrik.dk, Teglgård 1, Vilsbæk, 6330 Padborg, Dänemark, hej@wunsch-fabrik.dk
+An: Wunsch-Fabrik.dk, Teglgård 1, 6330 Vilsbæk, Dänemark, hej@wunsch-fabrik.dk
 Hiermit widerrufe(n) ich/wir den von mir/uns abgeschlossenen Vertrag über den Kauf der folgenden Waren: …
 Bestellt am / erhalten am: …
 Name und Anschrift: …
@@ -287,13 +287,13 @@ Die Ware bleibt bis zur vollständigen Bezahlung unser Eigentum, soweit das nach
 Wende dich bei Problemen bitte zuerst an uns – wir finden fast immer eine Lösung. Privatkunden können sich außerdem an die dänische Beschwerdestelle wenden: Nævnenes Hus, Center for Klageløsning, Toldboden 2, 8800 Viborg, naevneneshus.dk. Wohnst du in einem anderen EU-Land, hilft das Europäische Verbraucherzentrum (forbrugereuropa.dk, in Deutschland evz.de).
 
 16. Anwendbares Recht und Gerichtsstand
-Es gilt dänisches Recht unter Ausschluss des UN-Kaufrechts. Für Privatkunden mit Wohnsitz in einem anderen Land gelten zusätzlich die zwingenden Verbraucherschutzvorschriften ihres Landes. Gerichtsstand für Firmenkunden ist das für Padborg zuständige Gericht (Retten i Sønderborg).
+Es gilt dänisches Recht unter Ausschluss des UN-Kaufrechts. Für Privatkunden mit Wohnsitz in einem anderen Land gelten zusätzlich die zwingenden Verbraucherschutzvorschriften ihres Landes. Gerichtsstand für Firmenkunden ist das für Vilsbæk zuständige Gericht (Retten i Sønderborg).
 
 17. Stand
 Oktober 2026",
         'title_da' => 'Handelsbetingelser',
         'content_da' => "1. Virksomhed og gyldighed
-Wunsch-Fabrik.dk, indehaver Jeannine Fuhlbrügge (enkeltmandsvirksomhed), Teglgård 1, Vilsbæk, 6330 Padborg, Danmark, CVR-nr. 46733428, hej@wunsch-fabrik.dk, telefon: [TELEFON].
+Wunsch-Fabrik.dk, indehaver Jeannine Fuhlbrügge (enkeltmandsvirksomhed), Teglgård 1, 6330 Vilsbæk, Danmark, CVR-nr. 46733428, hej@wunsch-fabrik.dk, telefon: [TELEFON].
 Betingelserne gælder for alle tilbud, ordrer og salg – til private (forbrugere) og til erhvervskunder (virksomheder, foreninger, myndigheder). Hvor noget kun gælder én gruppe, står det udtrykkeligt. Erhvervskunders egne betingelser gælder kun, hvis vi skriftligt har accepteret dem.
 
 2. Vores ydelser
@@ -324,7 +324,7 @@ Køber du som forbruger standardvarer ved fjernsalg (hjemmeside, e-mail, telefon
 Giv os inden for de 14 dage en utvetydig meddelelse om, at du fortryder, fx pr. e-mail til hej@wunsch-fabrik.dk eller pr. brev til adressen ovenfor. Du kan bruge standardformularen nedenfor, men det er ikke et krav. Send varen tilbage senest 14 dage efter din meddelelse; du betaler selv de direkte omkostninger ved returneringen. Vi tilbagebetaler alle betalinger inkl. standardlevering senest 14 dage efter, at vi har modtaget din meddelelse, med samme betalingsmiddel. Vi kan tilbageholde beløbet, indtil vi har modtaget varen, eller du har dokumenteret, at den er sendt. Du hæfter kun for en eventuel værdiforringelse, hvis den skyldes anden håndtering, end hvad der er nødvendigt for at fastslå varens art, egenskaber og funktion.
 
 11. Standardfortrydelsesformular
-Til: Wunsch-Fabrik.dk, Teglgård 1, Vilsbæk, 6330 Padborg, Danmark, hej@wunsch-fabrik.dk
+Til: Wunsch-Fabrik.dk, Teglgård 1, 6330 Vilsbæk, Danmark, hej@wunsch-fabrik.dk
 Jeg/vi meddeler herved, at jeg/vi ønsker at gøre den fortrydelsesret gældende, der gælder for min/vores købsaftale om følgende varer: …
 Bestilt den / modtaget den: …
 Navn og adresse: …
@@ -351,7 +351,7 @@ Dansk ret finder anvendelse med undtagelse af CISG (FN's købelov). For forbruge
 Oktober 2026",
         'title_en' => 'Terms & Conditions',
         'content_en' => "1. Provider and scope
-Wunsch-Fabrik.dk, owner Jeannine Fuhlbrügge (sole trader), Teglgård 1, Vilsbæk, 6330 Padborg, Denmark, CVR no. 46733428, hej@wunsch-fabrik.dk, phone: [TELEFON].
+Wunsch-Fabrik.dk, owner Jeannine Fuhlbrügge (sole trader), Teglgård 1, 6330 Vilsbæk, Denmark, CVR no. 46733428, hej@wunsch-fabrik.dk, phone: [TELEFON].
 These terms apply to all quotes, orders and sales – to private customers (consumers) and to business customers (companies, associations, authorities). Where something applies to only one group, this is stated. A business customer's own terms only apply if we agree to them in writing.
 
 2. Our services
@@ -382,7 +382,7 @@ If you buy standard goods as a consumer by distance means (website, email, phone
 To withdraw, inform us clearly within the 14 days, e.g. by email to hej@wunsch-fabrik.dk or by post to the address above. You may use the model form below, but you do not have to. Return the goods no later than 14 days after your withdrawal; you bear the direct cost of returning them. We refund all payments including standard delivery within 14 days of receiving your withdrawal, using the same means of payment. We may withhold the refund until we have received the goods or you have proven that you sent them. You are only liable for any loss in value caused by handling beyond what is necessary to establish the nature, characteristics and functioning of the goods.
 
 11. Model withdrawal form
-To: Wunsch-Fabrik.dk, Teglgård 1, Vilsbæk, 6330 Padborg, Denmark, hej@wunsch-fabrik.dk
+To: Wunsch-Fabrik.dk, Teglgård 1, 6330 Vilsbæk, Denmark, hej@wunsch-fabrik.dk
 I/We hereby give notice that I/we withdraw from my/our contract for the sale of the following goods: …
 Ordered on / received on: …
 Name and address: …
@@ -403,7 +403,7 @@ Goods remain our property until paid in full, to the extent permitted by applica
 Please contact us first – we almost always find a solution. Private customers can also contact the Danish complaints body: Nævnenes Hus, Center for Klageløsning, Toldboden 2, 8800 Viborg, naevneneshus.dk. If you live in another EU country, the European Consumer Centre can help (forbrugereuropa.dk).
 
 16. Governing law and jurisdiction
-Danish law applies, excluding the UN Convention on Contracts for the International Sale of Goods (CISG). For consumers resident in another country, the mandatory consumer protection rules of their country also apply. Place of jurisdiction for business customers is the court competent for Padborg (Retten i Sønderborg).
+Danish law applies, excluding the UN Convention on Contracts for the International Sale of Goods (CISG). For consumers resident in another country, the mandatory consumer protection rules of their country also apply. Place of jurisdiction for business customers is the court competent for Vilsbæk (Retten i Sønderborg).
 
 17. Last updated
 October 2026",

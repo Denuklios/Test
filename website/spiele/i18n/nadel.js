@@ -74,5 +74,5 @@ WFI18N.add({
   "Autohaus Bov": ["Autohus Bov", "Bov Car Dealer"],
   "Chrom-Helden e.V.": ["Krom-heltene", "Chrome Heroes club"],
   "Segelclub Flensborg": ["Sejlklub Flensborg", "Flensborg Sailing Club"],
-  "Speditionsverband Padborg": ["Speditørforeningen Padborg", "Padborg Freight Association"]
+  "Speditionsverband Vilsbæk": ["Speditørforeningen Vilsbæk", "Vilsbæk Freight Association"]
 });

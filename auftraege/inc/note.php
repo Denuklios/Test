@@ -253,7 +253,7 @@ function wf_note_ai(PDO $db, string $text): array
             'description' => ['type' => 'string', 'description' => 'alle Details zur Ausführung (Motiv, Position, Farben, Größen, Namen, Besonderheiten), ohne Kontaktdaten'],
         ]];
     $plist = implode(', ', array_map(fn($p) => "{$p['id']} = {$p['name_de']} / {$p['name_da']}", $procs));
-    $prompt = "Eine Notiz für einen Auftrag einer Textilveredelung (Wunsch-Fabrik, Padborg). Verteile die Angaben auf die Felder.\n"
+    $prompt = "Eine Notiz für einen Auftrag einer Textilveredelung (Wunsch-Fabrik, Vilsbæk). Verteile die Angaben auf die Felder.\n"
         . 'Heute ist ' . date('Y-m-d') . ' (' . date('l') . "). Relative Termine (morgen, Freitag, Ende November, KW 47) in ein Datum umrechnen; Termin nie am Wochenende.\n"
         . "Verfahren (process_ids): $plist. Nur nennen, was die Notiz verlangt.\n"
         . "Erfinde nichts: Unbekanntes leer bzw. 0 lassen.\n\nNotiz:\n" . $text;
