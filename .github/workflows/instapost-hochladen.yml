@@ -1,0 +1,71 @@
+# Lädt Instagram-Bilder aus instapost/<thema>/ per SFTP nach www.wunsch-fabrik.dk/instapost/<thema>/.
+# Läuft bei einem Push mit „[hochladen]“ in der Commit-Nachricht oder von Hand.
+# Zugangsdaten: FTP_SERVER, FTP_USERNAME, FTP_PASSWORD, optional FTP_DIR (wie Website/Kalender).
+# Überschreibt NIE: liegt eine Datei schon auf dem Server, wird sie übersprungen und gemeldet.
+name: Instapost hochladen
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ccr-966560c1-5d2ouy']
+    paths: ['instapost/**']
+
+concurrency:
+  group: webspace-upload
+  cancel-in-progress: false
+
+jobs:
+  hochladen:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[hochladen]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Per SFTP hochladen (ohne Überschreiben)
+        env:
+          SFTP_HOST: ${{ secrets.FTP_SERVER }}
+          SFTP_USER: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SFTP_DIR: ${{ secrets.FTP_DIR }}
+        run: |
+          set -e
+          if [ -z "$SFTP_HOST" ] || [ -z "$SFTP_USER" ] || [ -z "$LFTP_PASSWORD" ]; then
+            echo "::error::FTP_SERVER, FTP_USERNAME und FTP_PASSWORD fehlen unter Settings → Secrets and variables → Actions."; exit 1
+          fi
+          sudo apt-get -qq update && sudo apt-get -qq install -y lftp >/dev/null
+          CONN="set sftp:auto-confirm yes; set net:max-retries 3; set net:timeout 30; open -u '$SFTP_USER' --env-password 'sftp://$SFTP_HOST'"
+          FOUND=""
+          if [ -n "$SFTP_DIR" ]; then CANDS="$SFTP_DIR"; else
+            LIST=$(lftp -e "$CONN; cls -1 webroots/ webroots/by-route/; bye" 2>/dev/null | sed 's#/*$##; s#@$##' || true)
+            CANDS="$LIST httpd.www ."
+          fi
+          for c in $CANDS; do
+            if lftp -e "$CONN; cls -1 '$c/db_config.php'; bye" 2>/dev/null | grep -q 'db_config.php'; then FOUND="$c"; break; fi
+          done
+          [ -n "$FOUND" ] || { echo "::error::Website-Ordner nicht gefunden. FTP_DIR als Secret eintragen."; exit 1; }
+          : > hochgeladen.txt
+          for dir in instapost/*/; do
+            thema=$(basename "$dir")
+            lftp -e "$CONN; mkdir -p -f '$FOUND/instapost/$thema'; bye"
+            for f in "$dir"*.jpg "$dir"*.jpeg "$dir"*.png "$dir"*.mp4; do
+              [ -f "$f" ] || continue
+              name=$(basename "$f")
+              if lftp -e "$CONN; cls -1 '$FOUND/instapost/$thema/$name'; bye" 2>/dev/null | grep -q "$name"; then
+                echo "::warning::Existiert schon, nicht überschrieben: instapost/$thema/$name"
+              else
+                lftp -e "$CONN; put '$f' -o '$FOUND/instapost/$thema/$name'; bye"
+                echo "Hochgeladen: instapost/$thema/$name"
+              fi
+              echo "instapost/$thema/$name" >> hochgeladen.txt
+            done
+          done
+      - name: Online prüfen (Status 200)
+        run: |
+          sleep 5
+          fail=0
+          while read -r p; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "https://www.wunsch-fabrik.dk/$p")
+            echo "$code https://www.wunsch-fabrik.dk/$p"
+            [ "$code" = "200" ] || fail=1
+          done < hochgeladen.txt
+          exit $fail
