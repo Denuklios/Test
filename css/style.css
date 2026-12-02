@@ -259,3 +259,21 @@ details.panel[open] summary.phd { margin-bottom: 8px; }
 .panel .phd small { display: none; }
 #statusbar #stats { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
 #side .panel.grow { min-height: 200px; }
+
+#toolbox .selbox { display: flex; gap: 4px; padding: 6px; background: #f6f7f8; border-bottom: 1px solid var(--line); }
+#toolbox .selbox button { flex: 1; flex-direction: column; padding: 6px 2px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+#toolbox .selbox button b { font-size: 18px; color: var(--accent); }
+#toolbox .selbox button span { font-size: 11.5px; }
+#toolbox .selbox button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+#toolbox .selbox button.active b { color: #fff; }
+.blk .tools { display: flex; gap: 2px; }
+.blk .tg { background: none; border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; font-size: 11px; }
+.blk.part { background: #f1f7f3; }
+.obj.sub { padding-left: 34px; font-size: 12px; }
+#qwheel .qw-c { cursor: grab; }
+#qwheel .qw-pin, #qwheel .qw-x { position: absolute; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 13px; }
+#qwheel .qw-pin { left: -140px; top: 112px; }
+#qwheel .qw-x { left: 112px; top: -140px; }
+#qwheel.pinned .qw-pin { background: var(--accent); color: #fff; border-color: var(--accent); }
+#qwheel.pinned .qw-ring { box-shadow: 0 0 0 2px var(--accent), 0 10px 40px rgba(0,0,0,.25); }
+#qwBtn { cursor: grab; touch-action: none; }

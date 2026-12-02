@@ -692,7 +692,9 @@
       el.appendChild(d);
     });
   }
-  // Farbblöcke: aufeinanderfolgende Objekte derselben Farbe = ein Block (wie an der Maschine), mit Vorschaubild
+  // Farbblöcke: aufeinanderfolgende Objekte derselben Farbe = ein Block (wie an der Maschine), mit Vorschaubild.
+  // ▸ klappt den Block auf: darin jedes Teil einzeln anklickbar. Klick auf einen ausgewählten Block wählt ab.
+  const openBlocks = new Set();
   function renderBlocks(el) {
     const blocks = [];
     for (const o of st.objects) {
@@ -703,26 +705,49 @@
     for (const o of st.objects) for (const q of o._st || []) { if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; }
     const sc = isFinite(x0) ? Math.min(108 / Math.max(1, x1 - x0), 76 / Math.max(1, y1 - y0)) : 1;
     const ox = isFinite(x0) ? (116 - (x1 - x0) * sc) / 2 : 0, oy = isFinite(y0) ? (84 - (y1 - y0) * sc) / 2 : 0;
+    const pick = (ids, e) => {
+      const allSel = ids.every((id) => sel.has(id));
+      if (e.shiftKey || e.ctrlKey) ids.forEach((id) => (allSel ? sel.delete(id) : sel.add(id)));
+      else sel = allSel && sel.size === ids.length ? new Set() : new Set(ids);
+      selNodes = [];
+      renderList(); renderProps(); draw();
+    };
     blocks.forEach((bk) => {
       const c = st.palette[bk.color] || { hex: '#888', name: '?', needle: '?' };
+      const key = bk.objs[0].id;
       const n = bk.objs.reduce((t, o) => t + (o._st || []).length, 0);
       const types = [...new Set(bk.objs.map((o) => objName(o)))];
       const hidden = bk.objs.every((o) => o.hidden);
+      const ids = bk.objs.map((o) => o.id);
+      const open = openBlocks.has(key) || (bk.objs.length > 1 && bk.objs.some((o) => sel.has(o.id)) && !ids.every((id) => sel.has(id)));
       const d = document.createElement('div');
-      d.className = 'blk' + (bk.objs.some((o) => sel.has(o.id)) ? ' sel' : '');
-      d.innerHTML = `<span class="nd" style="background:${c.hex}">${c.needle}</span><canvas width="116" height="84"></canvas><span>${(c.name || c.hex).replace(/</g, '&lt;')}<small>${bk.objs.length} × ${types.slice(0, 2).join(', ')}${types.length > 2 ? ' …' : ''}</small></span><span class="c">${n}</span><button class="eye" title="Ein-/Ausblenden">${hidden ? '◌' : '👁'}</button>`;
+      d.className = 'blk' + (ids.every((id) => sel.has(id)) ? ' sel' : ids.some((id) => sel.has(id)) ? ' part' : '');
+      d.innerHTML = `<span class="nd" style="background:${c.hex}">${c.needle}</span><canvas width="116" height="84"></canvas><span>${(c.name || c.hex).replace(/</g, '&lt;')}<small>${bk.objs.length} × ${types.slice(0, 2).join(', ')}${types.length > 2 ? ' …' : ''}</small></span><span class="c">${n}</span><span class="tools">${bk.objs.length > 1 ? `<button class="tg" title="${tr('Teile einzeln zeigen')}">${open ? '▾' : '▸'}</button>` : ''}<button class="eye" title="Ein-/Ausblenden">${hidden ? '◌' : '👁'}</button></span>`;
       const x = d.querySelector('canvas').getContext('2d');
       x.strokeStyle = c.hex; x.lineWidth = 1; x.beginPath();
       for (const o of bk.objs) (o._st || []).forEach((q, k) => { const px = ox + (q.x - x0) * sc, py = oy + (q.y - y0) * sc; if (k === 0 || q.j) x.moveTo(px, py); else x.lineTo(px, py); });
       x.stroke();
       d.onclick = (e) => {
         if (e.target.classList.contains('eye')) { bk.objs.forEach((o) => (o.hidden = !hidden)); changed(); return; }
-        const ids = bk.objs.map((o) => o.id);
-        if (e.shiftKey || e.ctrlKey) ids.forEach((id) => sel.add(id)); else sel = new Set(ids);
-        selNodes = [];
-        renderList(); renderProps(); draw();
+        if (e.target.classList.contains('tg')) { open ? openBlocks.delete(key) : openBlocks.add(key); renderList(); return; }
+        pick(ids, e);
       };
       el.appendChild(d);
+      if (open && bk.objs.length > 1) {
+        bk.objs.forEach((o) => {
+          const r = document.createElement('div');
+          r.className = 'obj sub' + (sel.has(o.id) ? ' sel' : '');
+          r.innerHTML = `<span class="dot" style="background:${c.hex}"></span><span class="n">${st.objects.indexOf(o) + 1}. ${objName(o)}</span><span class="c">${(o._st || []).length}</span><button class="eye" title="Ein-/Ausblenden">${o.hidden ? '◌' : '👁'}</button>`;
+          r.onclick = (e) => {
+            if (e.target.classList.contains('eye')) { o.hidden = !o.hidden; changed(); return; }
+            if (e.shiftKey || e.ctrlKey) sel.has(o.id) ? sel.delete(o.id) : sel.add(o.id);
+            else sel = sel.size === 1 && sel.has(o.id) ? new Set() : new Set([o.id]);
+            selNodes = [];
+            renderList(); renderProps(); draw();
+          };
+          el.appendChild(r);
+        });
+      }
     });
   }
 
@@ -4370,8 +4395,12 @@
     if (!id) return;
     if (id.startsWith('t:')) setTool(id.slice(2)); else run(id.slice(2));
   }
-  function openWheel(cx, cy) {
+  const wheelPin = () => { try { return localStorage.getItem('stickstudio-wheel-pin') === '1'; } catch (e) { return false; } };
+  const wheelPos = () => { try { return JSON.parse(localStorage.getItem('stickstudio-wheel-pos') || 'null'); } catch (e) { return null; } };
+  function openWheel(cx, cy, atSaved) {
     closeWheel();
+    const pos = atSaved && wheelPos();
+    if (pos) { cx = Math.max(150, Math.min(innerWidth - 150, pos.x)); cy = Math.max(150, Math.min(innerHeight - 150, pos.y)); }
     const cfg = wheelCfg(), R = 112;
     const el = document.createElement('div');
     el.id = 'qwheel';
@@ -4381,24 +4410,51 @@
       const ang = -Math.PI / 2 + (k * Math.PI) / 4;
       return `<button class="qw-it${id ? '' : ' empty'}" data-k="${k}" style="left:${Math.cos(ang) * R}px;top:${Math.sin(ang) * R}px"><b>${a[1]}</b><span>${tr(a[2])}</span></button>`;
     };
-    el.innerHTML = `<div class="qw-ring"></div>${cfg.map(item).join('')}<button class="qw-c" data-k="c" title="${tr('Auswählen')}"><b>⬚</b></button><button class="qw-set" title="${tr('Schnellrad belegen…')}">⚙</button>`;
+    el.innerHTML = `<div class="qw-ring"></div>${cfg.map(item).join('')}<button class="qw-c" data-k="c" title="${tr('Auswählen – Mitte ziehen = Schnellrad verschieben')}"><b>⬚</b></button><button class="qw-set" title="${tr('Schnellrad belegen…')}">⚙</button><button class="qw-pin" title="${tr('Anheften: Schnellrad bleibt offen')}">📌</button><button class="qw-x" title="${tr('Schließen')}">✕</button>`;
     document.body.appendChild(el);
-    wheel = { el, cx, cy, cfg, hot: null };
+    wheel = { el, cx, cy, cfg, hot: null, pinned: wheelPin() };
+    el.classList.toggle('pinned', wheel.pinned);
     el.addEventListener('pointerdown', (e) => e.stopPropagation());
-    el.querySelectorAll('.qw-it').forEach((b) => b.addEventListener('click', () => { const id = cfg[+b.dataset.k]; closeWheel(); wheelAct(id); }));
-    el.querySelector('.qw-c').addEventListener('click', () => { closeWheel(); setTool('select'); });
+    const done = () => { if (!wheel || !wheel.pinned) closeWheel(); };
+    el.querySelectorAll('.qw-it').forEach((b) => b.addEventListener('click', () => { const id = cfg[+b.dataset.k]; done(); wheelAct(id); }));
+    // Mitte: klicken = Auswählen, ziehen = Schnellrad verschieben (Position wird gemerkt)
+    const c = el.querySelector('.qw-c');
+    c.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const st0 = { x: e.clientX, y: e.clientY, cx: wheel.cx, cy: wheel.cy, moved: false };
+      c.setPointerCapture(e.pointerId);
+      const mv = (ev) => {
+        const dx = ev.clientX - st0.x, dy = ev.clientY - st0.y;
+        if (!st0.moved && Math.hypot(dx, dy) < 4) return;
+        st0.moved = true;
+        wheel.cx = Math.max(150, Math.min(innerWidth - 150, st0.cx + dx)); wheel.cy = Math.max(150, Math.min(innerHeight - 150, st0.cy + dy));
+        el.style.left = wheel.cx + 'px'; el.style.top = wheel.cy + 'px';
+      };
+      const up = () => {
+        c.removeEventListener('pointermove', mv); c.removeEventListener('pointerup', up);
+        if (st0.moved) { try { localStorage.setItem('stickstudio-wheel-pos', JSON.stringify({ x: wheel.cx, y: wheel.cy })); } catch (err) { /* egal */ } }
+        else { done(); setTool('select'); }
+      };
+      c.addEventListener('pointermove', mv); c.addEventListener('pointerup', up);
+    });
     el.querySelector('.qw-set').addEventListener('click', () => { closeWheel(); wheelDialog(); });
+    el.querySelector('.qw-x').addEventListener('click', () => closeWheel());
+    el.querySelector('.qw-pin').addEventListener('click', () => {
+      wheel.pinned = !wheel.pinned; el.classList.toggle('pinned', wheel.pinned);
+      wheel.hot = null; el.querySelectorAll('.qw-it.hot').forEach((x) => x.classList.remove('hot'));
+      try { localStorage.setItem('stickstudio-wheel-pin', wheel.pinned ? '1' : '0'); localStorage.setItem('stickstudio-wheel-pos', JSON.stringify({ x: wheel.cx, y: wheel.cy })); } catch (err) { /* egal */ }
+    });
   }
   function closeWheel() { if (wheel) { wheel.el.remove(); wheel = null; } }
   // Richtung der Maus vom Mittelpunkt -> Platz hervorheben (für „Q halten, wischen, loslassen“)
   window.addEventListener('pointermove', (e) => {
-    if (!wheel) return;
+    if (!wheel || wheel.pinned) return;
     const dx = e.clientX - wheel.cx, dy = e.clientY - wheel.cy;
     let k = null;
     if (Math.hypot(dx, dy) > 30) k = ((Math.round((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI / 4)) % 8) + 8) % 8;
     if (k !== wheel.hot) { wheel.hot = k; wheel.el.querySelectorAll('.qw-it').forEach((b) => b.classList.toggle('hot', +b.dataset.k === k)); }
   });
-  window.addEventListener('pointerdown', (e) => { if (wheel && !e.target.closest('#qwheel')) closeWheel(); }, true);
+  window.addEventListener('pointerdown', (e) => { if (wheel && !wheel.pinned && !e.target.closest('#qwheel')) closeWheel(); }, true);
   window.addEventListener('keydown', (e) => {
     if (e.target.closest && e.target.closest('input, select, textarea')) return;
     if (!$('#modal').classList.contains('hidden')) return;
@@ -4429,12 +4485,40 @@
     }
     rDown = null;
   }, true);
-  // Knopf unten rechts auf der Arbeitsfläche (auch für Touch)
+  // Knopf auf der Arbeitsfläche (auch für Touch): klicken = Schnellrad an seiner gemerkten Stelle, ziehen = Knopf verschieben
   {
     const b = document.createElement('button');
-    b.id = 'qwBtn'; b.title = 'Schnellrad (Taste Q oder Rechtsklick)'; b.textContent = '◎';
-    b.addEventListener('click', () => { const r = b.getBoundingClientRect(); if (wheel) closeWheel(); else openWheel(r.left - 80, r.top - 80); });
+    b.id = 'qwBtn'; b.title = tr('Schnellrad – klicken öffnet, ziehen verschiebt den Knopf'); b.textContent = '◎';
     $('#stage').appendChild(b);
+    const place = () => {
+      let p = null;
+      try { p = JSON.parse(localStorage.getItem('stickstudio-wheel-btn') || 'null'); } catch (e) { p = null; }
+      if (p) { b.style.right = 'auto'; b.style.bottom = 'auto'; b.style.left = Math.max(4, Math.min($('#stage').clientWidth - 48, p.x)) + 'px'; b.style.top = Math.max(4, Math.min($('#stage').clientHeight - 48, p.y)) + 'px'; }
+    };
+    place();
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      b.setPointerCapture(e.pointerId);
+      const r0 = b.getBoundingClientRect(), sr = $('#stage').getBoundingClientRect();
+      const st0 = { x: e.clientX, y: e.clientY, moved: false };
+      const mv = (ev) => {
+        const dx = ev.clientX - st0.x, dy = ev.clientY - st0.y;
+        if (!st0.moved && Math.hypot(dx, dy) < 4) return;
+        st0.moved = true;
+        b.style.right = 'auto'; b.style.bottom = 'auto';
+        b.style.left = Math.max(4, Math.min(sr.width - 48, r0.left - sr.left + dx)) + 'px';
+        b.style.top = Math.max(4, Math.min(sr.height - 48, r0.top - sr.top + dy)) + 'px';
+      };
+      const up = () => {
+        b.removeEventListener('pointermove', mv); b.removeEventListener('pointerup', up);
+        if (st0.moved) { try { localStorage.setItem('stickstudio-wheel-btn', JSON.stringify({ x: parseFloat(b.style.left), y: parseFloat(b.style.top) })); } catch (err) { /* egal */ } return; }
+        if (wheel) { closeWheel(); return; }
+        const r = b.getBoundingClientRect();
+        openWheel(r.left - 120, r.top - 120, true);
+      };
+      b.addEventListener('pointermove', mv); b.addEventListener('pointerup', up);
+    });
+    window.addEventListener('resize', place);
   }
   function wheelDialog() {
     const cfg = wheelCfg();
@@ -4445,7 +4529,7 @@
       [{ label: 'Standard', action: () => { try { localStorage.removeItem('stickstudio-wheel'); } catch (e) { /* egal */ } } }, { label: 'Abbrechen' },
         { label: 'Übernehmen', primary: true, action: () => { const v = WHEEL_POS.map((_, k) => val('qw' + k)); try { localStorage.setItem('stickstudio-wheel', JSON.stringify(v)); } catch (e) { modal('Schnellrad', '<p>Die Belegung konnte in diesem Browser nicht gespeichert werden.</p>'); } } }]);
   }
-  commands.quickWheel = () => { const r = cv.getBoundingClientRect(); openWheel(r.left + r.width / 2, r.top + r.height / 2); };
+  commands.quickWheel = () => { if (wheel) { closeWheel(); return; } const r = cv.getBoundingClientRect(); openWheel(r.left + r.width / 2, r.top + r.height / 2, true); };
   commands.quickWheelSetup = () => wheelDialog();
 
   window.addEventListener('resize', resize);
