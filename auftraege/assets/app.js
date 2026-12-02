@@ -957,7 +957,7 @@ async function orderForm(o, presetCustomer, note = '') {
   const custName = h('input', { type: 'text', placeholder: t('customer_ph'), autocomplete: 'off', value: cust ? cust.name + (cust.company ? ' · ' + cust.company : '') : '' });
   const sug = h('div', { class: 'suggest-list hidden' });
   let ct;
-  const pickCust = (c) => { cust = c; D.customer_id = c.id; setTimeout(() => itemsChanged(true), 0); custName.value = c.name + (c.company ? ' · ' + c.company : ''); sug.classList.add('hidden'); if (isNew) F.currency.value = c.currency; };
+  const pickCust = (c) => { cust = c; D.customer_id = c.id; setTimeout(() => itemsChanged(true), 0); custName.value = c.name + (c.company ? ' · ' + c.company : ''); sug.classList.add('hidden'); if (isNew && c.currency && c.currency !== F.currency.value) switchCur(c.currency); };
   // Liste beim Antippen (alle Kunden), beim Tippen gefiltert – wie bei den Produkten
   const custSearch = (delay) => {
     clearTimeout(ct);
@@ -1057,6 +1057,11 @@ async function orderForm(o, presetCustomer, note = '') {
     const srcBox = h('details', { class: 'calcbox isrc' }, h('summary', {}, '🛒 ' + t('src_title') + (sv.name || sv.sku ? ': ' + [sv.name, sv.sku].filter(Boolean).join(' · ') : '')), h('small', { class: 'muted', style: 'display:block;margin:6px 0' }, t('src_hint_order')), isrc.el);
     r.get = () => ({ src_name: isrc.get().name, src_url: isrc.get().url, src_sku: isrc.get().sku, product_id: it.product_id || null, name: nameIn.value.trim(), qty: Math.max(1, parseInt(qtyIn.value, 10) || 1), price: num(priceIn.value), disc: Math.max(0, num(discIn.value)), disc_type: dType, processes: pick.get(),
       sku: it.sku || prod.sku || '', opts: Object.fromEntries(Object.entries(opts).filter(([, v]) => v)), sizes: Object.fromEntries(Object.entries(sizes).filter(([, q]) => +q > 0)) });
+    // Währung des Auftrags gewechselt: Stückpreis und fester Rabatt mit dem Faktor umrechnen
+    r.conv = (f) => {
+      if (priceIn.value.trim() !== '') priceIn.value = String(Math.round(num(priceIn.value) * f * 100) / 100).replace('.', ',');
+      if (dType === 'abs' && discIn.value.trim() !== '') discIn.value = String(Math.round(num(discIn.value) * f * 100) / 100).replace('.', ',');
+    };
     r.sum = () => itemTotal(r.get());
     r.min = () => { const g = r.get(); return procMin(g.processes, g.qty); };
     r.upd = () => {
@@ -1205,7 +1210,24 @@ async function orderForm(o, presetCustomer, note = '') {
   const priceHint = h('div', { class: 'muted', style: 'font-size:.85rem' });
   const priceIn = inp('price', 'number', { step: '0.01', min: 0, inputmode: 'decimal' });
   priceIn.addEventListener('input', () => { priceTouched = true; itemsChanged(); });
-  const curSel = h('select', { onchange: () => itemsChanged() }, me.currencies.map((c) => h('option', { value: c, selected: c === D.currency }, c)));
+  const curSel = h('select', { onchange: () => switchCur(curSel.value) }, me.currencies.map((c) => h('option', { value: c, selected: c === D.currency }, c)));
+  // Beim Währungswechsel alle Beträge umrechnen (vorher blieb die Zahl stehen und nur das Zeichen wechselte: 34.940 kr → 34.940 €)
+  let lastCur = D.currency;
+  const dkkPer = async (c) => (c === 'DKK' ? 1 : c === 'EUR' ? (await eurRate()).rate : +(await api('rate', { params: { cur: c } })).rate);
+  async function switchCur(cur) {
+    const from = lastCur; lastCur = cur; curSel.value = cur;
+    if (from === cur) { itemsChanged(); return; }
+    let f;
+    try { f = (await dkkPer(from)) / (await dkkPer(cur)); } catch (e) { toast(e.message); itemsChanged(); return; }
+    if (!(f > 0)) { itemsChanged(); return; }
+    items.forEach((r) => r.conv(f));
+    const cv = (el) => { if (el && el.value.trim() !== '' && num(el.value)) el.value = (Math.round(num(el.value) * f * 100) / 100).toFixed(2); };
+    if (priceTouched) cv(F.price);
+    cv(F.deposit);
+    document.querySelectorAll('.fxw').forEach((w) => w._refresh && w._refresh());
+    itemsChanged();
+    toast(t('cur_converted', from, cur));
+  }
   const payRow = h('div', { class: 'grid c3' },
     field('price', t('price_total'), priceIn),
     field('currency', t('currency'), curSel),
