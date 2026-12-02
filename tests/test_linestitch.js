@@ -56,4 +56,14 @@ ok(centers > (L / 4) * 10, `Knötchen: ${centers} Sternstiche für ${Math.round(
   let amp = 0; for (let i = 1; i < st.length; i++) if (!st[i].j && st[i].x > 25) amp = Math.max(amp, Math.abs(st[i].y - st[i - 1].y));
   ok(left === 0 && right > 500 && amp > 0.8, `PhotoStitch: hell ${left} Stiche, dunkel ${right} Stiche, Zickzack ${amp.toFixed(2)} mm`);
 }
+// PhotoStitch mehrfarbig: Rot und Blau werden als eigene Lagen gefunden, Weiß (Stoff) bleibt frei
+{
+  const W = 60, H = 20, data = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4; const c = x < 20 ? [255, 255, 255] : x < 40 ? [220, 20, 30] : [20, 40, 200]; data[k] = c[0]; data[k + 1] = c[1]; data[k + 2] = c[2]; data[k + 3] = 255; }
+  const r = HW.photostitch.layers({ width: W, height: H, data }, { x: 0, y: 0, w: 60, h: 20 }, { colors: 3, fabric: '#ffffff', row: 1, pitch: 0.5 });
+  const red = r.layers.find((l) => parseInt(l.hex.slice(1, 3), 16) > 150 && parseInt(l.hex.slice(5, 7), 16) < 100);
+  const blue = r.layers.find((l) => parseInt(l.hex.slice(5, 7), 16) > 150 && parseInt(l.hex.slice(1, 3), 16) < 100);
+  const inWhite = r.layers.reduce((t, l) => t + l.stitches.filter((q) => q.x < 19).length, 0);
+  ok(red && blue && red.stitches.every((q) => q.x > 19 && q.x < 41) && blue.stitches.every((q) => q.x > 39) && inWhite === 0, `PhotoStitch mehrfarbig: ${r.layers.length} Lagen (${r.colors.join(' ')}), Stoffweiß frei`);
+}
 if (fails) { console.log(fails + ' Fehler'); process.exit(1); }

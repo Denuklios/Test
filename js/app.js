@@ -2826,13 +2826,15 @@
     const b = st.bg;
     if (!b || !b._img) return modal('PhotoStitch', '<p>Bitte zuerst ein Foto einfügen (Bild → Bild einfügen…) und auf die gewünschte Größe bringen.</p>');
     modal('PhotoStitch (Foto in Stichreihen)',
-      '<p>Das Vorlagenbild wird in Reihen gestickt: dunkle Stellen bekommen breite, dicht deckende Zickzackreihen, helle Stellen schmale Linien, ganz helle bleiben frei. Am besten wirken kontrastreiche Porträts und Tierfotos mit ruhigem Hintergrund, in dunklem Garn auf hellem Stoff.</p>' +
+      '<p>Das Vorlagenbild wird in Reihen gestickt: dunkle Stellen bekommen breite, dicht deckende Zickzackreihen, helle Stellen schmale Linien, ganz helle bleiben frei. Am besten wirken kontrastreiche Porträts und Tierfotos mit ruhigem Hintergrund, in dunklem Garn auf hellem Stoff.</p><p>Mehrfarbig: Das Programm sucht die Hauptfarben des Fotos. Jede Farbe bekommt eigene Reihen, versetzt zwischen den anderen; je mehr von einer Farbe an einer Stelle ist, desto breiter ihre Reihen. So mischen sich die Garne zu Schattierungen. Die Stofffarbe (unter „Stoff“) wird ausgespart.</p>' +
       field('Reihenabstand (mm)', '<input id="psR" type="number" value="1.2" min="0.6" max="4" step="0.1">') +
       field('Einstichabstand (mm)', '<input id="psP" type="number" value="0.45" min="0.3" max="1.5" step="0.05">') +
       field('Winkel der Reihen (°)', '<input id="psA" type="number" value="0" step="5">') +
       field('Kontrast', '<input id="psK" type="number" value="1.3" min="0.5" max="3" step="0.1">') +
       field('Helligkeit (Gamma)', '<input id="psG" type="number" value="1" min="0.4" max="2.5" step="0.1">') +
-      field('Umkehren (helles Garn auf dunklem Stoff)', '<input type="checkbox" id="psI">') +
+      field('Garnfarben', '<select id="psN"><option value="1">1 (einfarbig)</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option><option value="8">8</option></select>') +
+      field('Stofffarbe aussparen (mehrfarbig)', '<input type="checkbox" id="psF" checked>') +
+      field('Umkehren (einfarbig: helles Garn auf dunklem Stoff)', '<input type="checkbox" id="psI">') +
       field('Farbe', `<select id="psC">${st.palette.map((c, i) => `<option value="${i}" ${i === st.curColor ? 'selected' : ''}>${i + 1}. ${(c.name || c.hex).replace(/</g, '&lt;')}</option>`).join('')}</select>`),
       [{ label: 'Abbrechen' }, { label: 'Erstellen', primary: true, action: () => {
         const res = 6;
@@ -2840,7 +2842,24 @@
         const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
         const x = cv.getContext('2d'); x.drawImage(b._img, 0, 0, w, h);
         const img = x.getImageData(0, 0, w, h);
-        const stt = HW.photostitch.stitches(img, { x: b.x, y: b.y, w: b.w, h: b.h }, { row: num('psR') || 1.2, pitch: num('psP') || 0.45, angle: num('psA') || 0, contrast: num('psK') || 1.3, gamma: num('psG') || 1, invert: $('#psI').checked });
+        const box = { x: b.x, y: b.y, w: b.w, h: b.h };
+        const po = { row: num('psR') || 1.2, pitch: num('psP') || 0.45, angle: num('psA') || 0, contrast: num('psK') || 1.3, gamma: num('psG') || 1, invert: $('#psI').checked };
+        const nCol = parseInt(val('psN'), 10) || 1;
+        if (nCol > 1) {
+          // mehrfarbig: Hauptfarben des Fotos, je Farbe eine Lage (hell zuerst, dunkel oben)
+          const fabric = /^#[0-9a-f]{6}$/i.test(st.fabric || '') ? st.fabric : '#ffffff';
+          const res2 = HW.photostitch.layers(img, box, { ...po, colors: nCol + ($('#psF').checked ? 1 : 0), fabric, stitchFabric: !$('#psF').checked });
+          if (!res2.layers.length) return modal('PhotoStitch', '<p>Im Bild wurden keine Farben gefunden.</p>');
+          pushUndo();
+          const gid = 'ps' + Date.now();
+          const made = res2.layers.map((l) => makeObj('manual', { stitches: l.stitches, color: addPaletteColor(l.hex, 'PhotoStitch'), photo: true, grp: gid }));
+          st.objects.push(...made);
+          sel = new Set(made.map((o) => o.id));
+          renderPalette(); changed();
+          hintFlash(tr('PhotoStitch:') + ' ' + made.length + ' ' + tr('Farben') + ', ' + made.reduce((t, o) => t + o.stitches.length, 0) + ' ' + tr('Stiche'));
+          return;
+        }
+        const stt = HW.photostitch.stitches(img, box, po);
         if (stt.length < 10) return modal('PhotoStitch', '<p>Im Bild wurden keine dunklen Stellen gefunden. Kontrast erhöhen oder „Umkehren“ wählen.</p>');
         pushUndo();
         const o = makeObj('manual', { stitches: stt, color: parseInt(val('psC'), 10) || 0, photo: true });
