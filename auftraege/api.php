@@ -270,7 +270,7 @@ function order_row(PDO $db, int $id): array
     $o['log'] = $l->fetchAll();
     $o['invoices'] = array_map(fn($i) => ['id' => $i['id'], 'purpose' => $i['purpose'], 'status' => $i['status'], 'number' => $i['number'], 'total' => (int)$i['total'],
         'currency' => $i['currency'], 'open' => $i['balance']['open'], 'paid' => $i['balance']['paid'], 'due_date' => $i['due_date'], 'fully_credited' => $i['fully_credited']], wf_order_invoices($db, $id));
-    $c = $db->prepare('SELECT id, created_at, expires_at, revoked_at, viewed_at, signed_at, signer_name, sign_ip, lang, snapshot FROM order_confirmations WHERE order_id = ? ORDER BY id DESC LIMIT 1');
+    $c = $db->prepare('SELECT id, created_at, expires_at, revoked_at, viewed_at, signed_at, signer_name, sign_ip, lang, snapshot, token FROM order_confirmations WHERE order_id = ? ORDER BY id DESC LIMIT 1');
     $c->execute([$id]);
     $o['confirmation'] = $c->fetch() ?: null;
     if ($o['confirmation']) {
@@ -865,8 +865,8 @@ try {
             $token = bin2hex(random_bytes(24));
             $lang = in_array($in['lang'] ?? '', WF_DOC_LANGS, true) ? $in['lang'] : wf_doc_lang_for($cust);
             $db->prepare("UPDATE order_confirmations SET revoked_at = datetime('now') WHERE order_id = ? AND signed_at IS NULL AND revoked_at IS NULL")->execute([$o['id']]);
-            $db->prepare("INSERT INTO order_confirmations (order_id, token_hash, lang, snapshot, created_by, expires_at) VALUES (?,?,?,?,?, datetime('now', '+30 days'))")
-                ->execute([$o['id'], hash('sha256', $token), $lang, json_encode(wf_confirm_snapshot($db, $o, $cust, $lang, 30), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $user['name']]);
+            $db->prepare("INSERT INTO order_confirmations (order_id, token_hash, token, lang, snapshot, created_by, expires_at) VALUES (?,?,?,?,?,?, datetime('now', '+30 days'))")
+                ->execute([$o['id'], hash('sha256', $token), $token, $lang, json_encode(wf_confirm_snapshot($db, $o, $cust, $lang, 30), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $user['name']]);
             log_order($db, $o['id'], $user, 'confirm_sent');
             // Mail-Probleme dürfen den Link nie verhindern
             $GLOBALS['wf_mail_err'] = '';

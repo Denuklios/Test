@@ -718,12 +718,12 @@ function orderMoneyCard(o, reload) {
       if (r.mailed) toast(t('mail_offer_sent', o.customer_email)); else if (o.customer_email && me.company.mail_offer !== false) alert(t('mail_failed_why', r.mail_error || '?'));
       else if (!o.customer_email) toast(t('mail_no_address'));
       await reload();
-      // Link nur jetzt sichtbar (gespeichert wird nur sein Fingerabdruck)
       const box = document.getElementById('conf-link');
-      if (box) { box.replaceWith(linkBox); showLink(r.token); linkBox.scrollIntoView({ block: 'center' }); }
+      if (box) box.scrollIntoView({ block: 'center' });
     } catch (e) { toast(e.message); } finally { if (b) b.disabled = false; }
   };
   linkBox.id = 'conf-link';
+  // Link des aktuellen Angebots immer zeigen, solange er gilt (unterschrieben bleibt er zum Ansehen gültig)
   const utc = (v) => (v ? new Date(v.replace(' ', 'T') + 'Z').toLocaleString(lang === 'da' ? 'da-DK' : 'de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '');
   let conf;
   const viewBtn = c ? h('a', { class: 'btn small', href: `${BASE}bestaetigung.php?id=${c.id}`, target: '_blank', rel: 'noopener' }, '📄 ' + t('confirm_view')) : null;
@@ -734,6 +734,7 @@ function orderMoneyCard(o, reload) {
     h('div', {}, '📨 ' + t('confirm_last_sent', utc(c.created_at)) + (c.sent_count > 1 ? ' · ' + t('confirm_sent_n', c.sent_count) : '') + (c.viewed_at ? ' · ' + t('confirm_viewed', utc(c.viewed_at)) : '')),
     !c.signed_at && !openC ? h('div', {}, '⏳ ' + t(c.revoked_at ? 'confirm_revoked' : 'confirm_expired')) : null) : null;
   const warn = c && c.changed ? h('div', { class: 'warnbox', style: 'margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.6)' }, '⚠ ' + t(c.signed_at ? 'confirm_changed_signed' : 'confirm_changed')) : null;
+  if (c && c.token && (c.signed_at || openC)) showLink(c.token);
   if (c && c.signed_at) {
     conf = h('div', {}, h('div', { class: 'confok' }, h('b', {}, '✓ ' + t('confirm_signed', c.signer_name, utc(c.signed_at))), h('img', { src: `${BASE}api.php?a=confirm_signature&id=${c.id}`, alt: '', class: 'sigimg' })),
       info, warn, h('div', { class: 'row' }, viewBtn, sendBtn), linkBox);

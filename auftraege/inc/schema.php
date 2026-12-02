@@ -5,7 +5,7 @@ function wf_migrate(PDO $db): void
 {
     $db->exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
-    if ($v >= 25) {
+    if ($v >= 26) {
         return;
     }
     if ($v < 1) {
@@ -77,6 +77,22 @@ function wf_migrate(PDO $db): void
     wf_migrate_v23($db);
     wf_migrate_v24($db);
     wf_migrate_v25($db);
+    wf_migrate_v26($db);
+}
+
+/**
+ * Version 26: Link zum Online-Angebot bleibt im Auftrag sichtbar (vorher nur einmal direkt nach dem Senden).
+ * Die App ist nur mit Anmeldung erreichbar; der Kunde kommt weiterhin nur mit dem Link hinein (Abgleich über token_hash).
+ */
+function wf_migrate_v26(PDO $db): void
+{
+    $cols = array_column($db->query('PRAGMA table_info(order_confirmations)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+    $db->beginTransaction();
+    if ($cols && !in_array('token', $cols, true)) {
+        $db->exec('ALTER TABLE order_confirmations ADD COLUMN token TEXT');
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '26')");
+    $db->commit();
 }
 
 /**
