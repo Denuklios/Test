@@ -663,6 +663,28 @@ function wf_default_incl(string $scheme, array $cust): int
     return in_array($scheme, ['dk', 'eu_b2c'], true) && empty($cust['is_business']) ? 1 : 0;
 }
 
+/** Positionen eines Auftrags als Belegzeilen (Rechnung, Angebot). Rabatt in Prozent -> Rabattspalte; fester Betrag -> eigene Minuszeile. */
+function wf_order_item_lines(PDO $db, array $items, string $lang): array
+{
+    $pk = $db->prepare('SELECT kind FROM products WHERE id = ?');
+    $out = [];
+    foreach ($items as $it) {
+        $kind = 'goods';
+        if (!empty($it['product_id'])) {
+            $pk->execute([(int)$it['product_id']]);
+            $kind = $pk->fetchColumn() ?: 'goods';
+        }
+        $up = (int)round((float)$it['price'] * 100);
+        $dv = (float)($it['disc'] ?? 0);
+        $pct = ($it['disc_type'] ?? 'pct') === 'pct' ? $dv : 0;
+        $out[] = ['description' => wf_item_desc($it, $lang), 'qty' => (int)$it['qty'], 'unit' => 'stk', 'unit_price' => $up, 'discount' => $pct, 'kind' => $kind];
+        if (($it['disc_type'] ?? '') === 'abs' && $dv > 0) {
+            $out[] = ['description' => wf_order_line_text('discount', $lang, ['{name}' => $it['name']]), 'qty' => 1, 'unit' => 'stk', 'unit_price' => -(int)round($dv * 100), 'discount' => 0, 'kind' => $kind];
+        }
+    }
+    return $out;
+}
+
 /**
  * Entwurf aus Auftrag: 'deposit' = Anzahlungsrechnung ueber $amount (Standard 50 % des Preises), 'final' = Schlussrechnung ueber den Auftragspreis
  * abzueglich festgeschriebener Anzahlungsrechnungen. Gibt die Rechnungs-ID zurueck (bestehender Entwurf wird wiederverwendet).
@@ -728,26 +750,7 @@ function wf_order_invoice(PDO $db, int $orderId, string $purpose, string $user, 
         }
         // Positionen aus dem Auftrag übernehmen, wenn ihre Summe dem Auftragspreis entspricht; sonst eine Sammelzeile
         $items = json_decode((string)($o['items'] ?? '[]'), true) ?: [];
-        $kinds = [];
-        foreach ($items as $it) {
-            if (!empty($it['product_id'])) {
-                $pk = $db->prepare('SELECT kind FROM products WHERE id = ?');
-                $pk->execute([(int)$it['product_id']]);
-                $kinds[(int)$it['product_id']] = $pk->fetchColumn() ?: 'goods';
-            }
-        }
-        // Rabatt in Prozent -> Rabattspalte der Zeile; fester Betrag -> eigene Minuszeile darunter
-        $itLines = [];
-        foreach ($items as $it) {
-            $kind = $kinds[(int)($it['product_id'] ?? 0)] ?? 'goods';
-            $up = (int)round($it['price'] * 100);
-            $dv = (float)($it['disc'] ?? 0);
-            $pct = ($it['disc_type'] ?? 'pct') === 'pct' ? $dv : 0;
-            $itLines[] = ['description' => wf_item_desc($it, $lang), 'qty' => (int)$it['qty'], 'unit' => 'stk', 'unit_price' => $up, 'discount' => $pct, 'kind' => $kind];
-            if (($it['disc_type'] ?? '') === 'abs' && $dv > 0) {
-                $itLines[] = ['description' => wf_order_line_text('discount', $lang, ['{name}' => $it['name']]), 'qty' => 1, 'unit' => 'stk', 'unit_price' => -(int)round($dv * 100), 'discount' => 0, 'kind' => $kind];
-            }
-        }
+        $itLines = wf_order_item_lines($db, $items, $lang);
         $sum = array_sum(array_map(fn($l) => (int)round($l['qty'] * $l['unit_price'] * (1 - $l['discount'] / 100)), $itLines));
         if ($items && $sum === $price) {
             array_push($lines, ...$itLines);

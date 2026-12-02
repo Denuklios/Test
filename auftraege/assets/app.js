@@ -738,7 +738,9 @@ function orderMoneyCard(o, reload) {
     !main.length && h('div', { class: 'row' },
       h('button', { class: 'btn', onclick: () => { const v = prompt(t('deposit_prompt', o.currency), String(Math.round(o.price / 2 * 100) / 100).replace('.', ',')); if (v) go('deposit', v); } }, t('make_deposit')),
       h('button', { class: 'btn primary', onclick: () => go('final') }, '🧾 ' + t(o.invoices.length ? 'make_final' : 'invoice_from_order'))),
-    h('div', { class: 'sechead', style: 'margin-top:16px' }, t('confirm_title')), conf);
+    h('div', { class: 'sechead', style: 'margin-top:16px' }, t('confirm_title')),
+    h('div', { class: 'row', style: 'margin-bottom:10px' }, h('a', { class: 'btn small primary', href: `${BASE}angebot.php?id=${o.id}`, target: '_blank', rel: 'noopener' }, '📄 ' + t('offer_pdf')),
+      h('span', { class: 'muted', style: 'font-size:.85rem' }, t('offer_pdf_hint'))), conf);
 }
 
 function logText(w) {

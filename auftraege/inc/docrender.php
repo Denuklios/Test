@@ -7,7 +7,8 @@ require_once __DIR__ . '/doctext.php';
 function wf_doc_html(PDO $db, array $i, ?string $lang = null, bool $embed = false, ?string $design = null): string
 {
     ob_start();
-    $draft = $i['status'] !== 'final';
+    $isOffer = ($i['type'] ?? '') === 'offer';   // Angebot aus einem Auftrag (wf_offer_doc), gleiches Briefpapier
+    $draft = !$isOffer && $i['status'] !== 'final';
     if ($draft) {
         // Entwurf: aktuelle Kunden- und Firmendaten und frisch gerechnete Beträge zeigen
         $c = $db->prepare('SELECT * FROM customers WHERE id = ?');
@@ -39,8 +40,13 @@ function wf_doc_html(PDO $db, array $i, ?string $lang = null, bool $embed = fals
     $discTotal = array_sum(array_map(fn($l) => $lineOff($l) + ((int)$l['amount'] < 0 && preg_match('/^(Rabatt?|Discount)\b/iu', (string)$l['description']) ? -(int)$l['amount'] : 0), $i['lines']));
     $kinds = array_unique(array_column($i['lines'], 'kind'));
     $numTxt = $draft ? '—' : (string)$i['number'];
-    $title = ($isCredit ? $T['credit'] : $T['invoice']) . ($draft ? '' : ' ' . $i['number']);
-    $fname = ($isCredit ? 'Kreditnota' : 'Faktura') . '-' . ($draft ? 'kladde' : $i['number']);
+    $docName = $isOffer ? $T['offer'] : ($isCredit ? $T['credit'] : $T['invoice']);
+    $lblNo = $isOffer ? $T['offer_number'] : ($isCredit ? $T['credit_number'] : $T['number']);
+    $lblDate = $isOffer ? $T['offer_date'] : ($isCredit ? $T['credit_date'] : $T['date']);
+    $lblDue = $isOffer ? $T['valid_until'] : $T['due'];
+    $lblDelivery = $isOffer ? $T['ready'] : $T['delivery'];
+    $title = $docName . ($draft ? '' : ' ' . $i['number']);
+    $fname = $isOffer ? $T['offer'] . '-' . $i['number'] : ($isCredit ? 'Kreditnota' : 'Faktura') . '-' . ($draft ? 'kladde' : $i['number']);
     $p = wf_scheme_rate($i['vat_scheme']);
     $legal = [];
     if ($i['prices_incl'] && $p) {
@@ -58,7 +64,7 @@ function wf_doc_html(PDO $db, array $i, ?string $lang = null, bool $embed = fals
     } elseif ($i['vat_scheme'] === 'novat') {
         $legal[] = $T['novat'];
     }
-    if ($cur !== 'DKK' && $p) {
+    if ($cur !== 'DKK' && $p && !$isOffer) {
         $legal[] = $tr('vat_dkk', ['{v}' => wf_doc_money((int)$i['vat_dkk'], 'DKK', $lang), '{r}' => str_replace('.', $lang === 'en' ? '.' : ',', $i['rate']),
             '{d}' => wf_doc_date($i['rate_date'], $lang), '{s}' => $i['rate_source'] ?: '—']);
     }
@@ -134,6 +140,7 @@ table.items{width:100%;border-collapse:separate;border-spacing:0;margin-top:6mm}
 .pay .lbl{grid-column:1/-1;margin:0}
 .pay p{margin:0;grid-column:1/-1}
 .pay table td{padding:.5mm 5mm .5mm 0}.pay table td:first-child{color:var(--muted)}
+.terms{grid-column:1/-1;margin:0;padding-left:5mm;font-size:8.6pt;line-height:1.45}.terms li{margin:0 0 1.2mm}.accept{font-weight:600;color:var(--p1)}
 .thanks{margin:9mm 0 6mm;text-align:center;font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600;font-size:20pt;color:var(--p1)}
 .thanks::before,.thanks::after{content:"✦";font-style:normal;font-size:10pt;color:var(--p2);margin:0 4mm;vertical-align:middle}
 .foot{margin-top:auto;background:var(--ink);color:#bfb6cf;font-size:7.4pt;text-align:center;padding:4mm 16mm;letter-spacing:.04em}
@@ -150,7 +157,7 @@ table.items{width:100%;border-collapse:separate;border-spacing:0;margin-top:6mm}
   <header class="hero">
     <div class="brand">
       <img class="logo" src="<?= $embed ? 'data:image/png;base64,' . base64_encode((string)file_get_contents(__DIR__ . '/../assets/logo-bg.png')) : 'assets/logo-bg.png' ?>" alt="">
-      <div class="doctype"><?= $e($isCredit ? $T['credit'] : $T['invoice']) ?><em><?= $draft ? $e($T['draft']) : 'Nº ' . $e($numTxt) ?></em></div>
+      <div class="doctype"><?= $e($docName) ?><em><?= $draft ? $e($T['draft']) : 'Nº ' . $e($numTxt) ?></em></div>
     </div>
     <div class="seller">
       <b><?= $e(mb_strtoupper((string)($S['name'] ?? ''))) ?></b>
@@ -184,11 +191,11 @@ table.items{width:100%;border-collapse:separate;border-spacing:0;margin-top:6mm}
       }
     ?></div></div>
     <div class="tiles">
-      <div class="tile main"><span><?= $e($isCredit ? $T['credit_number'] : $T['number']) ?></span><b><?= $e($numTxt) ?></b></div>
-      <div class="tile"><span><?= $e($isCredit ? $T['credit_date'] : $T['date']) ?></span><b><?= $e(wf_doc_date($i['issue_date'], $lang)) ?></b></div>
-      <?php if (!$isCredit): ?><div class="tile"><span><?= $e($T['due']) ?></span><b><?= $e(wf_doc_date($i['due_date'], $lang)) ?></b></div><?php endif; ?>
+      <div class="tile main"><span><?= $e($lblNo) ?></span><b><?= $e($numTxt) ?></b></div>
+      <div class="tile"><span><?= $e($lblDate) ?></span><b><?= $e(wf_doc_date($i['issue_date'], $lang)) ?></b></div>
+      <?php if (!$isCredit): ?><div class="tile"><span><?= $e($lblDue) ?></span><b><?= $e(wf_doc_date($i['due_date'], $lang)) ?></b></div><?php endif; ?>
       <div class="tile"><span><?= $e($T['customer_no']) ?></span><b><?= (int)$i['customer_id'] ?></b></div>
-      <?php if ($i['delivery_date'] && $i['delivery_date'] !== $i['issue_date']): ?><div class="tile"><span><?= $e($T['delivery']) ?></span><b><?= $e(wf_doc_date($i['delivery_date'], $lang)) ?></b></div><?php endif; ?>
+      <?php if ($i['delivery_date'] && $i['delivery_date'] !== $i['issue_date']): ?><div class="tile"><span><?= $e($lblDelivery) ?></span><b><?= $e(wf_doc_date($i['delivery_date'], $lang)) ?></b></div><?php endif; ?>
     </div>
   </div>
   <div class="stitch"></div>
@@ -215,7 +222,13 @@ table.items{width:100%;border-collapse:separate;border-spacing:0;margin-top:6mm}
       <div class="grand"><span><?= $e($isCredit ? $T['total_credit'] : $T['total']) ?></span><b><?= $e($m((int)$i['total'])) ?></b></div>
     </div>
   </div>
-  <?php if ($isCredit): ?><div class="pay"><p><?= $e($T['credit_text']) ?></p></div>
+  <?php if ($isOffer): ?>
+  <div class="pay"><div class="lbl"><?= $e($T['terms']) ?></div>
+    <ol class="terms"><?php foreach ($i['terms'] ?? [] as $tl): ?><li><?= $e($tl) ?></li><?php endforeach; ?></ol>
+    <p class="accept"><?= $e(!empty($i['accepted']) ? $tr('accepted', ['{d}' => wf_doc_date($i['accepted']['date'], $lang), '{n}' => $i['accepted']['name']]) : $T['offer_accept']) ?></p>
+  </div>
+  <div class="thanks"><?= $e($T['offer_thanks']) ?></div>
+  <?php elseif ($isCredit): ?><div class="pay"><p><?= $e($T['credit_text']) ?></p></div>
   <?php else: ?>
   <div class="pay"><div class="lbl"><?= $e($T['pay_title']) ?></div>
     <p><?= $e($tr('pay_text', ['{d}' => wf_doc_date($i['due_date'], $lang), '{n}' => $numTxt])) ?></p>

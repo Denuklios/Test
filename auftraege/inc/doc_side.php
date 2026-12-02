@@ -56,6 +56,7 @@ table.items{width:100%;border-collapse:collapse;margin-top:11mm}
 .note{margin-top:7mm;white-space:pre-line;font-style:italic;color:#3d3549}
 .legal{margin-top:4mm;padding:3mm 4mm;border-left:3px solid var(--p2);background:#f7f2fd;font-size:8.6pt}
 .pay{margin-top:6mm;font-size:9pt;color:#3d3549}
+.terms{margin-top:6mm;font-size:8.4pt;color:#3d3549}.terms h4{margin:0 0 2mm;font-size:7.6pt;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--p1)}.terms ol{margin:0;padding-left:5mm}.terms li{margin:0 0 1.2mm}.accept{font-weight:600;color:var(--p1);margin:3mm 0 0}
 .end{margin-top:auto;padding-top:10mm;display:flex;justify-content:space-between;align-items:flex-end;gap:8mm}
 .thanks{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:21pt;line-height:1.05;color:var(--ink)}
 .thanks small{display:block;font-family:Outfit,Arial,sans-serif;font-size:8pt;letter-spacing:.2em;text-transform:uppercase;color:var(--p1);margin-top:2mm}
@@ -91,14 +92,14 @@ table.items{width:100%;border-collapse:collapse;margin-top:11mm}
           echo "\n" . $e(($isDk ? $T['cust_cvr'] : $T['vat_id']) . ': ' . ($isDk ? preg_replace('/^DK/', '', $C['vat_id']) : $C['vat_id']));
       }
     ?></div></div>
-    <div class="sec"><h4><?= $e($isCredit ? $T['credit'] : $T['invoice']) ?></h4><div class="kv">
-      <span><?= $e($isCredit ? $T['credit_number'] : $T['number']) ?></span><b><?= $e($numTxt) ?></b>
-      <span><?= $e($isCredit ? $T['credit_date'] : $T['date']) ?></span><b><?= $e(wf_doc_date($i['issue_date'], $lang)) ?></b>
-      <?php if ($i['delivery_date'] && $i['delivery_date'] !== $i['issue_date']): ?><span><?= $e($T['delivery']) ?></span><b><?= $e(wf_doc_date($i['delivery_date'], $lang)) ?></b><?php endif; ?>
-      <?php if (!$isCredit): ?><span><?= $e($T['due']) ?></span><b><?= $e(wf_doc_date($i['due_date'], $lang)) ?></b><?php endif; ?>
+    <div class="sec"><h4><?= $e($docName) ?></h4><div class="kv">
+      <span><?= $e($lblNo) ?></span><b><?= $e($numTxt) ?></b>
+      <span><?= $e($lblDate) ?></span><b><?= $e(wf_doc_date($i['issue_date'], $lang)) ?></b>
+      <?php if ($i['delivery_date'] && $i['delivery_date'] !== $i['issue_date']): ?><span><?= $e($lblDelivery) ?></span><b><?= $e(wf_doc_date($i['delivery_date'], $lang)) ?></b><?php endif; ?>
+      <?php if (!$isCredit): ?><span><?= $e($lblDue) ?></span><b><?= $e(wf_doc_date($i['due_date'], $lang)) ?></b><?php endif; ?>
       <span><?= $e($T['customer_no']) ?></span><b><?= (int)$i['customer_id'] ?></b>
     </div></div>
-    <?php if (!$isCredit): ?><div class="sec"><h4><?= $e($T['pay_title']) ?></h4>
+    <?php if (!$isCredit && !$isOffer): ?><div class="sec"><h4><?= $e($T['pay_title']) ?></h4>
       <?php if (!empty($S['bank'])): ?><b><?= $e($S['bank']) ?></b><br><?php endif; ?>
       <?php if (!empty($S['reg_no'])): ?><?= $e($T['reg']) ?> <?= $e($S['reg_no']) ?> · <?= $e($T['acc']) ?> <?= $e($S['account_no']) ?><br><?php endif; ?>
       <?php if (!empty($S['iban'])): ?><?= $e($T['iban']) ?><br><span class="iban"><?= $e(trim(chunk_split(preg_replace('/\s+/', '', $S['iban']), 4, ' '))) ?></span><br><?php endif; ?>
@@ -115,7 +116,7 @@ table.items{width:100%;border-collapse:collapse;margin-top:11mm}
     </div>
   </aside>
   <main class="main">
-    <h1><?= $e($isCredit ? $T['credit'] : $T['invoice']) ?></h1>
+    <h1><?= $e($docName) ?></h1>
     <div class="co"><?= $e($S['name'] ?? '') ?></div>
     <div class="rule"></div>
     <?php if ($orig): ?><div class="ref"><?= $e($tr('refers', ['{n}' => $orig['number'], '{d}' => wf_doc_date($orig['issue_date'], $lang)])) ?></div><?php endif; ?>
@@ -136,9 +137,14 @@ table.items{width:100%;border-collapse:collapse;margin-top:11mm}
     </table>
     <?php if (trim($i['note']) !== ''): ?><div class="note"><?= $e($i['note']) ?></div><?php endif; ?>
     <?php if ($legal): ?><div class="legal"><?= implode('<br>', array_map($e, $legal)) ?></div><?php endif; ?>
+    <?php if ($isOffer): ?>
+    <div class="terms"><h4><?= $e($T['terms']) ?></h4><ol><?php foreach ($i['terms'] ?? [] as $tl): ?><li><?= $e($tl) ?></li><?php endforeach; ?></ol>
+      <p class="accept"><?= $e(!empty($i['accepted']) ? $tr('accepted', ['{d}' => wf_doc_date($i['accepted']['date'], $lang), '{n}' => $i['accepted']['name']]) : $T['offer_accept']) ?></p></div>
+    <?php else: ?>
     <div class="pay"><?= $e($isCredit ? $T['credit_text'] : $tr('pay_text', ['{d}' => wf_doc_date($i['due_date'], $lang), '{n}' => $numTxt])) ?></div>
+    <?php endif; ?>
     <div class="end">
-      <div class="thanks"><?= $e($T['thanks']) ?><small><?= $e($S['web'] ?? ($S['name'] ?? '')) ?></small></div>
+      <div class="thanks"><?= $e($isOffer ? $T['offer_thanks'] : $T['thanks']) ?><small><?= $e($S['web'] ?? ($S['name'] ?? '')) ?></small></div>
       <?php if (!empty($S['owner'])): ?><div class="sig"><b><?= $e($S['owner']) ?></b><?= $e($S['name'] ?? '') ?></div><?php endif; ?>
     </div>
   </main>
