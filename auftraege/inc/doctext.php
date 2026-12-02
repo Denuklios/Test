@@ -35,10 +35,10 @@ function wf_doc_text(string $lang): array
             'rc_goods' => 'Steuerfreie innergemeinschaftliche Lieferung – Momsfri levering til andet EU-land (Art. 138 MwStSystRL; § 34 Abs. 1 Nr. 1 dän. Momslov).',
             'export' => 'Steuerfreie Ausfuhrlieferung in ein Land außerhalb der EU.',
             'novat' => 'Das Unternehmen ist nicht für die Moms (MwSt.) registriert. Es wird keine Moms berechnet.',
-            'pay_title' => 'Zahlung', 'pay_text' => 'Bitte überweisen Sie den Betrag bis {d} unter Angabe der Rechnungsnr. {n}.',
+            'pay_title' => 'Zahlung', 'pay_text' => 'Bitte überweise den Betrag bis {d} unter Angabe der Rechnungsnr. {n}.',
             'bank' => 'Bank', 'reg' => 'Reg.-Nr.', 'acc' => 'Konto-Nr.', 'iban' => 'IBAN', 'bic' => 'BIC/SWIFT',
-            'to' => 'Kunde', 'thanks' => 'Vielen Dank für Ihren Auftrag!', 'credit_text' => 'Der Betrag wird verrechnet oder erstattet.',
-            'each_disc' => 'je Stk. mit Rabatt', 'offer' => 'Angebot', 'offer_number' => 'Angebotsnr.', 'offer_date' => 'Datum', 'valid_until' => 'Gültig bis', 'ready' => 'Fertig bis', 'terms' => 'Bedingungen', 'offer_thanks' => 'Wir freuen uns auf Ihren Auftrag!', 'accepted' => 'Angenommen am {d} von {n}', 'offer_accept' => 'Sie können das Angebot online über den Link in unserer E-Mail annehmen oder einfach auf die Mail antworten.',
+            'to' => 'Kunde', 'thanks' => 'Vielen Dank für deinen Auftrag!', 'credit_text' => 'Der Betrag wird verrechnet oder erstattet.',
+            'each_disc' => 'je Stk. mit Rabatt', 'offer' => 'Angebot', 'offer_number' => 'Angebotsnr.', 'offer_date' => 'Datum', 'valid_until' => 'Gültig bis', 'ready' => 'Fertig bis', 'terms' => 'Bedingungen', 'offer_thanks' => 'Wir freuen uns auf deinen Auftrag!', 'accepted' => 'Angenommen am {d} von {n}', 'offer_accept' => 'Du kannst das Angebot online über den Link in unserer E-Mail annehmen oder einfach auf die Mail antworten.',
             'units' => ['stk' => 'Stk.', 'timer' => 'Std.', 'dage' => 'Tage', 'm' => 'm', 'm2' => 'm²', 'kg' => 'kg', 'pakke' => 'Paket', 'md' => 'Mon.'],
         ],
         'en' => [
