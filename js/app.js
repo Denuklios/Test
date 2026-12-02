@@ -765,7 +765,7 @@
       ['style', 'Stichart', 'select', [['satin', 'Satin'], ['e', 'E-Stich (Applikation)']]],
       ['spacing', 'Dichte / Abstand (mm)', 'num', 0.2, 6, 0.02],
       ['pull', 'Zugkompensation (mm)', 'num', 0, 1.5, 0.05],
-      ['underlay', 'Unterlage', 'select', [['none', 'keine'], ['center', 'Mittellauf'], ['edge', 'Kantenlauf'], ['zigzag', 'Zickzack'], ['edge+zigzag', 'Kante + Zickzack'], ['center+zigzag', 'Mitte + Zickzack']]],
+      ['underlay', 'Unterlage', 'select', [['none', 'keine'], ['center', 'Mittellauf'], ['edge', 'Kantenlauf'], ['zigzag1', 'Zickzack (einfach)'], ['zigzag', 'Doppelzickzack (über Kreuz)'], ['edge+zigzag', 'Kante + Doppelzickzack'], ['center+zigzag', 'Mitte + Doppelzickzack']]],
       ['split', 'Auto-Split ab (mm, 0=aus)', 'num', 0, 12, 0.5],
       ['shortSt', 'Kurzstiche in Bögen', 'bool'],
       ['raised', 'Erhöht (Polster darunter)', 'select', [['0', 'aus'], ['1', '1 Lage'], ['2', '2 Lagen'], ['3', '3 Lagen']]],

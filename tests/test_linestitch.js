@@ -75,4 +75,18 @@ ok(centers > (L / 4) * 10, `Knötchen: ${centers} Sternstiche für ${Math.round(
   const base = L.filter((l) => !l.detail);
   ok(base.length === 2 && all.length > 500 && all.every((q) => q.x >= -0.6 && q.x <= 60.6 && q.y >= -0.6 && q.y <= 40.6), `Fadenmalerei: ${base.length} Farblagen (+${L.length - base.length} Linienlagen), ${all.length} Stiche, alle im Bild`);
 }
+// Doppelzickzack: Rückweg kreuzt den Hinweg (gegenläufig), einfacher Zickzack nur einmal von Kante zu Kante
+{
+  const P = [{ x: 0, y: 0 }, { x: 0, y: 6 }, { x: 40, y: 0 }, { x: 40, y: 6 }];
+  const gen2 = (ul) => S.generate({ type: 'colA', points: P.map((q) => ({ ...q })), params: { ...S.DEFAULTS.satin, underlay: ul, spacing: 0.4 } });
+  const n0 = gen2('none').length;
+  const ulOf = (ul) => { const a = gen2(ul); return a.slice(0, a.length - n0); };
+  const edgeHits = (u) => u.filter((q) => q.y < 1 || q.y > 5).length;
+  const dz = ulOf('zigzag'), sz = ulOf('zigzag1');
+  // bei gleichem x liegen Hin- und Rückweg auf verschiedenen Kanten
+  const mid = dz.slice(0, Math.floor(dz.length / 2)), back = dz.slice(Math.floor(dz.length / 2));
+  let crossed = 0, tested = 0;
+  for (const q of mid) { if (q.y > 1 && q.y < 5) continue; const r = back.find((w) => Math.abs(w.x - q.x) < 0.3 && (w.y < 1 || w.y > 5)); if (r) { tested++; if ((r.y > 3) !== (q.y > 3)) crossed++; } }
+  ok(edgeHits(dz) > edgeHits(sz) * 1.6 && tested > 10 && crossed / tested > 0.9, `Doppelzickzack: ${edgeHits(dz)} Kantenpunkte (einfach ${edgeHits(sz)}), Rückweg gegenläufig ${crossed}/${tested}`);
+}
 if (fails) { console.log(fails + ' Fehler'); process.exit(1); }

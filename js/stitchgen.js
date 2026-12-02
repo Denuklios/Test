@@ -497,9 +497,20 @@
       const ins = cr.map((c) => inset(c, 0.5));
       // Zickzack-Unterlage – bei breiten Säulen ebenfalls teilen
       const zz = (q) => { const last = out[out.length - 1]; if (last) splitStitch(out, last, q, p.split || 7, out.length); else push(out, q); };
-      for (let k = 0; k < ins.length; k += step) zz((k / step) % 2 ? ins[k].b : ins[k].a);
-      for (let k = ins.length - 1 - Math.floor(step / 2); k >= 0; k -= step) zz((k / step) % 2 ? ins[k].a : ins[k].b);
-      zz(ins[0].a);
+      // hin: Zickzack von Kante zu Kante
+      let side = 0;
+      for (let k = 0; k < ins.length; k += step) { zz(side ? ins[k].b : ins[k].a); side ^= 1; }
+      if (ul === 'zigzag1') {
+        // einfach: nur hin, zurück über einen Mittellauf (wird vom Satin verdeckt)
+        runAlong(out, ins.map((c) => G.lerp(c.a, c.b, 0.5)).reverse(), 2.5);
+        zz(ins[0].a);
+      } else {
+        // Doppelzickzack: zurück auf denselben Stellen, aber jeweils zur anderen Kante – die beiden Zickzacks
+        // bilden ein X-Muster und kreuzen sich in der Mitte der Säule
+        const ks = []; for (let k = 0; k < ins.length; k += step) ks.push(k);
+        for (let j = ks.length - 1; j >= 0; j--) zz(j % 2 ? ins[ks[j]].a : ins[ks[j]].b);
+        zz(ins[0].a);
+      }
     }
     // E-Stich (Applikation/Langette): Lauf entlang einer Kante, Querstich zur anderen und zurück
     if (p.style === 'e') {
