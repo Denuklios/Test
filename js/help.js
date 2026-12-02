@@ -44,6 +44,8 @@
     'cmd:difference': ['Untere Form ausschneiden', 'Zieht die oberen ausgewählten Formen von der untersten ab – wie mit einer Ausstechform.'],
     'cmd:intersect': ['Schnittmenge', 'Behält nur den Bereich, in dem sich alle ausgewählten Formen überlappen.'],
     'cmd:applique': ['Applikation aus Form', 'Macht aus einer Form eine Applikation: Platzierungslinie, Stopp, Heftstich, Stopp, Satin-Abdeckung. Spart viele Stiche bei großen Flächen.'],
+    'cmd:fillHoles': ['Löcher füllen', 'Entfernt alle Aussparungen aus den ausgewählten Flächen, die Fläche wird ganz gefüllt. Praktisch nach Auto-Digitalisieren oder Vektor-Import, wenn kleine Löcher stören.'],
+    'cmd:outlineOffset': ['Umriss mit Abstand', 'Legt um die ausgewählten Objekte einen Umriss im eingestellten Abstand: als Laufstich, Dreifachstich, Satinrand oder als Hintergrundfläche. Zwischenräume zwischen Buchstaben werden geschlossen, so entsteht ein durchgehender Rand um eine Schrift. Die Hintergrundfläche wird vor den Objekten gestickt.'],
     'cmd:knockdown': ['Knockdown-Stich', 'Legt ein lockeres Gitter unter das Motiv, das Flor oder Schlaufen (Frottee, Fleece, Strick) flachdrückt, damit Details nicht versinken.'],
     'cmd:capSort': ['Für Kappe sortieren', 'Sortiert für Kappen: von der Mitte nach außen und von unten nach oben. Verhindert Verzug und Falten auf der Kappe.'],
     'cmd:toStitches': ['In Einzelstiche umwandeln', 'Macht aus dem Objekt einzelne Stiche, die man frei verschieben kann. Danach lassen sich Dichte usw. nicht mehr automatisch ändern.'],

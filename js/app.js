@@ -2671,6 +2671,75 @@
       } }]);
   }
 
+  // Löcher füllen: Flächen ohne Aussparungen (z. B. nach dem Auto-Digitalisieren oder Vektor-Import)
+  function fillHolesCmd() {
+    const fills = selected().filter((o) => o.type === 'fill' && o.holes && o.holes.length);
+    if (!fills.length) return hintFlash(tr('Keine Fläche mit Löchern ausgewählt.'));
+    pushUndo();
+    let n = 0;
+    fills.forEach((o) => { n += o.holes.length; o.holes = []; invalidate(o); });
+    hintFlash(tr('Löcher gefüllt:') + ' ' + n);
+    changed();
+  }
+
+  // Umriss mit Abstand: um die ausgewählten Objekte (z. B. eine Schrift) eine Kontur, einen Satinrand oder eine
+  // Hintergrundfläche im gewünschten Abstand legen
+  function outlineDialog() {
+    const objs = selected().filter((o) => !o.hidden);
+    if (!objs.length) return hintFlash(tr('Zuerst Objekte auswählen (z. B. eine Schrift).'));
+    const colOpts = st.palette.map((c, i) => `<option value="${i}" ${i === st.curColor ? 'selected' : ''}>${i + 1}. ${(c.name || c.hex).replace(/</g, '&lt;')}</option>`).join('');
+    modal('Umriss mit Abstand',
+      '<p>Legt um die ausgewählten Objekte einen Umriss im gewünschten Abstand – zum Beispiel einen Rand um eine Schrift. Enge Zwischenräume (zwischen Buchstaben) werden dabei geschlossen.</p>' +
+      field('Abstand (mm)', '<input id="olD" type="number" value="2" min="0" max="30" step="0.1">') +
+      field('Art', '<select id="olT"><option value="run">Laufstich</option><option value="triple">Dreifachstich</option><option value="satin">Satinrand</option><option value="fill">Hintergrundfläche</option></select>') +
+      field('Satinbreite (mm)', '<input id="olW" type="number" value="2" min="0.6" max="10" step="0.1">') +
+      field('Innenräume mitnehmen (z. B. im O)', '<input type="checkbox" id="olH">') +
+      field('Farbe', `<select id="olC">${colOpts}</select>`),
+      [{ label: 'Abbrechen' }, { label: 'Erstellen', primary: true, action: () => {
+        const B = HW.boolean;
+        objs.forEach(ensure);
+        const rl = [];
+        for (const o of objs) {
+          let r = o.type === 'run' && o.params.closed ? [G.buildPath(o.points, true).pts] : B.ringsOf(o);
+          if (!r && (o.type === 'run' || o.type === 'manual')) {
+            // offene Linie: als schmales Band um die Linie
+            const pl = o.type === 'run' ? G.buildPath(o.points, false).pts : (o.stitches || []).filter((q) => !q.j);
+            if (pl.length >= 2) r = [G.offsetPolyline(pl, -0.3).concat(G.offsetPolyline(pl, 0.3).reverse())];
+          }
+          if (r) rl.push(r);
+        }
+        if (!rl.length) return;
+        const d = Math.max(0, Math.min(30, num('olD') || 0));
+        const bb = G.bbox(rl.flat().flat());
+        const gr = B.grid({ x0: bb.x0 - d - 2, y0: bb.y0 - d - 2, x1: bb.x1 + d + 2, y1: bb.y1 + d + 2 });
+        let mask = new Uint8Array(gr.w * gr.h);
+        rl.forEach((r) => B.paint(gr, r, mask));
+        mask = B.morph(mask, gr.w, gr.h, -Math.max(1, Math.round(d * B.RES)));
+        const shapes = B.maskToShapes(gr, mask, 1);
+        if (!shapes.length) return;
+        const kind = val('olT'), ci = parseInt(val('olC'), 10) || 0, withHoles = $('#olH').checked;
+        const pts = (r) => r.map((p) => ({ x: p.x, y: p.y, c: p.c !== false }));
+        const made = [];
+        for (const sh of shapes) {
+          const rings = [sh.outer, ...(withHoles ? sh.holes : [])];
+          if (kind === 'fill') made.push(makeObj('fill', { points: pts(sh.outer), holes: withHoles ? sh.holes.map(pts) : [], color: ci, params: { ...st.defaults.fill } }));
+          else if (kind === 'satin') rings.forEach((r) => { const o = makeObj('colC', { points: pts(r), color: ci }); o.params = borderParams(Math.max(0.6, Math.min(10, num('olW') || 2))); made.push(o); });
+          else rings.forEach((r) => made.push(makeObj(kind === 'triple' ? 'triple' : 'run', { points: pts(r), color: ci, params: { ...(st.defaults[kind] || S.DEFAULTS.run), style: kind === 'triple' ? 'triple' : 'single', closed: true } })));
+        }
+        pushUndo();
+        if (kind === 'fill') {
+          // Hintergrund zuerst sticken: vor das erste ausgewählte Objekt
+          const first = Math.min(...objs.map((o) => st.objects.indexOf(o)));
+          st.objects.splice(first, 0, ...made);
+        } else {
+          const last = Math.max(...objs.map((o) => st.objects.indexOf(o)));
+          st.objects.splice(last + 1, 0, ...made);
+        }
+        sel = new Set(made.map((o) => o.id));
+        changed();
+      } }]);
+  }
+
   // Kappe: von der Mitte nach außen und von unten nach oben sticken (verhindert Verzug und Falten)
   function capDialog() {
     modal('Für Kappe sortieren',
@@ -3942,6 +4011,8 @@
     teamNames: () => teamDialog(),
     multiHoop: () => multiHoopDialog(),
     knockdown: () => knockdownDialog(),
+    fillHoles: () => fillHolesCmd(),
+    outlineOffset: () => outlineDialog(),
     capSort: () => capDialog(),
     delColor: () => {
       if (st.palette.length <= 1) return;
