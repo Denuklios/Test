@@ -37,7 +37,23 @@
     const W = img.width, H = img.height, D = img.data;
     const res = W / box.w; // Pixel je mm
     const rgb = (i) => [D[i * 4], D[i * 4 + 1], D[i * 4 + 2]];
-    const alpha = (i) => D[i * 4 + 3];
+    // Hintergrund entfernen: vom Bildrand aus zusammenhängende Fläche in Randfarbe (Flutfüllung) wird nicht gestickt
+    const bg = new Uint8Array(W * H);
+    if (o.removeBg !== false) {
+      const border = [];
+      for (let x = 0; x < W; x++) border.push(x, (H - 1) * W + x);
+      for (let y = 0; y < H; y++) border.push(y * W, y * W + W - 1);
+      const med = [0, 1, 2].map((c) => { const v = border.map((i) => D[i * 4 + c]).sort((a, b) => a - b); return v[v.length >> 1]; });
+      const tol = (o.bgTol ?? 12) ** 2 * 3;
+      const near = (i) => D[i * 4 + 3] < 128 || (D[i * 4] - med[0]) ** 2 + (D[i * 4 + 1] - med[1]) ** 2 + (D[i * 4 + 2] - med[2]) ** 2 < tol;
+      const stack = border.filter(near);
+      stack.forEach((i) => (bg[i] = 1));
+      while (stack.length) {
+        const i = stack.pop(), x = i % W, y = (i / W) | 0;
+        for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) if (j >= 0 && !bg[j] && near(j)) { bg[j] = 1; stack.push(j); }
+      }
+    }
+    const alpha = (i) => (bg[i] ? 0 : D[i * 4 + 3]);
     // Farben
     const px = [], st = Math.max(1, Math.floor(Math.sqrt((W * H) / 7000)));
     for (let y = 0; y < H; y += st) for (let x = 0; x < W; x += st) { const i = y * W + x; if (alpha(i) > 128) px.push(rgb(i)); }
@@ -179,8 +195,64 @@
         cur = out[out.length - 1];
       }
       if (out.length) out[0].j = 0;
-      if (out.length < 60) continue; // Farben mit kaum Stichen lohnen keinen Garnwechsel
+      if (out.length < (o.minStitches ?? 25)) continue; // Farben mit kaum Stichen lohnen keinen Garnwechsel
       layers.push({ hex: '#' + C[ci].map((v) => Math.round(v).toString(16).padStart(2, '0')).join(''), stitches: out });
+    }
+    if (o.details !== false) {
+      // Feine Linien: Helligkeit minus geglättete Helligkeit (Differenz zweier Weichzeichner)
+      const lb = blur(lum, W, H, Math.max(1, Math.round(res * 0.8)));
+      const ls = blur(lum, W, H, Math.max(1, Math.round(res * 0.15)));
+      const thr = o.detailThr ?? 22;
+      const darkest = C.map((c, i) => i).filter((i) => !(o.skipFabric && fab && i === 0)).sort((a, b) => (C[a][0] + C[a][1] + C[a][2]) - (C[b][0] + C[b][1] + C[b][2]));
+      for (const kind of ['dark', 'light']) {
+        const ci = kind === 'dark' ? darkest[0] : darkest[darkest.length - 1];
+        if (ci === undefined) continue;
+        const want = (i) => alpha(i) >= 128 && (kind === 'dark' ? lb[i] - ls[i] > thr : ls[i] - lb[i] > thr);
+        // nur sinnvoll, wenn die Linie sich vom Stoff abhebt
+        if (fab && d2(C[ci], fab) < 2500) continue;
+        const occ = new Uint8Array(W * H);
+        const strokes = [];
+        const step = res * 0.3;
+        for (let y = 2; y < H - 2; y += 2) for (let x = 2; x < W - 2; x += 2) {
+          const i0 = y * W + x;
+          if (!want(i0) || occ[i0]) continue;
+          const pts = [{ x, y }];
+          for (const sgn of [1, -1]) {
+            let cx = x, cy = y, prev = null, L = 0; const line = [];
+            while (L < res * (o.detailMax || 12)) {
+              const a = dirAt(cx, cy); let dx = Math.cos(a), dy = Math.sin(a);
+              if (prev) { if (dx * prev.x + dy * prev.y < 0) { dx = -dx; dy = -dy; } } else { dx *= sgn; dy *= sgn; }
+              const nx = cx + dx * step, ny = cy + dy * step, u = Math.round(nx), v = Math.round(ny);
+              if (u < 1 || v < 1 || u >= W - 1 || v >= H - 1) break;
+              const ii = v * W + u;
+              if (!want(ii) || occ[ii]) break;
+              cx = nx; cy = ny; prev = { x: dx, y: dy }; L += step; line.push({ x: cx, y: cy });
+            }
+            if (sgn === 1) pts.push(...line); else pts.unshift(...line.reverse());
+          }
+          // Umgebung als belegt markieren (Linienabstand ca. 0,6 mm)
+          const rr = Math.max(1, Math.round(res * 0.3));
+          for (const p2 of pts) for (let yy = -rr; yy <= rr; yy++) for (let xx = -rr; xx <= rr; xx++) { const u = Math.round(p2.x) + xx, v = Math.round(p2.y) + yy; if (u >= 0 && v >= 0 && u < W && v < H) occ[v * W + u] = 1; }
+          let L = 0; for (let k2 = 1; k2 < pts.length; k2++) L += Math.hypot(pts[k2].x - pts[k2 - 1].x, pts[k2].y - pts[k2 - 1].y);
+          if (L >= res * 1.5) strokes.push(pts.map(toMM));
+        }
+        if (!strokes.length) continue;
+        const out = [];
+        const used = new Array(strokes.length).fill(false);
+        let cur = strokes[0][0];
+        for (let left = strokes.length; left; left--) {
+          let bi = -1, bd = Infinity, rev = false;
+          strokes.forEach((s2, i) => { if (used[i]) return; const a = s2[0], b = s2[s2.length - 1]; const da = (a.x - cur.x) ** 2 + (a.y - cur.y) ** 2, db = (b.x - cur.x) ** 2 + (b.y - cur.y) ** 2; if (da < bd) { bd = da; bi = i; rev = false; } if (db < bd) { bd = db; bi = i; rev = true; } });
+          used[bi] = true;
+          let s2 = strokes[bi]; if (rev) s2 = s2.slice().reverse();
+          const far = Math.sqrt(bd) > 2;
+          // feine Linie: einfacher Laufstich mit kurzen Stichen (ca. 1,5 mm)
+          let acc = 0;
+          s2.forEach((p2, i) => { if (i === 0) { out.push({ x: p2.x, y: p2.y, j: out.length && far ? 1 : 0 }); return; } acc += Math.hypot(p2.x - s2[i - 1].x, p2.y - s2[i - 1].y); if (acc >= 1.5 || i === s2.length - 1) { out.push({ x: p2.x, y: p2.y, j: 0 }); acc = 0; } });
+          cur = out[out.length - 1];
+        }
+        if (out.length >= 20) layers.push({ hex: '#' + C[ci].map((v) => Math.round(v).toString(16).padStart(2, '0')).join(''), stitches: out, detail: kind });
+      }
     }
     return layers;
   }

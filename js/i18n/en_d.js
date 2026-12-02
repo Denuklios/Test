@@ -182,6 +182,7 @@
     "Randfarbe": "Border color",
     "Randbreite": "Border width",
     "Randart": "Border type",
+    "Stil": "Style", "Fell (lange, dichte Striche)": "Fur (long, dense strokes)", "Skizze (kurze Stiche, lockerer)": "Sketch (short stitches, looser)", "Feine Linien obendrauf (Schnurrhaare, Strähnen, Konturen)": "Fine lines on top (whiskers, strands, outlines)", "Hintergrund des Fotos weglassen": "Leave out the photo background",
     "Fadenmalerei (Foto)…": "Thread painting (photo)…", "Fadenmalerei (Foto realistisch)…": "Thread painting (realistic photo)…", "Fadenmalerei (Foto realistisch)": "Thread painting (realistic photo)", "Fadenmalerei": "Thread painting", "Fadenmalerei:": "Thread painting:",
     "Zuerst ein Foto einfügen (z. B. ein Tierporträt) und auf die gewünschte Größe bringen.": "Insert a photo first (e.g. an animal portrait) and scale it to the desired size.",
     "Strichabstand (mm, kleiner = dichter)": "Stroke spacing (mm, smaller = denser)", "Längster Strich (mm)": "Longest stroke (mm)", "Striche doppelt (hin und zurück, deckt mehr)": "Double strokes (there and back, covers more)", "Richtung glätten (mm)": "Smooth direction (mm)", "Stofffarbe aussparen": "Leave out fabric color",
