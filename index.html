@@ -125,38 +125,100 @@
   </div>
   <span class="spacer"></span>
   <span class="langsw" data-noi18n><button data-lang-btn="de" title="Deutsch">DE</button><button data-lang-btn="en" title="English">EN</button></span>
-  <label class="hoopbar" title="Stickrahmen">Rahmen <select id="hoopSel"></select></label>
-  <button class="tb" id="hoopBtn" title="Rahmen verwalten, eigene Rahmen anlegen, Design einpassen">⬚ Rahmen…</button>
-  <button class="tb fit" data-cmd="fitHoop" title="Design bzw. Auswahl an den Rahmen anpassen (Größe + Stiche neu berechnen)">⤢ An Rahmen anpassen</button>
-  <button class="tb" data-cmd="undo" title="Rückgängig">↶</button>
-  <button class="tb" data-cmd="redo" title="Wiederholen">↷</button>
-  <button class="tb primary" data-cmd="exportDst" title="DST exportieren">DST ⤓</button>
 </header>
+
+<div id="tbar">
+  <div class="g"><button data-cmd="new" title="Neues Design"><b>🗋</b><span>Neu</span></button><button data-cmd="open" title="Projekt öffnen (Strg+O)"><b>📂</b><span>Öffnen</span></button><button data-cmd="save" title="Projekt speichern (Strg+S)"><b>💾</b><span>Speichern</span></button><button data-cmd="worksheet" title="Arbeitsblatt drucken"><b>🖨</b><span>Drucken</span></button></div>
+  <div class="g"><button data-cmd="undo" title="Rückgängig (Strg+Z)"><b>↶</b><span>Zurück</span></button><button data-cmd="redo" title="Wiederholen (Strg+Y)"><b>↷</b><span>Vor</span></button></div>
+  <div class="g"><button data-cmd="duplicate" title="Auswahl duplizieren (Strg+D)"><b>⧉</b><span>Duplizieren</span></button><button data-cmd="mirrorH" title="Horizontal spiegeln"><b>⇋</b><span>Spiegeln</span></button><button data-cmd="rotate" title="Drehen…"><b>↻</b><span>Drehen</span></button><button data-cmd="delete" title="Löschen (Entf)"><b>🗑</b><span>Löschen</span></button></div>
+  <div class="g"><button data-cmd="toggleTrue" title="Fadenansicht (T)"><b>🧵</b><span>Fadenansicht</span></button><button data-cmd="toggleJumps" title="Sprünge anzeigen (J)"><b>⤳</b><span>Sprünge</span></button><button data-cmd="toggleGrid" title="Raster"><b>#</b><span>Raster</span></button><button id="hoopBtn" title="Rahmen verwalten, eigene Rahmen anlegen, Design einpassen"><b>◰</b><span>Rahmen</span></button><button data-cmd="garment" title="Kleidungsvorlage hinter dem Rahmen"><b>👕</b><span>Kleidung</span></button></div>
+  <div class="g"><button id="tbPlay" title="Sticksimulation abspielen"><b>▶</b><span>Simulation</span></button><button data-cmd="check" title="Stickprüfung"><b>✔</b><span>Prüfen</span></button></div>
+  <div class="g"><button data-cmd="fitHoop" title="Design bzw. Auswahl an den Rahmen anpassen (Größe + Stiche neu berechnen)"><b>⤢</b><span>Einpassen</span></button><button data-cmd="zoomFit" title="Alles zeigen (0)"><b>🔍</b><span>Alles zeigen</span></button></div>
+  <div class="g"><button data-cmd="autoDigitize" title="Bild automatisch digitalisieren"><b>✨</b><span>Auto-Digit.</span></button><button id="tbWheel" title="Schnellrad (Taste Q oder Rechtsklick)"><b>◎</b><span>Schnellrad</span></button></div>
+  <span class="spacer"></span>
+  <div class="g last"><button class="go" data-cmd="exportDst" title="Stickdatei exportieren (Strg+E)"><b>⤓</b><span>Sticken (DST)</span></button></div>
+</div>
+
+<div id="ctxbar">
+  <button data-tool="select" title="Auswählen (Esc)">⬚ <span>Auswählen</span></button>
+  <button data-tool="reshape" title="Umformen (R)">◇ <span>Umformen</span></button>
+  <button data-tool="pan" title="Ansicht verschieben (H)">✋</button>
+  <span class="sep"></span>
+  <label>Stoff <select id="material"></select></label>
+  <label class="hoopbar" title="Stickrahmen">Rahmen <select id="hoopSel"></select></label>
+  <label title="Garnstärke des Oberfadens">Garn <select id="twSel"><option value="40">40</option><option value="60">60 fein</option><option value="30">30 dick</option></select></label>
+  <span class="sep"></span>
+  <span id="ctxProps"></span>
+  <span class="spacer"></span>
+  <button id="propToggle" title="Alle Eigenschaften rechts ein-/ausblenden">☰ <span>Eigenschaften</span></button>
+</div>
 
 <main>
   <nav id="toolbox">
-    <div class="group">Auswahl</div>
-    <button data-tool="select" title="Auswählen (Esc)"><b>⬚</b><span>Auswählen</span></button>
-    <button data-tool="reshape" title="Umformen (R)"><b>◇</b><span>Umformen</span></button>
-    <button data-tool="garment" title="Kleidung unter dem Rahmen verschieben"><b>👕</b><span>Kleidung</span></button>
-    <button data-tool="pan" title="Ansicht verschieben (H)"><b>✋</b><span>Verschieben</span></button>
-    <div class="group">Linien</div>
-    <button data-tool="run" title="Laufstich (offene Form)"><b>┄</b><span>Laufstich</span></button>
-    <button data-tool="triple" title="Dreifachstich"><b>☰</b><span>Dreifach</span></button>
-    <button data-tool="colC" title="Satinlinie mit fester Breite (Säule C)"><b>▬</b><span>Satin C</span></button>
-    <div class="group">Satin frei</div>
-    <button data-tool="colA" title="Satin A – Kanten abwechselnd anklicken, Breite frei"><b>⫽</b><span>Satin A</span></button>
-    <button data-tool="colB" title="Satin B – erst eine Kante, Enter, dann die andere"><b>∥</b><span>Satin B</span></button>
-    <div class="group">Flächen</div>
-    <button data-tool="fill" title="Geschlossene Form (Tatami-Füllung)"><b>▰</b><span>Fläche</span></button>
-    <button data-tool="rect" title="Rechteck"><b>▭</b><span>Rechteck</span></button>
-    <button data-tool="ellipse" title="Kreis / Ellipse"><b>◯</b><span>Ellipse</span></button>
-    <button data-tool="text" title="Schrift"><b>A</b><span>Text</span></button>
-    <button data-tool="knife" title="Messer: Flächen entlang einer Linie teilen"><b>✂</b><span>Messer</span></button>
-    <div class="group">Stiche</div>
-    <button data-tool="manual" title="Manuell: jeder Klick ein Stich, Rechtsklick = Sprung"><b>✚</b><span>Manuell</span></button>
-    <div class="group">Touch</div>
-    <button id="curveMode" title="Für Touch: Tippen setzt Kurvenpunkte"><b>∿</b><span>Kurve</span></button>
+    <div class="acchd">Werkzeuge</div>
+    <details data-acc="design"><summary>Design verwalten</summary>
+      <button data-cmd="new"><b>🗋</b><span>Neu</span></button>
+      <button data-cmd="open"><b>📂</b><span>Projekt öffnen…</span></button>
+      <button data-cmd="library"><b>📚</b><span>Design-Bibliothek…</span></button>
+      <button data-cmd="librarySave"><b>⭳</b><span>In Bibliothek speichern</span></button>
+      <button data-cmd="importDst"><b>📥</b><span>Stickdatei öffnen…</span></button>
+    </details>
+    <details data-acc="text"><summary>Schrift &amp; Monogramm</summary>
+      <button data-tool="text" title="Schrift"><b>A</b><span>Text</span></button>
+      <button data-cmd="textOnPath"><b>〰</b><span>Text auf Linie…</span></button>
+      <button data-cmd="monogram"><b>Ⓜ</b><span>Monogramm…</span></button>
+      <button data-cmd="teamNames"><b>👥</b><span>Teamnamen…</span></button>
+    </details>
+    <details data-acc="bild"><summary>Bild &amp; Vektor</summary>
+      <button data-cmd="insertImage"><b>🖼</b><span>Bild einfügen…</span></button>
+      <button data-cmd="imageSettings"><b>⚙</b><span>Bild-Einstellungen…</span></button>
+      <button data-cmd="toggleImage"><b>◐</b><span>Bild ein/aus</span></button>
+      <button data-cmd="importVector"><b>✒</b><span>Vektorgrafik (SVG, PDF)…</span></button>
+    </details>
+    <details data-acc="auto"><summary>Auto-Digitalisieren</summary>
+      <button data-cmd="autoDigitize"><b>✨</b><span>Auto-Digitalisieren…</span></button>
+      <button data-cmd="photoStitch"><b>📷</b><span>PhotoStitch…</span></button>
+    </details>
+    <details data-acc="digi" open><summary>Digitalisieren</summary>
+      <button data-tool="run" title="Laufstich (offene Form)"><b>┄</b><span>Laufstich</span></button>
+      <button data-tool="triple" title="Dreifachstich"><b>☰</b><span>Dreifachstich</span></button>
+      <button data-tool="colC" title="Satinlinie mit fester Breite (Säule C)"><b>▬</b><span>Satinlinie (C)</span></button>
+      <button data-tool="colA" title="Satin A – Kanten abwechselnd anklicken, Breite frei"><b>⫽</b><span>Satin frei (A)</span></button>
+      <button data-tool="colB" title="Satin B – erst eine Kante, Enter, dann die andere"><b>∥</b><span>Satin zwei Kanten (B)</span></button>
+      <button data-tool="fill" title="Geschlossene Form (Tatami-Füllung)"><b>▰</b><span>Fläche</span></button>
+      <button data-tool="rect" title="Rechteck"><b>▭</b><span>Rechteck</span></button>
+      <button data-tool="ellipse" title="Kreis / Ellipse"><b>◯</b><span>Kreis / Ellipse</span></button>
+      <button data-tool="manual" title="Manuell: jeder Klick ein Stich, Rechtsklick = Sprung"><b>✚</b><span>Einzelstiche</span></button>
+      <button id="curveMode" title="Für Touch: Tippen setzt Kurvenpunkte"><b>∿</b><span>Kurvenpunkte (Touch)</span></button>
+    </details>
+    <details data-acc="edit"><summary>Objekte bearbeiten</summary>
+      <button data-tool="knife" title="Messer: Flächen entlang einer Linie teilen"><b>✂</b><span>Messer</span></button>
+      <button data-cmd="union"><b>⊕</b><span>Formen vereinen</span></button>
+      <button data-cmd="difference"><b>⊖</b><span>Ausschneiden</span></button>
+      <button data-cmd="removeOverlaps"><b>⧈</b><span>Überlappungen entfernen</span></button>
+      <button data-cmd="fillHoles"><b>●</b><span>Löcher füllen</span></button>
+      <button data-cmd="outlineOffset"><b>◌</b><span>Umriss mit Abstand…</span></button>
+      <button data-cmd="toStitches"><b>⋯</b><span>In Einzelstiche</span></button>
+      <button data-cmd="optimizeOrder"><b>⇅</b><span>Reihenfolge optimieren</span></button>
+    </details>
+    <details data-acc="effekte"><summary>Applikation &amp; Effekte</summary>
+      <button data-cmd="applique"><b>◍</b><span>Applikation…</span></button>
+      <button data-cmd="trapunto"><b>☁</b><span>Trapunto…</span></button>
+      <button data-cmd="kaleido"><b>❋</b><span>Kaleido-Spiegeln…</span></button>
+      <button data-cmd="array"><b>⁂</b><span>Kopien anordnen…</span></button>
+      <button data-cmd="knockdown"><b>▦</b><span>Knockdown-Stich…</span></button>
+    </details>
+    <details data-acc="hoop"><summary>Einspannung &amp; Kappe</summary>
+      <button data-cmd="multiHoop"><b>⧉</b><span>Mehrfach-Einspannung…</span></button>
+      <button data-cmd="capSort"><b>🧢</b><span>Für Kappe sortieren…</span></button>
+      <button data-tool="garment" title="Kleidung unter dem Rahmen verschieben"><b>👕</b><span>Kleidung verschieben</span></button>
+    </details>
+    <details data-acc="out"><summary>Ausgabe</summary>
+      <button data-cmd="exportDst"><b>⤓</b><span>Stickdatei exportieren…</span></button>
+      <button data-cmd="worksheet"><b>🖨</b><span>Arbeitsblatt drucken</span></button>
+      <button data-cmd="mockup"><b>👚</b><span>Produkt-Vorschau…</span></button>
+      <button data-cmd="price"><b>€</b><span>Preis &amp; Angebot…</span></button>
+    </details>
   </nav>
 
   <section id="stage">
@@ -166,27 +228,31 @@
   </section>
 
   <aside id="side">
-    <section class="panel">
-      <h3>Stoff <small>(passt Stiche automatisch an)</small></h3>
-      <select id="material" style="width:100%"></select>
-      <div id="fabricInfo"></div>
+    <section class="panel grow">
+      <h3 class="phd">Reihenfolge <small>(oben = zuerst gestickt)</small><span class="ltabs"><button id="ltColors" class="on">Farben</button><button id="ltObjs">Objekte</button></span></h3>
+      <div id="objlist"></div>
+      <div class="row"><button data-cmd="moveUp" title="nach oben">▲</button><button data-cmd="moveDown" title="nach unten">▼</button><button data-cmd="moveFirst" title="ganz nach oben">⤒</button><button data-cmd="moveLast" title="ganz nach unten">⤓</button><button data-cmd="delete" title="löschen">🗑</button></div>
     </section>
-    <section class="panel">
-      <h3>Eigenschaften <small id="propTitle"></small></h3>
+    <section class="panel" id="propPanel">
+      <h3 class="phd">Eigenschaften <small id="propTitle"></small></h3>
       <div id="props"></div>
     </section>
-    <section class="panel">
-      <h3>Farben <small>(Klick = aktiv / zuweisen)</small></h3>
-      <div id="palette"></div>
-      <div class="row"><button data-cmd="addColor">+ Farbe</button><button data-cmd="editColor">Bearbeiten</button><button data-cmd="delColor">− Entfernen</button><button data-cmd="threadBrand" title="Allen Farben echte Garne einer Marke zuordnen">Garnmarke…</button></div>
-    </section>
-    <section class="panel grow">
-      <h3>Reihenfolge <small>(oben = zuerst gestickt)</small></h3>
-      <div id="objlist"></div>
-      <div class="row"><button data-cmd="moveUp">▲</button><button data-cmd="moveDown">▼</button><button data-cmd="moveFirst">⤒</button><button data-cmd="moveLast">⤓</button><button data-cmd="delete">🗑</button></div>
-    </section>
+    <details class="panel" id="fabPanel">
+      <summary class="phd">Stoff, Vlies &amp; Nadel</summary>
+      <div id="fabricInfo"></div>
+    </details>
   </aside>
 </main>
+
+<div id="colbar">
+  <div id="palette"></div>
+  <span class="sep"></span>
+  <button data-cmd="addColor" title="Neue Garnfarbe"><b>＋</b><span>Farbe</span></button>
+  <button data-cmd="editColor" title="Aktive Farbe bearbeiten"><b>✎</b><span>Bearbeiten</span></button>
+  <button data-cmd="delColor" title="Aktive Farbe entfernen"><b>−</b><span>Entfernen</span></button>
+  <button data-cmd="threadBrand" title="Allen Farben echte Garne einer Marke zuordnen"><b>🧵</b><span>Garnmarke…</span></button>
+  <span class="cbhint">Klick = aktive Farbe, bei Auswahl zuweisen · Doppelklick = bearbeiten</span>
+</div>
 
 <footer id="statusbar">
   <div class="player">

@@ -671,9 +671,13 @@
     });
   }
 
+  let listMode = (() => { try { return localStorage.getItem('stickstudio-list') || 'colors'; } catch (e) { return 'colors'; } })();
   function renderList() {
     const el = $('#objlist');
     el.innerHTML = '';
+    $('#ltColors') && $('#ltColors').classList.toggle('on', listMode === 'colors');
+    $('#ltObjs') && $('#ltObjs').classList.toggle('on', listMode !== 'colors');
+    if (listMode === 'colors') return renderBlocks(el);
     st.objects.forEach((o, i) => {
       const d = document.createElement('div');
       d.className = 'obj' + (sel.has(o.id) ? ' sel' : '');
@@ -682,6 +686,39 @@
         if (e.target.classList.contains('eye')) { o.hidden = !o.hidden; changed(); return; }
         if (e.shiftKey || e.ctrlKey) sel.has(o.id) ? sel.delete(o.id) : sel.add(o.id);
         else sel = new Set([o.id]);
+        selNodes = [];
+        renderList(); renderProps(); draw();
+      };
+      el.appendChild(d);
+    });
+  }
+  // Farbblöcke: aufeinanderfolgende Objekte derselben Farbe = ein Block (wie an der Maschine), mit Vorschaubild
+  function renderBlocks(el) {
+    const blocks = [];
+    for (const o of st.objects) {
+      const last = blocks[blocks.length - 1];
+      if (last && last.color === o.color && !o.stopBefore) last.objs.push(o); else blocks.push({ color: o.color, objs: [o] });
+    }
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const o of st.objects) for (const q of o._st || []) { if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; }
+    const sc = isFinite(x0) ? Math.min(108 / Math.max(1, x1 - x0), 76 / Math.max(1, y1 - y0)) : 1;
+    const ox = isFinite(x0) ? (116 - (x1 - x0) * sc) / 2 : 0, oy = isFinite(y0) ? (84 - (y1 - y0) * sc) / 2 : 0;
+    blocks.forEach((bk) => {
+      const c = st.palette[bk.color] || { hex: '#888', name: '?', needle: '?' };
+      const n = bk.objs.reduce((t, o) => t + (o._st || []).length, 0);
+      const types = [...new Set(bk.objs.map((o) => objName(o)))];
+      const hidden = bk.objs.every((o) => o.hidden);
+      const d = document.createElement('div');
+      d.className = 'blk' + (bk.objs.some((o) => sel.has(o.id)) ? ' sel' : '');
+      d.innerHTML = `<span class="nd" style="background:${c.hex}">${c.needle}</span><canvas width="116" height="84"></canvas><span>${(c.name || c.hex).replace(/</g, '&lt;')}<small>${bk.objs.length} × ${types.slice(0, 2).join(', ')}${types.length > 2 ? ' …' : ''}</small></span><span class="c">${n}</span><button class="eye" title="Ein-/Ausblenden">${hidden ? '◌' : '👁'}</button>`;
+      const x = d.querySelector('canvas').getContext('2d');
+      x.strokeStyle = c.hex; x.lineWidth = 1; x.beginPath();
+      for (const o of bk.objs) (o._st || []).forEach((q, k) => { const px = ox + (q.x - x0) * sc, py = oy + (q.y - y0) * sc; if (k === 0 || q.j) x.moveTo(px, py); else x.lineTo(px, py); });
+      x.stroke();
+      d.onclick = (e) => {
+        if (e.target.classList.contains('eye')) { bk.objs.forEach((o) => (o.hidden = !hidden)); changed(); return; }
+        const ids = bk.objs.map((o) => o.id);
+        if (e.shiftKey || e.ctrlKey) ids.forEach((id) => sel.add(id)); else sel = new Set(ids);
         selNodes = [];
         renderList(); renderProps(); draw();
       };
@@ -867,7 +904,58 @@
     el.appendChild(box);
   }
 
+  // Kontextzeile oben: die wichtigsten Einstellungen der Auswahl (Rest im Bereich „Eigenschaften“)
+  const CTX_KEYS = { fill: ['fillType', 'spacing', 'angle'], satin: ['spacing', 'underlay', 'pull'], run: ['style', 'len'] };
+  function renderCtx() {
+    const box = $('#ctxProps');
+    if (!box) return;
+    const tws = $('#twSel'); if (tws && document.activeElement !== tws) tws.value = String(st.settings.threadWeight || 40);
+    box.innerHTML = '';
+    const objs = selected();
+    if (!objs.length) { box.innerHTML = `<span class="cl">${tr('Objekt anklicken – die wichtigsten Einstellungen erscheinen hier.')}</span>`; return; }
+    const t0 = objs[0].type;
+    if (!objs.every((o) => o.type === t0) || !['fill', 'colA', 'colB', 'colC', 'run'].includes(t0)) { box.innerHTML = `<span class="ctit">${objs.length} ${tr('Objekte')}</span>`; return; }
+    const kind = t0 === 'fill' ? 'fill' : t0 === 'run' ? 'run' : 'satin';
+    const defs = PARAM_DEFS[kind].filter((d) => CTX_KEYS[kind].includes(d[0]));
+    const o0 = objs[0];
+    const eff = (o0._eff && o0._eff.params) || o0.params;
+    const managed = kind === 'run' ? [] : HW.fabric.MANAGED[kind];
+    box.insertAdjacentHTML('beforeend', `<span class="ctit">${objs.length > 1 ? objs.length + ' × ' : ''}${tr(objName(o0))}</span>`);
+    if (t0 === 'colC') defs.unshift(['width', 'Breite (mm)', 'num', 0.5, 12, 0.1]);
+    for (const [key, label, kd, a, b2, step] of defs) {
+      const lab = document.createElement('label');
+      const SHORT = { spacing: 'Dichte', angle: 'Winkel', pull: 'Zug', len: 'Länge', width: 'Breite', fillType: 'Füllart', underlay: 'Unterlage', style: 'Stichart' };
+      lab.innerHTML = `<span class="cl">${tr(SHORT[key] || label)}</span>`;
+      let inp;
+      const cur = managed.includes(key) && o0.autoFab !== false && !(o0.manual && o0.manual[key]) ? eff[key] : o0.params[key] ?? eff[key];
+      if (kd === 'select') {
+        inp = document.createElement('select');
+        a.forEach(([v, t]) => { const op = document.createElement('option'); op.value = v; op.textContent = tr(t); inp.appendChild(op); });
+        inp.value = cur ?? a[0][0];
+      } else {
+        inp = document.createElement('input'); inp.type = 'number'; inp.min = a; inp.max = b2; inp.step = step;
+        inp.value = Math.round((cur ?? 0) * 1000) / 1000;
+      }
+      inp.onchange = () => {
+        let v = kd === 'num' ? parseFloat(inp.value) : inp.value;
+        if (kd === 'num') { if (!isFinite(v)) return; v = Math.max(a, Math.min(b2, v)); }
+        pushUndo();
+        objs.forEach((o) => {
+          if (key === 'fillType' && v === 'knock') Object.assign(o.params, { spacing: 1.6, len: 4, underlay: 'none', border: 'none' });
+          if (key === 'fillType' && v === 'motif') Object.assign(o.params, { underlay: 'none' });
+          o.params[key] = v;
+          if (managed.includes(key)) o.manual = { ...(o.manual || {}), [key]: true };
+          invalidate(o);
+        });
+        changed();
+      };
+      lab.appendChild(inp);
+      box.appendChild(lab);
+    }
+  }
+
   function renderProps() {
+    try { renderCtx(); } catch (e) { /* Kontextzeile ist nur eine Abkürzung */ }
     const el = $('#props');
     const objs = selected();
     let target, type, title;
@@ -1052,7 +1140,7 @@
     if (draft) finishDraft(true);
     tool = t;
     draft = null;
-    document.querySelectorAll('#toolbox [data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === t));
+    document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === t));
     cv.style.cursor = t === 'select' ? 'default' : t === 'reshape' ? 'pointer' : t === 'pan' || t === 'garment' ? 'grab' : 'crosshair';
     if (t === 'garment' && !garmentOn()) { gst().on = true; garmentFocus(); }
     if (t !== 'garment' && gcalib && t !== 'select') gcalib = null;
@@ -4205,6 +4293,25 @@
   document.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
   $('#hoopSel').addEventListener('change', () => setHoop($('#hoopSel').value));
   $('#hoopBtn').addEventListener('click', () => hoopDialog());
+  // Symbolleiste: Simulation, Schnellrad; Kontextzeile: Garnstärke, Eigenschaften ein/aus; Reihenfolge-Ansicht
+  $('#tbPlay').addEventListener('click', () => $('#playBtn').click());
+  $('#tbWheel').addEventListener('click', () => commands.quickWheel());
+  $('#twSel').value = String(st.settings.threadWeight || 40);
+  $('#twSel').addEventListener('change', () => {
+    const tw = parseInt($('#twSel').value, 10) || 40;
+    st.settings.threadWeight = tw; HW.fabric.setThreadWeight(tw); st.objects.forEach(invalidate); changed();
+  });
+  const propOpen = () => { try { return localStorage.getItem('stickstudio-props') !== '0'; } catch (e) { return true; } };
+  const setPropOpen = (v) => { $('#propPanel').classList.toggle('closed', !v); $('#propToggle').classList.toggle('on', v); try { localStorage.setItem('stickstudio-props', v ? '1' : '0'); } catch (e) { /* egal */ } };
+  setPropOpen(propOpen());
+  $('#propToggle').addEventListener('click', () => setPropOpen($('#propPanel').classList.contains('closed')));
+  $('#ltColors').addEventListener('click', () => { listMode = 'colors'; try { localStorage.setItem('stickstudio-list', listMode); } catch (e) { /* egal */ } renderList(); });
+  $('#ltObjs').addEventListener('click', () => { listMode = 'objects'; try { localStorage.setItem('stickstudio-list', listMode); } catch (e) { /* egal */ } renderList(); });
+  // Werkzeuggruppen: offene Gruppen merken
+  document.querySelectorAll('#toolbox details').forEach((d) => {
+    try { const v = localStorage.getItem('stickstudio-acc-' + d.dataset.acc); if (v !== null) d.open = v === '1'; } catch (e) { /* egal */ }
+    d.addEventListener('toggle', () => { try { localStorage.setItem('stickstudio-acc-' + d.dataset.acc, d.open ? '1' : '0'); } catch (e) { /* egal */ } });
+  });
   $('#checkInfo').addEventListener('click', () => issueDialog(issues, false));
   $('#curveMode').addEventListener('click', () => { curveMode = !curveMode; $('#curveMode').classList.toggle('active', curveMode); setHint(); });
   $('#modal').addEventListener('pointerdown', (e) => { if (e.target.id === 'modal') closeModal(); });
