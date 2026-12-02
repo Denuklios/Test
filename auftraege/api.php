@@ -270,9 +270,30 @@ function order_row(PDO $db, int $id): array
     $o['log'] = $l->fetchAll();
     $o['invoices'] = array_map(fn($i) => ['id' => $i['id'], 'purpose' => $i['purpose'], 'status' => $i['status'], 'number' => $i['number'], 'total' => (int)$i['total'],
         'currency' => $i['currency'], 'open' => $i['balance']['open'], 'paid' => $i['balance']['paid'], 'due_date' => $i['due_date'], 'fully_credited' => $i['fully_credited']], wf_order_invoices($db, $id));
-    $c = $db->prepare('SELECT id, created_at, expires_at, revoked_at, viewed_at, signed_at, signer_name, sign_ip FROM order_confirmations WHERE order_id = ? ORDER BY id DESC LIMIT 1');
+    $c = $db->prepare('SELECT id, created_at, expires_at, revoked_at, viewed_at, signed_at, signer_name, sign_ip, lang, snapshot FROM order_confirmations WHERE order_id = ? ORDER BY id DESC LIMIT 1');
     $c->execute([$id]);
     $o['confirmation'] = $c->fetch() ?: null;
+    if ($o['confirmation']) {
+        // Seit dem letzten Senden etwas am Auftrag geändert? Gesendeten Stand mit dem heutigen vergleichen (ohne Datum)
+        $conf = &$o['confirmation'];
+        $cnt = $db->prepare('SELECT COUNT(*) FROM order_confirmations WHERE order_id = ?');
+        $cnt->execute([$id]);
+        $conf['sent_count'] = (int)$cnt->fetchColumn();
+        $conf['changed'] = false;
+        try {
+            $cs = $db->prepare('SELECT * FROM customers WHERE id = ?');
+            $cs->execute([$o['customer_id']]);
+            $cust = $cs->fetch();
+            if ($cust) {
+                $strip = fn(array $x) => array_diff_key($x, ['created' => 1, 'valid_until' => 1]);
+                $old = json_decode((string)$conf['snapshot'], true) ?: [];
+                $conf['changed'] = json_encode($strip($old)) !== json_encode($strip(json_decode(json_encode(wf_confirm_snapshot($db, $o, $cust, (string)$conf['lang'], 30)), true)));
+            }
+        } catch (Throwable $e) {
+            error_log('confirm changed: ' . $e->getMessage());
+        }
+        unset($conf['snapshot'], $conf);
+    }
     $o['package'] = wf_package($db, $o);
     return $o;
 }

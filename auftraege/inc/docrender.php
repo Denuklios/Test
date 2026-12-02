@@ -151,7 +151,7 @@ table.items{width:100%;border-collapse:separate;border-spacing:0;margin-top:6mm}
 </style>
 </head>
 <body>
-<?php if (!$embed): ?><div class="bar"><button onclick="print()">🖨 PDF / Drucken</button><?php foreach (WF_DOC_LANGS as $l): if ($l !== $lang): ?><a href="?id=<?= (int)$i['id'] ?>&amp;lang=<?= $l ?>"><?= strtoupper($l) ?></a><?php endif; endforeach; ?></div><?php endif; ?>
+<?php if (!$embed): ?><div class="bar"><button onclick="print()">🖨 <?= $e(['da' => 'Gem som PDF / udskriv', 'en' => 'Save as PDF / print'][$lang] ?? 'PDF / Drucken') ?></button><?php if (empty($i['no_lang_links'])) foreach (WF_DOC_LANGS as $l): if ($l !== $lang): ?><a href="?id=<?= (int)$i['id'] ?>&amp;lang=<?= $l ?>"><?= strtoupper($l) ?></a><?php endif; endforeach; ?></div><?php endif; ?>
 <div class="page">
 <?php if ($draft): ?><div class="wm"><?= $e($T['draft']) ?></div><?php endif; ?>
   <header class="hero">

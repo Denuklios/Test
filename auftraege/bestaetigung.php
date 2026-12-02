@@ -60,6 +60,20 @@ if ($c && isset($_GET['file'])) {
     exit;
 }
 
+// Angebot als PDF im Briefpapier (gesendeter Stand): Drucken -> "Als PDF speichern"
+if ($c && isset($_GET['pdf']) && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    require_once __DIR__ . '/inc/docrender.php';
+    require_once __DIR__ . '/inc/offer.php';
+    $doc = wf_offer_doc_from_conf($db, $c);
+    if (!$doc) {
+        http_response_code(404);
+        exit;
+    }
+    header("Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'unsafe-inline'; frame-ancestors 'none'");
+    echo wf_doc_html($db, $doc, $doc['lang']);
+    exit;
+}
+
 // Unterschreiben
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$c || $admin) {
@@ -157,6 +171,7 @@ body{padding:0}main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
   <h1><?= $e($pageTitle) ?></h1>
   <p class="muted"><?= $e($signed ? ($T['intro_done'] ?? '') : ($T['intro_offer'] ?? $T['intro'])) ?></p>
   <?php if (!$signed && !empty($snap['valid_until']) && isset($T['valid'])): ?><p class="valid"><?= $e(strtr($T['valid'], ['{d}' => wf_doc_date($snap['valid_until'], $lang)])) ?></p><?php endif; ?>
+  <div class="row noprint" style="margin:6px 0 14px"><a class="btn small" href="<?= $e($admin ? '?id=' . (int)$c['id'] . '&pdf=1' : '?t=' . rawurlencode($token) . '&pdf=1') ?>" target="_blank" rel="noopener">📄 <?= $e($T['pdf'] ?? 'PDF') ?></a></div>
   <?php if (!empty($C['name']) || !empty($C['company'])): ?>
   <div class="card"><label><?= $e($T['customer'] ?? 'Kunde') ?></label>
     <div class="cust"><?= $e(implode("\n", array_filter([$C['company'] ?? '', $C['name'] ?? '', str_replace(', ', "\n", (string)($C['address'] ?? '')), $C['phone'] ?? '', $C['email'] ?? '']))) ?></div></div>
@@ -206,7 +221,7 @@ body{padding:0}main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
   <?php if ($signed): ?>
   <div class="card done"><b><?= $e(strtr($T['done'], ['{d}' => wf_doc_date(substr($c['signed_at'], 0, 10), $lang), '{n}' => $c['signer_name']])) ?></b><br><img class="sigimg" src="data:image/png;base64,<?= $e($c['signature']) ?>" alt="">
     <div class="muted" style="font-size:.8rem;margin-top:6px"><?= $e(($T['signed_by'] ?? '') . ': ' . $c['signed_at'] . ' UTC') ?><?= $admin ? $e(' · IP ' . $c['sign_ip']) : '' ?></div></div>
-  <div class="row noprint" style="justify-content:center"><button type="button" class="btn primary" id="prt"><?= $e($T['print'] ?? 'Print') ?></button></div>
+  <div class="row noprint" style="justify-content:center"><a class="btn primary" href="<?= $e($admin ? '?id=' . (int)$c['id'] . '&pdf=1' : '?t=' . rawurlencode($token) . '&pdf=1') ?>" target="_blank" rel="noopener">📄 <?= $e($T['pdf'] ?? 'PDF') ?></a><button type="button" class="btn" id="prt"><?= $e($T['print'] ?? 'Print') ?></button></div>
   <?php elseif ($admin): ?>
   <div class="card noprint"><p class="muted" style="margin:0">⏳ <?= $e($c['revoked_at'] ? 'Link gesperrt' : 'Noch nicht unterschrieben' . ($c['viewed_at'] ? ' · vom Kunden geöffnet ' . $c['viewed_at'] . ' UTC' : '')) ?></p></div>
   <?php else: ?>

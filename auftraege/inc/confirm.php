@@ -93,7 +93,7 @@ function wf_confirm_text(string $lang): array
 {
     $T = [
         'da' => ['offer' => 'Tilbud', 'offer_nr' => 'Tilbud', 'valid' => 'Tilbuddet gælder til {d}.', 'intro_offer' => 'Kontrollér venligst tilbuddet. Med din underskrift accepterer du det bindende – så er det en ordre.',
-            'intro_done' => 'Tak for din ordre! Denne bekræftelse kan altid åbnes igen via dette link.', 'print' => 'Udskriv / gem som PDF', 'customer' => 'Kunde', 'terms' => 'Betingelser',
+            'intro_done' => 'Tak for din ordre! Denne bekræftelse kan altid åbnes igen via dette link.', 'pdf' => 'Gem tilbud som PDF', 'print' => 'Udskriv siden', 'customer' => 'Kunde', 'terms' => 'Betingelser',
             'withdrawal' => 'Fortrydelsesret: Da varerne fremstilles efter dine specifikationer eller tydeligt personliggøres, gælder fortrydelsesretten ikke (forbrugeraftalelovens § 18, stk. 2, nr. 3).',
             'signed_by' => 'Underskrevet', 'title' => 'Ordrebekræftelse', 'intro' => 'Kontrollér venligst ordren og bekræft den med din underskrift.', 'order' => 'Ordre', 'qty' => 'Antal', 'article' => 'Vare',
             'process' => 'Metode', 'due' => 'Klar til afhentning/levering', 'price' => 'Pris', 'deposit' => 'Allerede betalt', 'item' => 'Produkt', 'unit_price' => 'Stk.-pris', 'disc' => 'Rabat', 'line_sum' => 'Beløb', 'before_disc' => 'Pris før rabat', 'disc_total' => 'Din rabat', 'files' => 'Motiv / skabelon',
@@ -102,7 +102,7 @@ function wf_confirm_text(string $lang): array
             'submit' => 'Accepter tilbuddet bindende', 'done' => 'Tak! Ordren er bekræftet {d} af {n}.', 'invalid' => 'Linket er ugyldigt eller udløbet. Kontakt os venligst.',
             'need_name' => 'Skriv venligst dit navn.', 'need_sig' => 'Skriv venligst under.', 'need_accept' => 'Sæt venligst flueben.', 'error' => 'Der skete en fejl. Prøv igen.', 'pcs' => 'stk.'],
         'de' => ['offer' => 'Angebot', 'offer_nr' => 'Angebot', 'valid' => 'Das Angebot gilt bis {d}.', 'intro_offer' => 'Bitte prüfe das Angebot. Mit deiner Unterschrift nimmst du es verbindlich an – damit wird es zum Auftrag.',
-            'intro_done' => 'Vielen Dank für deinen Auftrag! Diese Bestätigung kannst du jederzeit über diesen Link wieder öffnen.', 'print' => 'Drucken / als PDF speichern', 'customer' => 'Kunde', 'terms' => 'Bedingungen',
+            'intro_done' => 'Vielen Dank für deinen Auftrag! Diese Bestätigung kannst du jederzeit über diesen Link wieder öffnen.', 'pdf' => 'Angebot als PDF speichern', 'print' => 'Seite drucken', 'customer' => 'Kunde', 'terms' => 'Bedingungen',
             'withdrawal' => 'Widerrufsrecht: Da die Ware nach deinen Vorgaben angefertigt bzw. eindeutig personalisiert wird, besteht kein Widerrufsrecht (dän. Verbrauchervertragsgesetz, forbrugeraftaleloven § 18 Abs. 2 Nr. 3).',
             'signed_by' => 'Unterschrieben', 'title' => 'Auftragsbestätigung', 'intro' => 'Bitte prüfe den Auftrag und bestätige ihn mit deiner Unterschrift.', 'order' => 'Auftrag', 'qty' => 'Menge', 'article' => 'Artikel',
             'process' => 'Verfahren', 'due' => 'Fertig zur Abholung/Lieferung', 'price' => 'Preis', 'deposit' => 'Bereits bezahlt', 'item' => 'Produkt', 'unit_price' => 'Einzelpreis', 'disc' => 'Rabatt', 'line_sum' => 'Betrag', 'before_disc' => 'Preis vor Rabatt', 'disc_total' => 'Dein Rabatt', 'files' => 'Motiv / Vorlage',
@@ -111,7 +111,7 @@ function wf_confirm_text(string $lang): array
             'submit' => 'Angebot verbindlich annehmen', 'done' => 'Vielen Dank! Der Auftrag wurde am {d} von {n} bestätigt.', 'invalid' => 'Der Link ist ungültig oder abgelaufen. Bitte melde dich bei uns.',
             'need_name' => 'Bitte Namen eintragen.', 'need_sig' => 'Bitte unterschreiben.', 'need_accept' => 'Bitte Haken setzen.', 'error' => 'Es ist ein Fehler aufgetreten. Bitte erneut versuchen.', 'pcs' => 'Stk.'],
         'en' => ['offer' => 'Quotation', 'offer_nr' => 'Quotation', 'valid' => 'This offer is valid until {d}.', 'intro_offer' => 'Please check the offer. By signing, you accept it bindingly – it then becomes an order.',
-            'intro_done' => 'Thank you for your order! You can open this confirmation again at any time via this link.', 'print' => 'Print / save as PDF', 'customer' => 'Customer', 'terms' => 'Terms',
+            'intro_done' => 'Thank you for your order! You can open this confirmation again at any time via this link.', 'pdf' => 'Save quote as PDF', 'print' => 'Print page', 'customer' => 'Customer', 'terms' => 'Terms',
             'withdrawal' => 'Right of withdrawal: As the goods are made to your specifications or clearly personalised, there is no right of withdrawal (Danish Consumer Contracts Act, § 18(2)(3)).',
             'signed_by' => 'Signed', 'title' => 'Order confirmation', 'intro' => 'Please check the order and confirm it with your signature.', 'order' => 'Order', 'qty' => 'Quantity', 'article' => 'Item',
             'process' => 'Method', 'due' => 'Ready for pick-up/delivery', 'price' => 'Price', 'deposit' => 'Already paid', 'item' => 'Product', 'unit_price' => 'Unit price', 'disc' => 'Discount', 'line_sum' => 'Amount', 'before_disc' => 'Price before discount', 'disc_total' => 'Your discount', 'files' => 'Design / artwork',

@@ -217,7 +217,7 @@ try {
     assert.match(sql(`UPDATE order_confirmations SET signer_name = 'X'`), /confirmation_locked/);
     const sig = await fetch(`${B}/api.php?a=confirm_signature&id=${o.confirmation.id}`, { headers: { cookie } }); assert.equal(sig.headers.get('content-type'), 'image/png');
     const after = await (await fetch(`${B}/bestaetigung.php?t=${tok}`)).text();
-    assert.match(after, /bekræftet .* af Hans Hansen/); assert.match(after, /<h1>Ordrebekræftelse<\/h1>/); assert.match(after, /Udskriv \/ gem som PDF/); assert.match(after, /fortrydelsesretten ikke/);
+    assert.match(after, /bekræftet .* af Hans Hansen/); assert.match(after, /<h1>Ordrebekræftelse<\/h1>/); assert.match(after, /Gem tilbud som PDF/); assert.match(after, /fortrydelsesretten ikke/);
     assert.match(await (await fetch(`${B}/bestaetigung.php?id=${o.confirmation.id}`, { headers: { cookie } })).text(), /IP 127\.0\.0\.1/, 'Inhaber-Ansicht');
     assert.match(await (await fetch(`${B}/bestaetigung.php?id=${o.confirmation.id}`)).text(), /ugyldigt eller udløbet/, 'ohne Login keine Ansicht per ID');
   });

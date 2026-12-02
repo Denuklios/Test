@@ -715,20 +715,33 @@ function orderMoneyCard(o, reload) {
     if (b) b.disabled = true;
     try {
       const r = await api('confirm_create', { body: { order_id: o.id, email: !!o.customer_email && me.company.mail_offer !== false } });
-      showLink(r.token);
       if (r.mailed) toast(t('mail_offer_sent', o.customer_email)); else if (o.customer_email && me.company.mail_offer !== false) alert(t('mail_failed_why', r.mail_error || '?'));
       else if (!o.customer_email) toast(t('mail_no_address'));
+      await reload();
+      // Link nur jetzt sichtbar (gespeichert wird nur sein Fingerabdruck)
+      const box = document.getElementById('conf-link');
+      if (box) { box.replaceWith(linkBox); showLink(r.token); linkBox.scrollIntoView({ block: 'center' }); }
     } catch (e) { toast(e.message); } finally { if (b) b.disabled = false; }
   };
+  linkBox.id = 'conf-link';
+  const utc = (v) => (v ? new Date(v.replace(' ', 'T') + 'Z').toLocaleString(lang === 'da' ? 'da-DK' : 'de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '');
   let conf;
   const viewBtn = c ? h('a', { class: 'btn small', href: `${BASE}bestaetigung.php?id=${c.id}`, target: '_blank', rel: 'noopener' }, '📄 ' + t('confirm_view')) : null;
+  const openC = c && !c.signed_at && !c.revoked_at && c.expires_at > new Date().toISOString().slice(0, 19).replace('T', ' ');
+  // Immer wieder sendbar: jedes Senden legt den aktuellen Stand neu an, der alte offene Link wird gesperrt
+  const sendBtn = h('button', { class: 'btn' + (!c || (c && c.changed) ? ' primary' : ''), onclick: send }, c ? '✉ ' + t(c.signed_at ? 'confirm_resend_signed' : 'confirm_resend') : '✍ ' + t('confirm_send'));
+  const info = c ? h('div', { class: 'muted', style: 'margin:0 0 8px;font-size:.9rem' },
+    h('div', {}, '📨 ' + t('confirm_last_sent', utc(c.created_at)) + (c.sent_count > 1 ? ' · ' + t('confirm_sent_n', c.sent_count) : '') + (c.viewed_at ? ' · ' + t('confirm_viewed', utc(c.viewed_at)) : '')),
+    !c.signed_at && !openC ? h('div', {}, '⏳ ' + t(c.revoked_at ? 'confirm_revoked' : 'confirm_expired')) : null) : null;
+  const warn = c && c.changed ? h('div', { class: 'warnbox', style: 'margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.6)' }, '⚠ ' + t(c.signed_at ? 'confirm_changed_signed' : 'confirm_changed')) : null;
   if (c && c.signed_at) {
-    conf = h('div', { class: 'confok' }, h('b', {}, '✓ ' + t('confirm_signed', c.signer_name, c.signed_at.slice(0, 16))), h('img', { src: `${BASE}api.php?a=confirm_signature&id=${c.id}`, alt: '', class: 'sigimg' }), h('div', {}, viewBtn));
-  } else if (c && !c.revoked_at && c.expires_at > new Date().toISOString().slice(0, 19).replace('T', ' ')) {
-    conf = h('div', {}, h('p', { class: 'muted', style: 'margin:0 0 8px' }, t('confirm_open', c.created_at.slice(0, 10)) + (c.viewed_at ? ' · ' + t('confirm_viewed', c.viewed_at.slice(0, 16)) : '')),
-      h('div', { class: 'row' }, viewBtn, h('button', { class: 'btn small', onclick: send }, t('confirm_new_link')), h('button', { class: 'btn small danger', onclick: async () => { await api('confirm_revoke', { body: { order_id: o.id } }); reload(); } }, t('revoke'))), linkBox);
+    conf = h('div', {}, h('div', { class: 'confok' }, h('b', {}, '✓ ' + t('confirm_signed', c.signer_name, utc(c.signed_at))), h('img', { src: `${BASE}api.php?a=confirm_signature&id=${c.id}`, alt: '', class: 'sigimg' })),
+      info, warn, h('div', { class: 'row' }, viewBtn, sendBtn), linkBox);
+  } else if (c) {
+    conf = h('div', {}, info, warn, h('div', { class: 'row' }, viewBtn, sendBtn,
+      openC ? h('button', { class: 'btn small danger', onclick: async () => { await api('confirm_revoke', { body: { order_id: o.id } }); reload(); } }, t('revoke')) : null), linkBox);
   } else {
-    conf = h('div', {}, h('p', { class: 'muted', style: 'margin:0 0 8px' }, t('confirm_text')), h('button', { class: 'btn', onclick: send }, '✍ ' + t('confirm_send')), linkBox);
+    conf = h('div', {}, h('p', { class: 'muted', style: 'margin:0 0 8px' }, t('confirm_text')), sendBtn, linkBox);
   }
   return h('div', { class: 'card' },
     h('h3', { style: 'margin-bottom:10px' }, t('money_card')),
