@@ -2991,6 +2991,41 @@
       } }]);
   }
 
+  // Fadenmalerei: Foto als viele kurze Laufstich-Striche in mehreren Garnfarben, die Fell und Kanten folgen
+  function threadPaintDialog() {
+    const b = st.bg;
+    if (!b || !b._img) return modal('Fadenmalerei', '<p>Zuerst ein Foto einfügen (z. B. ein Tierporträt) und auf die gewünschte Größe bringen.</p>', [{ label: 'Abbrechen' }, { label: 'Bild einfügen…', primary: true, action: () => { run('insertImage', () => threadPaintDialog()); } }]);
+    const dark = (() => { const h = String(st.fabric || '#ffffff'); const v = [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)); return 0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2] < 100; })();
+    modal('Fadenmalerei (Foto realistisch)',
+      '<p>Das Foto wird mit vielen kurzen Laufstich-Strichen in mehreren Garnfarben nachgemalt. Die Striche folgen der Richtung von Fell, Haaren und Kanten, jede Farbe liegt als eigene Schicht. Am schönsten: Tierporträts mit klarem Licht, auf dunklem Stoff (der Stoff bleibt in den Schatten sichtbar). Stofffarbe unter Einstellungen → Maschine.</p>' +
+      field('Garnfarben', '<select id="tpN"><option>4</option><option>6</option><option selected>8</option><option>10</option><option>12</option></select>') +
+      field('Strichabstand (mm, kleiner = dichter)', '<input id="tpS" type="number" value="0.35" min="0.2" max="2" step="0.05">') +
+      field('Längster Strich (mm)', '<input id="tpL" type="number" value="8" min="3" max="30" step="1">') +
+      field('Stichlänge (mm)', '<input id="tpSt" type="number" value="2.5" min="1" max="6" step="0.1">') +
+      field('Striche doppelt (hin und zurück, deckt mehr)', '<input type="checkbox" id="tpD" checked>') +
+      field('Richtung glätten (mm)', '<input id="tpF" type="number" value="2.5" min="0.5" max="6" step="0.1">') +
+      field('Stofffarbe aussparen', `<input type="checkbox" id="tpFab" ${dark ? 'checked' : ''}>`),
+      [{ label: 'Abbrechen' }, { label: 'Erstellen', primary: true, action: () => {
+        const res = 6;
+        const w = Math.max(40, Math.min(1400, Math.round(b.w * res))), h = Math.max(40, Math.round((b._img.height / b._img.width) * w));
+        const cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = h;
+        const x = cv2.getContext('2d'); x.drawImage(b._img, 0, 0, w, h);
+        const img = x.getImageData(0, 0, w, h);
+        const layers = HW.threadpaint.paint(img, { x: b.x, y: b.y, w: b.w, h: b.h }, {
+          colors: parseInt(val('tpN'), 10) || 8, spacing: num('tpS') || 0.35, maxLen: num('tpL') || 8, len: num('tpSt') || 2.5,
+          double: $('#tpD').checked, flow: num('tpF') || 2.5, skipFabric: $('#tpFab').checked, fabric: /^#[0-9a-f]{6}$/i.test(st.fabric || '') ? st.fabric : '#ffffff',
+        });
+        if (!layers.length) return modal('Fadenmalerei', '<p>Im Bild wurde nichts zum Sticken gefunden.</p>');
+        pushUndo();
+        const gid = 'tp' + Date.now();
+        const made = layers.map((l) => makeObj('manual', { stitches: l.stitches, color: addPaletteColor(l.hex, 'Fadenmalerei'), photo: true, grp: gid }));
+        st.objects.push(...made);
+        sel = new Set(made.map((o) => o.id));
+        renderPalette(); changed();
+        hintFlash(tr('Fadenmalerei:') + ' ' + made.length + ' ' + tr('Farben') + ', ' + made.reduce((t, o) => t + o.stitches.length, 0) + ' ' + tr('Stiche'));
+      } }]);
+  }
+
   // PhotoStitch: Vorlagenbild in Zickzack-Reihen, deren Breite der Dunkelheit folgt
   function photoStitchDialog() {
     const b = st.bg;
@@ -4319,6 +4354,7 @@
     kaleido: () => kaleidoDialog(),
     photoStitch: () => photoStitchDialog(),
     sketch: () => sketchDialog(),
+    threadPaint: () => threadPaintDialog(),
     outlineOffset: () => outlineDialog(),
     capSort: () => capDialog(),
     delColor: () => {

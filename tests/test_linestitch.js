@@ -1,5 +1,5 @@
 // Linien-Sticharten: Rückstich, Stielstich, Langettenstich, Motivlauf, Knötchen
-require('../js/geometry.js'); require('../js/stitchgen.js'); require('../js/fills.js'); require('../js/photostitch.js');
+require('../js/geometry.js'); require('../js/stitchgen.js'); require('../js/fills.js'); require('../js/photostitch.js'); require('../js/threadpaint.js');
 const HW = globalThis.HW, S = HW.stitch, G = HW.geo;
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEHL ') + m); if (!c) fails++; };
@@ -65,5 +65,13 @@ ok(centers > (L / 4) * 10, `Knötchen: ${centers} Sternstiche für ${Math.round(
   const blue = r.layers.find((l) => parseInt(l.hex.slice(5, 7), 16) > 150 && parseInt(l.hex.slice(1, 3), 16) < 100);
   const inWhite = r.layers.reduce((t, l) => t + l.stitches.filter((q) => q.x < 19).length, 0);
   ok(red && blue && red.stitches.every((q) => q.x > 19 && q.x < 41) && blue.stitches.every((q) => q.x > 39) && inWhite === 0, `PhotoStitch mehrfarbig: ${r.layers.length} Lagen (${r.colors.join(' ')}), Stoffweiß frei`);
+}
+// Fadenmalerei: zwei Farbflächen mit Streifen -> zwei Lagen, Stiche bleiben im Bild, Striche folgen den Streifen
+{
+  const W = 120, H = 80, data = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4; const stripe = Math.floor((x + y) / 4) % 2; const c = x < 60 ? (stripe ? [200, 80, 20] : [170, 60, 15]) : (stripe ? [235, 230, 220] : [210, 205, 195]); data[k] = c[0]; data[k + 1] = c[1]; data[k + 2] = c[2]; data[k + 3] = 255; }
+  const L = HW.threadpaint.paint({ width: W, height: H, data }, { x: 0, y: 0, w: 60, h: 40 }, { colors: 2, spacing: 0.4, maxLen: 8, len: 2.5, double: true });
+  const all = L.flatMap((l) => l.stitches);
+  ok(L.length === 2 && all.length > 500 && all.every((q) => q.x >= -0.6 && q.x <= 60.6 && q.y >= -0.6 && q.y <= 40.6), `Fadenmalerei: ${L.length} Lagen, ${all.length} Stiche, alle im Bild`);
 }
 if (fails) { console.log(fails + ' Fehler'); process.exit(1); }

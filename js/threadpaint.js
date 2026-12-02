@@ -1,0 +1,189 @@
+/* Fadenmalerei: Foto -> viele kurze Laufstich-Striche in mehreren Farben, die der Richtung von Fell, Haaren und
+   Kanten folgen (Richtungsfeld aus dem Strukturtensor des Bildes). Jede Garnfarbe ist eine Lage; dicht, wo die
+   Farbe stark ist. Ergebnis: [{hex, stitches:[{x,y,j}]}] in mm, in Stickreihenfolge. */
+(function (g) {
+  const HW = (g.HW = g.HW || {});
+
+  // Farben bestimmen (k-Means, deterministisch); fixed = feste erste Farbe (Stoff)
+  function kmeans(px, k, fixed) {
+    const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+    const C = fixed ? [fixed.slice()] : [px[0].slice()];
+    while (C.length < k) {
+      let best = px[0], bd = -1;
+      for (const p of px) { let m = Infinity; for (const c of C) m = Math.min(m, d2(p, c)); if (m > bd) { bd = m; best = p; } }
+      C.push(best.slice());
+    }
+    for (let it = 0; it < 14; it++) {
+      const sum = C.map(() => [0, 0, 0, 0]);
+      for (const p of px) { let bi = 0, bd = Infinity; C.forEach((c, i) => { const d = d2(p, c); if (d < bd) { bd = d; bi = i; } }); const s = sum[bi]; s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; s[3]++; }
+      sum.forEach((s, i) => { if ((!fixed || i > 0) && s[3]) C[i] = [s[0] / s[3], s[1] / s[3], s[2] / s[3]]; });
+    }
+    return C;
+  }
+
+  function blur(a, w, h, r) {
+    if (r < 1) return a;
+    const t = new Float32Array(w * h), o = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) { let s = 0, n = 0; for (let x = -r; x < w + r; x++) { if (x + r < w) { s += a[y * w + x + r]; n++; } if (x - r - 1 >= 0) { s -= a[y * w + x - r - 1]; n--; } if (x >= 0 && x < w) t[y * w + x] = s / n; } }
+    for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let y = -r; y < h + r; y++) { if (y + r < h) { s += t[(y + r) * w + x]; n++; } if (y - r - 1 >= 0) { s -= t[(y - r - 1) * w + x]; n--; } if (y >= 0 && y < h) o[y * w + x] = s / n; } }
+    return o;
+  }
+
+  /**
+   * img: ImageData, box {x,y,w,h} mm. o: colors (Anzahl Garne), fabric '#rrggbb', skipFabric, spacing (Strichabstand mm),
+   * maxLen (längster Strich mm), len (Stichlänge mm), double (jeder Strich hin und zurück), angle (Grundrichtung °)
+   */
+  function paint(img, box, o = {}) {
+    const W = img.width, H = img.height, D = img.data;
+    const res = W / box.w; // Pixel je mm
+    const rgb = (i) => [D[i * 4], D[i * 4 + 1], D[i * 4 + 2]];
+    const alpha = (i) => D[i * 4 + 3];
+    // Farben
+    const px = [], st = Math.max(1, Math.floor(Math.sqrt((W * H) / 7000)));
+    for (let y = 0; y < H; y += st) for (let x = 0; x < W; x += st) { const i = y * W + x; if (alpha(i) > 128) px.push(rgb(i)); }
+    if (!px.length) return [];
+    const fab = o.fabric ? [1, 3, 5].map((k) => parseInt(o.fabric.slice(k, k + 2), 16)) : null;
+    const k = Math.max(2, Math.min(16, o.colors || 8));
+    const C = kmeans(px, k + (o.skipFabric && fab ? 1 : 0), o.skipFabric ? fab : null);
+    const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+    let minD = Infinity;
+    for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) minD = Math.min(minD, d2(C[i], C[j]));
+    const sig = Math.max(300, minD / 2.5);
+    // Anteil je Farbe und Pixel (weiche Zuordnung)
+    const share = C.map(() => new Float32Array(W * H));
+    const lum = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) {
+      if (alpha(i) < 128) continue;
+      const q = rgb(i);
+      lum[i] = 0.299 * q[0] + 0.587 * q[1] + 0.114 * q[2];
+      let tot = 0; const w = C.map((c) => { const v = Math.exp(-d2(q, c) / sig); tot += v; return v; });
+      for (let c = 0; c < C.length; c++) share[c][i] = w[c] / tot;
+    }
+    // Eindeutige Zuordnung je Bildpunkt (Anteile leicht geglättet, damit keine Krümel entstehen)
+    const rb = Math.max(1, Math.round(res * (o.merge || 1.2)));
+    const shareB = share.map((sh) => blur(sh, W, H, rb));
+    const label = new Int16Array(W * H).fill(-1);
+    for (let i = 0; i < W * H; i++) { if (alpha(i) < 128) continue; let bi = 0, bv = -1; for (let c = 0; c < C.length; c++) if (shareB[c][i] > bv) { bv = shareB[c][i]; bi = c; } label[i] = bi; }
+    // Richtungsfeld: Strukturtensor (Gradienten geglättet), Striche laufen quer zum Gradienten (entlang Kanten/Fell)
+    const gx = new Float32Array(W * H), gy = new Float32Array(W * H);
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      gx[i] = lum[i + 1 - W] + 2 * lum[i + 1] + lum[i + 1 + W] - lum[i - 1 - W] - 2 * lum[i - 1] - lum[i - 1 + W];
+      gy[i] = lum[i + W - 1] + 2 * lum[i + W] + lum[i + W + 1] - lum[i - W - 1] - 2 * lum[i - W] - lum[i - W + 1];
+    }
+    const r = Math.max(1, Math.round(res * (o.flow || 2.5)));
+    const Jxx = blur(gx.map((v, i) => v * v), W, H, r), Jyy = blur(gy.map((v) => v * v), W, H, r), Jxy = blur(gx.map((v, i) => v * gy[i]), W, H, r);
+    const base = ((o.angle || 45) * Math.PI) / 180;
+    const dirAt = (x, y) => {
+      const u = Math.max(0, Math.min(W - 1, Math.round(x))), v = Math.max(0, Math.min(H - 1, Math.round(y)));
+      const i = v * W + u;
+      const a = Jxx[i], b = Jxy[i], c = Jyy[i];
+      const coh = Math.hypot(a - c, 2 * b) / (a + c + 1e-6);
+      if (a + c < 50 || coh < 0.08) return base; // flache Stellen: Grundrichtung
+      return 0.5 * Math.atan2(2 * b, a - c) + Math.PI / 2;
+    };
+    const sp = Math.max(0.2, o.spacing || 0.35), maxLen = Math.max(2, o.maxLen || 8), len = Math.max(0.8, o.len || 2.5);
+    // Reihenfolge der Lagen: ähnlich wie der Stoff zuerst, kontrastreich zuletzt (Lichter/Schatten liegen oben)
+    const ref = fab || [255, 255, 255];
+    const order = C.map((c, i) => i).filter((i) => !(o.skipFabric && fab && i === 0)).sort((a, b) => d2(C[a], ref) - d2(C[b], ref));
+    // Grundfarbe (größter Bereich) zuerst, darüber die anderen
+    { const area = C.map(() => 0); for (let i = 0; i < W * H; i++) if (label[i] >= 0) area[label[i]]++; const big = order.slice().sort((a, b) => area[b] - area[a])[0]; order.splice(order.indexOf(big), 1); order.unshift(big); }
+    const toMM = (p) => ({ x: box.x + p.x / res, y: box.y + p.y / res });
+    const layers = [];
+    let seed = 987654321;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    for (const ci of order) {
+      // Belegung: Rasterzellen mit Strichpunkten (Abstand zwischen Strichen)
+      const cell = Math.max(1, (sp * res) / 2), GW = Math.ceil(W / cell) + 1, GH = Math.ceil(H / cell) + 1;
+      const occ = new Map();
+      const key = (x, y) => Math.floor(y / cell) * GW + Math.floor(x / cell);
+      const free = (x, y, rad) => {
+        const cx = Math.floor(x / cell), cy = Math.floor(y / cell), n = Math.ceil(rad / cell);
+        for (let yy = cy - n; yy <= cy + n; yy++) for (let xx = cx - n; xx <= cx + n; xx++) {
+          const l = occ.get(yy * GW + xx); if (!l) continue;
+          for (const p of l) if ((p.x - x) ** 2 + (p.y - y) ** 2 < rad * rad) return false;
+        }
+        return true;
+      };
+      const mark = (p) => { const kk = key(p.x, p.y); if (!occ.has(kk)) occ.set(kk, []); occ.get(kk).push(p); };
+      // Stärke der Farbe: im eigenen Bereich 1, daneben weich nach Anteil (Übergänge laufen ineinander)
+      const SB = shareB[ci], soft = o.blend ?? 1.6;
+      const sAt = (x, y) => { const u = Math.round(x), v = Math.round(y); if (u < 0 || v < 0 || u >= W || v >= H) return 0; const i = v * W + u; return label[i] === ci ? 1 : Math.min(0.95, SB[i] * soft); };
+      // Abstand je nach Farbanteil: kräftige Stellen dicht, schwache locker
+      const sepAt = (x, y) => (sp * res) / Math.max(0.3, sAt(x, y));
+      const strokes = [];
+      const step = res * 0.4;
+      const trace = (x0, y0) => {
+        const pts = [{ x: x0, y: y0 }];
+        for (const sgn of [1, -1]) {
+          let x = x0, y = y0, prev = null, L = 0;
+          const line = [];
+          while (L < (maxLen * res) / 2) {
+            let a = dirAt(x, y);
+            let dx = Math.cos(a), dy = Math.sin(a);
+            if (prev) { if (dx * prev.x + dy * prev.y < 0) { dx = -dx; dy = -dy; } } else { dx *= sgn; dy *= sgn; }
+            const nx = x + dx * step, ny = y + dy * step;
+            if (sAt(nx, ny) < 0.3 || !free(nx, ny, sepAt(nx, ny) * 0.6)) break;
+            x = nx; y = ny; prev = { x: dx, y: dy }; L += step;
+            line.push({ x, y });
+          }
+          if (sgn === 1) pts.push(...line); else pts.unshift(...line.reverse());
+        }
+        return pts;
+      };
+      // Startpunkte: Raster mit leichtem Versatz, Reihenfolge gemischt (natürlicheres Bild)
+      const seeds = [];
+      const gs = Math.max(1, (sp * res) * 0.5);
+      for (let y = gs / 2; y < H; y += gs) for (let x = gs / 2; x < W; x += gs) { const jx = x + (rnd() - 0.5) * gs, jy = y + (rnd() - 0.5) * gs; if (sAt(jx, jy) >= 0.45) seeds.push({ x: jx, y: jy, r: rnd() }); }
+      seeds.sort((a, b) => a.r - b.r);
+      for (const s0 of seeds) {
+        if (!free(s0.x, s0.y, sepAt(s0.x, s0.y))) continue;
+        const pts = trace(s0.x, s0.y);
+        let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+        if (L < res * Math.min(2, maxLen / 2)) continue;
+        pts.forEach(mark);
+        // leicht glätten (gleitendes Mittel), damit der Strich ruhig läuft
+        const sm = pts.map((p, i) => { let sx = 0, sy = 0, n = 0; for (let j = Math.max(0, i - 3); j <= Math.min(pts.length - 1, i + 3); j++) { sx += pts[j].x; sy += pts[j].y; n++; } return { x: sx / n, y: sy / n }; });
+        strokes.push(sm.map(toMM));
+      }
+      if (!strokes.length) continue;
+      // Striche in Stiche teilen und der Reihe nach verbinden (nächster Strichanfang oder -ende)
+      const out = [];
+      const used = new Array(strokes.length).fill(false);
+      let cur = strokes[0][0], left = strokes.length;
+      const resample = (pl) => {
+        const res2 = [pl[0]]; let acc = 0;
+        for (let i = 1; i < pl.length; i++) {
+          acc += Math.hypot(pl[i].x - pl[i - 1].x, pl[i].y - pl[i - 1].y);
+          const want = len * (0.8 + 0.4 * rnd());
+          if (acc >= want || i === pl.length - 1) { res2.push(pl[i]); acc = 0; }
+        }
+        return res2;
+      };
+      // grobes Raster für die Suche nach dem nächsten Strich
+      while (left) {
+        let bi = -1, bd = Infinity, rev = false;
+        for (let i = 0; i < strokes.length; i++) {
+          if (used[i]) continue;
+          const s = strokes[i], a = s[0], b = s[s.length - 1];
+          const da = (a.x - cur.x) ** 2 + (a.y - cur.y) ** 2, db = (b.x - cur.x) ** 2 + (b.y - cur.y) ** 2;
+          if (da < bd) { bd = da; bi = i; rev = false; }
+          if (db < bd) { bd = db; bi = i; rev = true; }
+        }
+        used[bi] = true; left--;
+        let s = strokes[bi]; if (rev) s = s.slice().reverse();
+        const pl = resample(s);
+        const far = Math.sqrt(bd) > 2.5;
+        pl.forEach((p, i) => out.push({ x: p.x, y: p.y, j: i === 0 && out.length && far ? 1 : 0 }));
+        if (o.double) for (let i = pl.length - 2; i >= 0; i--) out.push({ x: pl[i].x, y: pl[i].y, j: 0 });
+        cur = out[out.length - 1];
+      }
+      if (out.length) out[0].j = 0;
+      if (out.length < 60) continue; // Farben mit kaum Stichen lohnen keinen Garnwechsel
+      layers.push({ hex: '#' + C[ci].map((v) => Math.round(v).toString(16).padStart(2, '0')).join(''), stitches: out });
+    }
+    return layers;
+  }
+
+  HW.threadpaint = { paint };
+})(typeof window !== 'undefined' ? window : globalThis);
