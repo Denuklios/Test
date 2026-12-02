@@ -5,7 +5,7 @@
 
   const DEFAULTS = {
     run: { len: 2.5, style: 'single', closed: false, rw: 2, motif: 'wave', knotGap: 4, knotSize: 1.2 },
-    satin: { spacing: 0.4, pull: 0.15, underlay: 'center', split: 7, width: 3, shortSt: true, puff: false, raised: '0' },
+    satin: { spacing: 0.4, pull: 0.15, underlay: 'center', split: 7, width: 3, shortSt: true, puff: false, raised: '0', tilt: 0 },
     fill: {
       fillType: 'tatami', spacing: 0.4, len: 3.5, angle: 45, pull: 0.2, push: 0.2,
       underlay: 'tatami', ulSpacing: 3, border: 'none', borderWidth: 2, borderLen: 2.5, split: 7,
@@ -437,6 +437,19 @@
     const cs = p.spacing / 2;
     const cr = crossings(segs, cs);
     if (cr.length < 2) return [];
+    // Schräge (°): alle Stiche der Säule kippen, an den Enden weich auslaufend
+    const tilt = Math.max(-60, Math.min(60, Number(p.tilt) || 0));
+    if (tilt) {
+      const n = cr.length, tn = Math.tan((tilt * Math.PI) / 180), fadeN = Math.max(2, n * 0.08);
+      const orig = cr.map((c) => ({ a: { ...c.a }, b: { ...c.b } }));
+      for (let k = 0; k < n; k++) {
+        const p0 = orig[Math.max(0, k - 2)], p1 = orig[Math.min(n - 1, k + 2)];
+        const mx = (p1.a.x + p1.b.x - p0.a.x - p0.b.x) / 2, my = (p1.a.y + p1.b.y - p0.a.y - p0.b.y) / 2, L = Math.hypot(mx, my) || 1;
+        const off = (G.dist(orig[k].a, orig[k].b) * tn * Math.min(1, k / fadeN, (n - 1 - k) / fadeN)) / 2;
+        cr[k].a = { x: orig[k].a.x - (mx / L) * off, y: orig[k].a.y - (my / L) * off };
+        cr[k].b = { x: orig[k].b.x + (mx / L) * off, y: orig[k].b.y + (my / L) * off };
+      }
+    }
     const out = [];
     const inset = (c, d) => {
       const L = G.dist(c.a, c.b);

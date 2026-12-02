@@ -454,6 +454,11 @@
     if (draft) drawDraft();
     drawGarmentCalib();
     try { updateScrollbars(); } catch (e) { /* Leisten noch nicht angelegt */ }
+    if (tool === 'angle' && angleStart && mouse.mm) {
+      const a = toScr(angleStart), b = toScr(mouse.mm);
+      ctx.save(); ctx.strokeStyle = '#1769c2'; ctx.lineWidth = 2; ctx.setLineDash([5, 3]);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
+    }
     if (tool === 'knife' && knifeStart && mouse.mm) {
       const a = toScr(knifeStart), b = toScr(mouse.mm);
       ctx.save(); ctx.strokeStyle = '#d32f2f'; ctx.lineWidth = 2; ctx.setLineDash([6, 3]);
@@ -768,6 +773,7 @@
       ['underlay', 'Unterlage', 'select', [['none', 'keine'], ['center', 'Mittellauf'], ['edge', 'Kantenlauf'], ['zigzag1', 'Zickzack (einfach)'], ['zigzag', 'Doppelzickzack (über Kreuz)'], ['edge+zigzag', 'Kante + Doppelzickzack'], ['center+zigzag', 'Mitte + Doppelzickzack']]],
       ['split', 'Auto-Split ab (mm, 0=aus)', 'num', 0, 12, 0.5],
       ['shortSt', 'Kurzstiche in Bögen', 'bool'],
+      ['tilt', 'Schräge der Stiche (°)', 'num', -60, 60, 1],
       ['raised', 'Erhöht (Polster darunter)', 'select', [['0', 'aus'], ['1', '1 Lage'], ['2', '2 Lagen'], ['3', '3 Lagen']]],
       ['puff', '3D-Puff (Schaum)', 'bool'],
     ],
@@ -1142,6 +1148,7 @@
       ellipse: 'Ziehen, um einen Kreis/eine Ellipse zu erstellen (Shift = Kreis).',
       text: 'Auf die Arbeitsfläche klicken, um Text einzufügen.',
       knife: 'Messer: zwei Punkte klicken – die Linie teilt die ausgewählten Flächen (oder alle Flächen, die sie kreuzt).',
+      angle: 'Stichwinkel: zwei Punkte quer über eine Satinsäule oder einen Buchstaben klicken – dort laufen die Stiche dann genau in dieser Richtung. Mehrere Linien formen den Bogen. Rückgängig mit Strg+Z.',
       manual: 'Jeder Linksklick = ein Stich, Rechtsklick = Sprung. Enter = fertig.',
     };
     let h = H[tool] || '';
@@ -1161,7 +1168,7 @@
   }
 
   function setTool(t) {
-    knifeStart = null;
+    knifeStart = null; angleStart = null;
     if (draft) finishDraft(true);
     tool = t;
     draft = null;
@@ -1605,7 +1612,7 @@
     const p = toMM(e.offsetX, e.offsetY);
     mouse = { x: e.offsetX, y: e.offsetY, mm: p };
     $('#coords').textContent = `X ${fmt(p.x)}  Y ${fmt(-p.y)} mm`;
-    if (!drag) { if (draft || (tool === 'knife' && knifeStart)) draw(); return; }
+    if (!drag) { if (draft || (tool === 'knife' && knifeStart) || (tool === 'angle' && angleStart)) draw(); return; }
     if (Math.hypot(e.offsetX - drag.sx, e.offsetY - drag.sy) > 4) drag.moved = true;
     drag.cx = e.offsetX; drag.cy = e.offsetY;
     if (drag.kind === 'pan') { view.ox = drag.ox + e.offsetX - drag.sx; view.oy = drag.oy + e.offsetY - drag.sy; draw(); }
@@ -1673,6 +1680,12 @@
     if (d.kind !== 'click' || d.moved) { if (d.kind === 'node' || d.kind === 'angle') changed(); return; }
     // Klick ohne Ziehen in Digitalisierwerkzeugen
     if (tool === 'text') { textDialog(p); return; }
+    if (tool === 'angle') {
+      if (!angleStart) { angleStart = p; draw(); return; }
+      const a = angleStart; angleStart = null;
+      angleLine(a, p);
+      return;
+    }
     if (tool === 'knife') {
       if (!knifeStart) { knifeStart = p; draw(); return; }
       const a = knifeStart; knifeStart = null;
@@ -3749,7 +3762,47 @@
   }
 
   /* ---------- Formen verrechnen ---------- */
-  let knifeStart = null;
+  let knifeStart = null, angleStart = null;
+  // Stichwinkel: Linie quer über eine Satinsäule (A) ziehen -> an dieser Stelle laufen die Stiche genau in Linienrichtung
+  // (es wird ein neues Kantenpaar eingefügt; die Stiche dazwischen drehen sich weich mit)
+  function angleLine(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
+    if (L < 0.5) return;
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    // Schnitt der (verlängerten) Linie mit einem Streckenzug: nächster Schnitt zur Linienmitte
+    const hit = (pl) => {
+      let best = null;
+      for (let i = 0; i + 1 < pl.length; i++) {
+        const p = pl[i], q = pl[i + 1], ex = q.x - p.x, ey = q.y - p.y, den = dx * ey - dy * ex;
+        if (Math.abs(den) < 1e-9) continue;
+        const t = ((p.x - a.x) * ey - (p.y - a.y) * ex) / den, u = ((p.x - a.x) * dy - (p.y - a.y) * dx) / den;
+        if (u < 0 || u > 1) continue;
+        const pt = { x: a.x + dx * t, y: a.y + dy * t }, dm = G.dist(pt, mid);
+        if (!best || dm < best.dm) best = { pt, i, dm };
+      }
+      return best;
+    };
+    const cand = (sel.size ? selected() : st.objects).filter((o) => o.type === 'colA' && !o.hidden);
+    let done = 0;
+    pushUndo();
+    for (const o of cand) {
+      const Lc = [], Rc = [];
+      for (let i = 0; i + 1 < o.points.length; i += 2) { Lc.push(o.points[i]); Rc.push(o.points[i + 1]); }
+      if (Lc.length < 2) continue;
+      const pL = G.buildPath(Lc, false), pR = G.buildPath(Rc, false);
+      const hl = hit(pL.pts), hr = hit(pR.pts);
+      if (!hl || !hr || hl.dm > L || hr.dm > L) continue;
+      const seg = (path, i) => { let k = 0; while (k + 1 < path.idx.length && path.idx[k + 1] <= i) k++; return k; };
+      const kl = seg(pL, hl.i), kr = seg(pR, hr.i);
+      if (kl !== kr) continue; // Linie muss innerhalb eines Abschnitts der Säule liegen
+      o.points.splice((kl + 1) * 2, 0, { x: hl.pt.x, y: hl.pt.y, c: true }, { x: hr.pt.x, y: hr.pt.y, c: true });
+      invalidate(o);
+      done++;
+    }
+    if (!done) { undoStack.pop(); hintFlash(tr('Keine Satinsäule (A) gekreuzt – Linie quer über die Säule ziehen, z. B. über einen Buchstaben.')); draw(); return; }
+    changed();
+    hintFlash(tr('Stichwinkel gesetzt') + (done > 1 ? ' (' + done + ')' : ''));
+  }
   // ersetzt Objekt o durch die Formen shapes (gleiche Farbe/Parameter)
   function replaceWithShapes(o, shapes) {
     const idx = st.objects.indexOf(o);
@@ -4480,7 +4533,7 @@
   const WHEEL_ACTIONS = [
     ['t:select', '⬚', 'Auswählen'], ['t:reshape', '◇', 'Umformen'], ['t:run', '┄', 'Laufstich'], ['t:triple', '☰', 'Dreifachstich'],
     ['t:colC', '▬', 'Satinlinie'], ['t:colA', '⫽', 'Satin A'], ['t:colB', '∥', 'Satin B'], ['t:fill', '▰', 'Fläche'],
-    ['t:rect', '▭', 'Rechteck'], ['t:ellipse', '◯', 'Ellipse'], ['t:text', 'A', 'Text'], ['t:knife', '✂', 'Messer'], ['t:manual', '✚', 'Einzelstiche'],
+    ['t:rect', '▭', 'Rechteck'], ['t:ellipse', '◯', 'Ellipse'], ['t:text', 'A', 'Text'], ['t:knife', '✂', 'Messer'], ['t:angle', '⟋', 'Stichwinkel'], ['t:manual', '✚', 'Einzelstiche'],
     ['c:autoDigitize', '✨', 'Auto-Digitalisieren'], ['c:photoStitch', '🖼', 'PhotoStitch'], ['c:kaleido', '❋', 'Kaleido'], ['c:outlineOffset', '◌', 'Umriss'],
     ['c:applique', '◍', 'Applikation'], ['c:duplicate', '⧉', 'Duplizieren'], ['c:mirrorH', '⇋', 'Spiegeln'], ['c:rotate', '↻', 'Drehen…'],
     ['c:toggleTrue', '🧵', 'Fadenansicht'], ['c:check', '✔', 'Prüfen'], ['c:optimizeOrder', '⇅', 'Reihenfolge opt.'], ['c:exportDst', '⤓', 'Sticken (DST)'], ['', '', '– leer –'],
