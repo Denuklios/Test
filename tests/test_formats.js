@@ -1,4 +1,4 @@
-// Rundreise PES/JEF/EXP: schreiben, mit eigenem Leser zurücklesen, Stiche/Farben/Ausdehnung vergleichen.
+// Rundreise PES/JEF/EXP/VP3/HUS/XXX/SEW/PEC: schreiben, mit eigenem Leser zurücklesen, Stiche/Farben/Ausdehnung vergleichen.
 // Aufruf: node tests/test_formats.js [ausgabeordner]  (schreibt dann test.pes/.jef/.exp + test.json zum Gegenprüfen)
 require('../js/geometry.js'); require('../js/stitchgen.js'); require('../js/dst.js'); require('../js/dst_io.js'); require('../js/formats.js');
 const HW = globalThis.HW, S = HW.stitch, D = HW.dst, F = HW.formats;
@@ -40,7 +40,7 @@ const uniq = (list, cx = 0, cy = 0) => {
 const ref = uniq(cmds, (s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2);
 const out = process.argv[2];
 const info = { stitches: ref.length, colors: s.colors, w: s.w, h: s.h, trims: s.trims, formats: {} };
-for (const fmt of ['pes', 'jef', 'exp']) {
+for (const fmt of ['pes', 'jef', 'exp', 'vp3', 'hus', 'xxx', 'sew', 'pec']) {
   const buf = F.write(fmt, cmds, palette, { firstColor: 0, name: 'Test', date: '20260101120000' });
   ok(buf instanceof Uint8Array && buf.length > 20, `${fmt}: ${buf.length} Byte geschrieben`);
   const r = F.read(fmt, buf);
@@ -52,7 +52,7 @@ for (const fmt of ['pes', 'jef', 'exp']) {
   ok(s2.colors === s.colors, `${fmt}: Farbblöcke ${s2.colors} / ${s.colors}`);
   ok(Math.abs(s2.w - s.w) <= 0.2 && Math.abs(s2.h - s.h) <= 0.2, `${fmt}: Größe ${s2.w.toFixed(1)} x ${s2.h.toFixed(1)} / ${s.w.toFixed(1)} x ${s.h.toFixed(1)} mm`);
   ok(Math.abs((s2.x0 + s2.x1) / 2) <= 0.1 && Math.abs((s2.y0 + s2.y1) / 2) <= 0.1, `${fmt}: Design zentriert`);
-  if (fmt !== 'jef') ok(s2.trims >= s.trims, `${fmt}: Schnitte ${s2.trims} (>= ${s.trims})`);
+  if (fmt !== 'jef' && fmt !== 'sew') ok(s2.trims >= s.trims, `${fmt}: Schnitte ${s2.trims} (>= ${s.trims})`);
   if (fmt === 'exp') ok(r.colors.length === 0, 'exp: keine Farbliste');
   else {
     ok(r.colors.length === s.colors, `${fmt}: ${r.colors.length} Farben: ${r.colors.join(' ')}`);
@@ -69,6 +69,6 @@ ok(pes.colors[0] === '#ed171f' && pes.colors[1] === '#0a55a3', `pes: nächste PE
 const jef = F.write('jef', cmds, palette);
 ok(new DataView(jef.buffer).getInt32(32, true) === 3, 'jef: Rahmen 126x110 gewählt');
 // leeres Design darf nicht abstürzen
-for (const fmt of ['pes', 'jef', 'exp']) ok(F.read(fmt, F.write(fmt, [], palette)).cmds.length === 0, `${fmt}: leeres Design`);
+for (const fmt of ['pes', 'jef', 'exp', 'vp3', 'hus', 'xxx', 'sew', 'pec']) ok(F.read(fmt, F.write(fmt, [], palette)).cmds.length === 0, `${fmt}: leeres Design`);
 if (out) fs.writeFileSync(path.join(out, 'test.json'), JSON.stringify(info));
 process.exit(fails ? 1 : 0);

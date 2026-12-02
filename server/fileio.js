@@ -1,4 +1,4 @@
-/* Stickdateien schreiben und lesen – nur auf dem Server (DST, PES, JEF, EXP).
+/* Stickdateien schreiben und lesen – nur auf dem Server (DST, PES, PEC, JEF, EXP, VP3, HUS, XXX, SEW).
    Lädt dieselben Dateien wie die Offline-Version des Programms. */
 'use strict';
 const path = require('path');
@@ -8,7 +8,7 @@ globalThis.window = undefined;
 for (const f of ['geometry', 'dst', 'dst_io', 'formats']) require(path.join(root, 'js', f + '.js'));
 const HW = globalThis.HW;
 
-const FORMATS = ['dst', 'pes', 'jef', 'exp'];
+const FORMATS = ['dst', 'pes', 'jef', 'exp', 'vp3', 'hus', 'xxx', 'sew', 'pec'];
 const MAX_CMDS = 3e6;
 
 function cleanCmds(cmds) {
@@ -40,7 +40,7 @@ function write(fmt, cmds, palette, opts = {}) {
 
 function read(fmt, bytes) {
   if (fmt === 'dst') return { cmds: HW.dst.readDST(bytes), colors: [] };
-  if (['pes', 'pec', 'jef', 'exp'].includes(fmt)) return HW.formats.read(fmt, bytes);
+  if (['pes', 'pec', 'jef', 'exp', 'vp3', 'hus', 'xxx', 'sew'].includes(fmt)) return HW.formats.read(fmt, bytes);
   throw new Error('Unbekanntes Format');
 }
 

@@ -1906,7 +1906,7 @@
   }
 
   /* ---------- Export in mehreren Formaten, Teamnamen, Mehrfach-Einspannung ---------- */
-  const EXPORT_FMTS = () => [['dst', 'DST – Tajima / Texi'], ...(HW.formats || HW.online ? [['pes', 'PES – Brother'], ['jef', 'JEF – Janome'], ['exp', 'EXP – Melco / Bernina']] : [])];
+  const EXPORT_FMTS = () => [['dst', 'DST – Tajima / Texi'], ...(HW.formats || HW.online ? [['pes', 'PES – Brother'], ['jef', 'JEF – Janome'], ['exp', 'EXP – Melco / Bernina'], ['vp3', 'VP3 – Pfaff / Husqvarna Viking'], ['hus', 'HUS – Husqvarna Viking (ältere)'], ['xxx', 'XXX – Singer'], ['sew', 'SEW – Janome (ältere)'], ['pec', 'PEC – Brother (ältere)']] : [])];
   const safeName = (n) => String(n).replace(/[^\w\-äöüÄÖÜß ]/g, '_').trim() || 'design';
   // Stickdatei erzeugen – online auf dem Server (nur mit gültiger Lizenz), offline im Browser
   async function exportBytes(c, name, fmt) {
@@ -3808,7 +3808,7 @@
         loadProject(JSON.parse(txt), f.name);
       } catch (e) { modal('Fehler', '<p>Datei konnte nicht gelesen werden.</p>'); }
     }, 'text'),
-    importDst: () => pickFile('.dst,.DST,.pes,.PES,.jef,.JEF,.exp,.EXP,.pec,.PEC', async (buf, f) => {
+    importDst: () => pickFile('.dst,.DST,.pes,.PES,.jef,.JEF,.exp,.EXP,.pec,.PEC,.vp3,.VP3,.hus,.HUS,.xxx,.XXX,.sew,.SEW', async (buf, f) => {
       const ext = (f.name.split('.').pop() || 'dst').toLowerCase();
       let c, colors = [];
       try {
@@ -3818,7 +3818,7 @@
         else { const r = HW.formats.read(ext, new Uint8Array(buf)); c = r.cmds; colors = r.colors || []; }
       } catch (e) { return modal('Import', `<p>Datei konnte nicht gelesen werden: ${String(e.message || e).replace(/</g, '&lt;')}</p>`); }
       pushUndo();
-      // Garnfarben aus PES/JEF übernehmen
+      // Garnfarben aus der Datei übernehmen (PES, JEF, VP3, HUS, XXX, SEW)
       const colIdx = colors.map((hx) => addPaletteColor(hx, 'Import'));
       if (colIdx.length) renderPalette();
       let ci = 0, cur = [];

@@ -19,7 +19,7 @@
     'cmd:library': ['Design-Bibliothek', 'Alle in der Bibliothek abgelegten Designs mit Vorschaubild. Suchen nach Name, Kunde oder Stichwort und mit einem Klick öffnen.'],
     'cmd:librarySave': ['In Bibliothek speichern', 'Legt das aktuelle Design mit Vorschaubild, Stichworten und Kunde in der Bibliothek ab (im Browser dieses Computers).'],
     'cmd:importVector': ['Vektorgrafik importieren', 'Lädt ein Logo als SVG, PDF oder AI und wandelt die Formen automatisch in Stickobjekte um. Beste Qualität für Logos.'],
-    'cmd:importDst': ['Stickdatei importieren', 'Öffnet eine fertige Stickdatei (DST, PES, JEF, EXP). Die Stiche lassen sich ansehen, verschieben und einzeln bearbeiten.'],
+    'cmd:importDst': ['Stickdatei importieren', 'Öffnet eine fertige Stickdatei (DST, PES, PEC, JEF, EXP, VP3, HUS, XXX, SEW). Die Stiche lassen sich ansehen, verschieben und einzeln bearbeiten.'],
     'cmd:exportDst': ['Stickdatei exportieren', 'Erzeugt die Datei für die Stickmaschine. Für die Texi 1501 „DST“ wählen, auf einen USB-Stick kopieren und an der Maschine laden.'],
     'cmd:teamNames': ['Teamnamen', 'Ein Design, viele Namen: Text als Platzhalter, Namensliste eingeben – je Name entsteht eine eigene Stickdatei (alles in einer ZIP).'],
     'cmd:multiHoop': ['Mehrere Einspannungen', 'Für Motive, die größer als der Rahmen sind: teilt das Design in mehrere Dateien mit Passkreuzen zum genauen Ausrichten.'],
