@@ -2936,6 +2936,61 @@
       } }]);
   }
 
+  // Laufstich-Zeichnung: dunkle Bereiche des Vorlagenbilds (Foto, Logo, SVG) werden mit Laufstichreihen hin und her
+  // gefüllt – wie eine Bleistiftschraffur. Graustufen: dunklere Stellen bekommen zusätzliche Reihen.
+  function sketchDialog() {
+    const b = st.bg;
+    if (!b || !b._img) return modal('Laufstich-Zeichnung', '<p>Zuerst ein Bild einfügen (Foto, Zeichnung, Logo oder SVG).</p>', [{ label: 'Abbrechen' }, { label: 'Bild einfügen…', primary: true, action: () => { run('insertImage', () => sketchDialog()); } }]);
+    modal('Laufstich-Zeichnung aus Bild',
+      '<p>Das Vorlagenbild wird mit einem einfachen Laufstich nachgezeichnet: dunkle Bereiche werden in Reihen hin und her gestickt, wie eine Schraffur mit dem Bleistift. Am besten für einfarbige Logos, Zeichnungen und Silhouetten. Bei Fotos gibt „Graustufen“ den dunkleren Stellen mehr Reihen.</p>' +
+      field('Art', '<select id="skM"><option value="mono">Einfarbig (hell/dunkel)</option><option value="gray">Graustufen (3 Stufen)</option></select>') +
+      field('Schwelle hell/dunkel (%)', '<input id="skT" type="number" value="50" min="5" max="95" step="5">') +
+      field('Reihenabstand (mm)', '<input id="skS" type="number" value="1.2" min="0.4" max="5" step="0.1">') +
+      field('Stichlänge (mm)', '<input id="skL" type="number" value="2.5" min="1" max="6" step="0.1">') +
+      field('Winkel der Reihen (°)', '<input id="skA" type="number" value="45" step="5">') +
+      field('Kontur mitsticken (Laufstich um die Formen)', '<input type="checkbox" id="skO" checked>') +
+      field('Kleine Flecken weglassen bis (mm²)', '<input id="skMin" type="number" value="2" min="0" max="50" step="0.5">') +
+      field('Farbe', `<select id="skC">${st.palette.map((c, i) => `<option value="${i}" ${i === st.curColor ? 'selected' : ''}>${i + 1}. ${(c.name || c.hex).replace(/</g, '&lt;')}</option>`).join('')}</select>`),
+      [{ label: 'Abbrechen' }, { label: 'Erstellen', primary: true, action: () => {
+        const B = HW.boolean;
+        const gr = B.grid({ x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h });
+        // Bild in der Auflösung des Rasters (10 Punkte je mm) einlesen
+        const cv2 = document.createElement('canvas'); cv2.width = gr.w; cv2.height = gr.h;
+        const x = cv2.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, gr.w, gr.h);
+        x.drawImage(b._img, (b.x - gr.x0) * B.RES, (b.y - gr.y0) * B.RES, b.w * B.RES, b.h * B.RES);
+        const D = x.getImageData(0, 0, gr.w, gr.h).data;
+        const dark = new Float32Array(gr.w * gr.h);
+        for (let i = 0; i < dark.length; i++) dark[i] = 1 - (0.299 * D[i * 4] + 0.587 * D[i * 4 + 1] + 0.114 * D[i * 4 + 2]) / 255;
+        const t = Math.max(0.05, Math.min(0.95, (num('skT') || 50) / 100));
+        const sp = Math.max(0.4, num('skS') || 1.2), len = Math.max(1, num('skL') || 2.5), ang = num('skA') || 0;
+        const minA = Math.max(0, num('skMin') || 0), outline = $('#skO').checked, ci = parseInt(val('skC'), 10) || 0;
+        // Stufen: einfarbig eine Schwelle; Graustufen drei Schwellen mit wachsender Dichte
+        const levels = val('skM') === 'gray'
+          ? [{ t: Math.max(0.12, t - 0.25), sp: sp * 2, a: ang }, { t, sp: sp * 2, a: ang + 90 }, { t: Math.min(0.92, t + 0.22), sp: sp * 1.4, a: ang + 45 }]
+          : [{ t, sp, a: ang }];
+        const made = [];
+        levels.forEach((lv, li) => {
+          const mask = new Uint8Array(gr.w * gr.h);
+          for (let i = 0; i < mask.length; i++) mask[i] = dark[i] >= lv.t ? 1 : 0;
+          const shapes = B.maskToShapes(gr, mask, Math.max(0.3, minA));
+          for (const sh of shapes) {
+            const pts = (r) => r.map((p) => ({ x: p.x, y: p.y, c: p.c !== false }));
+            made.push(makeObj('fill', {
+              points: pts(sh.outer), holes: sh.holes.map(pts), color: ci, autoFab: false, sketch: true,
+              params: { ...S.DEFAULTS.fill, fillType: 'tatami', spacing: lv.sp, len, angle: lv.a, underlay: 'none', pull: 0, push: 0, border: outline && li === 0 ? 'run' : 'none', borderLen: Math.min(2.5, len) },
+            }));
+          }
+        });
+        if (!made.length) return modal('Laufstich-Zeichnung', '<p>Im Bild wurden keine dunklen Bereiche gefunden. Die Schwelle erhöhen oder ein kontrastreicheres Bild wählen.</p>');
+        pushUndo();
+        st.objects.push(...made);
+        sel = new Set(made.map((o) => o.id));
+        changed();
+        hintFlash(tr('Laufstich-Zeichnung:') + ' ' + made.length + ' ' + tr('Bereiche'));
+      } }]);
+  }
+
   // PhotoStitch: Vorlagenbild in Zickzack-Reihen, deren Breite der Dunkelheit folgt
   function photoStitchDialog() {
     const b = st.bg;
@@ -4263,6 +4318,7 @@
     trapunto: () => trapuntoDialog(),
     kaleido: () => kaleidoDialog(),
     photoStitch: () => photoStitchDialog(),
+    sketch: () => sketchDialog(),
     outlineOffset: () => outlineDialog(),
     capSort: () => capDialog(),
     delColor: () => {
