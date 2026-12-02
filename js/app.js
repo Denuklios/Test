@@ -706,6 +706,7 @@
       ['underlay', 'Unterlage', 'select', [['none', 'keine'], ['center', 'Mittellauf'], ['edge', 'Kantenlauf'], ['zigzag', 'Zickzack'], ['edge+zigzag', 'Kante + Zickzack'], ['center+zigzag', 'Mitte + Zickzack']]],
       ['split', 'Auto-Split ab (mm, 0=aus)', 'num', 0, 12, 0.5],
       ['shortSt', 'Kurzstiche in Bögen', 'bool'],
+      ['raised', 'Erhöht (Polster darunter)', 'select', [['0', 'aus'], ['1', '1 Lage'], ['2', '2 Lagen'], ['3', '3 Lagen']]],
       ['puff', '3D-Puff (Schaum)', 'bool'],
     ],
     fill: [

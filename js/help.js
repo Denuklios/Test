@@ -137,6 +137,7 @@
     'p:satin.spacing': ['Dichte (Abstand)', 'Abstand zwischen den Satin-Stichen. Kleiner = dichter und deckender, aber härter. Üblich: 0,35–0,45 mm.'],
     'p:satin.pull': ['Zugkompensation', 'Der Faden zieht den Stoff zusammen, Satin wird schmaler als gezeichnet. Dieser Wert macht die Säule etwas breiter. Üblich: 0,1–0,3 mm.'],
     'p:satin.underlay': ['Unterlage', 'Stiche unter dem Satin, die den Stoff festhalten und den Satin anheben. Schmal: Mittellauf. Breit: Kante + Zickzack.'],
+    'p:satin.raised': ['Erhöhter Satin', 'Unter den Satin kommt ein Polster aus Laufstichen in Säulenrichtung, quer zum Deckstich. Dadurch wölbt sich der Satin wie ein Wulst, ohne Schaum. 1 Lage = leicht erhaben, 2–3 Lagen = deutlich erhaben. Gut für Schriftzüge, Ränder und Monogramme ab etwa 3 mm Breite.'],
     'p:satin.split': ['Auto-Split', 'Satinstiche länger als dieser Wert werden geteilt, damit sie nicht hängen bleiben. Üblich: 7 mm. 0 = nie teilen.'],
     'p:shortSt': ['Kurzstiche in Bögen', 'An der Innenseite von Kurven und Ecken endet jeder zweite Stich früher – sonst häufen sich dort die Einstiche zu einem Knubbel.'],
     'p:puff': ['3D-Puff (Schaum)', 'Für erhabene Stickerei mit Schaum: sehr dicht, ohne Unterlage, Enden verstärkt, Maschine stoppt zum Auflegen des Schaums.'],

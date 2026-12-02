@@ -22,4 +22,15 @@ for (const [style, pr] of cases) {
 const kn = gen({ style: 'candle', knotGap: 4 });
 const L = G.polyLength(line), centers = kn.filter((q, i) => i > 0 && G.dist(q, kn[i - 1]) > 1.1 && G.dist(q, kn[i - 1]) < 1.3).length;
 ok(centers > (L / 4) * 10, `Knötchen: ${centers} Sternstiche für ${Math.round(L / 4) + 1} Knoten`);
+// Erhöhter Satin: Polster bleibt innerhalb der Säule, mehr Lagen = mehr Stiche, keine Sprünge
+{
+  const pts = [{ x: 0, y: 0 }, { x: 0, y: 5 }, { x: 40, y: 2 }, { x: 40, y: 7 }];
+  let prev = 0;
+  for (const r of ['0', '1', '2', '3']) {
+    const st = S.generate({ type: 'colA', points: pts.map((q) => ({ ...q })), params: { ...S.DEFAULTS.satin, raised: r } });
+    const outside = st.filter((q) => q.y < -0.4 || q.y > 7.4 || q.x < -0.4 || q.x > 40.4).length;
+    ok(st.length > prev && outside === 0 && !st.some((q) => q.j), `Erhöhter Satin ${r} Lagen: ${st.length} Stiche, alle in der Säule`);
+    prev = st.length;
+  }
+}
 if (fails) { console.log(fails + ' Fehler'); process.exit(1); }

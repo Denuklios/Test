@@ -5,7 +5,7 @@
 
   const DEFAULTS = {
     run: { len: 2.5, style: 'single', closed: false, rw: 2, motif: 'wave', knotGap: 4, knotSize: 1.2 },
-    satin: { spacing: 0.4, pull: 0.15, underlay: 'center', split: 7, width: 3, shortSt: true, puff: false },
+    satin: { spacing: 0.4, pull: 0.15, underlay: 'center', split: 7, width: 3, shortSt: true, puff: false, raised: '0' },
     fill: {
       fillType: 'tatami', spacing: 0.4, len: 3.5, angle: 45, pull: 0.2, push: 0.2,
       underlay: 'tatami', border: 'none', borderWidth: 2, borderLen: 2.5, split: 7,
@@ -388,6 +388,29 @@
       const t = L > 0 ? Math.min(0.45, d / L) : 0;
       return { a: G.lerp(c.a, c.b, t), b: G.lerp(c.b, c.a, t) };
     };
+    // Erhöhter Satin: Polster aus Laufstichen in Säulenrichtung unter dem Deckstich (quer zu ihm),
+    // je Lage mehrere Bahnen hin und her; der Satin liegt darüber gewölbt wie ein Wulst
+    const layers = Math.max(0, Math.min(3, Math.round(Number(p.raised) || 0)));
+    if (layers && p.style !== 'e') {
+      const pts = [];
+      for (let k = 0; k < cr.length; k += Math.max(1, Math.round(1 / cs))) pts.push(cr[k]);
+      if (pts[pts.length - 1] !== cr[cr.length - 1]) pts.push(cr[cr.length - 1]);
+      const wAvg = pts.reduce((s2, c) => s2 + G.dist(c.a, c.b), 0) / pts.length;
+      const lanes = Math.max(2, Math.round((wAvg * 0.7) / 0.7));
+      let fwd = true;
+      for (let ly = 0; ly < layers; ly++) {
+        // jede Lage etwas schmaler, damit die Wölbung zur Mitte hin am höchsten ist
+        const marg = 0.15 + ly * 0.07, sh = ly % 2 ? 0.5 : 0;
+        for (let l = 0; l < lanes; l++) {
+          const t = marg + ((1 - 2 * marg) * (l + 0.5 + sh * (l < lanes - 1 ? 1 : 0))) / lanes;
+          const lane = pts.map((c) => G.lerp(c.a, c.b, Math.min(1 - marg, t)));
+          runAlong(out, fwd ? lane : lane.slice().reverse(), 2);
+          fwd = !fwd;
+        }
+      }
+      // zurück zum Anfang der Säule (innen, wird vom Deckstich verdeckt)
+      if (!fwd && !obj._back) runAlong(out, pts.map((c) => G.lerp(c.a, c.b, 0.5)).reverse(), 3);
+    }
     // Unterlage
     const ul = p.underlay || 'none';
     const step = Math.max(1, Math.round(2 / cs));
