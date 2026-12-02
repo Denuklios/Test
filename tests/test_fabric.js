@@ -10,7 +10,17 @@ const count = (o, fab) => S.generate(o, fab).length;
 // Satin: schmal lockerer als breit (Abstand), Unterlage nach Breite
 const e1 = F.effective(col(1), 'baumwolle').params, e5 = F.effective(col(5), 'baumwolle').params;
 ok(e1.spacing > e5.spacing, `Abstand schmal ${e1.spacing} > breit ${e5.spacing}`);
-ok(e1.underlay === 'none' && e5.underlay === 'edge+zigzag', `Unterlage schmal "${e1.underlay}", breit "${e5.underlay}"`);
+const e08 = F.effective(col(0.8), 'baumwolle').params, e3 = F.effective(col(3), 'baumwolle').params;
+ok(e08.underlay === 'none' && e1.underlay === 'center' && e3.underlay === 'edge' && e5.underlay === 'edge+zigzag', `Unterlage 0,8 mm "${e08.underlay}", 1 mm "${e1.underlay}", 3 mm "${e3.underlay}", 5 mm "${e5.underlay}"`);
+ok(e5.spacing >= 0.37 && e5.spacing <= 0.4, `breiter Satin auf Baumwolle ${e5.spacing} mm (Richtwert 0,38–0,40)`);
+ok(F.effective(col(3), 'baumwolle').params.pull <= 0.22, `Zugausgleich Baumwolle 3 mm: ${F.effective(col(3), 'baumwolle').params.pull} mm (Richtwert 0,15–0,2)`);
+ok(F.effective(fill(), 'tshirt').params.underlay === 'tatami2' && F.effective(fill(), 'tshirt').params.ulSpacing === 2, 'T-Shirt: doppelte Tatami-Unterlage, 2 mm');
+ok(F.effective(fill(), 'baumwolle').params.ulSpacing === 3, 'Baumwolle: Unterlage 3 mm');
+ok(count({ ...fill(), params: { ...S.DEFAULTS.fill, underlay: 'tatami2', ulSpacing: 2 } }) > count({ ...fill(), params: { ...S.DEFAULTS.fill, underlay: 'tatami', ulSpacing: 2 } }), 'doppelte Unterlage hat mehr Stiche');
+F.setThreadWeight(60);
+const fine = F.effective(col(3), 'baumwolle').params.spacing;
+F.setThreadWeight(40);
+ok(fine < F.effective(col(3), 'baumwolle').params.spacing && fine >= 0.29, `60er Garn dichter: ${fine} mm`);
 ok(e5.pull > e1.pull, `Zugausgleich wächst mit Breite (${e1.pull} → ${e5.pull})`);
 // Stoffe unterscheiden sich
 const leder = count(col(4), 'leder'), frottee = count(col(4), 'frottee'), tshirt = F.effective(col(4), 'tshirt').params;

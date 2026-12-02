@@ -171,6 +171,18 @@
   function checkDesign(objects, cmds, m, fabId) {
     const issues = [];
     for (const o of objects) issues.push(...checkObject(o, m, fabId));
+    // Schrifthöhe: mit 40er Garn werden Blockbuchstaben unter ca. 6 mm unleserlich, mit 60er Garn geht es bis ca. 3 mm
+    const tw = (HW.fabric && HW.fabric.threadWeight) || 40;
+    const minH = tw >= 60 ? 3 : tw <= 30 ? 8 : 6;
+    const seen = new Set();
+    for (const o of objects) {
+      if (o.hidden || !o.textSpec || seen.has(o.grp)) continue;
+      seen.add(o.grp);
+      const h = +o.textSpec.height || 0;
+      if (h && h < minH) issues.push({ code: 'textSmall', sev: 'warnung', msg: `Schrift „${String(o.textSpec.text).slice(0, 20)}“ nur ${fmt(h)} mm hoch (empfohlen ab ${minH} mm bei ${tw}er Garn)`,
+        why: tw >= 60 ? 'Auch mit feinem Garn laufen so kleine Buchstaben zu.' : 'Kleine Buchstaben laufen mit 40er Garn zu und werden unleserlich. Schrift größer machen oder unter Einstellungen → Maschine die Garnstärke 60 wählen (feineres Garn, Nadel 65/9–70/10).',
+        obj: o.id, at: centerOf(o) });
+    }
     const hs = hotspots(cmds, m);
     if (hs.length) {
       const h = hs[0];

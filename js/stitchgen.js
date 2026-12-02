@@ -8,7 +8,7 @@
     satin: { spacing: 0.4, pull: 0.15, underlay: 'center', split: 7, width: 3, shortSt: true, puff: false, raised: '0' },
     fill: {
       fillType: 'tatami', spacing: 0.4, len: 3.5, angle: 45, pull: 0.2, push: 0.2,
-      underlay: 'tatami', border: 'none', borderWidth: 2, borderLen: 2.5, split: 7,
+      underlay: 'tatami', ulSpacing: 3, border: 'none', borderWidth: 2, borderLen: 2.5, split: 7,
       pattern: 'diamond', waveAmp: 1.5, waveLen: 12, gradEnd: 2, crossSize: 2.5, crossDouble: false, motif: 'heart', motifSize: 6, motifGap: 1.1,
     },
   };
@@ -1130,7 +1130,12 @@
       runAlong(out, edge, 2.5);
       start = out[out.length - 1];
     }
-    if (ul.includes('tatami')) addRot(ang + Math.PI / 2, { spacing: 2.2, len: 3.5, pull: 0, inset: 0.45 });
+    // Flächenunterlage quer zur Deckrichtung; 'tatami2' = zwei Lagen über Kreuz (±45°) für Strick und Flor
+    const ulSp = Math.max(1.2, Math.min(5, p.ulSpacing || 3));
+    if (ul === 'tatami2') {
+      addRot(ang + Math.PI / 4, { spacing: ulSp, len: 3.5, pull: 0, inset: 0.45 });
+      addRot(ang - Math.PI / 4, { spacing: ulSp, len: 3.5, pull: 0, inset: 0.45 });
+    } else if (ul.includes('tatami')) addRot(ang + Math.PI / 2, { spacing: ulSp, len: 3.5, pull: 0, inset: 0.45 });
     const ft = p.fillType || 'tatami';
     const satinFill = ft === 'satin';
     if ((HW.fills && (ft === 'contour' || ft === 'spiral' || ft === 'cross')) || ft === 'motif') {

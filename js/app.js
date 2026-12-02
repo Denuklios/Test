@@ -725,7 +725,8 @@
       ['angle', 'Stichwinkel (°)', 'num', -360, 360, 1],
       ['pull', 'Zugkompensation (mm)', 'num', 0, 1.5, 0.05],
       ['push', 'Druckausgleich quer (mm)', 'num', 0, 1.5, 0.05],
-      ['underlay', 'Unterlage', 'select', [['none', 'keine'], ['edge', 'Kantenlauf'], ['tatami', 'Tatami'], ['edge+tatami', 'Kante + Tatami']]],
+      ['underlay', 'Unterlage', 'select', [['none', 'keine'], ['edge', 'Kantenlauf'], ['tatami', 'Tatami'], ['tatami2', 'Tatami doppelt (über Kreuz)'], ['edge+tatami', 'Kante + Tatami']]],
+      ['ulSpacing', 'Unterlage-Abstand (mm)', 'num', 1.2, 5, 0.1],
       ['split', 'Satin-Split ab (mm)', 'num', 0, 12, 0.5],
       ['border', 'Kontur', 'select', [['none', 'keine'], ['run', 'Laufstich'], ['triple', 'Dreifachstich'], ['satin', 'Satin']]],
       ['borderWidth', 'Satin-Konturbreite (mm)', 'num', 0.6, 10, 0.1],
@@ -956,6 +957,7 @@
       if ((type === 'run' || type === 'triple') && (key === 'knotGap' || key === 'knotSize') && target.style !== 'candle') continue;
       if (type === 'fill' && key === 'len' && ['satin', 'cross'].includes(target.fillType)) continue;
       if (type === 'fill' && key === 'pattern' && target.fillType !== 'pattern') continue;
+      if (type === 'fill' && key === 'ulSpacing' && !String(isAuto('underlay') ? o0._eff.params.underlay : target.underlay).includes('tatami')) continue;
       if (type === 'fill' && (key === 'motif' || key === 'motifSize' || key === 'motifGap') && target.fillType !== 'motif') continue;
       if (type === 'fill' && (key === 'len' || key === 'spacing' || key === 'pull' || key === 'push') && target.fillType === 'motif') continue;
       if (type === 'fill' && (key === 'waveAmp' || key === 'waveLen') && target.fillType !== 'wave') continue;
@@ -2589,7 +2591,7 @@
     st.objects = d.objects || []; st.palette = d.palette || st.palette; st.hoop = d.hoop || st.hoop;
     st.fabric = d.fabric || st.fabric;
     if (Array.isArray(d.customHoops)) { const ids = new Set(st.customHoops.map((c) => c.id)); st.customHoops = st.customHoops.concat(d.customHoops.filter((c) => !ids.has(c.id))); saveCustomHoops(); }
-    renderHoopSel(); st.material = d.material || st.material; if (d.threadBrand) st.threadBrand = d.threadBrand; st.guides = d.guides || []; if (d.threadAuto === false) st.threadAuto = false; st.objects.forEach(invalidate); Object.assign(st.settings, d.settings || {}); if (!(d.settings && d.settings.sv >= 2)) { st.settings.jumpMax = 18; st.settings.sv = 2; } // ältere Dateien: kurze Sprünge ohne Schnitt
+    renderHoopSel(); st.material = d.material || st.material; if (d.threadBrand) st.threadBrand = d.threadBrand; st.guides = d.guides || []; if (d.threadAuto === false) st.threadAuto = false; st.objects.forEach(invalidate); Object.assign(st.settings, d.settings || {}); if (!(d.settings && d.settings.sv >= 2)) { st.settings.jumpMax = 18; st.settings.sv = 2; } if (HW.fabric) HW.fabric.setThreadWeight(st.settings.threadWeight || 40); // ältere Dateien: kurze Sprünge ohne Schnitt
     if (d.defaults) Object.keys(d.defaults).forEach((k) => Object.assign(st.defaults[k] || (st.defaults[k] = {}), d.defaults[k]));
     st.name = d.name || fname.replace(/\..*$/, '');
     nextId = Math.max(0, ...st.objects.map((o) => o.id || 0)) + 1;
@@ -3732,6 +3734,7 @@
       field('Pop-up bei Problemen', `<input type="checkbox" id="mPop" ${st.settings.checkPopup ? 'checked' : ''}>`) +
 
       field('Stofffarbe', `<input type="color" id="mFabric" value="${st.fabric}">`) +
+      field('Garnstärke (Oberfaden)', `<select id="mTw">${[[40, '40 – Standard'], [60, '60 – fein (kleine Schrift ab ca. 3 mm, Nadel 65/9–70/10)'], [30, '30 – dick (kräftig, weniger Stiche)']].map(([v, t]) => `<option value="${v}" ${v === (st.settings.threadWeight || 40) ? 'selected' : ''}>${t}</option>`).join('')}</select>`) +
       field('Ein-/Ausstieg automatisch (kürzeste Verbindung)', `<input type="checkbox" id="mRoute" ${st.settings.autoRoute ? 'checked' : ''}>`) +
       field('Versteckte Laufwege statt Schnitt', `<input type="checkbox" id="mTravel" ${st.settings.hideTravel ? 'checked' : ''}>`) +
       '<h3 style="margin:12px 0 4px;font-size:14px">Verbindungen: Stich, Sprung oder Schnitt</h3>' +
@@ -3762,6 +3765,8 @@
         st.settings.jumpMax = Math.max(0, Math.min(fmax, num('mJumpMax') || 0));
         if ((num('mJumpMax') || 0) > fmax) setTimeout(() => modal('Sprunglänge begrenzt', `<p>Bei „Schnitt ab ${st.settings.trimJumps} Sprüngen“ kann ein Sprung ohne Schnitt höchstens ${fmt(fmax)} mm lang sein, sonst schneidet die Maschine trotzdem. Der Wert wurde auf ${fmt(fmax)} mm gesetzt. Für längere Sprünge an der Maschine und hier mehr Sprünge bis zum Schnitt einstellen.</p>`), 50);
         st.settings.spm = num('mSpm') || 800;
+        const tw = parseInt(val('mTw'), 10) || 40;
+        if (tw !== (st.settings.threadWeight || 40)) { st.settings.threadWeight = tw; HW.fabric.setThreadWeight(tw); st.objects.forEach(invalidate); }
         changed();
       } }]);
   }
