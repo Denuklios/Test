@@ -20,7 +20,7 @@ function wf_doc_text(string $lang): array
             'pay_title' => 'Betaling', 'pay_text' => 'Beløbet bedes indbetalt senest {d} med angivelse af fakturanr. {n}.',
             'bank' => 'Bank', 'reg' => 'Reg.nr.', 'acc' => 'Kontonr.', 'iban' => 'IBAN', 'bic' => 'BIC/SWIFT',
             'to' => 'Kunde', 'thanks' => 'Tak for din ordre!', 'credit_text' => 'Beløbet modregnes eller tilbagebetales.',
-            'offer' => 'Tilbud', 'offer_number' => 'Tilbudsnr.', 'offer_date' => 'Dato', 'valid_until' => 'Gyldigt til', 'ready' => 'Klar til', 'terms' => 'Betingelser', 'offer_thanks' => 'Vi glæder os til at høre fra dig!', 'accepted' => 'Accepteret {d} af {n}', 'offer_accept' => 'Tilbuddet kan accepteres online via linket i vores e-mail eller ved at svare på mailen.',
+            'each_disc' => 'pr. stk. med rabat', 'offer' => 'Tilbud', 'offer_number' => 'Tilbudsnr.', 'offer_date' => 'Dato', 'valid_until' => 'Gyldigt til', 'ready' => 'Klar til', 'terms' => 'Betingelser', 'offer_thanks' => 'Vi glæder os til at høre fra dig!', 'accepted' => 'Accepteret {d} af {n}', 'offer_accept' => 'Tilbuddet kan accepteres online via linket i vores e-mail eller ved at svare på mailen.',
             'units' => ['stk' => 'stk.', 'timer' => 'timer', 'dage' => 'dage', 'm' => 'm', 'm2' => 'm²', 'kg' => 'kg', 'pakke' => 'pakke', 'md' => 'md.'],
         ],
         'de' => [
@@ -38,7 +38,7 @@ function wf_doc_text(string $lang): array
             'pay_title' => 'Zahlung', 'pay_text' => 'Bitte überweisen Sie den Betrag bis {d} unter Angabe der Rechnungsnr. {n}.',
             'bank' => 'Bank', 'reg' => 'Reg.-Nr.', 'acc' => 'Konto-Nr.', 'iban' => 'IBAN', 'bic' => 'BIC/SWIFT',
             'to' => 'Kunde', 'thanks' => 'Vielen Dank für Ihren Auftrag!', 'credit_text' => 'Der Betrag wird verrechnet oder erstattet.',
-            'offer' => 'Angebot', 'offer_number' => 'Angebotsnr.', 'offer_date' => 'Datum', 'valid_until' => 'Gültig bis', 'ready' => 'Fertig bis', 'terms' => 'Bedingungen', 'offer_thanks' => 'Wir freuen uns auf Ihren Auftrag!', 'accepted' => 'Angenommen am {d} von {n}', 'offer_accept' => 'Sie können das Angebot online über den Link in unserer E-Mail annehmen oder einfach auf die Mail antworten.',
+            'each_disc' => 'je Stk. mit Rabatt', 'offer' => 'Angebot', 'offer_number' => 'Angebotsnr.', 'offer_date' => 'Datum', 'valid_until' => 'Gültig bis', 'ready' => 'Fertig bis', 'terms' => 'Bedingungen', 'offer_thanks' => 'Wir freuen uns auf Ihren Auftrag!', 'accepted' => 'Angenommen am {d} von {n}', 'offer_accept' => 'Sie können das Angebot online über den Link in unserer E-Mail annehmen oder einfach auf die Mail antworten.',
             'units' => ['stk' => 'Stk.', 'timer' => 'Std.', 'dage' => 'Tage', 'm' => 'm', 'm2' => 'm²', 'kg' => 'kg', 'pakke' => 'Paket', 'md' => 'Mon.'],
         ],
         'en' => [
@@ -56,7 +56,7 @@ function wf_doc_text(string $lang): array
             'pay_title' => 'Payment', 'pay_text' => 'Please pay by {d} quoting invoice no. {n}.',
             'bank' => 'Bank', 'reg' => 'Reg. no.', 'acc' => 'Account no.', 'iban' => 'IBAN', 'bic' => 'BIC/SWIFT',
             'to' => 'Customer', 'thanks' => 'Thank you for your order!', 'credit_text' => 'The amount will be offset or refunded.',
-            'offer' => 'Quote', 'offer_number' => 'Quote no.', 'offer_date' => 'Date', 'valid_until' => 'Valid until', 'ready' => 'Ready by', 'terms' => 'Terms', 'offer_thanks' => 'We look forward to working with you!', 'accepted' => 'Accepted on {d} by {n}', 'offer_accept' => 'You can accept the quote online via the link in our e-mail or simply reply to the e-mail.',
+            'each_disc' => 'each after discount', 'offer' => 'Quote', 'offer_number' => 'Quote no.', 'offer_date' => 'Date', 'valid_until' => 'Valid until', 'ready' => 'Ready by', 'terms' => 'Terms', 'offer_thanks' => 'We look forward to working with you!', 'accepted' => 'Accepted on {d} by {n}', 'offer_accept' => 'You can accept the quote online via the link in our e-mail or simply reply to the e-mail.',
             'units' => ['stk' => 'pcs', 'timer' => 'hours', 'dage' => 'days', 'm' => 'm', 'm2' => 'm²', 'kg' => 'kg', 'pakke' => 'pack', 'md' => 'months'],
         ],
     ];

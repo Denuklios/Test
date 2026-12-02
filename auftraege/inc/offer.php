@@ -50,6 +50,14 @@ function wf_offer_doc(PDO $db, int $orderId, ?string $lang = null): ?array
     foreach ($lines as $k => $l) {
         $lines[$k]['amount'] = $calc['amounts'][$k];
     }
+    // Preis je Stück nach Rabatt (Prozent in der Zeile oder fester Betrag als Minuszeile direkt darunter)
+    foreach ($lines as $k => $l) {
+        if ((float)$l['discount'] > 0 && $l['qty'] > 0) {
+            $lines[$k]['eff_unit'] = (int)round($l['amount'] / $l['qty']);
+        } elseif ($l['unit_price'] < 0 && $k > 0 && $lines[$k - 1]['unit_price'] > 0 && $lines[$k - 1]['qty'] > 0) {
+            $lines[$k - 1]['eff_unit'] = (int)round(($lines[$k - 1]['amount'] + $l['amount']) / $lines[$k - 1]['qty']);
+        }
+    }
     return [
         'net' => $calc['net'], 'vat' => $calc['vat'], 'total' => $calc['total'], 'vat_dkk' => 0,
         'type' => 'offer', 'status' => 'final', 'id' => $orderId, 'number' => (string)$o['nr'],

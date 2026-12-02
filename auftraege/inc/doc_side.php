@@ -125,7 +125,7 @@ table.items{width:100%;border-collapse:collapse;margin-top:11mm}
       <?php foreach (array_values($i['lines']) as $k => $l): ?>
       <tr><td class="no"><?= sprintf('%02d', $k + 1) ?></td><td class="d"><?php $dl = explode("\n", (string)$l['description'], 2); ?><?= $e($dl[0]) ?><?php if (isset($dl[1])): ?><span class="dx"><?= nl2br($e($dl[1])) ?></span><?php endif; ?></td>
         <td class="n"><?= $e(wf_doc_num((float)$l['qty'], $lang)) ?> <?= $e($T['units'][$l['unit']] ?? $l['unit']) ?></td>
-        <td class="n"><?= $e(wf_doc_money((int)$l['unit_price'], '', $lang)) ?></td><?php if ($hasDisc): ?><td class="n"><?php if ((float)$l['discount']): ?><?= $e(wf_doc_num((float)$l['discount'], $lang)) ?> %<br><small class="doff">−<?= $e(wf_doc_money($lineOff($l), '', $lang)) ?></small><?php endif; ?></td><?php endif; ?>
+        <td class="n"><?= $e(wf_doc_money((int)$l['unit_price'], '', $lang)) ?><?php if (isset($l['eff_unit'])): ?><br><small class="doff"><?= $e(wf_doc_money((int)$l['eff_unit'], '', $lang)) ?> <?= $e($T['each_disc']) ?></small><?php endif; ?></td><?php if ($hasDisc): ?><td class="n"><?php if ((float)$l['discount']): ?><?= $e(wf_doc_num((float)$l['discount'], $lang)) ?> %<br><small class="doff">−<?= $e(wf_doc_money($lineOff($l), '', $lang)) ?></small><?php endif; ?></td><?php endif; ?>
         <td class="n amt"><?= $e(wf_doc_money((int)$l['amount'], '', $lang)) ?></td></tr>
       <?php endforeach; ?>
     </table>
