@@ -77,9 +77,9 @@
   function redo() { if (redoStack.length) { undoStack.push(snapshot()); restore(redoStack.pop()); } }
 
   function objName(o) {
-    if (o.type === 'run') return ({ triple: 'Dreifachstich', bean: 'Bohnenstich', back: 'Rückstich', stem: 'Stielstich', blanket: 'Langettenstich', motif: 'Motivlauf', candle: 'Knötchen' })[o.params.style] || 'Laufstich';
+    if (o.type === 'run') return ({ triple: 'Dreifachstich', bean: 'Bohnenstich', back: 'Rückstich', stem: 'Stielstich', blanket: 'Langettenstich', motif: 'Motivlauf', candle: 'Knötchen', hand: 'Handstich' })[o.params.style] || 'Laufstich';
     if (o.applPart) return { place: 'Applikation: Platzierung', tack: 'Applikation: Heften', cover: 'Applikation: Abdeckung' }[o.applPart];
-    if (o.type === 'fill') return ({ satin: 'Satin-Fläche', contour: 'Kontur-Fläche', spiral: 'Spiral-Fläche', wave: 'Wellen-Fläche', pattern: 'Muster-Fläche', gradient: 'Verlaufs-Fläche', cross: 'Kreuzstich', knock: 'Knockdown' })[o.params.fillType] || 'Tatami-Fläche';
+    if (o.type === 'fill') return ({ satin: 'Satin-Fläche', contour: 'Kontur-Fläche', spiral: 'Spiral-Fläche', wave: 'Wellen-Fläche', pattern: 'Muster-Fläche', gradient: 'Verlaufs-Fläche', cross: 'Kreuzstich', knock: 'Knockdown', motif: 'Motivfüllung' })[o.params.fillType] || 'Tatami-Fläche';
     if (o.params && o.params.puff) return (TYPE_NAMES[o.type] || o.type) + ' (3D-Puff)';
     return TYPE_NAMES[o.type] || o.type;
   }
@@ -691,7 +691,7 @@
 
   const PARAM_DEFS = {
     run: [
-      ['style', 'Stichart', 'select', [['single', 'Laufstich'], ['triple', 'Dreifachstich'], ['bean', 'Bohnenstich'], ['back', 'Rückstich'], ['stem', 'Stielstich'], ['blanket', 'Langettenstich'], ['motif', 'Motivlauf'], ['candle', 'Knötchen (Candlewicking)']]],
+      ['style', 'Stichart', 'select', [['single', 'Laufstich'], ['triple', 'Dreifachstich'], ['bean', 'Bohnenstich'], ['back', 'Rückstich'], ['stem', 'Stielstich'], ['blanket', 'Langettenstich'], ['motif', 'Motivlauf'], ['candle', 'Knötchen (Candlewicking)'], ['hand', 'Handstich-Effekt']]],
       ['len', 'Stichlänge (mm)', 'num', 0.5, 12, 0.1],
       ['rw', 'Breite (mm)', 'num', 0.3, 10, 0.1],
       ['motif', 'Motiv', 'select', [['wave', 'Welle'], ['zigzag', 'Zickzack'], ['diamond', 'Raute'], ['scallop', 'Bögen'], ['loop', 'Schlaufe'], ['heart', 'Herz'], ['cross', 'Kreuz']]],
@@ -710,13 +710,16 @@
       ['puff', '3D-Puff (Schaum)', 'bool'],
     ],
     fill: [
-      ['fillType', 'Füllart', 'select', [['tatami', 'Tatami'], ['satin', 'Satin (fester Winkel)'], ['contour', 'Kontur (parallel zum Rand)'], ['spiral', 'Spirale'], ['wave', 'Welle'], ['pattern', 'Muster (Tatami)'], ['gradient', 'Verlauf (dicht → offen)'], ['cross', 'Kreuzstich'], ['knock', 'Knockdown (Gitter)']]],
+      ['fillType', 'Füllart', 'select', [['tatami', 'Tatami'], ['satin', 'Satin (fester Winkel)'], ['contour', 'Kontur (parallel zum Rand)'], ['spiral', 'Spirale'], ['wave', 'Welle'], ['pattern', 'Muster (Tatami)'], ['gradient', 'Verlauf (dicht → offen)'], ['cross', 'Kreuzstich'], ['knock', 'Knockdown (Gitter)'], ['motif', 'Motivfüllung']]],
       ['pattern', 'Muster', 'select', [['diamond', 'Rauten'], ['diagonal', 'Diagonal'], ['brick', 'Ziegel'], ['wave', 'Wellen']]],
       ['waveAmp', 'Wellenhöhe (mm)', 'num', 0.3, 10, 0.1],
       ['waveLen', 'Wellenlänge (mm)', 'num', 3, 60, 0.5],
       ['gradEnd', 'Verlauf bis Abstand (mm)', 'num', 0.4, 6, 0.1],
       ['crossSize', 'Kreuzgröße (mm)', 'num', 1.5, 8, 0.1],
       ['crossDouble', 'Kreuze doppelt', 'bool'],
+      ['motif', 'Motiv', 'select', [['heart', 'Herz'], ['wave', 'Welle'], ['zigzag', 'Zickzack'], ['diamond', 'Raute'], ['scallop', 'Bögen'], ['loop', 'Schlaufe'], ['cross', 'Kreuz']]],
+      ['motifSize', 'Motivgröße (mm)', 'num', 2, 40, 0.5],
+      ['motifGap', 'Reihenabstand (× Größe)', 'num', 0.6, 3, 0.1],
       ['spacing', 'Dichte / Abstand (mm)', 'num', 0.2, 3, 0.02],
       ['len', 'Stichlänge (mm)', 'num', 1, 7, 0.1],
       ['angle', 'Stichwinkel (°)', 'num', -360, 360, 1],
@@ -953,6 +956,8 @@
       if ((type === 'run' || type === 'triple') && (key === 'knotGap' || key === 'knotSize') && target.style !== 'candle') continue;
       if (type === 'fill' && key === 'len' && ['satin', 'cross'].includes(target.fillType)) continue;
       if (type === 'fill' && key === 'pattern' && target.fillType !== 'pattern') continue;
+      if (type === 'fill' && (key === 'motif' || key === 'motifSize' || key === 'motifGap') && target.fillType !== 'motif') continue;
+      if (type === 'fill' && (key === 'len' || key === 'spacing' || key === 'pull' || key === 'push') && target.fillType === 'motif') continue;
       if (type === 'fill' && (key === 'waveAmp' || key === 'waveLen') && target.fillType !== 'wave') continue;
       if (type === 'fill' && key === 'gradEnd' && target.fillType !== 'gradient') continue;
       if (type === 'fill' && (key === 'crossSize' || key === 'crossDouble') && target.fillType !== 'cross') continue;
@@ -985,6 +990,7 @@
             if (key === 'puff' && v) Object.assign(o.params, { spacing: 0.25, underlay: 'none', shortSt: false, split: 0, pull: 0 }), (o.autoFab = false), (o.stopBefore = true);
             if (key === 'puff' && !v) { delete o.stopBefore; o.autoFab = true; }
             if (key === 'fillType' && v === 'knock') Object.assign(o.params, { spacing: 1.6, len: 4, underlay: 'none', border: 'none' });
+            if (key === 'fillType' && v === 'motif') Object.assign(o.params, { underlay: 'none' });
             o.params[key] = v;
             if (managed.includes(key)) o.manual = { ...(o.manual || {}), [key]: true };
             invalidate(o);
@@ -2740,6 +2746,111 @@
       } }]);
   }
 
+  // Trapunto: Form wird gepolstert. 1. Platzierungslinie → Stopp, Watte von hinten unterlegen →
+  // 2. Heftlinie (Dreifachstich) hält die Watte → Stopp, Watte knapp abschneiden → 3. Kontur (optional Satin)
+  function trapuntoDialog() {
+    const objs = selected().filter((o) => o.type === 'fill' || ((o.type === 'run' || o.type === 'colC') && o.params.closed));
+    if (!objs.length) return modal('Trapunto', '<p>Bitte zuerst eine oder mehrere geschlossene Formen auswählen (Fläche, Ellipse, Herz, geschlossene Linie).</p>');
+    modal('Trapunto (gepolsterte Form)',
+      '<p>Die Form wird mit Füllwatte gepolstert und wölbt sich plastisch. Ablauf an der Maschine: <b>1. Platzierungslinie</b> → Stopp, Watte unterlegen → <b>2. Heftlinie</b> → Stopp, Watte knapp abschneiden → <b>3. Kontur</b>. Die Form selbst bleibt innen ungestickt, damit sie sich hochwölbt.</p>' +
+      field('Kontur', '<select id="tpK"><option value="triple">Dreifachstich</option><option value="satin">Satinrand</option><option value="none">keine (nur Heftlinie)</option></select>') +
+      field('Satinbreite (mm)', '<input id="tpW" type="number" value="2" min="0.6" max="8" step="0.1">') +
+      field('Fläche entfernen (innen ungestickt)', '<input type="checkbox" id="tpDel" checked>'),
+      [{ label: 'Abbrechen' }, { label: 'Erstellen', primary: true, action: () => {
+        pushUndo();
+        const kind = val('tpK'), w = Math.max(0.6, num('tpW') || 2), del = $('#tpDel').checked;
+        const gid = 'tp' + Date.now();
+        const rings = objs.map((o) => o.points);
+        const color = objs[0].color;
+        const parts = [];
+        rings.forEach((r) => parts.push(makeObj('run', { points: r.map((p) => ({ ...p })), color, trapPart: 'place', grp: gid, params: { ...S.DEFAULTS.run, closed: true, len: 2.5, style: 'single' } })));
+        rings.forEach((r, i) => parts.push(makeObj('run', { points: r.map((p) => ({ ...p })), color, trapPart: 'tack', grp: gid, stopBefore: i === 0 || undefined, params: { ...S.DEFAULTS.run, closed: true, len: 2.2, style: 'triple' } })));
+        if (kind !== 'none') rings.forEach((r, i) => {
+          const o = kind === 'satin'
+            ? makeObj('colC', { points: r.map((p) => ({ ...p })), color, trapPart: 'edge', grp: gid, stopBefore: i === 0 || undefined, params: borderParams(w) })
+            : makeObj('run', { points: r.map((p) => ({ ...p })), color, trapPart: 'edge', grp: gid, stopBefore: i === 0 || undefined, params: { ...S.DEFAULTS.run, closed: true, len: 2.5, style: 'triple' } });
+          parts.push(o);
+        });
+        const idx = st.objects.indexOf(objs[0]);
+        if (del) st.objects = st.objects.filter((o) => !objs.includes(o));
+        st.objects.splice(Math.max(0, Math.min(del ? idx : idx + 1, st.objects.length)), 0, ...parts);
+        sel = new Set(parts.map((o) => o.id));
+        changed();
+      } }]);
+  }
+
+  // Kaleido-Spiegeln: Auswahl n-mal um eine Mitte drehen, wahlweise jede zweite Kopie gespiegelt (Kaleidoskop)
+  function kaleidoDialog() {
+    const objs = selected();
+    if (!objs.length) return modal('Kaleido-Spiegeln', '<p>Bitte zuerst ein Motivteil auswählen (z. B. ein Blatt oder eine Blüte).</p>');
+    modal('Kaleido-Spiegeln',
+      '<p>Das ausgewählte Teil wird rund um eine Mitte vervielfältigt – für Mandalas, Rosetten und Schneeflocken.</p>' +
+      field('Anzahl Segmente', '<select id="kaN"><option>4</option><option selected>6</option><option>8</option><option>10</option><option>12</option><option>16</option></select>') +
+      field('Spiegeln wie im Kaleidoskop', '<input type="checkbox" id="kaM" checked>') +
+      field('Mitte', '<select id="kaC"><option value="hoop">Rahmenmitte</option><option value="below">unter der Auswahl</option><option value="sel">Mitte der Auswahl</option></select>') +
+      field('Abstand zur Mitte bei „unter der Auswahl“ (mm)', '<input id="kaR" type="number" value="5" min="0" step="0.5">'),
+      [{ label: 'Abbrechen' }, { label: 'Erstellen', primary: true, action: () => {
+        const n = Math.max(2, parseInt(val('kaN'), 10) || 6), mirror = $('#kaM').checked && n % 2 === 0;
+        const bb = bbOfObjs(objs);
+        const c0 = { x: (bb.x0 + bb.x1) / 2, y: (bb.y0 + bb.y1) / 2 };
+        const C = val('kaC') === 'hoop' ? { x: 0, y: 0 } : val('kaC') === 'sel' ? c0 : { x: c0.x, y: bb.y1 + Math.max(0, num('kaR') || 0) };
+        pushUndo();
+        const w = (2 * Math.PI) / n;
+        const th0 = Math.atan2(c0.y - C.y, c0.x - C.x);
+        // Spiegelachse: Kante des Segments neben dem Original
+        const phi = th0 + w / 2;
+        const refl = (p) => { const dx = p.x - C.x, dy = p.y - C.y, c2 = Math.cos(2 * phi), s2 = Math.sin(2 * phi); return { x: C.x + dx * c2 + dy * s2, y: C.y + dx * s2 - dy * c2 }; };
+        const made = [];
+        const steps = mirror ? n / 2 : n;
+        const rotStep = mirror ? 2 * w : w;
+        for (let k = 0; k < steps; k++) {
+          const a = k * rotStep, deg = (a * 180) / Math.PI;
+          if (k > 0) copyObjs(objs).forEach((c) => { xform(c, (p) => G.rot(p, a, C), deg); made.push(c); });
+          if (mirror && Number.isInteger(n / 2)) copyObjs(objs).forEach((c) => {
+            // spiegeln (Füllwinkel mitspiegeln, Satinseiten tauschen), dann drehen
+            forEachPoint(c, (p) => { const q = refl(p); p.x = q.x; p.y = q.y; });
+            if (c.type === 'fill') c.params.angle = (2 * phi * 180) / Math.PI - (c.params.angle || 0);
+            xform(c, (p) => G.rot(p, a, C), deg);
+            made.push(c);
+          });
+        }
+        const last = Math.max(...objs.map((o) => st.objects.indexOf(o)));
+        st.objects.splice(last + 1, 0, ...made);
+        sel = new Set([...objs, ...made].map((o) => o.id));
+        changed();
+      } }]);
+  }
+
+  // PhotoStitch: Vorlagenbild in Zickzack-Reihen, deren Breite der Dunkelheit folgt
+  function photoStitchDialog() {
+    const b = st.bg;
+    if (!b || !b._img) return modal('PhotoStitch', '<p>Bitte zuerst ein Foto einfügen (Bild → Bild einfügen…) und auf die gewünschte Größe bringen.</p>');
+    modal('PhotoStitch (Foto in Stichreihen)',
+      '<p>Das Vorlagenbild wird in Reihen gestickt: dunkle Stellen bekommen breite, dicht deckende Zickzackreihen, helle Stellen schmale Linien, ganz helle bleiben frei. Am besten wirken kontrastreiche Porträts und Tierfotos mit ruhigem Hintergrund, in dunklem Garn auf hellem Stoff.</p>' +
+      field('Reihenabstand (mm)', '<input id="psR" type="number" value="1.2" min="0.6" max="4" step="0.1">') +
+      field('Einstichabstand (mm)', '<input id="psP" type="number" value="0.45" min="0.3" max="1.5" step="0.05">') +
+      field('Winkel der Reihen (°)', '<input id="psA" type="number" value="0" step="5">') +
+      field('Kontrast', '<input id="psK" type="number" value="1.3" min="0.5" max="3" step="0.1">') +
+      field('Helligkeit (Gamma)', '<input id="psG" type="number" value="1" min="0.4" max="2.5" step="0.1">') +
+      field('Umkehren (helles Garn auf dunklem Stoff)', '<input type="checkbox" id="psI">') +
+      field('Farbe', `<select id="psC">${st.palette.map((c, i) => `<option value="${i}" ${i === st.curColor ? 'selected' : ''}>${i + 1}. ${(c.name || c.hex).replace(/</g, '&lt;')}</option>`).join('')}</select>`),
+      [{ label: 'Abbrechen' }, { label: 'Erstellen', primary: true, action: () => {
+        const res = 6;
+        const w = Math.max(20, Math.min(1600, Math.round(b.w * res))), h = Math.max(20, Math.round((b._img.height / b._img.width) * w));
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const x = cv.getContext('2d'); x.drawImage(b._img, 0, 0, w, h);
+        const img = x.getImageData(0, 0, w, h);
+        const stt = HW.photostitch.stitches(img, { x: b.x, y: b.y, w: b.w, h: b.h }, { row: num('psR') || 1.2, pitch: num('psP') || 0.45, angle: num('psA') || 0, contrast: num('psK') || 1.3, gamma: num('psG') || 1, invert: $('#psI').checked });
+        if (stt.length < 10) return modal('PhotoStitch', '<p>Im Bild wurden keine dunklen Stellen gefunden. Kontrast erhöhen oder „Umkehren“ wählen.</p>');
+        pushUndo();
+        const o = makeObj('manual', { stitches: stt, color: parseInt(val('psC'), 10) || 0, photo: true });
+        st.objects.push(o);
+        sel = new Set([o.id]);
+        changed();
+        hintFlash(tr('PhotoStitch:') + ' ' + stt.length + ' ' + tr('Stiche'));
+      } }]);
+  }
+
   // Kappe: von der Mitte nach außen und von unten nach oben sticken (verhindert Verzug und Falten)
   function capDialog() {
     modal('Für Kappe sortieren',
@@ -4012,6 +4123,9 @@
     multiHoop: () => multiHoopDialog(),
     knockdown: () => knockdownDialog(),
     fillHoles: () => fillHolesCmd(),
+    trapunto: () => trapuntoDialog(),
+    kaleido: () => kaleidoDialog(),
+    photoStitch: () => photoStitchDialog(),
     outlineOffset: () => outlineDialog(),
     capSort: () => capDialog(),
     delColor: () => {

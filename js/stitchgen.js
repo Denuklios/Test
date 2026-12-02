@@ -9,7 +9,7 @@
     fill: {
       fillType: 'tatami', spacing: 0.4, len: 3.5, angle: 45, pull: 0.2, push: 0.2,
       underlay: 'tatami', border: 'none', borderWidth: 2, borderLen: 2.5, split: 7,
-      pattern: 'diamond', waveAmp: 1.5, waveLen: 12, gradEnd: 2, crossSize: 2.5, crossDouble: false,
+      pattern: 'diamond', waveAmp: 1.5, waveLen: 12, gradEnd: 2, crossSize: 2.5, crossDouble: false, motif: 'heart', motifSize: 6, motifGap: 1.1,
     },
   };
 
@@ -70,7 +70,7 @@
     const path = G.buildPath(obj.points, p.closed);
     let pl = path.pts;
     if (p.closed && pl.length > 1) pl = pl.concat([pl[0]]);
-    if (['back', 'stem', 'blanket', 'motif', 'candle'].includes(p.style)) return genRunSpecial(pl, p);
+    if (['back', 'stem', 'blanket', 'motif', 'candle', 'hand'].includes(p.style)) return genRunSpecial(pl, p);
     const base = p.style === 'single' && p.len >= 1.5 ? resampleAdaptive(pl, p.len, 0.1) : G.resample(pl, p.len, 25, path.idx);
     const out = [];
     if (p.style === 'single') base.forEach((q) => push(out, q));
@@ -126,6 +126,19 @@
     };
     const off = (sx, d) => { const f = at(sx); return { x: f.p.x + f.n.x * d, y: f.p.y + f.n.y * d }; };
     const n = Math.max(1, Math.round(L / len)), st = L / n;
+    if (p.style === 'hand') {
+      // Handstich-Effekt: unregelmäßige Stichlängen (±25 %) und leichtes Schwanken quer zur Linie,
+      // wie von Hand gestickt; feste Zufallsfolge, damit das Ergebnis bei jedem Neuberechnen gleich bleibt
+      let seed = 1234567;
+      const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+      push(out, off(0, 0));
+      let sx = 0;
+      while (sx < L - 1e-6) {
+        sx = Math.min(L, sx + len * (0.75 + 0.5 * rnd()));
+        push(out, off(sx, sx < L ? (rnd() - 0.5) * 0.3 : 0));
+      }
+      return out;
+    }
     if (p.style === 'back') {
       // Rückstich: je Schritt zwei vor, einen zurück – jede Strecke liegt doppelt, wirkt wie von Hand gestochen
       push(out, off(0, 0));
@@ -190,6 +203,48 @@
       }
     }
     return out;
+  }
+
+  // Motivfüllung: Reihen aus kleinen Motiven (wie der Motivlauf) über die ganze Fläche, an der Kante abgeschnitten.
+  // Zwischen den Stücken läuft die Nadel innen weiter (keine Sprünge, wenn ein Weg im Inneren existiert).
+  function motifFill(rings, p, start) {
+    const a = ((p.angle || 0) * Math.PI) / 180;
+    const rr = rings.map((r) => r.map((q) => G.rot(q, -a)));
+    const bb = G.bbox(rr.flat());
+    const size = Math.max(2, p.motifSize || 6), gap = size * Math.max(0.6, p.motifGap || 1.1);
+    const m = MOTIFS[p.motif] || MOTIFS.wave;
+    const pieces = [];
+    let row = 0;
+    for (let y = bb.y0 + gap / 2; y < bb.y1; y += gap, row++) {
+      const x0 = bb.x0 - size - (row % 2 ? size / 2 : 0);
+      // nur ganze Motive, die vollständig in der Fläche liegen; benachbarte ganze Motive bilden ein Stück
+      const rowPieces = [];
+      let cur = [];
+      for (let x = x0; x < bb.x1 + size; x += size) {
+        const cell = [];
+        for (let j = 1; j < m.length; j++) {
+          const p0 = m[j - 1], p1 = m[j];
+          const seg = Math.hypot((p1[0] - p0[0]) * size, (p1[1] - p0[1]) * size * 0.8), parts = Math.max(1, Math.ceil(seg / 0.4));
+          for (let t = j === 1 ? 0 : 1; t <= parts; t++) cell.push({ x: x + (p0[0] + ((p1[0] - p0[0]) * t) / parts) * size, y: y + (p0[1] + ((p1[1] - p0[1]) * t) / parts) * size * 0.8 });
+        }
+        if (cell.every((q) => G.pointInRings(q, rr))) cur.push(...(cur.length ? cell.slice(1) : cell));
+        else if (cur.length) { rowPieces.push(cur); cur = []; }
+      }
+      if (cur.length) rowPieces.push(cur);
+      if (row % 2) rowPieces.reverse().forEach((pc) => pc.reverse());
+      pieces.push(...rowPieces);
+    }
+    const out = [];
+    let sp = start ? G.rot(start, -a) : null;
+    for (const pc of pieces) {
+      if (sp && G.dist(sp, pc[0]) > 2.5) {
+        const ip = G.segmentInside(sp, pc[0], rr) ? [sp, pc[0]] : G.insidePath(sp, pc[0], rr, { margin: 0.3, snap: 3 });
+        if (ip) runAlong(out, ip, 2.5); else push(out, pc[0], 1);
+      }
+      runAlong(out, pc, Math.min(2.5, Math.max(0.8, size / 5)));
+      sp = out[out.length - 1];
+    }
+    return out.map((q) => ({ ...G.rot(q, a), j: q.j }));
   }
 
   /* ---------- Satinsäulen ---------- */
@@ -1078,8 +1133,8 @@
     if (ul.includes('tatami')) addRot(ang + Math.PI / 2, { spacing: 2.2, len: 3.5, pull: 0, inset: 0.45 });
     const ft = p.fillType || 'tatami';
     const satinFill = ft === 'satin';
-    if (HW.fills && (ft === 'contour' || ft === 'spiral' || ft === 'cross')) {
-      const res = HW.fills[ft](rings, p, start);
+    if ((HW.fills && (ft === 'contour' || ft === 'spiral' || ft === 'cross')) || ft === 'motif') {
+      const res = ft === 'motif' ? motifFill(rings, p, start) : HW.fills[ft](rings, p, start);
       res.forEach((q, i) => {
         if (i === 0 && out.length && G.dist(out[out.length - 1], q) > 2.5) {
           // von der Unterlage zum Anfang der Füllung im Inneren laufen (kein Sprung)

@@ -1,5 +1,5 @@
 // Linien-Sticharten: Rückstich, Stielstich, Langettenstich, Motivlauf, Knötchen
-require('../js/geometry.js'); require('../js/stitchgen.js');
+require('../js/geometry.js'); require('../js/stitchgen.js'); require('../js/fills.js'); require('../js/photostitch.js');
 const HW = globalThis.HW, S = HW.stitch, G = HW.geo;
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEHL ') + m); if (!c) fails++; };
@@ -32,5 +32,28 @@ ok(centers > (L / 4) * 10, `Knötchen: ${centers} Sternstiche für ${Math.round(
     ok(st.length > prev && outside === 0 && !st.some((q) => q.j), `Erhöhter Satin ${r} Lagen: ${st.length} Stiche, alle in der Säule`);
     prev = st.length;
   }
+}
+// Handstich: unregelmäßige Längen, bleibt nah an der Linie
+{
+  const st = gen({ style: 'hand', len: 2.5 });
+  const L = []; for (let i = 1; i < st.length; i++) L.push(G.dist(st[i], st[i - 1]));
+  ok(Math.max(...L) - Math.min(...L.slice(0, -1)) > 0.4 && maxOff(st) < 0.2, `Handstich: Längen ${Math.min(...L).toFixed(2)}–${Math.max(...L).toFixed(2)} mm, Abweichung ${maxOff(st).toFixed(2)} mm`);
+}
+// Motivfüllung: alle Stiche in der Fläche, keine Sprünge in einem Kreis
+{
+  const circ = Array.from({ length: 60 }, (_, i) => ({ x: 25 * Math.cos((i / 60) * 6.283), y: 25 * Math.sin((i / 60) * 6.283), c: true }));
+  for (const m of ['heart', 'wave', 'diamond', 'loop']) {
+    const st = S.generate({ type: 'fill', points: circ, holes: [], params: { ...S.DEFAULTS.fill, fillType: 'motif', motif: m, underlay: 'none' } });
+    ok(st.length > 200 && !st.some((q) => q.j) && st.every((q) => Math.hypot(q.x, q.y) < 25.3), `Motivfüllung ${m}: ${st.length} Stiche, alle im Kreis, keine Sprünge`);
+  }
+}
+// PhotoStitch: dunkle Hälfte bekommt breite Zickzacks, helle Hälfte keine Stiche
+{
+  const W = 40, H = 20, data = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4, v = x < W / 2 ? 255 : 0; data[k] = data[k + 1] = data[k + 2] = v; data[k + 3] = 255; }
+  const st = HW.photostitch.stitches({ width: W, height: H, data }, { x: 0, y: 0, w: 40, h: 20 }, { row: 1, pitch: 0.5 });
+  const left = st.filter((q) => q.x < 19).length, right = st.filter((q) => q.x > 21).length;
+  let amp = 0; for (let i = 1; i < st.length; i++) if (!st[i].j && st[i].x > 25) amp = Math.max(amp, Math.abs(st[i].y - st[i - 1].y));
+  ok(left === 0 && right > 500 && amp > 0.8, `PhotoStitch: hell ${left} Stiche, dunkel ${right} Stiche, Zickzack ${amp.toFixed(2)} mm`);
 }
 if (fails) { console.log(fails + ' Fehler'); process.exit(1); }
