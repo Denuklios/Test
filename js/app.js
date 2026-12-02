@@ -77,7 +77,7 @@
   function redo() { if (redoStack.length) { undoStack.push(snapshot()); restore(redoStack.pop()); } }
 
   function objName(o) {
-    if (o.type === 'run') return o.params.style === 'triple' ? 'Dreifachstich' : o.params.style === 'bean' ? 'Bohnenstich' : 'Laufstich';
+    if (o.type === 'run') return ({ triple: 'Dreifachstich', bean: 'Bohnenstich', back: 'Rückstich', stem: 'Stielstich', blanket: 'Langettenstich', motif: 'Motivlauf', candle: 'Knötchen' })[o.params.style] || 'Laufstich';
     if (o.applPart) return { place: 'Applikation: Platzierung', tack: 'Applikation: Heften', cover: 'Applikation: Abdeckung' }[o.applPart];
     if (o.type === 'fill') return ({ satin: 'Satin-Fläche', contour: 'Kontur-Fläche', spiral: 'Spiral-Fläche', wave: 'Wellen-Fläche', pattern: 'Muster-Fläche', gradient: 'Verlaufs-Fläche', cross: 'Kreuzstich', knock: 'Knockdown' })[o.params.fillType] || 'Tatami-Fläche';
     if (o.params && o.params.puff) return (TYPE_NAMES[o.type] || o.type) + ' (3D-Puff)';
@@ -691,8 +691,12 @@
 
   const PARAM_DEFS = {
     run: [
-      ['style', 'Stichart', 'select', [['single', 'Laufstich'], ['triple', 'Dreifachstich'], ['bean', 'Bohnenstich']]],
+      ['style', 'Stichart', 'select', [['single', 'Laufstich'], ['triple', 'Dreifachstich'], ['bean', 'Bohnenstich'], ['back', 'Rückstich'], ['stem', 'Stielstich'], ['blanket', 'Langettenstich'], ['motif', 'Motivlauf'], ['candle', 'Knötchen (Candlewicking)']]],
       ['len', 'Stichlänge (mm)', 'num', 0.5, 12, 0.1],
+      ['rw', 'Breite (mm)', 'num', 0.3, 10, 0.1],
+      ['motif', 'Motiv', 'select', [['wave', 'Welle'], ['zigzag', 'Zickzack'], ['diamond', 'Raute'], ['scallop', 'Bögen'], ['loop', 'Schlaufe'], ['heart', 'Herz'], ['cross', 'Kreuz']]],
+      ['knotGap', 'Knötchen-Abstand (mm)', 'num', 1.5, 30, 0.5],
+      ['knotSize', 'Knötchen-Größe (mm)', 'num', 0.8, 4, 0.1],
       ['closed', 'Geschlossen', 'bool'],
     ],
     satin: [
@@ -943,6 +947,9 @@
     const dflt = S.DEFAULTS[fabKind || (type === 'triple' ? 'run' : type)] || {};
     for (const [key, label, kind, a, b, step] of defs) {
       if (target[key] === undefined && dflt[key] !== undefined) target[key] = dflt[key];
+      if ((type === 'run' || type === 'triple') && key === 'rw' && !['stem', 'blanket', 'motif'].includes(target.style)) continue;
+      if ((type === 'run' || type === 'triple') && key === 'motif' && target.style !== 'motif') continue;
+      if ((type === 'run' || type === 'triple') && (key === 'knotGap' || key === 'knotSize') && target.style !== 'candle') continue;
       if (type === 'fill' && key === 'len' && ['satin', 'cross'].includes(target.fillType)) continue;
       if (type === 'fill' && key === 'pattern' && target.fillType !== 'pattern') continue;
       if (type === 'fill' && (key === 'waveAmp' || key === 'waveLen') && target.fillType !== 'wave') continue;

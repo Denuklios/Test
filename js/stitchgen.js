@@ -4,7 +4,7 @@
   const G = HW.geo;
 
   const DEFAULTS = {
-    run: { len: 2.5, style: 'single', closed: false },
+    run: { len: 2.5, style: 'single', closed: false, rw: 2, motif: 'wave', knotGap: 4, knotSize: 1.2 },
     satin: { spacing: 0.4, pull: 0.15, underlay: 'center', split: 7, width: 3, shortSt: true, puff: false },
     fill: {
       fillType: 'tatami', spacing: 0.4, len: 3.5, angle: 45, pull: 0.2, push: 0.2,
@@ -70,6 +70,7 @@
     const path = G.buildPath(obj.points, p.closed);
     let pl = path.pts;
     if (p.closed && pl.length > 1) pl = pl.concat([pl[0]]);
+    if (['back', 'stem', 'blanket', 'motif', 'candle'].includes(p.style)) return genRunSpecial(pl, p);
     const base = p.style === 'single' && p.len >= 1.5 ? resampleAdaptive(pl, p.len, 0.1) : G.resample(pl, p.len, 25, path.idx);
     const out = [];
     if (p.style === 'single') base.forEach((q) => push(out, q));
@@ -85,6 +86,107 @@
       push(out, base[0]);
       for (let i = 1; i < base.length; i++) {
         push(out, base[i]); push(out, base[i - 1]); push(out, base[i]);
+      }
+    }
+    return out;
+  }
+
+  // Eigene Motive für den Motivlauf: Punkte je Einheit (x: 0..1 entlang der Linie, y: -0.5..0.5 quer)
+  const MOTIFS = {
+    wave: (() => { const r = []; for (let i = 0; i <= 8; i++) r.push([i / 8, 0.5 * Math.sin((i / 8) * 2 * Math.PI)]); return r; })(),
+    zigzag: [[0, 0], [0.25, 0.5], [0.75, -0.5], [1, 0]],
+    diamond: [[0, 0], [0.5, 0.5], [1, 0], [0.5, -0.5], [0, 0], [1, 0]],
+    scallop: (() => { const r = []; for (let i = 0; i <= 8; i++) r.push([i / 8, -0.5 * Math.sin((i / 8) * Math.PI)]); return r; })(),
+    loop: (() => { const r = [[0, 0]]; for (let i = 0; i <= 10; i++) { const t = (i / 10) * 2 * Math.PI; r.push([0.5 + 0.3 * Math.sin(t), -0.5 + 0.5 * Math.cos(t)]); } r.push([1, 0]); return r; })(),
+    heart: (() => {
+      // Herzkurve, Spitze auf der Linie; einmal herum, dann weiter
+      const r = [[0, 0]];
+      for (let i = 0; i <= 24; i++) {
+        const t = Math.PI + (i / 24) * 2 * Math.PI;
+        const x = 16 * Math.pow(Math.sin(t), 3), y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+        r.push([0.5 + x / 40, -(y + 17) / 34]);
+      }
+      r.push([1, 0]);
+      return r;
+    })(),
+    cross: [[0, 0], [0.5, 0], [0.5, 0.5], [0.5, -0.5], [0.5, 0], [1, 0]],
+  };
+
+  // Linien-Sticharten mit Breite: Rückstich, Stielstich, Langettenstich, Motivlauf, Knötchen (Candlewicking)
+  function genRunSpecial(pl, p) {
+    const L = G.polyLength(pl);
+    const out = [];
+    if (L < 0.2) return out;
+    const len = Math.max(0.5, p.len || 2.5), w = Math.max(0.3, p.rw || 2);
+    const at = (sx) => {
+      const c = Math.max(0, Math.min(L, sx));
+      const q = G.pointAt(pl, Math.min(L, c + 0.3)), o = G.pointAt(pl, Math.max(0, c - 0.3));
+      const tl = Math.hypot(q.x - o.x, q.y - o.y) || 1;
+      return { p: G.pointAt(pl, c), t: { x: (q.x - o.x) / tl, y: (q.y - o.y) / tl }, n: { x: -(q.y - o.y) / tl, y: (q.x - o.x) / tl } };
+    };
+    const off = (sx, d) => { const f = at(sx); return { x: f.p.x + f.n.x * d, y: f.p.y + f.n.y * d }; };
+    const n = Math.max(1, Math.round(L / len)), st = L / n;
+    if (p.style === 'back') {
+      // Rückstich: je Schritt zwei vor, einen zurück – jede Strecke liegt doppelt, wirkt wie von Hand gestochen
+      push(out, off(0, 0));
+      for (let i = 1; i <= n; i++) {
+        push(out, off(Math.min(L, (i + 1) * st), 0));
+        push(out, off(i * st, 0));
+      }
+      push(out, off(L, 0));
+    } else if (p.style === 'stem') {
+      // Stielstich: schräge, sich überlappende Stiche (halbe Länge versetzt), ergibt eine gedrehte Kordel
+      const h = w / 2;
+      push(out, off(0, -h));
+      for (let s = 0; s < L - 1e-6; s += st / 2) {
+        push(out, off(Math.min(L, s + st), h));
+        if (s + st / 2 < L - 1e-6) push(out, off(Math.min(L, s + st / 2), -h));
+      }
+    } else if (p.style === 'blanket') {
+      // Langettenstich: Grundlinie mit Zacken nach einer Seite (Kante von Applikationen, Decken)
+      push(out, off(0, 0));
+      for (let i = 0; i <= n; i++) {
+        const s = i * st;
+        push(out, off(s, 0));
+        push(out, off(s, w), 0);
+        push(out, off(s, 0));
+      }
+    } else if (p.style === 'motif') {
+      // Motivlauf: kleines Muster immer wieder entlang der Linie (Länge = Musterlänge, Breite = Musterbreite)
+      const m = MOTIFS[p.motif] || MOTIFS.wave;
+      const k = Math.max(1, Math.round(L / Math.max(1, len)));
+      const u = L / k;
+      push(out, off(0, 0));
+      for (let i = 0; i < k; i++) {
+        for (let j = 1; j < m.length; j++) {
+          const a = m[j - 1], b = m[j];
+          // lange Musterstriche teilen (höchstens 2 mm)
+          const seg = Math.hypot((b[0] - a[0]) * u, (b[1] - a[1]) * w), parts = Math.max(1, Math.ceil(seg / 2));
+          for (let t = 1; t <= parts; t++) {
+            const x = a[0] + ((b[0] - a[0]) * t) / parts, y = a[1] + ((b[1] - a[1]) * t) / parts;
+            push(out, off((i + x) * u, y * w));
+          }
+        }
+      }
+    } else if (p.style === 'candle') {
+      // Knötchen (Candlewicking): erhabene Punkte im Abstand knotGap, dazwischen Laufstich
+      const gap = Math.max(1.5, p.knotGap || 4), r = Math.max(0.4, (p.knotSize || 1.2) / 2);
+      const kn = Math.max(1, Math.round(L / gap)), ks = L / kn;
+      push(out, off(0, 0));
+      for (let i = 0; i <= kn; i++) {
+        const s = i * ks;
+        // Weg zum Knoten als Laufstich
+        if (i > 0) { const m2 = Math.max(1, Math.ceil(ks / len)); for (let t = 1; t <= m2; t++) push(out, off(s - ks + (ks * t) / m2, 0)); }
+        const c = off(s, 0);
+        // Knoten: zweimal sternförmig über die Mitte, jeder Stich durch den Mittelpunkt
+        for (let rep = 0; rep < 2; rep++) {
+          for (let a = 0; a < 6; a++) {
+            const ang = ((a * 2 + rep) * Math.PI) / 6;
+            out.push({ x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang), j: 0 });
+            out.push({ x: c.x - r * Math.cos(ang), y: c.y - r * Math.sin(ang), j: 0 });
+          }
+        }
+        out.push({ x: c.x, y: c.y, j: 0 });
       }
     }
     return out;

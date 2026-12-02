@@ -126,7 +126,11 @@
     'id:stats': ['Design-Daten', 'Stichzahl, Farben, Schnitte, Größe und ungefähre Stickzeit. Rot: Design ragt über das Stickfeld.'],
 
     /* ---------- Eigenschaften (rechts) ---------- */
-    'p:run.style': ['Stichart', 'Laufstich = einfache Linie. Dreifachstich = jeder Stich dreimal (kräftiger). Bohnenstich = hin-zurück-hin, wirkt wie gezeichnet.'],
+    'p:run.style': ['Stichart', 'Laufstich = einfache Linie. Dreifachstich = jeder Stich dreimal (kräftiger). Bohnenstich = hin-zurück-hin, wirkt wie gezeichnet. Rückstich = zwei vor, einen zurück, wirkt wie von Hand. Stielstich = schräge, überlappende Stiche, ergibt eine gedrehte Kordel. Langettenstich = Grundlinie mit Zacken zu einer Seite, z. B. für Applikationskanten. Motivlauf = kleines Muster immer wieder entlang der Linie. Knötchen = erhabene Punkte in gleichem Abstand (Candlewicking).'],
+    'p:run.rw': ['Breite', 'Breite des Stielstichs, der Langettenzacken oder des Motivs in mm.'],
+    'p:run.motif': ['Motiv', 'Muster für den Motivlauf. Die Stichlänge bestimmt die Länge eines Motivs, die Breite seine Höhe.'],
+    'p:run.knotGap': ['Knötchen-Abstand', 'Abstand von Knötchen zu Knötchen in mm. Dazwischen läuft ein Laufstich.'],
+    'p:run.knotSize': ['Knötchen-Größe', 'Durchmesser eines Knötchens in mm. Jedes Knötchen besteht aus 12 Stichen sternförmig über die Mitte.'],
     'p:run.len': ['Stichlänge', 'Länge der einzelnen Stiche. Kürzer folgt Kurven genauer, länger wirkt ruhiger. Üblich: 2–3 mm, für feine Kurven 1,5 mm.'],
     'p:closed': ['Geschlossen', 'Verbindet das Ende wieder mit dem Anfang – für Umrisse um eine Form herum.'],
     'p:satin.style': ['Stichart', 'Satin = dicht nebeneinander, glänzend. E-Stich = Kante mit kurzen Querstichen, typisch zum Einfassen von Applikationen.'],
