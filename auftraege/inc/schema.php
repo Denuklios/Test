@@ -5,7 +5,7 @@ function wf_migrate(PDO $db): void
 {
     $db->exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
-    if ($v >= 27) {
+    if ($v >= 28) {
         return;
     }
     if ($v < 1) {
@@ -79,6 +79,30 @@ function wf_migrate(PDO $db): void
     wf_migrate_v25($db);
     wf_migrate_v26($db);
     wf_migrate_v27($db);
+    wf_migrate_v28($db);
+}
+
+/**
+ * Version 28: Produkt „Textilien vom Kunden bereitgestellt“ (Dienstleistung, Preis je Auftrag), damit es im Auftrag
+ * nur ausgewählt werden muss. Einmalig; wird es später gelöscht oder umbenannt, kommt es nicht wieder.
+ */
+function wf_migrate_v28(PDO $db): void
+{
+    require_once __DIR__ . '/sku.php';
+    $name = 'Textilien vom Kunden bereitgestellt';
+    $db->beginTransaction();
+    $has = $db->prepare('SELECT COUNT(*) FROM products WHERE name = ?');
+    $has->execute([$name]);
+    if (!(int)$has->fetchColumn()) {
+        $sku = '';
+        try {
+            $sku = wf_sku_for($db, null, 'services');
+        } catch (Throwable $e) {
+        }
+        $db->prepare("INSERT INTO products (name, unit, price, kind, active, sku) VALUES (?, 'stk', 0, 'services', 1, ?)")->execute([$name, $sku]);
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '28')");
+    $db->commit();
 }
 
 /** Version 27: Notizen eines Auftrags wahlweise auf dem Angebot zeigen (notes_offer = 1). */

@@ -245,8 +245,11 @@ try {
   await ok('Produkte anlegen, ändern, löschen', async () => {
     const id = (await call('product_save', { body: { name: 'Stick bis 10.000 Stiche', unit: 'stk', price: '45,00', kind: 'services' } })).j.id;
     await call('product_save', { body: { id, name: 'Stick bis 10.000 Stiche', unit: 'stk', price: '49,50', kind: 'services', active: 1 } });
-    let l = (await call('products')).j.products; assert.equal(l[0].price, 4950); assert.equal(l[0].kind, 'services');
-    await call('product_delete', { body: { id } }); assert.equal((await call('products')).j.products.length, 0);
+    // „Textilien vom Kunden bereitgestellt“ legt die Datenbank selbst an (Schema v28)
+    const own = (ps) => ps.filter((p) => p.name !== 'Textilien vom Kunden bereitgestellt');
+    assert.equal((await call('products')).j.products.find((p) => p.name === 'Textilien vom Kunden bereitgestellt').price, 0);
+    let l = own((await call('products')).j.products); assert.equal(l[0].price, 4950); assert.equal(l[0].kind, 'services');
+    await call('product_delete', { body: { id } }); assert.equal(own((await call('products')).j.products).length, 0);
   });
   await ok('Rabatt im Auftrag: Prozent als Rabattspalte, fester Betrag als Minuszeile, Summe passt', async () => {
     const r = await call('order_save', { body: { customer_id: dk, title: 'Rabatt-Test', qty: 12, price: '980', deposit: 0, currency: 'DKK', pay_status: 'open',
