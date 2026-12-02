@@ -4245,6 +4245,102 @@
     }
   });
 
+  /* ---------- Schnellrad: Werkzeuge im Kreis um den Mauszeiger (Taste Q oder Rechtsklick ohne Ziehen) ---------- */
+  const WHEEL_ACTIONS = [
+    ['t:select', '⬚', 'Auswählen'], ['t:reshape', '◇', 'Umformen'], ['t:run', '┄', 'Laufstich'], ['t:triple', '☰', 'Dreifachstich'],
+    ['t:colC', '▬', 'Satinlinie'], ['t:colA', '⫽', 'Satin A'], ['t:colB', '∥', 'Satin B'], ['t:fill', '▰', 'Fläche'],
+    ['t:rect', '▭', 'Rechteck'], ['t:ellipse', '◯', 'Ellipse'], ['t:text', 'A', 'Text'], ['t:knife', '✂', 'Messer'], ['t:manual', '✚', 'Einzelstiche'],
+    ['c:autoDigitize', '✨', 'Auto-Digitalisieren'], ['c:photoStitch', '🖼', 'PhotoStitch'], ['c:kaleido', '❋', 'Kaleido'], ['c:outlineOffset', '◌', 'Umriss'],
+    ['c:applique', '◍', 'Applikation'], ['c:duplicate', '⧉', 'Duplizieren'], ['c:mirrorH', '⇋', 'Spiegeln'], ['c:rotate', '↻', 'Drehen…'],
+    ['c:toggleTrue', '🧵', 'Fadenansicht'], ['c:check', '✔', 'Prüfen'], ['c:optimizeOrder', '⇅', 'Reihenfolge opt.'], ['c:exportDst', '⤓', 'Sticken (DST)'], ['', '', '– leer –'],
+  ];
+  // Plätze: oben, oben rechts, rechts, unten rechts, unten, unten links, links, oben links
+  const WHEEL_DEFAULT = ['t:colC', 't:colA', 't:fill', 't:ellipse', 't:run', 't:reshape', 't:text', 'c:autoDigitize'];
+  const WHEEL_POS = ['oben', 'oben rechts', 'rechts', 'unten rechts', 'unten', 'unten links', 'links', 'oben links'];
+  const wheelCfg = () => { try { const v = JSON.parse(localStorage.getItem('stickstudio-wheel') || 'null'); if (Array.isArray(v) && v.length === 8) return v; } catch (e) { /* kein Speicher */ } return WHEEL_DEFAULT.slice(); };
+  let wheel = null;
+  function wheelAct(id) {
+    if (!id) return;
+    if (id.startsWith('t:')) setTool(id.slice(2)); else run(id.slice(2));
+  }
+  function openWheel(cx, cy) {
+    closeWheel();
+    const cfg = wheelCfg(), R = 112;
+    const el = document.createElement('div');
+    el.id = 'qwheel';
+    el.style.left = cx + 'px'; el.style.top = cy + 'px';
+    const item = (id, k) => {
+      const a = WHEEL_ACTIONS.find((x) => x[0] === id) || ['', '', ''];
+      const ang = -Math.PI / 2 + (k * Math.PI) / 4;
+      return `<button class="qw-it${id ? '' : ' empty'}" data-k="${k}" style="left:${Math.cos(ang) * R}px;top:${Math.sin(ang) * R}px"><b>${a[1]}</b><span>${tr(a[2])}</span></button>`;
+    };
+    el.innerHTML = `<div class="qw-ring"></div>${cfg.map(item).join('')}<button class="qw-c" data-k="c" title="${tr('Auswählen')}"><b>⬚</b></button><button class="qw-set" title="${tr('Schnellrad belegen…')}">⚙</button>`;
+    document.body.appendChild(el);
+    wheel = { el, cx, cy, cfg, hot: null };
+    el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    el.querySelectorAll('.qw-it').forEach((b) => b.addEventListener('click', () => { const id = cfg[+b.dataset.k]; closeWheel(); wheelAct(id); }));
+    el.querySelector('.qw-c').addEventListener('click', () => { closeWheel(); setTool('select'); });
+    el.querySelector('.qw-set').addEventListener('click', () => { closeWheel(); wheelDialog(); });
+  }
+  function closeWheel() { if (wheel) { wheel.el.remove(); wheel = null; } }
+  // Richtung der Maus vom Mittelpunkt -> Platz hervorheben (für „Q halten, wischen, loslassen“)
+  window.addEventListener('pointermove', (e) => {
+    if (!wheel) return;
+    const dx = e.clientX - wheel.cx, dy = e.clientY - wheel.cy;
+    let k = null;
+    if (Math.hypot(dx, dy) > 30) k = ((Math.round((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI / 4)) % 8) + 8) % 8;
+    if (k !== wheel.hot) { wheel.hot = k; wheel.el.querySelectorAll('.qw-it').forEach((b) => b.classList.toggle('hot', +b.dataset.k === k)); }
+  });
+  window.addEventListener('pointerdown', (e) => { if (wheel && !e.target.closest('#qwheel')) closeWheel(); }, true);
+  window.addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('input, select, textarea')) return;
+    if (!$('#modal').classList.contains('hidden')) return;
+    if ((e.key === 'q' || e.key === 'Q') && !e.ctrlKey && !e.metaKey && !e.repeat) {
+      if (wheel) { closeWheel(); return; }
+      const r = cv.getBoundingClientRect();
+      const x = Math.min(r.right - 150, Math.max(r.left + 150, (lastClient.x || r.left + r.width / 2)));
+      const y = Math.min(r.bottom - 150, Math.max(r.top + 150, (lastClient.y || r.top + r.height / 2)));
+      openWheel(x, y); wheel.byKey = Date.now();
+    } else if (e.key === 'Escape' && wheel) closeWheel();
+  });
+  window.addEventListener('keyup', (e) => {
+    // Q gehalten und in eine Richtung gewischt: beim Loslassen auswählen
+    if ((e.key === 'q' || e.key === 'Q') && wheel && wheel.byKey && Date.now() - wheel.byKey > 250 && wheel.hot !== null) {
+      const id = wheel.cfg[wheel.hot]; closeWheel(); wheelAct(id);
+    }
+  });
+  const lastClient = { x: 0, y: 0 };
+  window.addEventListener('pointermove', (e) => { lastClient.x = e.clientX; lastClient.y = e.clientY; }, true);
+  // Rechtsklick ohne Ziehen (beim Auswählen/Umformen, nicht während gezeichnet wird) öffnet das Rad
+  let rDown = null;
+  cv.addEventListener('pointerdown', (e) => { rDown = e.button === 2 ? { x: e.clientX, y: e.clientY } : null; }, true);
+  cv.addEventListener('pointerup', (e) => {
+    if (e.button !== 2 || !rDown || draft || !(tool === 'select' || tool === 'reshape')) return;
+    if (Math.hypot(e.clientX - rDown.x, e.clientY - rDown.y) < 5) {
+      const r = cv.getBoundingClientRect();
+      openWheel(Math.min(r.right - 150, Math.max(r.left + 150, e.clientX)), Math.min(r.bottom - 150, Math.max(r.top + 150, e.clientY)));
+    }
+    rDown = null;
+  }, true);
+  // Knopf unten rechts auf der Arbeitsfläche (auch für Touch)
+  {
+    const b = document.createElement('button');
+    b.id = 'qwBtn'; b.title = 'Schnellrad (Taste Q oder Rechtsklick)'; b.textContent = '◎';
+    b.addEventListener('click', () => { const r = b.getBoundingClientRect(); if (wheel) closeWheel(); else openWheel(r.left - 80, r.top - 80); });
+    $('#stage').appendChild(b);
+  }
+  function wheelDialog() {
+    const cfg = wheelCfg();
+    const opts = (cur) => WHEEL_ACTIONS.map(([id, ic, n]) => `<option value="${id}" ${id === cur ? 'selected' : ''}>${ic ? ic + '  ' : ''}${tr(n)}</option>`).join('');
+    modal('Schnellrad belegen',
+      '<p>Das Schnellrad öffnet sich mit der Taste <b>Q</b>, mit einem <b>Rechtsklick</b> auf die Arbeitsfläche (ohne zu ziehen) oder mit dem runden Knopf unten rechts. Mit Q kannst du auch blind arbeiten: Q gedrückt halten, Maus in die Richtung ziehen, loslassen. In der Mitte liegt immer „Auswählen“.</p>' +
+      WHEEL_POS.map((pos, k) => field(tr(pos[0].toUpperCase() + pos.slice(1)), `<select id="qw${k}">${opts(cfg[k])}</select>`)).join(''),
+      [{ label: 'Standard', action: () => { try { localStorage.removeItem('stickstudio-wheel'); } catch (e) { /* egal */ } } }, { label: 'Abbrechen' },
+        { label: 'Übernehmen', primary: true, action: () => { const v = WHEEL_POS.map((_, k) => val('qw' + k)); try { localStorage.setItem('stickstudio-wheel', JSON.stringify(v)); } catch (e) { modal('Schnellrad', '<p>Die Belegung konnte in diesem Browser nicht gespeichert werden.</p>'); } } }]);
+  }
+  commands.quickWheel = () => { const r = cv.getBoundingClientRect(); openWheel(r.left + r.width / 2, r.top + r.height / 2); };
+  commands.quickWheelSetup = () => wheelDialog();
+
   window.addEventListener('resize', resize);
   window.HWApp = { st, commands, changed, setTool, view, get cmds() { return cmds; }, select(ids) { sel = new Set(ids); changed(true); } };
 

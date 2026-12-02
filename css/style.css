@@ -166,3 +166,16 @@ body.hasBanner main { height: calc(100% - 38px - 34px - 30px); }
 #garmentBox .gmitem img { width: 100%; height: 56px; object-fit: contain; display: block; }
 #garmentBox .gmitem span { display: block; font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #garmentBox .gmdel { position: absolute; right: 1px; top: 1px; padding: 0 4px; line-height: 14px; font-size: 10px; opacity: .75; }
+
+/* Schnellrad */
+#qwheel { position: fixed; width: 0; height: 0; z-index: 40; }
+#qwheel .qw-ring { position: absolute; left: -158px; top: -158px; width: 316px; height: 316px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.55) 0 34px, rgba(30,36,44,.16) 35px 100%); box-shadow: 0 10px 40px rgba(0,0,0,.25); backdrop-filter: blur(2px); }
+#qwheel .qw-it { position: absolute; width: 76px; height: 58px; margin: -29px 0 0 -38px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.15); font-size: 11px; color: var(--text); }
+#qwheel .qw-it b { font-size: 19px; line-height: 22px; color: var(--accent); }
+#qwheel .qw-it:hover, #qwheel .qw-it.hot { background: var(--accent); color: #fff; border-color: var(--accent); transform: scale(1.08); }
+#qwheel .qw-it:hover b, #qwheel .qw-it.hot b { color: #fff; }
+#qwheel .qw-it.empty { opacity: .35; }
+#qwheel .qw-c { position: absolute; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: var(--panel); border: 2px solid var(--accent); font-size: 18px; color: var(--accent); }
+#qwheel .qw-set { position: absolute; left: 112px; top: 112px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--muted); }
+#qwBtn { position: absolute; right: 14px; bottom: 14px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--accent); font-size: 22px; box-shadow: 0 2px 10px rgba(0,0,0,.15); z-index: 3; }
+#qwBtn:hover { background: var(--accent-soft); }
