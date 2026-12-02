@@ -300,6 +300,11 @@ function wf_item_desc(array $it, string $lang): string
     if ($opts) {
         $lines[0] .= ' · ' . implode(' · ', $opts);
     }
+    foreach (preg_split('/\n+/', trim((string)($it['extra'] ?? ''))) ?: [] as $x) {
+        if (trim($x) !== '') {
+            $lines[] = trim($x);
+        }
+    }
     $sz = array_filter((array)($it['sizes'] ?? []), fn($q) => (int)$q > 0);
     if ($sz) {
         $lines[] = $L['sizes'][$l] . ': ' . implode(', ', array_map(fn($k, $q) => $k . ' × ' . (int)$q, array_keys($sz), $sz));

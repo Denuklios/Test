@@ -439,7 +439,7 @@ route(/^\/order\/(\d+)$/, async (id) => {
     o.items && o.items.length ? h('div', { class: 'card' }, h('h3', { style: 'margin-bottom:8px' }, t('items_label')), h('div', { class: 'tscroll' }, h('table', { class: 't' }, o.items.map((i) => {
       const m = procMin(i.processes, i.qty);
       const ov = Object.values(i.opts || {}).filter(Boolean), sz = Object.entries(i.sizes || {}).filter(([, q]) => +q > 0);
-      return h('tr', {}, h('td', {}, `${i.qty} ×`), h('td', {}, h('b', {}, i.name), ov.length ? h('div', {}, ov.join(' · ')) : null, sz.length ? h('div', { class: 'muted', style: 'font-size:.85rem' }, sz.map(([k, q]) => `${k} × ${q}`).join(', ')) : null,
+      return h('tr', {}, h('td', {}, `${i.qty} ×`), h('td', {}, h('b', {}, i.name), ov.length ? h('div', {}, ov.join(' · ')) : null, i.extra ? h('div', { style: 'white-space:pre-line;font-size:.9rem' }, '✨ ' + i.extra) : null, sz.length ? h('div', { class: 'muted', style: 'font-size:.85rem' }, sz.map(([k, q]) => `${k} × ${q}`).join(', ')) : null,
         h('div', { class: 'muted', style: 'font-size:.8rem' }, [i.sku, procLabel(i.processes)].filter(Boolean).join(' · ')), srcLine(i.src_name, i.src_url, i.src_sku)),
         h('td', { class: 'num' }, money(itemTotal(i), o.currency), +i.disc ? h('div', { class: 'muted', style: 'font-size:.8rem' }, `${t('discount_short')} ${i.disc_type === 'abs' ? money(+i.disc, o.currency) : String(+i.disc).replace('.', ',') + ' %'}`) : null), h('td', { class: 'num muted' }, m ? hm(m) : ''));
     })))) : null,
@@ -1071,7 +1071,11 @@ async function orderForm(o, presetCustomer, note = '') {
     const isrc = srcFields(hasSrc ? { name: it.src_name, url: it.src_url, sku: it.src_sku } : { name: prod.supplier, url: prod.supplier_url, sku: prod.supplier_sku });
     const sv = isrc.get();
     const srcBox = h('details', { class: 'calcbox isrc' }, h('summary', {}, '🛒 ' + t('src_title') + (sv.name || sv.sku ? ': ' + [sv.name, sv.sku].filter(Boolean).join(' · ') : '')), h('small', { class: 'muted', style: 'display:block;margin:6px 0' }, t('src_hint_order')), isrc.el);
-    r.get = () => ({ src_name: isrc.get().name, src_url: isrc.get().url, src_sku: isrc.get().sku, product_id: it.product_id || null, name: nameIn.value.trim(), qty: Math.max(1, parseInt(qtyIn.value, 10) || 1), price: num(priceIn.value), disc: Math.max(0, num(discIn.value)), disc_type: dType, processes: pick.get(),
+    // Extras / Ausführung (z. B. „inkl. Stick auf der Vorderseite“) – erscheint auf Angebot und Rechnung
+    const extraIn = h('textarea', { rows: 2, maxlength: 1000, placeholder: t('item_extra_ph'), oninput: itemsChanged }, it.extra || '');
+    extraIn.value = it.extra || '';
+    const extraBox = h('div', { class: 'iextra' }, h('label', {}, t('item_extra')), extraIn);
+    r.get = () => ({ extra: extraIn.value.trim(), src_name: isrc.get().name, src_url: isrc.get().url, src_sku: isrc.get().sku, product_id: it.product_id || null, name: nameIn.value.trim(), qty: Math.max(1, parseInt(qtyIn.value, 10) || 1), price: num(priceIn.value), disc: Math.max(0, num(discIn.value)), disc_type: dType, processes: pick.get(),
       sku: it.sku || prod.sku || '', opts: Object.fromEntries(Object.entries(opts).filter(([, v]) => v)), sizes: Object.fromEntries(Object.entries(sizes).filter(([, q]) => +q > 0)) });
     // Währung des Auftrags gewechselt: Stückpreis und fester Rabatt mit dem Faktor umrechnen
     r.conv = (f) => {
@@ -1092,7 +1096,7 @@ async function orderForm(o, presetCustomer, note = '') {
       h('div', { class: 'itop' }, nameIn, h('button', { type: 'button', class: 'btn small danger', 'aria-label': t('delete'), onclick: () => { items.splice(items.indexOf(r), 1); r.el.remove(); itemsChanged(); } }, '✕')),
       h('div', { class: 'irow' }, h('div', {}, h('label', {}, t('qty')), qtyIn), h('div', {}, h('label', {}, t('unit_price')), priceIn),
         h('div', { class: 'idisc' }, h('label', {}, t('discount_short')), h('span', { class: 'fxw' }, discIn, h('span', { class: 'curswitch' }, bPct, bAbs))), h('div', { class: 'isumbox' }, h('label', {}, t('line_total')), sumEl)),
-      optSels.length ? h('div', { class: 'iopts' }, ...optSels) : null, sizeBox,
+      optSels.length ? h('div', { class: 'iopts' }, ...optSels) : null, sizeBox, extraBox,
       pick, timeEl, srcBox);
     syncQty();
     items.push(r); itemsBox.append(r.el);
@@ -1255,7 +1259,7 @@ async function orderForm(o, presetCustomer, note = '') {
     const its = items.map((r) => r.get()).filter((i) => i.name);
     if (!its.length) { err.textContent = t('err_no_items'); pq.focus(); return; }
     const body = { id: D.id, customer_id: D.customer_id, worker_id: wid, title: F.title.value || its.map((i) => i.name).join(' + ').slice(0, 200), qty: its.reduce((s_, i) => s_ + i.qty, 0),
-      due_date: duePicker.value, plan_date: planPicker.value, start_time: S.start, items: its };
+      due_date: duePicker.value, plan_date: planPicker.value, start_time: S.start, items: its, notes_offer: F.notes_offer.checked ? 1 : 0 };
     for (const k of ['article', 'price', 'currency', 'pay_status', 'deposit', 'description', 'notes', 'status']) body[k] = F[k] ? F[k].value : (D[k] ?? '');
     if (body.pay_status === 'paid' && !body.deposit) body.deposit = body.price;
     btn.disabled = true;
@@ -1292,7 +1296,8 @@ async function orderForm(o, presetCustomer, note = '') {
       field('status', t('status'), h('select', {}, me.statuses.map((s_) => h('option', { value: s_, selected: s_ === D.status }, t('st_' + s_))))),
       !isNew && D.article ? field('article', t('article'), inp('article')) : null,
       !isNew && D.description ? field('description', t('description'), h('textarea', {}, D.description)) : null,
-      field('notes', t('notes'), h('textarea', {}, D.notes))),
+      field('notes', t('notes'), h('textarea', {}, D.notes)),
+      h('label', { class: 'acc', style: 'display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;margin-top:6px' }, F.notes_offer = h('input', { type: 'checkbox', checked: !!+D.notes_offer, style: 'width:20px;height:20px;min-height:0' }), t('notes_offer'))),
     err,
     h('div', { class: 'formbar' }, h('a', { class: 'btn', href: isNew ? '#/' : `#/order/${D.id}` }, t('cancel')), btn));
   fxAttach(F.price, () => F.currency.value); fxAttach(F.deposit, () => F.currency.value);

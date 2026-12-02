@@ -5,7 +5,7 @@ function wf_migrate(PDO $db): void
 {
     $db->exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
-    if ($v >= 26) {
+    if ($v >= 27) {
         return;
     }
     if ($v < 1) {
@@ -78,6 +78,19 @@ function wf_migrate(PDO $db): void
     wf_migrate_v24($db);
     wf_migrate_v25($db);
     wf_migrate_v26($db);
+    wf_migrate_v27($db);
+}
+
+/** Version 27: Notizen eines Auftrags wahlweise auf dem Angebot zeigen (notes_offer = 1). */
+function wf_migrate_v27(PDO $db): void
+{
+    $cols = array_column($db->query('PRAGMA table_info(orders)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+    $db->beginTransaction();
+    if ($cols && !in_array('notes_offer', $cols, true)) {
+        $db->exec('ALTER TABLE orders ADD COLUMN notes_offer INTEGER NOT NULL DEFAULT 0');
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '27')");
+    $db->commit();
 }
 
 /**

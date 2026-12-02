@@ -33,7 +33,7 @@ function wf_confirm_snapshot(PDO $db, array $o, array $cust, string $lang = 'da'
         'valid_until' => date('Y-m-d', strtotime("+$days days")),
         'consumer' => empty($cust['is_business']),
         'terms' => wf_confirm_terms($co, $lang, empty($cust['is_business'])),
-    ];
+    ] + (!empty($o['notes_offer']) && trim((string)$o['notes']) !== '' ? ['notes' => trim((string)$o['notes'])] : []);
 }
 
 /** Standard-Bedingungen je Sprache. Zeilen mit [Firma] gelten nur für Firmenkunden, [Privat] nur für Privatkunden. */

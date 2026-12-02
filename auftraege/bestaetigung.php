@@ -179,6 +179,7 @@ body{padding:0}main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
   <div class="card">
     <h2 style="margin-bottom:8px"><?= $e($snap['title']) ?></h2>
     <?php if ($snap['description']): ?><p style="white-space:pre-wrap;margin:0 0 10px"><?= $e($snap['description']) ?></p><?php endif; ?>
+    <?php if (!empty($snap['notes'])): ?><p style="white-space:pre-wrap;margin:0 0 10px;font-style:italic"><?= $e($snap['notes']) ?></p><?php endif; ?>
     <?php
     $its = $snap['items'] ?? [];
     $offSum = array_sum(array_column($its, 'off'));

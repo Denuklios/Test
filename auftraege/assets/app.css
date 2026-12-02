@@ -447,6 +447,7 @@ table.t td.n,table.t th.n{text-align:right;white-space:nowrap;font-variant-numer
 .pp.nopr{color:#b45309;font-size:.85rem}
 .iopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
 .sizebox{margin-top:8px}.sizes{display:flex;flex-wrap:wrap;gap:6px}
+.iextra{margin-top:8px}.iextra textarea{width:100%;min-height:54px;resize:vertical}
 .szc{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;text-transform:none;letter-spacing:0;font-size:.8rem;color:var(--muted)}
 .szc input{width:64px;text-align:center;padding:8px 4px}
 

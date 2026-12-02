@@ -583,6 +583,8 @@ try {
                 $dv = round($dt === 'abs' ? min($dv, $iq * $ip) : min($dv, 100), 2);
                 $items[] = ['product_id' => (int)($it['product_id'] ?? 0) ?: null, 'name' => $nm, 'qty' => $iq, 'price' => $ip, 'disc' => $dv, 'disc_type' => $dt, 'processes' => clean_procs($db, $it['processes'] ?? []),
                     'sku' => mb_substr(trim((string)($it['sku'] ?? '')), 0, 40), 'opts' => (object)$opts, 'sizes' => (object)$sizes,
+                    // Extras/Ausführung: steht unter dem Produkt auf Angebot, Bestätigung und Rechnung
+                    'extra' => mb_substr(trim(preg_replace("/\r\n?/", "\n", (string)($it['extra'] ?? ''))), 0, 1000),
                     // Bezugsquelle nur intern (nicht auf Angebot/Rechnung)
                     'src_name' => mb_substr(trim((string)($it['src_name'] ?? '')), 0, 200), 'src_url' => src_url($it['src_url'] ?? ''), 'src_sku' => mb_substr(trim((string)($it['src_sku'] ?? '')), 0, 80)];
             }
@@ -734,6 +736,7 @@ try {
                 $id = (int)$db->lastInsertId();
                 log_order($db, $id, $user, 'created');
             }
+            $db->prepare('UPDATE orders SET notes_offer = ? WHERE id = ?')->execute([empty($in['notes_offer']) ? 0 : 1, $id]);
             $db->prepare('DELETE FROM order_processes WHERE order_id = ?')->execute([$id]);
             $ins = $db->prepare('INSERT INTO order_processes (order_id, process_id, minutes, per_piece) SELECT ?, id, ?, ? FROM process_types WHERE id = ?');
             foreach ($procs as $pid => $min) {
