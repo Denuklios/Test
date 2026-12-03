@@ -3037,10 +3037,10 @@
     modal('Fadenmalerei (Foto realistisch)',
       '<p>Das Foto wird mit vielen kurzen Laufstich-Strichen in mehreren Garnfarben nachgemalt. Die Striche folgen der Richtung von Fell, Haaren und Kanten, jede Farbe liegt als eigene Schicht. Am schönsten: Tierporträts mit klarem Licht, auf dunklem Stoff (der Stoff bleibt in den Schatten sichtbar). Stofffarbe unter Einstellungen → Maschine.</p>' +
       field('Stil', '<select id="tpStyle"><option value="fur">Fell (lange, dichte Striche)</option><option value="sketch">Skizze (kurze Stiche, lockerer)</option></select>') +
-      field('Garnfarben', '<select id="tpN"><option>4</option><option>6</option><option selected>8</option><option>10</option><option>12</option></select>') +
-      field('Strichabstand (mm, kleiner = dichter)', '<input id="tpS" type="number" value="0.35" min="0.2" max="2" step="0.05">') +
+      field('Garnfarben', '<select id="tpN"><option>4</option><option>6</option><option>8</option><option>10</option><option selected>12</option><option>14</option><option>16</option></select>') +
+      field('Strichabstand (mm, kleiner = dichter)', '<input id="tpS" type="number" value="0.38" min="0.2" max="2" step="0.02">') +
       field('Längster Strich (mm)', '<input id="tpL" type="number" value="12" min="3" max="40" step="1">') +
-      field('Stichlänge (mm)', '<input id="tpSt" type="number" value="2.8" min="1" max="6" step="0.1">') +
+      field('Stichlänge (mm)', '<input id="tpSt" type="number" value="2.6" min="1" max="6" step="0.1">') +
       field('Striche doppelt (hin und zurück, deckt mehr)', '<input type="checkbox" id="tpD">') +
       field('Richtung glätten (mm)', '<input id="tpF" type="number" value="2.5" min="0.5" max="6" step="0.1">') +
       field('Feine Linien obendrauf (Schnurrhaare, Strähnen, Konturen)', '<input type="checkbox" id="tpDet" checked>') +
@@ -3053,7 +3053,7 @@
         const x = cv2.getContext('2d'); x.drawImage(b._img, 0, 0, w, h);
         const img = x.getImageData(0, 0, w, h);
         const layers = HW.threadpaint.paint(img, { x: b.x, y: b.y, w: b.w, h: b.h }, {
-          colors: parseInt(val('tpN'), 10) || 8, spacing: num('tpS') || 0.35, maxLen: num('tpL') || 12, len: num('tpSt') || 2.8,
+          colors: parseInt(val('tpN'), 10) || 12, spacing: num('tpS') || 0.38, maxLen: num('tpL') || 12, len: num('tpSt') || 2.6,
           double: $('#tpD').checked, flow: num('tpF') || 2.5, details: $('#tpDet').checked, removeBg: $('#tpBg').checked, skipFabric: $('#tpFab').checked, fabric: /^#[0-9a-f]{6}$/i.test(st.fabric || '') ? st.fabric : '#ffffff',
         });
         if (!layers.length) return modal('Fadenmalerei', '<p>Im Bild wurde nichts zum Sticken gefunden.</p>');
@@ -3067,7 +3067,7 @@
       } }]);
     $('#tpStyle').onchange = () => {
       const sk = val('tpStyle') === 'sketch';
-      $('#tpS').value = sk ? '0.45' : '0.35'; $('#tpL').value = sk ? '12' : '12'; $('#tpSt').value = sk ? '1.5' : '2.8'; $('#tpD').checked = false;
+      $('#tpS').value = sk ? '0.45' : '0.38'; $('#tpL').value = sk ? '12' : '12'; $('#tpSt').value = sk ? '1.5' : '2.6'; $('#tpD').checked = false;
     };
   }
 

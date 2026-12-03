@@ -60,7 +60,10 @@
     if (!px.length) return [];
     const fab = o.fabric ? [1, 3, 5].map((k) => parseInt(o.fabric.slice(k, k + 2), 16)) : null;
     const k = Math.max(2, Math.min(16, o.colors || 8));
-    const C = kmeans(px, k + (o.skipFabric && fab ? 1 : 0), o.skipFabric ? fab : null);
+    const C0 = kmeans(px, k + (o.skipFabric && fab ? 1 : 0), o.skipFabric ? fab : null);
+    // fast gleiche Farben zusammenlegen (mehr Garnfarben gewählt als im Bild vorhanden)
+    const C = [];
+    for (const c of C0) if (!C.some((d) => (d[0] - c[0]) ** 2 + (d[1] - c[1]) ** 2 + (d[2] - c[2]) ** 2 < 300)) C.push(c);
     const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
     let minD = Infinity;
     for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) minD = Math.min(minD, d2(C[i], C[j]));
@@ -83,7 +86,7 @@
     // Mehrheitsfilter: jeder Punkt bekommt die häufigste Farbe seiner Umgebung (ca. 0,6 mm) – entfernt graue Säume
     // und Krümel, die sonst als eigene Garnfarbe um das Motiv laufen würden
     {
-      const rr = Math.max(1, Math.round(res * 0.6));
+      const rr = Math.max(1, Math.round(res * (o.flatten ?? 0.9)));
       for (let pass = 0; pass < 2; pass++) {
         const nl = label.slice();
         const cnt = new Int32Array(C.length);
@@ -151,12 +154,19 @@
       const trace = (x0, y0) => {
         const pts = [{ x: x0, y: y0 }];
         for (const sgn of [1, -1]) {
-          let x = x0, y = y0, prev = null, L = 0; const line = [];
+          let x = x0, y = y0, prev = null, L = 0, over = null; const line = [];
           while (L < (maxLen * res) / 2) {
             const a = dirAt(x, y); let dx = Math.cos(a), dy = Math.sin(a);
             if (prev) { if (dx * prev.x + dy * prev.y < 0) { dx = -dx; dy = -dy; } } else { dx *= sgn; dy *= sgn; }
             const nx = x + dx * step, ny = y + dy * step;
-            if (sAt(nx, ny) < 0.35 || !free(nx, ny, sepAt(nx, ny) * 0.55)) break;
+            if (!free(nx, ny, sepAt(nx, ny) * 0.55)) break;
+            if (sAt(nx, ny) < 0.35) {
+              // Flammenkante: ein Stück weiter in die Nachbarfläche (nicht in den Hintergrund)
+              if (over === null) over = rnd() * (o.feather ?? 1.4) * res;
+              const u = Math.round(nx), v = Math.round(ny);
+              if (over <= 0 || u < 0 || v < 0 || u >= W || v >= H || label[v * W + u] < 0) break;
+              over -= step;
+            }
             x = nx; y = ny; prev = { x: dx, y: dy }; L += step; line.push({ x, y });
           }
           if (sgn === 1) pts.push(...line); else pts.unshift(...line.reverse());
@@ -216,6 +226,7 @@
       };
       // Reihenfolge: immer die nächstgelegene Reihe (Anfang oder Ende), dadurch liegen Reihen nebeneinander
       const out = [];
+      let rowNo = 0;
       const used = new Array(strokes.length).fill(false);
       let cur = strokes[0][0];
       const near = (pts) => pts.map(toMM);
@@ -247,10 +258,12 @@
           }
         } else out.push({ ...toMM(s2[0]), j: 0 });
         // Stiche entlang der Reihe, Länge leicht schwankend
-        let acc = 0, want = len * (0.75 + 0.5 * rnd());
+        rowNo++;
+        const phase = ((rowNo * 2) % 5) / 5; // Versatz wie bei Tatami: 0, 0.4, 0.8, 0.2, 0.6 …
+        let acc = 0, want = len * (0.25 + phase * 0.75);
         for (let i = 1; i < s2.length; i++) {
           acc += Math.hypot(s2[i].x - s2[i - 1].x, s2[i].y - s2[i - 1].y) / res;
-          if (acc >= want || i === s2.length - 1) { out.push({ ...toMM(s2[i]), j: 0 }); acc = 0; want = len * (0.75 + 0.5 * rnd()); }
+          if (acc >= want || i === s2.length - 1) { out.push({ ...toMM(s2[i]), j: 0 }); acc = 0; want = len * (0.92 + 0.16 * rnd()); }
         }
         if (o.double) for (let i = s2.length - 2; i >= 0; i -= Math.max(1, Math.round((len * res) / step / 1.5))) out.push({ ...toMM(s2[i]), j: 0 });
         cur = o.double ? s2[0] : s2[s2.length - 1];
