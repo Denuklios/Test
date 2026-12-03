@@ -32,16 +32,21 @@ Erst in den anderen Chats/Sitzungen nachsehen, ob die Antwort dort schon steht.
 - Zugangsdaten nie verschleiern (XOR o. ä.) – das wertet Play Protect als Schadsoftware. Klartext in BuildConfig.
 - Keine REQUEST_IGNORE_BATTERY_OPTIMIZATIONS-Anfrage, stattdessen die allgemeine Akku-Einstellungsseite öffnen.
 
-## StickStudio: jeden neuen Stand automatisch auf Roberts PC bringen – OHNE Nachfrage
-Robert will nach jeder Änderung nichts selbst kopieren, anklicken oder anstoßen müssen.
-- Nach JEDEM Commit/Push von StickStudio sofort und ungefragt die PC-Sitzung „PC-Verbindungstest“
-  (läuft auf DESKTOP-6TT03N1, per send_message erreichbar) beauftragen:
-  1. https://github.com/Denuklios/Test/archive/refs/heads/claude/stick-software-wilkom-hatch-776cwy.zip laden
-     (bzw. den Zweig, auf dem gerade gearbeitet wird), nach %TEMP%\stick entpacken,
-  2. Inhalt nach C:\Users\rober\Documents\Projekte\StickStudio kopieren und überschreiben – Ordner data NIE anfassen,
-  3. vorhandenen Ordner dist dort löschen (sonst zeigt der Server den alten Stand),
-  4. Windows-Programme neu bauen wie „Projekte\Programme aktualisieren.bat“ (node build.js stick --win --ordner in Projekte\_bau),
-  5. kurz prüfen, ob die neue Funktion im Code steht, temporäre Dateien löschen.
-- Robert dann nur noch sagen, ob er StickStudio neu starten muss (Fenster schließen, neu öffnen, im Browser Strg+F5).
-- Nicht fragen, ob es geschickt werden soll – einfach machen. Erst wenn etwas fehlschlägt, Bescheid geben.
+## ALLE Projekte automatisch auf Roberts PC bringen – OHNE Nachfrage
+Alles, was mit Claude gebaut wird, gehört auf Roberts PC in C:\Users\rober\Documents\Projekte – nicht nur StickStudio:
+StickStudio, LaserStudio, FräsStudio (FraesStudio), die Verkaufs-Website (Projekte\Website), die Windows-Programme
+(Projekte\Windows-Programme, gebaut über Projekte\_bau) und jedes neue Projekt (eigener Unterordner mit dem Projektnamen).
+Robert will nichts selbst kopieren, anklicken, anstoßen oder erlauben müssen.
+- Nach JEDEM Commit/Push sofort und ungefragt die PC-Sitzung „PC-Verbindungstest“ (läuft auf DESKTOP-6TT03N1,
+  per send_message erreichbar) beauftragen:
+  1. Den Stand des gerade bearbeiteten Zweigs laden: https://github.com/Denuklios/Test/archive/refs/heads/<zweig>.zip
+     nach %TEMP% entpacken.
+  2. Den Projektordner daraus nach C:\Users\rober\Documents\Projekte\<Projekt> kopieren und überschreiben
+     (StickStudio = ganzer Repo-Stand von claude/stick-software-wilkom-hatch-776cwy; LaserStudio/FräsStudio/Website/neue
+     Projekte = ihr jeweiliger Ordner). Daten-Ordner (data, Kundendaten, Einstellungen) NIE überschreiben oder löschen.
+  3. Bei StickStudio einen vorhandenen Ordner dist löschen (sonst zeigt der Server den alten Stand).
+  4. Betroffene Windows-Programme neu bauen wie „Projekte\Programme aktualisieren.bat“ (node build.js … in Projekte\_bau).
+  5. Kurz prüfen, ob die Änderung angekommen ist; temporäre Dateien löschen.
+- Robert danach nur noch sagen, ob er etwas neu starten muss. Nicht fragen, ob es geschickt werden soll – einfach machen.
+  Erst wenn etwas fehlschlägt, Bescheid geben.
 - Wenn Robert eine Frage stellt: zuerst antworten, dann handeln.
