@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             gh_insert($db, ['name' => $name, 'url' => $url, 'country' => $country, 'what' => $what, 'reg_url' => $reg, 'email' => $mail, 'catalog_key' => $k]);
             $n++;
         }
-        flash($n ? $n . ' Großhändler in „Meine Großhändler“ übernommen.' : 'Bitte mindestens einen Großhändler ankreuzen.', $n ? 'ok' : 'err');
+        flash($n ? $n . ' Großhändler auf deine Liste gesetzt – noch nichts angefragt.' : 'Bitte mindestens einen Großhändler ankreuzen.', $n ? 'ok' : 'err');
         redirect($n ? 'grosshaendler' : 'grosshaendler&tab=liste');
     }
     if ($act === 'mail' || $act === 'mail_all') {
@@ -212,7 +212,7 @@ page_start('grosshaendler', 'Großhändler');
 <?php elseif ($tab === 'liste'): $cat = gh_catalog(); ?>
 <form method="post" class="card gh-list">
   <?= csrf_field() ?><input type="hidden" name="act" value="add_catalog">
-  <p class="muted">Ankreuzen, was zu euch passt, und unten übernehmen. Danach könnt ihr in „Meine Großhändler“ alle auf einmal anfragen.</p>
+  <p class="muted">Ankreuzen, was zu euch passt, und unten auf eure Liste setzen. Angefragt wird erst, wenn ihr in „Meine Großhändler“ selbst auf „Per E-Mail anfragen“ drückt.</p>
   <div class="gh-filter" data-f="c"><button type="button" class="on" data-v="">Alle Länder</button>
     <?php foreach (GH_COUNTRIES as $k => $v): if (!array_filter($cat, fn($x) => $x[1] === $k)) continue; ?><button type="button" data-v="<?= h($k ?: 'xx') ?>"><?= h($v) ?></button><?php endforeach; ?></div>
   <div class="gh-filter" data-f="t"><button type="button" class="on" data-v="">Alles</button>
@@ -222,7 +222,7 @@ page_start('grosshaendler', 'Großhändler');
   <div class="gh-pick" data-c="<?= h($country ?: 'xx') ?>" data-t="<?= h(implode(' ', $cats)) ?>">
     <input type="checkbox" id="pick-<?= h($k) ?>" name="keys[]" value="<?= h($k) ?>" <?= $have ? 'disabled checked' : '' ?>>
     <label for="pick-<?= h($k) ?>"><strong><?= h($name) ?></strong> <span class="muted small"><?= h(GH_COUNTRIES[$country] ?? $country) ?></span>
-      <?php if ($have): ?><span class="pill green">schon übernommen</span><?php endif; ?><br>
+      <?php if ($have): ?><span class="pill">auf meiner Liste</span><?php endif; ?><br>
       <?= h($what) ?><br>
       <span class="small"><?php foreach ($cats as $c) echo '<span class="pill">' . h(GH_CATS[$c]) . '</span> '; ?>
       · <?= $mail ? '✉️ Anfrage per E-Mail möglich' : ($reg ? '📝 Online-Formular' : '🔎 Händlerseite wird beim Übernehmen gesucht') ?></span></label>
@@ -232,7 +232,7 @@ page_start('grosshaendler', 'Großhändler');
     </div>
   </div>
   <?php endforeach; ?>
-  <div class="gh-sticky actions"><button class="btn" type="submit">Ausgewählte übernehmen</button>
+  <div class="gh-sticky actions"><button class="btn" type="submit">Auf meine Liste setzen</button><span class="hint">Es wird noch nichts angefragt oder verschickt.</span>
     <button class="btn ghost small" type="button" onclick="document.querySelectorAll('.gh-pick:not([hidden]) input:not(:disabled)').forEach(function(i){i.checked=true})">Alle sichtbaren ankreuzen</button></div>
 </form>
 <script>
