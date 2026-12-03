@@ -147,6 +147,8 @@ page_start('grosshaendler', 'Großhändler');
 .gh-list label.gh-pick { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line); cursor: pointer; }
 .gh-list label.gh-pick input { margin-top: 5px; width: 20px; height: 20px; }
 .gh-list .gh-meta { grid-column: 2; }
+.gh-list label.gh-pick[hidden] { display: none; }
+.gh-count { font-weight: 700; margin: 4px 0 0; scroll-margin-top: 90px; }
 .gh-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
 .gh-filter button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; cursor: pointer; font: inherit; }
 .gh-filter button.on { background: var(--gold); color: #fff; border-color: var(--gold); }
@@ -214,6 +216,7 @@ page_start('grosshaendler', 'Großhändler');
     <?php foreach (GH_COUNTRIES as $k => $v): if (!array_filter($cat, fn($x) => $x[1] === $k)) continue; ?><button type="button" data-v="<?= h($k ?: 'xx') ?>"><?= h($v) ?></button><?php endforeach; ?></div>
   <div class="gh-filter" data-f="t"><button type="button" class="on" data-v="">Alles</button>
     <?php foreach (GH_CATS as $k => $v): ?><button type="button" data-v="<?= h($k) ?>"><?= h($v) ?></button><?php endforeach; ?></div>
+  <p class="gh-count" id="gh-count"><?= count($cat) ?> Großhändler</p>
   <?php foreach ($cat as $k => [$name, $country, $cats, $what, $url, $reg, $mail]): $have = isset($taken[$k]); ?>
   <label class="gh-pick" data-c="<?= h($country ?: 'xx') ?>" data-t="<?= h(implode(' ', $cats)) ?>">
     <input type="checkbox" name="keys[]" value="<?= h($k) ?>" <?= $have ? 'disabled checked' : '' ?>>
@@ -232,7 +235,8 @@ page_start('grosshaendler', 'Großhändler');
 (function(){var f={c:'',t:''};
 document.querySelectorAll('.gh-filter').forEach(function(bar){bar.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
 bar.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});f[bar.dataset.f]=b.dataset.v;
-document.querySelectorAll('.gh-pick').forEach(function(l){l.hidden=(f.c&&l.dataset.c!==f.c)||(f.t&&(' '+l.dataset.t+' ').indexOf(' '+f.t+' ')<0)})})})})();
+var n=0;document.querySelectorAll('.gh-pick').forEach(function(l){l.hidden=!!((f.c&&l.dataset.c!==f.c)||(f.t&&(' '+l.dataset.t+' ').indexOf(' '+f.t+' ')<0));if(!l.hidden)n++});
+var c=document.getElementById('gh-count');c.textContent=n?n+' Großhändler':'Keine Großhändler für diese Auswahl';c.scrollIntoView({behavior:'smooth',block:'start'})})})})();
 </script>
 
 <?php else: $a = $_SESSION['gh_analyse'] ?? null; ?>
