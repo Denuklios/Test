@@ -14,6 +14,10 @@ Muster (wie Familienkalender `kalender-app/` und SchichtWecker `schichtwecker/`)
 - Immer mit demselben festen Schlüssel signieren und versionCode bei jeder Ausgabe erhöhen
 - `release.sh` im App-Ordner baut APK + version.json; jede neue Version mit `[hochladen]` committen
 
+## Fragen zuerst beantworten
+Steht im Text des Nutzers eine Frage (z. B. „Geht das?“), wird sie IMMER zuerst beantwortet,
+bevor mit der Arbeit begonnen wird.
+
 ## Vor Rückfragen
 Erst in den anderen Chats/Sitzungen nachsehen, ob die Antwort dort schon steht.
 
