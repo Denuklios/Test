@@ -80,6 +80,25 @@
     const shareB = share.map((sh) => blur(sh, W, H, rb));
     const label = new Int16Array(W * H).fill(-1);
     for (let i = 0; i < W * H; i++) { if (alpha(i) < 128) continue; let bi = 0, bv = -1; for (let c = 0; c < C.length; c++) if (shareB[c][i] > bv) { bv = shareB[c][i]; bi = c; } label[i] = bi; }
+    // Mehrheitsfilter: jeder Punkt bekommt die häufigste Farbe seiner Umgebung (ca. 0,6 mm) – entfernt graue Säume
+    // und Krümel, die sonst als eigene Garnfarbe um das Motiv laufen würden
+    {
+      const rr = Math.max(1, Math.round(res * 0.6));
+      for (let pass = 0; pass < 2; pass++) {
+        const nl = label.slice();
+        const cnt = new Int32Array(C.length);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const i = y * W + x; if (label[i] < 0) continue;
+          cnt.fill(0);
+          for (let yy = Math.max(0, y - rr); yy <= Math.min(H - 1, y + rr); yy += 1) for (let xx = Math.max(0, x - rr); xx <= Math.min(W - 1, x + rr); xx += 1) { const l = label[yy * W + xx]; if (l >= 0) cnt[l]++; }
+          let bi = label[i]; for (let c = 0; c < C.length; c++) if (cnt[c] > cnt[bi]) bi = c;
+          nl[i] = bi;
+        }
+        label.set(nl);
+      }
+    }
+    // Abstand zum Hintergrund (Pixel): Detail-Linien nur im Inneren, nicht als Kontur um das Motiv
+    const fg = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) fg[i] = label[i] >= 0 ? 1 : 0;
     // Richtungsfeld: Strukturtensor (Gradienten geglättet), Striche laufen quer zum Gradienten (entlang Kanten/Fell)
     const gx = new Float32Array(W * H), gy = new Float32Array(W * H);
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
@@ -109,8 +128,12 @@
     let seed = 987654321;
     const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
     for (const ci of order) {
-      // Belegung: Rasterzellen mit Strichpunkten (Abstand zwischen Strichen)
-      const cell = Math.max(1, (sp * res) / 2), GW = Math.ceil(W / cell) + 1, GH = Math.ceil(H / cell) + 1;
+      // Stärke der Farbe: im eigenen Bereich 1, daneben weich nach Anteil (Übergänge laufen ineinander)
+      const SB = shareB[ci], soft = o.blend ?? 1.4;
+      const sAt = (x, y) => { const u = Math.round(x), v = Math.round(y); if (u < 0 || v < 0 || u >= W || v >= H) return 0; const i = v * W + u; return label[i] === ci ? 1 : label[i] < 0 ? 0 : Math.min(0.9, SB[i] * soft); };
+      const inCore = (x, y) => { const u = Math.round(x), v = Math.round(y); return u >= 0 && v >= 0 && u < W && v < H && label[v * W + u] === ci; };
+      // Belegung (Abstand der Reihen)
+      const dsep = sp * res, cell = Math.max(1, dsep), GW = Math.ceil(W / cell) + 1;
       const occ = new Map();
       const key = (x, y) => Math.floor(y / cell) * GW + Math.floor(x / cell);
       const free = (x, y, rad) => {
@@ -122,79 +145,117 @@
         return true;
       };
       const mark = (p) => { const kk = key(p.x, p.y); if (!occ.has(kk)) occ.set(kk, []); occ.get(kk).push(p); };
-      // Stärke der Farbe: im eigenen Bereich 1, daneben weich nach Anteil (Übergänge laufen ineinander)
-      const SB = shareB[ci], soft = o.blend ?? 1.6;
-      const sAt = (x, y) => { const u = Math.round(x), v = Math.round(y); if (u < 0 || v < 0 || u >= W || v >= H) return 0; const i = v * W + u; return label[i] === ci ? 1 : Math.min(0.95, SB[i] * soft); };
-      // Abstand je nach Farbanteil: kräftige Stellen dicht, schwache locker
-      const sepAt = (x, y) => (sp * res) / Math.max(0.3, sAt(x, y));
-      const strokes = [];
-      const step = res * 0.4;
+      const sepAt = (x, y) => dsep / Math.max(0.4, sAt(x, y));
+      const step = res * 0.35;
+      // Stromlinie in beide Richtungen, solange die Farbe trägt und Abstand zu vorhandenen Reihen bleibt
       const trace = (x0, y0) => {
         const pts = [{ x: x0, y: y0 }];
         for (const sgn of [1, -1]) {
-          let x = x0, y = y0, prev = null, L = 0;
-          const line = [];
+          let x = x0, y = y0, prev = null, L = 0; const line = [];
           while (L < (maxLen * res) / 2) {
-            let a = dirAt(x, y);
-            let dx = Math.cos(a), dy = Math.sin(a);
+            const a = dirAt(x, y); let dx = Math.cos(a), dy = Math.sin(a);
             if (prev) { if (dx * prev.x + dy * prev.y < 0) { dx = -dx; dy = -dy; } } else { dx *= sgn; dy *= sgn; }
             const nx = x + dx * step, ny = y + dy * step;
-            if (sAt(nx, ny) < 0.3 || !free(nx, ny, sepAt(nx, ny) * 0.6)) break;
-            x = nx; y = ny; prev = { x: dx, y: dy }; L += step;
-            line.push({ x, y });
+            if (sAt(nx, ny) < 0.35 || !free(nx, ny, sepAt(nx, ny) * 0.55)) break;
+            x = nx; y = ny; prev = { x: dx, y: dy }; L += step; line.push({ x, y });
           }
           if (sgn === 1) pts.push(...line); else pts.unshift(...line.reverse());
         }
         return pts;
       };
-      // Startpunkte: Raster mit leichtem Versatz, Reihenfolge gemischt (natürlicheres Bild)
-      const seeds = [];
-      const gs = Math.max(1, (sp * res) * 0.5);
-      for (let y = gs / 2; y < H; y += gs) for (let x = gs / 2; x < W; x += gs) { const jx = x + (rnd() - 0.5) * gs, jy = y + (rnd() - 0.5) * gs; if (sAt(jx, jy) >= 0.45) seeds.push({ x: jx, y: jy, r: rnd() }); }
-      seeds.sort((a, b) => a.r - b.r);
-      for (const s0 of seeds) {
-        if (!free(s0.x, s0.y, sepAt(s0.x, s0.y))) continue;
-        const pts = trace(s0.x, s0.y);
+      // Startpunkte zuerst neben fertigen Reihen (gleichmäßige Abstände), sonst Raster über die Fläche
+      const strokes = [];
+      const queue = [];
+      const gs = Math.max(1, dsep * 1.5);
+      for (let y = gs / 2; y < H; y += gs) for (let x = gs / 2; x < W; x += gs) if (sAt(x, y) >= 0.5) queue.push({ x, y });
+      const take = (pts) => {
         let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
-        if (L < res * Math.min(2, maxLen / 2)) continue;
+        if (L < res * 1.2) return false;
         pts.forEach(mark);
-        // leicht glätten (gleitendes Mittel), damit der Strich ruhig läuft
-        const sm = pts.map((p, i) => { let sx = 0, sy = 0, n = 0; for (let j = Math.max(0, i - 3); j <= Math.min(pts.length - 1, i + 3); j++) { sx += pts[j].x; sy += pts[j].y; n++; } return { x: sx / n, y: sy / n }; });
-        strokes.push(sm.map(toMM));
+        strokes.push(pts);
+        return true;
+      };
+      const seedNear = [];
+      while (queue.length || seedNear.length) {
+        const s0 = seedNear.length ? seedNear.pop() : queue.shift();
+        if (sAt(s0.x, s0.y) < 0.5 || !free(s0.x, s0.y, sepAt(s0.x, s0.y))) continue;
+        const pts = trace(s0.x, s0.y);
+        if (!take(pts)) continue;
+        // neue Startpunkte im Reihenabstand links und rechts der fertigen Reihe
+        for (let i = 0; i < pts.length; i += 3) {
+          const a = dirAt(pts[i].x, pts[i].y), nx = -Math.sin(a), ny = Math.cos(a), d = sepAt(pts[i].x, pts[i].y) * 1.05;
+          seedNear.push({ x: pts[i].x + nx * d, y: pts[i].y + ny * d }, { x: pts[i].x - nx * d, y: pts[i].y - ny * d });
+        }
       }
       if (!strokes.length) continue;
-      // Striche in Stiche teilen und der Reihe nach verbinden (nächster Strichanfang oder -ende)
+      // Wege innerhalb der Farbfläche (grobes Raster, Breitensuche) – statt Sprung und Schnitt
+      const gc = Math.max(1, Math.round(res * 0.5)), CW = Math.ceil(W / gc), CH = Math.ceil(H / gc);
+      const cellOk = new Uint8Array(CW * CH);
+      // Grundfarbe (erste Lage): Wege durch das ganze Motiv erlaubt (die anderen Farben liegen später darüber);
+      // spätere Farben laufen durch ihre eigene Fläche und durch Flächen, die danach noch überstickt werden
+      const firstLayer = ci === order[0];
+      const later = new Set(order.slice(order.indexOf(ci)));
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const l = label[y * W + x]; if (firstLayer ? l >= 0 : later.has(l)) cellOk[Math.floor(y / gc) * CW + Math.floor(x / gc)] = 1; }
+      const pathIn = (a, b) => {
+        const ca = Math.floor(a.y / gc) * CW + Math.floor(a.x / gc), cb = Math.floor(b.y / gc) * CW + Math.floor(b.x / gc);
+        if (!cellOk[ca] || !cellOk[cb]) return null;
+        const prev = new Int32Array(CW * CH).fill(-1); prev[ca] = ca;
+        const q = [ca]; let h = 0;
+        while (h < q.length) {
+          const c = q[h++]; if (c === cb) break;
+          const cx = c % CW, cy = (c / CW) | 0;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+            const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= CW || ny >= CH) continue;
+            const n = ny * CW + nx; if (!cellOk[n] || prev[n] >= 0) continue; prev[n] = c; q.push(n);
+          }
+          if (q.length > 250000) return null;
+        }
+        if (prev[cb] < 0) return null;
+        const pts = []; for (let c = cb; c !== ca; c = prev[c]) pts.push({ x: (c % CW + 0.5) * gc, y: (((c / CW) | 0) + 0.5) * gc });
+        return pts.reverse();
+      };
+      // Reihenfolge: immer die nächstgelegene Reihe (Anfang oder Ende), dadurch liegen Reihen nebeneinander
       const out = [];
       const used = new Array(strokes.length).fill(false);
-      let cur = strokes[0][0], left = strokes.length;
-      const resample = (pl) => {
-        const res2 = [pl[0]]; let acc = 0;
-        for (let i = 1; i < pl.length; i++) {
-          acc += Math.hypot(pl[i].x - pl[i - 1].x, pl[i].y - pl[i - 1].y);
-          const want = len * (0.8 + 0.4 * rnd());
-          if (acc >= want || i === pl.length - 1) { res2.push(pl[i]); acc = 0; }
-        }
-        return res2;
-      };
-      // grobes Raster für die Suche nach dem nächsten Strich
-      while (left) {
+      let cur = strokes[0][0];
+      const near = (pts) => pts.map(toMM);
+      for (let left = strokes.length; left; left--) {
         let bi = -1, bd = Infinity, rev = false;
         for (let i = 0; i < strokes.length; i++) {
           if (used[i]) continue;
-          const s = strokes[i], a = s[0], b = s[s.length - 1];
+          const s2 = strokes[i], a = s2[0], b = s2[s2.length - 1];
           const da = (a.x - cur.x) ** 2 + (a.y - cur.y) ** 2, db = (b.x - cur.x) ** 2 + (b.y - cur.y) ** 2;
           if (da < bd) { bd = da; bi = i; rev = false; }
           if (db < bd) { bd = db; bi = i; rev = true; }
         }
-        used[bi] = true; left--;
-        let s = strokes[bi]; if (rev) s = s.slice().reverse();
-        const pl = resample(s);
-        const far = Math.sqrt(bd) > 2.5;
-        pl.forEach((p, i) => out.push({ x: p.x, y: p.y, j: i === 0 && out.length && far ? 1 : 0 }));
-        if (o.double) for (let i = pl.length - 2; i >= 0; i--) out.push({ x: pl[i].x, y: pl[i].y, j: 0 });
-        cur = out[out.length - 1];
+        used[bi] = true;
+        let s2 = strokes[bi]; if (rev) s2 = s2.slice().reverse();
+        // ausgefranste Enden: Anfang/Ende zufällig etwas kürzen (Fellspitzen)
+        const cut = (n) => Math.min(n, Math.floor(rnd() * Math.min(4, s2.length / 4)));
+        s2 = s2.slice(cut(s2.length), s2.length - cut(s2.length));
+        if (s2.length < 2) continue;
+        const gap = Math.sqrt(bd) / res;
+        if (out.length) {
+          if (gap <= 1.6) out.push({ ...toMM(s2[0]), j: 0 });
+          else {
+            const pth = pathIn(cur, s2[0]);
+            if (pth && pth.length * gc / res < gap * 4 + 25) { // Weg durch die eigene Farbfläche (wird von späteren Reihen bedeckt)
+              let acc = 0; let last = cur;
+              for (const q of pth) { acc += Math.hypot(q.x - last.x, q.y - last.y); last = q; if (acc / res >= 2.5) { out.push({ ...toMM(q), j: 0, tv: 1 }); acc = 0; } }
+              out.push({ ...toMM(s2[0]), j: 0 });
+            } else out.push({ ...toMM(s2[0]), j: 1 });
+          }
+        } else out.push({ ...toMM(s2[0]), j: 0 });
+        // Stiche entlang der Reihe, Länge leicht schwankend
+        let acc = 0, want = len * (0.75 + 0.5 * rnd());
+        for (let i = 1; i < s2.length; i++) {
+          acc += Math.hypot(s2[i].x - s2[i - 1].x, s2[i].y - s2[i - 1].y) / res;
+          if (acc >= want || i === s2.length - 1) { out.push({ ...toMM(s2[i]), j: 0 }); acc = 0; want = len * (0.75 + 0.5 * rnd()); }
+        }
+        if (o.double) for (let i = s2.length - 2; i >= 0; i -= Math.max(1, Math.round((len * res) / step / 1.5))) out.push({ ...toMM(s2[i]), j: 0 });
+        cur = o.double ? s2[0] : s2[s2.length - 1];
       }
-      if (out.length) out[0].j = 0;
+      void near;
       if (out.length < (o.minStitches ?? 25)) continue; // Farben mit kaum Stichen lohnen keinen Garnwechsel
       layers.push({ hex: '#' + C[ci].map((v) => Math.round(v).toString(16).padStart(2, '0')).join(''), stitches: out });
     }
@@ -203,11 +264,13 @@
       const lb = blur(lum, W, H, Math.max(1, Math.round(res * 0.8)));
       const ls = blur(lum, W, H, Math.max(1, Math.round(res * 0.15)));
       const thr = o.detailThr ?? 22;
+      // nur Punkte mit mindestens ca. 1 mm Abstand zum Hintergrund
+      const inner = new Uint8Array(W * H); { const rr = Math.max(1, Math.round(res * 1)); const fb = blur(Float32Array.from(fg), W, H, rr); for (let i = 0; i < W * H; i++) inner[i] = fb[i] > 0.97 ? 1 : 0; }
       const darkest = C.map((c, i) => i).filter((i) => !(o.skipFabric && fab && i === 0)).sort((a, b) => (C[a][0] + C[a][1] + C[a][2]) - (C[b][0] + C[b][1] + C[b][2]));
       for (const kind of ['dark', 'light']) {
         const ci = kind === 'dark' ? darkest[0] : darkest[darkest.length - 1];
         if (ci === undefined) continue;
-        const want = (i) => alpha(i) >= 128 && (kind === 'dark' ? lb[i] - ls[i] > thr : ls[i] - lb[i] > thr);
+        const want = (i) => alpha(i) >= 128 && inner[i] && (kind === 'dark' ? lb[i] - ls[i] > thr : ls[i] - lb[i] > thr * 1.6);
         // nur sinnvoll, wenn die Linie sich vom Stoff abhebt
         if (fab && d2(C[ci], fab) < 2500) continue;
         const occ = new Uint8Array(W * H);
