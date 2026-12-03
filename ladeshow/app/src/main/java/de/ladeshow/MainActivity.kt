@@ -97,14 +97,27 @@ class MainActivity : Activity() {
             })
             addView(switchRow("Auch beim Abziehen", p.onUnplug) { p.onUnplug = it })
             addView(switchRow("Kurz vibrieren beim Anstecken", p.vibrate) { p.vibrate = it })
+            addView(switchRow("Ton (nicht nachts, nicht im Lautlos-Modus)", p.sound) { p.sound = it })
             addView(text("Dauer der Animation", 16f).apply { setPadding(0, dp(10), 0, 0) })
-            addView(hbox().apply {
-                for ((i, sec) in listOf(4, 7, 10, 15, 30).withIndex()) {
-                    val sel = p.seconds == sec
-                    addView(button("$sec s", primary = sel) { p.seconds = sec; render() }.apply { textSize = 14f; setPadding(0, 0, 0, 0) },
-                        LinearLayout.LayoutParams(0, dp(44), 1f).apply { if (i > 0) leftMargin = dp(6); topMargin = dp(6) })
-                }
-            })
+            addView(chips(listOf(4, 7, 10, 15, 30).map { "$it s" }, listOf(4, 7, 10, 15, 30).indexOf(p.seconds)) { p.seconds = listOf(4, 7, 10, 15, 30)[it] })
+        })
+
+        // --- Extras ---
+        root.addView(card().apply {
+            addView(text("Voll-geladen-Animation", 16f))
+            addView(text("80 % schont den Akku auf Dauer", 13f, Ui.MUTED))
+            val fulls = listOf(0, 80, 90, 100)
+            addView(chips(listOf("Aus", "80 %", "90 %", "100 %"), fulls.indexOf(p.fullAt)) { p.fullAt = fulls[it] })
+            addView(switchRow("Erinnern, wenn es nach 30 Min noch voll am Kabel hängt", p.remind) { p.remind = it })
+            addView(switchRow("Warnung bei 15 % Akku", p.lowWarn) { p.lowWarn = it })
+            addView(switchRow("Nachttisch-Modus (22–7 Uhr): danach gedimmt Uhr und Akku zeigen, bis du das Handy anfasst", p.night) { p.night = it })
+        })
+
+        // --- Farben ---
+        root.addView(card().apply {
+            addView(text("Farben", 16f))
+            addView(chips(Styles.themes.take(3), if (p.theme < 3) p.theme else -1) { p.theme = it })
+            addView(chips(Styles.themes.drop(3), if (p.theme >= 3) p.theme - 3 else -1) { p.theme = it + 3 })
         })
 
         // --- Stil ---
@@ -121,14 +134,20 @@ class MainActivity : Activity() {
                 })
                 setOnClickListener {
                     p.style = i; render()
-                    ChargeService.launch(this@MainActivity, true, i)
+                    ChargeService.launch(this@MainActivity, AnimView.MODE_CONNECT, i)
                 }
             })
         }
         root.addView(hbox().apply {
             val lp = { LinearLayout.LayoutParams(0, dp(50), 1f) }
-            addView(button("▶ Anstecken") { ChargeService.launch(this@MainActivity, true, p.style) }, lp().apply { rightMargin = dp(6) })
-            addView(button("▶ Abziehen") { ChargeService.launch(this@MainActivity, false, p.style) }, lp().apply { leftMargin = dp(6) })
+            addView(button("▶ Anstecken") { ChargeService.launch(this@MainActivity, AnimView.MODE_CONNECT, p.style) }, lp().apply { rightMargin = dp(6) })
+            addView(button("▶ Abziehen") { ChargeService.launch(this@MainActivity, AnimView.MODE_DISCONNECT, p.style) }, lp().apply { leftMargin = dp(6) })
+        })
+        root.addView(hbox().apply {
+            val lp = { LinearLayout.LayoutParams(0, dp(50), 1f) }
+            addView(button("▶ Voll") { ChargeService.launch(this@MainActivity, AnimView.MODE_FULL, p.style) }, lp().apply { rightMargin = dp(4) })
+            addView(button("▶ Leer") { ChargeService.launch(this@MainActivity, AnimView.MODE_LOW, p.style) }, lp().apply { leftMargin = dp(4); rightMargin = dp(4) })
+            addView(button("▶ Nacht") { ChargeService.launch(this@MainActivity, AnimView.MODE_CONNECT, p.style, night = true) }, lp().apply { leftMargin = dp(4) })
         })
 
         // --- Tipp Akku ---
@@ -142,6 +161,14 @@ class MainActivity : Activity() {
 
         // --- Updates ---
         root.addView(updateCard())
+    }
+
+    /** Reihe gleich breiter Auswahlknöpfe */
+    private fun chips(labels: List<String>, selected: Int, pick: (Int) -> Unit) = hbox().apply {
+        for ((i, l) in labels.withIndex()) {
+            addView(button(l, primary = i == selected) { pick(i); render() }.apply { textSize = 14f; setPadding(0, 0, 0, 0) },
+                LinearLayout.LayoutParams(0, dp(44), 1f).apply { if (i > 0) leftMargin = dp(6); topMargin = dp(6) })
+        }
     }
 
     private fun switchRow(label: String, on: Boolean, change: (Boolean) -> Unit) = Switch(this).apply {

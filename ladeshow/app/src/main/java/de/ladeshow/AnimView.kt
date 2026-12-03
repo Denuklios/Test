@@ -33,7 +33,14 @@ class AnimView(ctx: Context) : View(ctx) {
     var onDone: (() -> Unit)? = null
 
     private var style = 0
+    private var mode = MODE_CONNECT
     private var connected = true
+    private var wireless = false
+    private var theme = 0
+    private var line3 = ""
+    private var night = false
+    private var c1 = 0
+    private var c2 = 0
     private var level = 50
     private var line1 = ""
     private var line2 = ""
@@ -68,10 +75,13 @@ class AnimView(ctx: Context) : View(ctx) {
     private val path2 = Path()
     private val rect = RectF()
 
-    fun play(style: Int, connected: Boolean, level: Int, line1: String, line2: String, seconds: Int = 7) {
-        this.style = style; this.connected = connected; this.level = level
-        this.line1 = line1; this.line2 = line2
-        duration = if (connected) seconds * 1000L else max(2800L, seconds * 500L)
+    fun play(style: Int, mode: Int, level: Int, line1: String, line2: String, seconds: Int = 7, wireless: Boolean = false, theme: Int = 0) {
+        this.style = style; this.mode = mode; this.level = level
+        this.connected = mode == MODE_CONNECT || mode == MODE_FULL
+        this.wireless = wireless; this.theme = theme; this.night = false
+        this.line1 = line1; this.line2 = line2; line3 = ""
+        duration = if (connected || mode == MODE_LOW) seconds * 1000L else max(2800L, seconds * 500L)
+        nextRocket = 0f; confetti = false; setupGalaxy()
         portArcT = -1f; portArcs.clear()
         startAt = SystemClock.uptimeMillis(); lastFrame = startAt
         parts.clear(); arcs.clear(); bursted = false; lastArcs = -1f
@@ -80,7 +90,37 @@ class AnimView(ctx: Context) : View(ctx) {
         invalidate()
     }
 
-    fun stop() { running = false; removeCallbacks(tick) }
+    fun stop() { running = false; removeCallbacks(tick); removeCallbacks(nightTick) }
+
+    fun setLine3(s: String) { line3 = s }
+    fun setLevel(l: Int) { level = l }
+
+    /** Nachttisch: ruhige, gedimmte Ansicht mit Uhr, bis man das Handy anfasst */
+    fun enterNight() {
+        stop(); night = true; alpha = 1f; parts.clear()
+        startAt = SystemClock.uptimeMillis()
+        postDelayed(nightTick, 60)
+    }
+
+    private val nightTick = object : Runnable {
+        override fun run() { if (!night) return; invalidate(); postDelayed(this, 60) }
+    }
+
+    companion object {
+        const val MODE_CONNECT = 0
+        const val MODE_DISCONNECT = 1
+        const val MODE_FULL = 2
+        const val MODE_LOW = 3
+        const val STYLES = 7
+        val THEMES = arrayOf(
+            intArrayOf(0, 0),
+            intArrayOf(0xFFB44CFF.toInt(), 0xFFFF4FD8.toInt()),
+            intArrayOf(0xFF3D7BFF.toInt(), 0xFF22E0FF.toInt()),
+            intArrayOf(0xFFFFA800.toInt(), 0xFFFFE58A.toInt()),
+            intArrayOf(0xFFFF3D2E.toInt(), 0xFFFFB13D.toInt()),
+            intArrayOf(0, 0)
+        )
+    }
 
     private val tick = object : Runnable {
         override fun run() {
@@ -95,17 +135,20 @@ class AnimView(ctx: Context) : View(ctx) {
     }
 
     // ---------- Farben ----------
-    private val c1 get() = when {
-        !connected -> 0xFFFF4D3D.toInt()
-        level < 20 -> 0xFFFF7A3D.toInt()
-        level < 50 -> 0xFFB8F53A.toInt()
-        else -> 0xFF2EF59A.toInt()
-    }
-    private val c2 get() = when {
-        !connected -> 0xFFFFB547.toInt()
-        level < 20 -> 0xFFFFD23F.toInt()
-        level < 50 -> 0xFF2EE6A8.toInt()
-        else -> 0xFF22C8EE.toInt()
+    private fun computeColors(t: Float) {
+        when {
+            mode == MODE_LOW -> { c1 = 0xFFFF2E3D.toInt(); c2 = 0xFFFF8A3D.toInt() }
+            mode == MODE_DISCONNECT -> { c1 = 0xFFFF4D3D.toInt(); c2 = 0xFFFFB547.toInt() }
+            theme == 5 -> {
+                val h = (t * 45f) % 360f
+                c1 = Color.HSVToColor(floatArrayOf(h, 0.8f, 1f)); c2 = Color.HSVToColor(floatArrayOf((h + 70f) % 360f, 0.75f, 1f))
+            }
+            theme in 1..4 -> { c1 = THEMES[theme][0]; c2 = THEMES[theme][1] }
+            mode == MODE_FULL -> { c1 = 0xFFFFC83D.toInt(); c2 = 0xFF2EF59A.toInt() }
+            level < 20 -> { c1 = 0xFFFF7A3D.toInt(); c2 = 0xFFFFD23F.toInt() }
+            level < 50 -> { c1 = 0xFFB8F53A.toInt(); c2 = 0xFF2EE6A8.toInt() }
+            else -> { c1 = 0xFF2EF59A.toInt(); c2 = 0xFF22C8EE.toInt() }
+        }
     }
 
     private fun a(c: Int, alpha: Float) = (c and 0x00FFFFFF) or ((alpha.coerceIn(0f, 1f) * 255).toInt() shl 24)
@@ -123,12 +166,31 @@ class AnimView(ctx: Context) : View(ctx) {
         val now = SystemClock.uptimeMillis()
         val t = (now - startAt) / 1000f
         val dt = min(0.05f, (now - lastFrame) / 1000f); lastFrame = now
+        computeColors(t)
+        if (night) { drawNight(c, t); return }
         c.drawColor(0xF2040710.toInt())
         paint.color = Color.WHITE
         when (style) {
             1 -> drawBolt(c, t)
             2 -> drawRing(c, t)
+            3 -> drawFireworks(c, t)
+            4 -> drawGalaxy(c, t)
+            5 -> drawHeart(c, t)
+            6 -> drawPlant(c, t)
             else -> drawOrb(c, t)
+        }
+        if (mode == MODE_LOW) {
+            val pulse = 0.6f + 0.4f * sin(t * 5f)
+            paint.shader = RadialGradient(width / 2f, height / 2f, hypot(width.toFloat(), height.toFloat()) * 0.6f,
+                intArrayOf(0, a(0xFFFF1E2E.toInt(), 0.5f * pulse)), floatArrayOf(0.5f, 1f), Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint); paint.shader = null
+        }
+        if (mode == MODE_FULL && t > 0.5f && !confetti) {
+            confetti = true
+            val cols = intArrayOf(c1, c2, Color.WHITE, 0xFFFF4FD8.toInt(), 0xFFFFD23F.toInt(), 0xFF4FA3FF.toInt())
+            repeat(140) {
+                parts += P(rf(0f, width.toFloat()), rf(-300f, -10f) * d, rf(-60f, 60f) * d, rf(120f, 320f) * d, 8f, 8f, rf(4f, 8f) * d, cols[rnd.nextInt(cols.size)], 8)
+            }
         }
         drawPort(c, t)
         stepParticles(c, dt)
@@ -136,6 +198,10 @@ class AnimView(ctx: Context) : View(ctx) {
 
     private fun shownLevel(t: Float, delay: Float): Int =
         if (connected) (level * easeOut((t - delay) / 1.5f)).toInt() else level
+
+    private var nextRocket = 0f
+    private var confetti = false
+    private val pending = ArrayList<P>()
 
     private fun drawPercent(c: Canvas, cx: Float, cy: Float, size: Float, value: Int) {
         big.textSize = size
@@ -161,6 +227,11 @@ class AnimView(ctx: Context) : View(ctx) {
             small.textSize = 16 * d; small.color = a(0xFFA8B4C8.toInt(), f)
             small.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
             c.drawText(line2, cx, y + 30 * d + off, small)
+        }
+        if (line3.isNotEmpty()) {
+            small.textSize = 16 * d; small.color = a(c2, f)
+            small.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            c.drawText(line3, cx, y + (if (line2.isNotEmpty()) 56 else 30) * d + off, small)
         }
     }
 
@@ -460,11 +531,24 @@ class AnimView(ctx: Context) : View(ctx) {
 
     private fun drawPort(c: Canvas, t: Float) {
         val cx = width / 2f; val by = height.toFloat()
-        val on = if (connected) clamp(t / 0.3f) else 1f - easeOut(t / 1.1f)
-        val flick = if (!connected && rnd.nextFloat() < 0.3f) 0.3f else 1f
+        val on = if (connected) clamp(t / 0.3f) else if (mode == MODE_LOW) (0.5f + 0.5f * sin(t * 6f)) else 1f - easeOut(t / 1.1f)
+        val flick = if (mode == MODE_DISCONNECT && rnd.nextFloat() < 0.3f) 0.3f else 1f
         val pulse = 0.75f + 0.25f * sin(t * 7f)
         val k = on * flick
         if (k <= 0.01f) return
+        if (wireless && connected) {
+            // Kabellos: Funkwellen steigen vom Ladepad auf
+            paint.shader = RadialGradient(cx, by, 170 * d, intArrayOf(a(c2, 0.35f * k * pulse), 0), null, Shader.TileMode.CLAMP)
+            c.drawCircle(cx, by, 170 * d, paint); paint.shader = null
+            for (i in 0..3) {
+                val p = ((t * 0.55f + i / 4f) % 1f)
+                val rr = 20 * d + p * 190 * d
+                stroke.strokeWidth = (4f - 3f * p) * d; stroke.color = a(if (i % 2 == 0) c2 else c1, k * (1 - p))
+                rect.set(cx - rr, by - rr, cx + rr, by + rr)
+                c.drawArc(rect, 200f, 140f, false, stroke)
+            }
+            return
+        }
         // Leuchten an der Buchse
         paint.shader = RadialGradient(cx, by, 150 * d, intArrayOf(a(c2, 0.55f * k * pulse), a(c1, 0.18f * k), 0), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
         c.drawCircle(cx, by, 150 * d, paint); paint.shader = null
@@ -485,7 +569,16 @@ class AnimView(ctx: Context) : View(ctx) {
             stroke.strokeWidth = 5 * d; stroke.color = a(c2, 0.25f * k); c.drawPath(p, stroke)
             stroke.strokeWidth = 1.4f * d; stroke.color = a(Color.WHITE, rf(0.5f, 1f) * k); c.drawPath(p, stroke)
         }
-        if (connected) {
+        if (mode == MODE_LOW) {
+            // Akku leer: Pfeile zeigen auf die Buchse – hier das Kabel rein!
+            for (i in 0..2) {
+                val p = ((t * 0.9f + i / 3f) % 1f)
+                val y = by - 160 * d + p * 130 * d
+                val al = k * (if (p > 0.85f) (1 - p) / 0.15f else p.coerceAtMost(0.3f) / 0.3f)
+                stroke.strokeWidth = 3 * d; stroke.color = a(c2, al)
+                c.drawLine(cx - 16 * d, y - 9 * d, cx, y, stroke); c.drawLine(cx, y, cx + 16 * d, y - 9 * d, stroke)
+            }
+        } else if (connected) {
             // Strom fließt nach oben: Pfeile und Pünktchen
             for (i in 0..2) {
                 val p = ((t * 0.9f + i / 3f) % 1f)
@@ -495,7 +588,7 @@ class AnimView(ctx: Context) : View(ctx) {
                 c.drawLine(cx - 16 * d, y + 9 * d, cx, y, stroke); c.drawLine(cx, y, cx + 16 * d, y + 9 * d, stroke)
             }
             if (rnd.nextFloat() < 0.6f) parts += P(cx + rf(-14f, 14f) * d, by - 14 * d, 0f, -rf(120f, 260f) * d, 0.8f, 0.8f, rf(1.5f, 3f) * d, if (rnd.nextBoolean()) c1 else c2, 6)
-        } else if (t < 0.05f && parts.none { it.kind == 5 && it.y > by - 40 * d }) {
+        } else if (mode == MODE_DISCONNECT && t < 0.05f && parts.none { it.kind == 5 && it.y > by - 40 * d }) {
             // Abziehen: Funken springen aus der Buchse
             repeat(35) { parts += P(cx + rf(-15f, 15f) * d, by - 10 * d, rf(-260f, 260f) * d, -rf(200f, 650f) * d, rf(0.6f, 1.3f), 1.3f, rf(1.5f, 3f) * d, if (rnd.nextBoolean()) c1 else c2, 5) }
         }
@@ -517,15 +610,29 @@ class AnimView(ctx: Context) : View(ctx) {
         while (it.hasNext()) {
             val p = it.next()
             p.life -= dt
-            if (p.life <= 0f || p.y > height + 50 || p.y < -200 || p.x < -200 || p.x > width + 200) { it.remove(); continue }
+            if (p.life <= 0f || p.y > height + 50 || p.y < -500 * d || p.x < -200 || p.x > width + 200) { it.remove(); continue }
             p.x += p.vx * dt; p.y += p.vy * dt
             when (p.kind) {
                 3, 7 -> { p.vx *= 0.97f; p.vy *= 0.97f }
                 6 -> { p.vx = sin(p.life * 14f + p.size) * 40 * d }
+                8 -> { p.vx = sin(p.life * 3f + p.size) * 60 * d }
+                9 -> {
+                    p.vy += 420 * d * dt
+                    if (p.vy > -90 * d) { p.life = 0f; explode(p) }
+                }
+                10 -> { p.vx = sin(p.life * 2.5f + p.size) * 45 * d }
                 4 -> { p.vy += 500 * d * dt; p.vx *= 0.985f }
                 5 -> { p.vy += 900 * d * dt }
             }
             if (p.kind == 1) continue // Blasen zeichnet die Kugel selbst
+            if (p.kind == 8 || p.kind == 10) { // Konfetti und fallende Blätter
+                val f = clamp(p.life / 0.6f)
+                c.save(); c.translate(p.x, p.y); c.rotate(p.life * (if (p.kind == 8) 260f else 90f) + p.size * 40f)
+                paint.color = a(p.color, f)
+                if (p.kind == 8) { c.scale(1f, 0.3f + 0.7f * kotlin.math.abs(sin(p.life * 6f + p.size))); c.drawRect(-p.size / 2, -p.size / 4, p.size / 2, p.size / 4, paint) }
+                else c.drawOval(-p.size, -p.size * 0.45f, p.size, p.size * 0.45f, paint)
+                c.restore(); continue
+            }
             if (p.kind == 2 || p.kind == 7) { // Blasen
                 val f = if (p.kind == 2) clamp((6f - p.life) / 0.4f) else clamp(p.life / p.max)
                 val wob = sin(p.life * 9f + p.size) * 0.08f
@@ -541,6 +648,274 @@ class AnimView(ctx: Context) : View(ctx) {
             paint.color = a(Color.WHITE, f * 0.8f)
             c.drawCircle(p.x, p.y, p.size * 0.45f, paint)
         }
+        if (pending.isNotEmpty()) { parts.addAll(pending); pending.clear() }
+    }
+
+
+    // ===== Stil 3: Feuerwerk =====
+    private fun explode(r: P) {
+        val big = mode == MODE_FULL || connected
+        val n = if (big) rnd.nextInt(80, 120) else 20
+        val cols = intArrayOf(c1, c2, Color.WHITE, mix(c1, c2, 0.5f))
+        val col = cols[rnd.nextInt(cols.size)]
+        val speed = if (big) rf(260f, 460f) else 120f
+        repeat(n) {
+            val ang = it * (2 * PI).toFloat() / n + rf(-0.05f, 0.05f)
+            val sp = speed * rf(0.75f, 1.05f) * d
+            pending += P(r.x, r.y, cos(ang) * sp, sin(ang) * sp, rf(1.3f, 2.2f), 2.2f, rf(2.5f, 4f) * d,
+                if (rnd.nextInt(5) == 0) Color.WHITE else col, 4)
+        }
+        if (big) flashAt = SystemClock.uptimeMillis()
+    }
+    private var flashAt = 0L
+
+    private fun drawFireworks(c: Canvas, t: Float) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val total = duration / 1000f
+        val every = when { mode == MODE_FULL -> 0.2f; connected -> 0.3f; else -> 99f }
+        if (t >= nextRocket && t < total - 1.3f) {
+            nextRocket = if (connected) t + every * rf(0.7f, 1.3f) else 99f
+            val x = w * rf(0.12f, 0.88f)
+            val vy = -(if (connected) rf(h * 0.8f, h * 1.15f) else h * 0.55f)
+            parts += P(x, h + 10, rf(-40f, 40f) * d, vy, 5f, 5f, 2.5f * d, if (rnd.nextBoolean()) c1 else c2, 9)
+        }
+        // Himmel hellt bei Explosion kurz auf
+        val fl = 1f - clamp((SystemClock.uptimeMillis() - flashAt) / 350f)
+        if (fl > 0) c.drawColor(a(c2, 0.08f * fl))
+        val cy = h * 0.42f
+        paint.shader = RadialGradient(w / 2, cy, w * 0.45f, intArrayOf(a(c1, 0.18f), 0), null, Shader.TileMode.CLAMP)
+        c.drawCircle(w / 2, cy, w * 0.45f, paint); paint.shader = null
+        drawPercent(c, w / 2, cy, min(w, h) * 0.2f, shownLevel(t, 0.2f))
+        drawLines(c, w / 2, cy + min(w, h) * 0.24f, t)
+    }
+
+    // ===== Stil 4: Galaxie =====
+    private val starR = FloatArray(420); private val starA = FloatArray(420); private val starS = FloatArray(420); private val starC = FloatArray(420)
+    private val bgX = FloatArray(70); private val bgY = FloatArray(70); private val bgP = FloatArray(70)
+
+    private fun setupGalaxy() {
+        for (i in starR.indices) {
+            val arm = i % 3
+            val rr = rnd.nextFloat().pow(0.7f)
+            starR[i] = rr
+            starA[i] = arm * (2 * PI / 3).toFloat() + rr * 4.4f + (rnd.nextFloat() - 0.5f) * 0.7f * (1.1f - rr)
+            starS[i] = rf(0.8f, 2.6f) * (1.3f - rr * 0.5f)
+            starC[i] = rnd.nextFloat()
+        }
+        for (i in bgX.indices) { bgX[i] = rnd.nextFloat(); bgY[i] = rnd.nextFloat(); bgP[i] = rf(0f, 6.28f) }
+    }
+
+    private fun drawGalaxy(c: Canvas, t: Float) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2; val cy = h * 0.38f; val r = min(w, h) * 0.46f
+        for (i in bgX.indices) {
+            paint.color = a(Color.WHITE, 0.25f + 0.25f * sin(t * 2.5f + bgP[i]))
+            c.drawCircle(bgX[i] * w, bgY[i] * h, 1.1f * d, paint)
+        }
+        val e = if (connected) easeOut(t / 1.8f) else easeOut(t / 1.6f)
+        val scale = if (connected) 1.7f - 0.7f * e else 1f + 1.3f * e
+        val fade = if (connected) 1f else 1f - 0.85f * e
+        val visible = if (connected) (starR.size * clamp(t / 1.2f)).toInt() else starR.size
+        val spin = if (connected) t * 0.5f else 0.5f * (1 - exp(-t * 1.5f)) / 1.5f
+        // Kern wächst mit dem Akkustand
+        val core = r * (0.12f + 0.16f * shownLevel(t, 0.2f) / 100f) * (0.9f + 0.1f * sin(t * 3f))
+        paint.shader = RadialGradient(cx, cy, core * 3f, intArrayOf(a(Color.WHITE, 0.95f * fade), a(c2, 0.6f * fade), a(c1, 0.15f * fade), 0),
+            floatArrayOf(0f, 0.25f, 0.6f, 1f), Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy, core * 3f, paint); paint.shader = null
+        for (i in 0 until visible) {
+            val rr = starR[i] * r * scale
+            val ang = starA[i] + spin * (1.8f - starR[i])
+            val x = cx + cos(ang) * rr; val y = cy + sin(ang) * rr * 0.62f
+            paint.color = a(if (starC[i] < 0.15f) Color.WHITE else mix(c2, c1, starR[i] + starC[i] * 0.3f), fade * (0.55f + 0.45f * starC[i]))
+            c.drawCircle(x, y, starS[i] * d, paint)
+        }
+        val ty = cy + r * 0.62f + 70 * d
+        drawPercent(c, cx, ty, 56 * d, shownLevel(t, 0.2f))
+        drawLines(c, cx, ty + 80 * d, t)
+    }
+
+    // ===== Stil 5: Herz =====
+    private fun heartPath(p: Path, cx: Float, cy: Float, s: Float) {
+        p.reset()
+        for (i in 0..120) {
+            val th = i / 120f * 2 * PI.toFloat()
+            val x = 16 * sin(th).pow(3)
+            val y = 13 * cos(th) - 5 * cos(2 * th) - 2 * cos(3 * th) - cos(4 * th)
+            val px = cx + x * s; val py = cy - (y + 2.5f) * s
+            if (i == 0) p.moveTo(px, py) else p.lineTo(px, py)
+        }
+        p.close()
+    }
+
+    private fun beat(t: Float, period: Float): Float {
+        val p = t % period
+        fun g(c0: Float) = exp(-((p - c0) / 0.045f).pow(2))
+        return g(0.08f) + 0.6f * g(0.28f)
+    }
+
+    private fun ecg(u: Float): Float {
+        // Form eines Herzschlags im EKG, u = 0..1
+        return when {
+            u < 0.30f -> 0f
+            u < 0.34f -> -0.15f * sin((u - 0.30f) / 0.04f * PI.toFloat())
+            u < 0.38f -> 0f
+            u < 0.40f -> (u - 0.38f) / 0.02f * 0.2f
+            u < 0.43f -> 0.2f - (u - 0.40f) / 0.03f * 1.2f
+            u < 0.46f -> -1f + (u - 0.43f) / 0.03f * 1.35f
+            u < 0.48f -> 0.35f - (u - 0.46f) / 0.02f * 0.35f
+            u < 0.60f -> -0.25f * sin((u - 0.48f) / 0.12f * PI.toFloat())
+            else -> 0f
+        }
+    }
+
+    private fun drawHeart(c: Canvas, t: Float) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2; val cy = h * 0.40f; val s = min(w, h) * 0.021f
+        val dead = if (connected) 0f else easeOut((t - 0.3f) / 1.5f)
+        val period = if (connected) 0.85f else 0.85f + 1.2f * dead
+        val b = beat(t, period) * (1 - dead)
+        val sc = 1f + 0.09f * b
+        // EKG-Linie quer über den Bildschirm
+        val amp = 70 * d * (1 - dead)
+        val pl = w / 1.6f
+        path2.reset()
+        var x = 0f
+        while (x <= w) {
+            val u = (((x - t * pl / period) % pl) + pl) % pl / pl
+            val y = cy + ecg(u) * amp
+            if (x == 0f) path2.moveTo(x, y) else path2.lineTo(x, y)
+            x += 3 * d
+        }
+        stroke.strokeWidth = 6 * d; stroke.color = a(c1, 0.18f); c.drawPath(path2, stroke)
+        stroke.strokeWidth = 2 * d; stroke.color = a(mix(c2, 0xFF888888.toInt(), dead), 0.8f); c.drawPath(path2, stroke)
+
+        c.save(); c.scale(sc, sc, cx, cy)
+        heartPath(path, cx, cy, s)
+        paint.shader = RadialGradient(cx, cy, s * 30, intArrayOf(a(c1, 0.35f * (0.4f + b) * (1 - dead * 0.7f)), 0), null, Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy, s * 30, paint); paint.shader = null
+        // Füllung wie Flüssigkeit
+        c.save(); c.clipPath(path)
+        paint.color = 0xFF0B0F1A.toInt(); c.drawPath(path, paint)
+        val frac = if (connected) max(0.05f, level / 100f * easeOut((t - 0.2f) / 1.7f)) else level / 100f
+        val top = cy - 14.5f * s; val bot = cy + 14.5f * s
+        val surf = bot - (bot - top) * frac
+        val wa = s * (0.8f + 1.2f * b)
+        path2.reset(); path2.moveTo(cx - 17 * s, bot)
+        x = cx - 17 * s
+        while (x <= cx + 17 * s) { path2.lineTo(x, surf + sin((x - cx) / s * 0.35f + t * 3.5f) * wa); x += 4 * d }
+        path2.lineTo(cx + 17 * s, bot); path2.close()
+        val f1 = mix(c1, 0xFF4A4A55.toInt(), dead * 0.6f); val f2 = mix(c2, 0xFF5A5A60.toInt(), dead * 0.6f)
+        paint.shader = LinearGradient(0f, surf, 0f, bot, f2, f1, Shader.TileMode.CLAMP)
+        c.drawPath(path2, paint); paint.shader = null
+        c.restore()
+        glowStroke(c, path, (0.6f + 0.4f * b) * (1 - dead * 0.6f))
+        // Beim Abziehen bekommt das Herz einen Riss
+        if (!connected && t > 0.4f) {
+            val k = clamp((t - 0.4f) / 0.5f)
+            path2.reset(); path2.moveTo(cx, cy - 10 * s)
+            val pts = floatArrayOf(-1.5f, -6f, 1.5f, -2f, -1f, 2f, 1.5f, 6f, 0f, 12f)
+            var i = 0
+            while (i < pts.size && i / 2 < (pts.size / 2) * k) { path2.lineTo(cx + pts[i] * s, cy + pts[i + 1] * s); i += 2 }
+            stroke.strokeWidth = 3 * d; stroke.color = a(0xFF0B0F1A.toInt(), 1f); c.drawPath(path2, stroke)
+        }
+        c.restore()
+        drawPercent(c, cx, cy - 2 * s, s * 7f, shownLevel(t, 0.2f))
+        drawLines(c, cx, cy + 20 * s + 40 * d, t)
+    }
+
+    // ===== Stil 6: Pflanze =====
+    private fun drawPlant(c: Canvas, t: Float) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2; val ground = h * 0.70f
+        val maxH = ground - h * 0.26f
+        val grow = if (connected) level / 100f * easeOut((t - 0.2f) / 2.4f) else level / 100f
+        val droop = if (connected) 0f else easeOut((t - 0.2f) / 1.6f)
+        val stemH = max(0.04f, grow) * maxH
+        val green1 = mix(c1, 0xFF7A5A30.toInt(), droop * 0.7f); val green2 = mix(c2, 0xFF8A6A3A.toInt(), droop * 0.7f)
+        // Licht von oben
+        paint.shader = RadialGradient(cx, ground - stemH, w * 0.5f, intArrayOf(a(c2, 0.18f * (1 - droop)), 0), null, Shader.TileMode.CLAMP)
+        c.drawCircle(cx, ground - stemH, w * 0.5f, paint); paint.shader = null
+        // Stängel
+        fun sx(f: Float) = cx + sin(f * 3f + t * 1.3f) * 10 * d * f + droop * f * f * 40 * d
+        path2.reset(); path2.moveTo(cx, ground)
+        var f = 0f
+        while (f <= 1f) { path2.lineTo(sx(f), ground - f * stemH); f += 0.04f }
+        stroke.strokeWidth = 7 * d; stroke.color = a(green1, 1f); c.drawPath(path2, stroke)
+        stroke.strokeWidth = 2 * d; stroke.color = a(Color.WHITE, 0.25f); c.drawPath(path2, stroke)
+        // Blätter
+        val leafAt = floatArrayOf(0.18f, 0.32f, 0.46f, 0.6f, 0.74f, 0.86f)
+        for ((i, lf) in leafAt.withIndex()) {
+            val y = ground - lf * maxH
+            if (ground - y > stemH) continue
+            val age = if (connected) clamp(((stemH - (ground - y)) / (maxH * 0.12f))) else 1f
+            val side = if (i % 2 == 0) -1f else 1f
+            val size = (34f - i * 2.5f) * d * easeOut(age)
+            val ang = side * (55f + droop * 70f) + sin(t * 1.6f + i) * 6f
+            val fx = lf * maxH / stemH
+            c.save(); c.translate(sx(fx.coerceAtMost(1f)), y); c.rotate(ang - 90f * side + (if (side > 0) 0f else 180f))
+            path.reset(); path.moveTo(0f, 0f)
+            path.quadTo(size * 0.5f, -size * 0.45f, size * 1.2f, 0f); path.quadTo(size * 0.5f, size * 0.45f, 0f, 0f)
+            paint.shader = LinearGradient(0f, 0f, size * 1.2f, 0f, green1, green2, Shader.TileMode.CLAMP)
+            c.drawPath(path, paint); paint.shader = null
+            stroke.strokeWidth = 1.2f * d; stroke.color = a(Color.WHITE, 0.3f); c.drawLine(0f, 0f, size, 0f, stroke)
+            c.restore()
+        }
+        // Blüte ab 80 %
+        if (grow >= 0.8f || mode == MODE_FULL) {
+            val bloom = if (connected) easeOut((t - 2.4f) / 1f) else 1f - droop * 0.5f
+            val tx = sx(1f); val ty = ground - stemH
+            if (bloom > 0) {
+                for (k in 0 until 8) {
+                    val an = k * 45f + t * 10f
+                    c.save(); c.translate(tx, ty); c.rotate(an)
+                    paint.color = a(mix(c2, Color.WHITE, 0.25f), 0.9f)
+                    c.drawOval(-7 * d * bloom, 0f, 7 * d * bloom, 26 * d * bloom, paint)
+                    c.restore()
+                }
+                paint.color = c1; c.drawCircle(tx, ty, 9 * d * bloom, paint)
+            }
+        } else {
+            paint.color = a(green2, 1f); c.drawCircle(sx(1f), ground - stemH, 5 * d, paint)
+        }
+        // Topf
+        path.reset()
+        path.moveTo(cx - 60 * d, ground); path.lineTo(cx + 60 * d, ground); path.lineTo(cx + 45 * d, ground + 62 * d); path.lineTo(cx - 45 * d, ground + 62 * d); path.close()
+        paint.shader = LinearGradient(0f, ground, 0f, ground + 62 * d, 0xFF3A2A22.toInt(), 0xFF1E1612.toInt(), Shader.TileMode.CLAMP)
+        c.drawPath(path, paint); paint.shader = null
+        stroke.strokeWidth = 2 * d; stroke.color = a(c2, 0.5f); c.drawPath(path, stroke)
+        // Glühwürmchen bzw. fallende Blätter
+        if (connected && rnd.nextFloat() < 0.15f)
+            parts += P(cx + rf(-120f, 120f) * d, ground, rf(-10f, 10f) * d, -rf(30f, 80f) * d, 3f, 3f, rf(1.5f, 3f) * d, c2, 6)
+        if (!connected && droop > 0.2f && rnd.nextFloat() < 0.06f)
+            parts += P(cx + rf(-40f, 40f) * d, ground - rf(0.2f, 0.8f) * stemH, 0f, rf(50f, 110f) * d, 4f, 4f, rf(6f, 10f) * d, green1, 10)
+        drawPercent(c, cx, h * 0.14f, 58 * d, shownLevel(t, 0.2f))
+        drawLines(c, cx, ground + 105 * d, t)
+    }
+
+    // ===== Nachttisch =====
+    private fun drawNight(c: Canvas, t: Float) {
+        c.drawColor(Color.BLACK)
+        val w = width.toFloat(); val h = height.toFloat()
+        // langsam wandern, damit sich nichts einbrennt
+        val m = (System.currentTimeMillis() / 60000L).toInt()
+        val ox = (((m * 37) % 61) - 30) * d; val oy = (((m * 53) % 81) - 40) * d
+        val cx = w / 2 + ox; val cy = h * 0.42f + oy
+        val br = 0.55f + 0.15f * sin(t * 1.1f)
+        paint.shader = RadialGradient(cx, cy + 120 * d, 140 * d, intArrayOf(a(c1, 0.12f * br), 0), null, Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy + 120 * d, 140 * d, paint); paint.shader = null
+        val now = java.util.Calendar.getInstance()
+        val clock = String.format(java.util.Locale.GERMANY, "%02d:%02d", now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE))
+        big.textSize = 84 * d; big.color = a(0xFFB8C4D6.toInt(), 0.55f)
+        c.drawText(clock, cx, cy, big); big.color = Color.WHITE
+        // kleiner Ring mit Akkustand
+        val rr = 34 * d; val ry = cy + 120 * d
+        rect.set(cx - rr, ry - rr, cx + rr, ry + rr)
+        stroke.strokeWidth = 4 * d; stroke.color = 0x22FFFFFF; c.drawCircle(cx, ry, rr, stroke)
+        stroke.color = a(c2, 0.55f * br + 0.2f); c.drawArc(rect, -90f, level * 3.6f, false, stroke)
+        small.textSize = 17 * d; small.color = a(Color.WHITE, 0.55f); small.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        c.drawText("$level %", cx, ry + 6 * d, small)
+        small.textSize = 14 * d; small.color = a(0xFF8D9AB0.toInt(), 0.6f)
+        c.drawText(if (line3.isNotEmpty()) "Lädt · $line3" else "Lädt", cx, ry + rr + 32 * d, small)
     }
 
     override fun onDetachedFromWindow() { stop(); super.onDetachedFromWindow() }

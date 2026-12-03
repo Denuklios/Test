@@ -3,15 +3,38 @@ package de.ladeshow
 import android.app.Activity
 import android.app.NotificationManager
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import de.ladeshow.AnimView.Companion.MODE_CONNECT
+import de.ladeshow.AnimView.Companion.MODE_DISCONNECT
+import de.ladeshow.AnimView.Companion.MODE_FULL
+import de.ladeshow.AnimView.Companion.MODE_LOW
 
 /** Vollbild über allem (auch über dem Sperrbildschirm), schließt sich nach der Animation von selbst. */
 class ShowActivity : Activity() {
     private lateinit var view: AnimView
+    private val handler = Handler(Looper.getMainLooper())
+    private var mode = MODE_CONNECT
+    private var nightWanted = false
+    private var preview = false
+
+    /** Jede Sekunde Ladeleistung und Akkustand nachführen */
+    private val live = object : Runnable {
+        override fun run() {
+            if (mode == MODE_CONNECT || mode == MODE_FULL) {
+                view.setLine3(Battery.wattText(Battery.watts(this@ShowActivity)))
+                view.setLevel(Battery.read(this@ShowActivity).level)
+            }
+            handler.postDelayed(this, 1000)
+        }
+    }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -20,7 +43,7 @@ class ShowActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         view = AnimView(this)
         view.setOnClickListener { close() }
-        view.onDone = { close() }
+        view.onDone = { done() }
         setContentView(view)
         if (Build.VERSION.SDK_INT >= 30) {
             window.setDecorFitsSystemWindows(false)
@@ -38,23 +61,60 @@ class ShowActivity : Activity() {
 
     private fun play(i: Intent) {
         getSystemService(NotificationManager::class.java).cancel(Notif.ID_SHOW)
-        val connected = i.getBooleanExtra("connected", true)
-        val style = i.getIntExtra("style", Prefs(this).style)
+        val p = Prefs(this)
+        mode = i.getIntExtra("mode", MODE_CONNECT)
+        preview = i.getBooleanExtra("preview", false)
+        nightWanted = mode == MODE_CONNECT && (i.getBooleanExtra("night", false) || (p.night && Styles.isNight()))
+        setBrightness(-1f)
+        var style = i.getIntExtra("style", p.style)
+        if (style !in 0 until AnimView.STYLES) style = (0 until AnimView.STYLES).random()
         val b = Battery.read(this)
         val line1: String; val line2: String
-        if (connected) {
-            line1 = (if (b.level >= 100) "Voll geladen" else "Wird geladen") + if (b.plug.isNotEmpty()) " · ${b.plug}" else ""
-            line2 = if (b.level < 100 && b.remainingMs > 60_000) "Voll in ${Battery.duration(b.remainingMs)}" else ""
-        } else {
-            line1 = "Kabel getrennt"
-            line2 = if (b.level < 20) "Akku ist schon ziemlich leer" else ""
+        when (mode) {
+            MODE_FULL -> {
+                line1 = if (b.level >= 100) "Voll geladen ✓" else "${p.fullAt} % erreicht ✓"
+                line2 = "Kabel kann ab – das schont den Akku"
+            }
+            MODE_LOW -> { line1 = "Akku fast leer – ${b.level} %"; line2 = "Häng mich ans Kabel!" }
+            MODE_DISCONNECT -> { line1 = "Kabel getrennt"; line2 = if (b.level < 20) "Akku ist schon ziemlich leer" else "" }
+            else -> {
+                line1 = (if (b.level >= 100) "Voll geladen" else "Wird geladen") + if (b.plug.isNotEmpty()) " · ${b.plug}" else ""
+                line2 = if (b.level < 100 && b.remainingMs > 60_000) "Voll in ${Battery.duration(b.remainingMs)}" else ""
+            }
         }
-        view.play(style, connected, b.level, line1, line2, Prefs(this).seconds)
+        view.play(style, mode, b.level, line1, line2, p.seconds, b.plug == "kabellos", p.theme)
+        handler.removeCallbacks(live); handler.postDelayed(live, 600)
+        // Ton (nicht nachts)
+        if (p.sound && !(Styles.isNight() && !preview)) Sounds.play(this, when (mode) {
+            MODE_FULL -> R.raw.s_full
+            MODE_LOW -> R.raw.s_low
+            MODE_DISCONNECT -> R.raw.s_disconnect
+            else -> R.raw.s_connect
+        })
+    }
+
+    private fun charging(): Boolean {
+        val s = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        return (s?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+    }
+
+    private fun done() {
+        if (nightWanted && (preview || charging())) {
+            view.enterNight()
+            setBrightness(0.02f)
+        } else close()
+    }
+
+    private fun setBrightness(v: Float) {
+        window.attributes = window.attributes.apply { screenBrightness = v }
     }
 
     private fun close() {
+        handler.removeCallbacksAndMessages(null)
         view.stop()
         finish()
         @Suppress("DEPRECATION") overridePendingTransition(0, 0)
     }
+
+    override fun onDestroy() { handler.removeCallbacksAndMessages(null); super.onDestroy() }
 }

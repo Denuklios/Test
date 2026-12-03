@@ -21,18 +21,34 @@ class Prefs(ctx: Context) {
     var onUnplug: Boolean get() = sp.getBoolean("onUnplug", true); set(v) = sp.edit().putBoolean("onUnplug", v).apply()
     var vibrate: Boolean get() = sp.getBoolean("vibrate", true); set(v) = sp.edit().putBoolean("vibrate", v).apply()
     var seconds: Int get() = sp.getInt("seconds", 7); set(v) = sp.edit().putInt("seconds", v).apply()
+    var sound: Boolean get() = sp.getBoolean("sound", true); set(v) = sp.edit().putBoolean("sound", v).apply()
+    /** 0 = aus, sonst Prozent, bei dem die Voll-Animation kommt */
+    var fullAt: Int get() = sp.getInt("fullAt", 100); set(v) = sp.edit().putInt("fullAt", v).apply()
+    var remind: Boolean get() = sp.getBoolean("remind", true); set(v) = sp.edit().putBoolean("remind", v).apply()
+    var lowWarn: Boolean get() = sp.getBoolean("lowWarn", true); set(v) = sp.edit().putBoolean("lowWarn", v).apply()
+    var night: Boolean get() = sp.getBoolean("night", true); set(v) = sp.edit().putBoolean("night", v).apply()
+    var theme: Int get() = sp.getInt("theme", 0); set(v) = sp.edit().putInt("theme", v).apply()
     var style: Int get() = sp.getInt("style", 0); set(v) = sp.edit().putInt("style", v).apply()
 }
 
 /** Die Animations-Stile */
 object Styles {
-    val names = listOf("Energie-Kugel", "Blitz", "Neon-Ring")
-    val icons = listOf("🔮", "⚡", "💫")
+    val names = listOf("Energie-Kugel", "Blitz", "Neon-Ring", "Feuerwerk", "Galaxie", "Herz", "Pflanze", "Zufall")
+    val icons = listOf("🔮", "⚡", "💫", "🎆", "🌌", "💓", "🌱", "🎲")
     val descr = listOf(
-        "Energie fliegt herein, die Kugel füllt sich mit blubbernder Flüssigkeit",
+        "Blasen fliegen herein, die Kugel füllt sich mit blubbernder Flüssigkeit",
         "Ein Blitz schlägt ein – mit Funken, Druckwelle und knisternden Entladungen",
-        "Ein leuchtender Ring füllt sich, Kometen kreisen, Wellen pulsieren"
+        "Ein leuchtender Ring füllt sich, Kometen kreisen, Wellen pulsieren",
+        "Raketen steigen auf und explodieren in deinen Farben",
+        "Ein Sternenstrudel dreht sich ein, der Kern wächst mit dem Akku",
+        "Ein Herz schlägt mit EKG-Linie und füllt sich mit Energie",
+        "Eine Pflanze wächst mit dem Akkustand – ab 80 % blüht sie",
+        "Jedes Mal ein anderer Stil"
     )
+    val themes = listOf("Automatisch", "Lila-Pink", "Ozean", "Gold", "Feuer", "Regenbogen")
+
+    /** Nachts (22–7 Uhr)? */
+    fun isNight(): Boolean { val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY); return h >= 22 || h < 7 }
 }
 
 /** Akkustand und Ladeart */
@@ -57,10 +73,46 @@ object Battery {
         return State(level.coerceIn(0, 100), plug, rem)
     }
 
+    /** Aktuelle Ladeleistung in Watt, oder null, wenn das Handy keine brauchbaren Werte liefert */
+    fun watts(ctx: Context): Float? {
+        val bm = ctx.getSystemService(BatteryManager::class.java) ?: return null
+        val cur = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
+        if (cur == Int.MIN_VALUE || cur == 0) return null
+        val i = kotlin.math.abs(cur.toDouble())
+        val amps = if (i > 20_000) i / 1_000_000.0 else i / 1000.0   // meist µA, manche Geräte mA
+        val mv = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) ?: 0
+        val volts = when { mv > 1000 -> mv / 1000.0; mv > 0 -> mv.toDouble(); else -> 3.9 }
+        val w = (amps * volts).toFloat()
+        return if (w in 0.2f..200f) w else null
+    }
+
+    fun wattText(w: Float?): String {
+        w ?: return ""
+        val label = when { w >= 15f -> "Schnellladen"; w >= 7f -> "normal"; else -> "langsam" }
+        return "⚡ " + (if (w < 10) String.format(java.util.Locale.GERMANY, "%.1f", w) else w.toInt().toString()) + " W · $label"
+    }
+
     fun duration(ms: Long): String {
         val min = ((ms + 59_999) / 60_000).toInt()
         val h = min / 60; val m = min % 60
         return when { h == 0 -> "$m Min"; m == 0 -> "$h Std"; else -> "$h Std $m Min" }
+    }
+}
+
+/** Kurze Töne (in res/raw), nur wenn das Handy laut ist */
+object Sounds {
+    fun play(ctx: Context, res: Int) {
+        val am = ctx.getSystemService(android.media.AudioManager::class.java)
+        if (am.ringerMode != android.media.AudioManager.RINGER_MODE_NORMAL) return
+        try {
+            val mp = android.media.MediaPlayer()
+            mp.setAudioAttributes(android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            ctx.resources.openRawResourceFd(res).use { mp.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+            mp.setOnCompletionListener { it.release() }
+            mp.prepare(); mp.start()
+        } catch (_: Exception) {}
     }
 }
 

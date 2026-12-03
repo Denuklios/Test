@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.media.AudioManager
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -29,11 +30,46 @@ class ChargeService : Service() {
     private val power = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context, i: Intent) {
             when (i.action) {
-                Intent.ACTION_POWER_CONNECTED -> show(true)
-                Intent.ACTION_POWER_DISCONNECTED -> show(false)
+                Intent.ACTION_POWER_CONNECTED -> {
+                    val lvl = Battery.read(ctx).level
+                    fullShown = Prefs(ctx).fullAt in 1..lvl; lowShown = false
+                    show(AnimView.MODE_CONNECT)
+                }
+                Intent.ACTION_POWER_DISCONNECTED -> {
+                    handler.removeCallbacks(remind); fullShown = false
+                    show(AnimView.MODE_DISCONNECT)
+                }
+                Intent.ACTION_BATTERY_CHANGED -> { battery(i); return }
             }
             Thread { Updater.backgroundCheck(applicationContext) }.start()
         }
+    }
+
+    private var fullShown = false
+    private var lowShown = false
+    private var first = true
+
+    /** Voll geladen bzw. Akku fast leer erkennen */
+    private fun battery(i: Intent) {
+        val l = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1); val sc = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+        if (l < 0 || sc <= 0) return
+        val level = l * 100 / sc
+        val plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+        val p = Prefs(this)
+        if (first) { first = false; fullShown = p.fullAt in 1..level; lowShown = level <= 15; return }
+        if (plugged && p.fullAt > 0 && level >= p.fullAt && !fullShown) {
+            fullShown = true
+            show(AnimView.MODE_FULL)
+            if (p.remind) { handler.removeCallbacks(remind); handler.postDelayed(remind, 30 * 60_000L) }
+        }
+        if (!plugged && level <= 15 && !lowShown) { lowShown = true; if (p.lowWarn) show(AnimView.MODE_LOW) }
+        if (level >= 20) lowShown = false
+    }
+
+    private val remind = Runnable {
+        val s = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        if ((s?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0)
+            Notif.info(this, 8, "🔋 Akku ist voll", "Du kannst das Kabel abziehen – das schont den Akku.")
     }
 
     private val updateLoop = object : Runnable {
@@ -53,7 +89,7 @@ class ChargeService : Service() {
             .setContentIntent(open).setOngoing(true).build()
         if (Build.VERSION.SDK_INT >= 34) startForeground(Notif.ID_SERVICE, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         else startForeground(Notif.ID_SERVICE, n)
-        val f = IntentFilter().apply { addAction(Intent.ACTION_POWER_CONNECTED); addAction(Intent.ACTION_POWER_DISCONNECTED) }
+        val f = IntentFilter().apply { addAction(Intent.ACTION_POWER_CONNECTED); addAction(Intent.ACTION_POWER_DISCONNECTED); addAction(Intent.ACTION_BATTERY_CHANGED) }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(power, f, RECEIVER_EXPORTED) else registerReceiver(power, f)
         handler.postDelayed(updateLoop, 60_000L)
     }
@@ -71,19 +107,20 @@ class ChargeService : Service() {
 
     override fun onBind(i: Intent?): IBinder? = null
 
-    private fun show(connected: Boolean) {
+    private fun show(mode: Int) {
         val p = Prefs(this)
-        if (!p.enabled || (!connected && !p.onUnplug)) return
+        val connected = mode == AnimView.MODE_CONNECT
+        if (!p.enabled || (mode == AnimView.MODE_DISCONNECT && !p.onUnplug)) return
         // Wackelkontakt: nicht im Sekundentakt flackern
         val now = SystemClock.elapsedRealtime()
-        if (now - lastEvent < 700) return
-        lastEvent = now
+        if ((connected || mode == AnimView.MODE_DISCONNECT) && now - lastEvent < 700) return
+        if (connected || mode == AnimView.MODE_DISCONNECT) lastEvent = now
         // Während eines Telefonats nicht stören
         val mode = getSystemService(AudioManager::class.java).mode
         if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_RINGTONE) return
 
         if (connected && p.vibrate) vibrate()
-        launch(this, connected, p.style)
+        launch(this, mode, p.style)
     }
 
     private fun vibrate() {
@@ -103,18 +140,20 @@ class ChargeService : Service() {
         fun stop(ctx: Context) = ctx.stopService(Intent(ctx, ChargeService::class.java))
 
         /** Startet die Animation – direkt, oder über eine Vollbild-Benachrichtigung, wenn Android das nicht erlaubt. */
-        fun launch(ctx: Context, connected: Boolean, style: Int) {
+        fun launch(ctx: Context, mode: Int, style: Int, night: Boolean = false) {
+            val connected = mode == AnimView.MODE_CONNECT
             val i = Intent(ctx, ShowActivity::class.java)
-                .putExtra("connected", connected).putExtra("style", style)
+                .putExtra("mode", mode).putExtra("style", style).putExtra("night", night)
+                .putExtra("preview", ctx is android.app.Activity)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             if (ctx is android.app.Activity || Settings.canDrawOverlays(ctx)) {
                 try { ctx.startActivity(i); return } catch (_: Exception) {}
             }
             Notif.ensureChannels(ctx)
-            val pi = PendingIntent.getActivity(ctx, if (connected) 1 else 2, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val pi = PendingIntent.getActivity(ctx, 1 + mode, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val n = Notification.Builder(ctx, Notif.CH_SHOW)
                 .setSmallIcon(R.drawable.ic_bolt)
-                .setContentTitle(if (connected) "⚡ Wird geladen" else "Kabel getrennt")
+                .setContentTitle(when (mode) { AnimView.MODE_CONNECT -> "⚡ Wird geladen"; AnimView.MODE_FULL -> "🔋 Akku voll"; AnimView.MODE_LOW -> "🪫 Akku fast leer"; else -> "Kabel getrennt" })
                 .setCategory(Notification.CATEGORY_STATUS)
                 .setFullScreenIntent(pi, true).setContentIntent(pi)
                 .setAutoCancel(true).setTimeoutAfter(6000).build()
