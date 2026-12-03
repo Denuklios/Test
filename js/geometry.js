@@ -63,7 +63,11 @@
       const straight = m1.corner && m2.corner;
       const L = dist(p1, p2);
       if (straight || L < 1e-9) pts.push({ x: p2.x, y: p2.y });
-      else hermite(p1, p2, { x: m1.x * L, y: m1.y * L }, { x: m2.x * L, y: m2.y * L }, Math.max(4, Math.min(64, Math.ceil(L / 0.5))), pts);
+      else {
+        // Rundungsstärke je Kurvenpunkt (k, Standard 1): klein = sanfte Kurve, groß = kräftig gerundet
+        const k1 = m1.corner ? 1 : (p1.k ?? 1), k2 = m2.corner ? 1 : (p2.k ?? 1);
+        hermite(p1, p2, { x: m1.x * L * k1, y: m1.y * L * k1 }, { x: m2.x * L * k2, y: m2.y * L * k2 }, Math.max(4, Math.min(64, Math.ceil(L / 0.5))), pts);
+      }
       if (i + 1 < n) idx.push(pts.length - 1);
     }
     return { pts, idx };

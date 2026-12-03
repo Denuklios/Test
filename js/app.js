@@ -1137,7 +1137,7 @@
       garment: 'Kleidung verschieben: mit gedrückter Maustaste ziehen. Rahmen und Design bleiben stehen, die Kleidung wandert darunter. Die genauen Abstände stehen im Kleidungs-Fenster. Esc = fertig.',
       pan: 'Verschieben: mit gedrückter Maustaste ziehen, um die Ansicht zu verschieben. Esc = zurück zum Auswählen.',
       select: 'Klicken = auswählen, ziehen = verschieben, Rahmen ziehen = mehrere wählen. Ansicht verschieben: Mausrad (Shift = seitlich), Leertaste + Ziehen oder mittlere Maustaste. Strg + Mausrad = Zoom.',
-      reshape: 'Punkte ziehen. Leertaste = Ecke ↔ Kurve, Entf = Punkt löschen, Doppelklick auf Linie = Punkt einfügen. Oranger Griff = Stichwinkel.',
+      reshape: 'Punkte ziehen. Strg + Klick = Ecke ↔ sanfte Kurve, Strg + Ziehen hoch/runter = runder/flacher (bei Satin beide Kanten, Strg+Umschalt = nur dieser Punkt). Leertaste = Ecke ↔ Kurve, Entf = löschen, Doppelklick auf Linie = Punkt einfügen. Oranger Griff = Stichwinkel.',
       run: 'Linksklick = Eckpunkt, Rechtsklick = Kurvenpunkt. Enter = fertig, Rücktaste = letzten Punkt löschen, Esc = abbrechen.',
       triple: 'Linksklick = Eckpunkt, Rechtsklick = Kurvenpunkt. Enter = fertig.',
       colC: 'Mittellinie digitalisieren: Links = Ecke, Rechts = Kurve. Enter = fertig. Breite rechts bei Eigenschaften.',
@@ -1573,7 +1573,14 @@
     } else if (tool === 'reshape') {
       const n = hitNode(p);
       if (n && n.angle) { drag.kind = 'angle'; drag.o = n.o; }
-      else if (n) {
+      else if (n && (e.ctrlKey || e.metaKey)) {
+        // Strg + Klick: Ecke <-> sanfte Kurve; Strg + Ziehen hoch/runter: Rundung stärker/schwächer.
+        // Bei Satin A wird der gegenüberliegende Punkt mit umgestellt (Strg + Umschalt = nur dieser Punkt).
+        const tg = [n.arr[n.i]];
+        if (n.o.type === 'colA' && n.arr === n.o.points && !e.shiftKey) { const j = n.i ^ 1; if (n.arr[j]) tg.push(n.arr[j]); }
+        drag.kind = 'curve'; drag.o = n.o; drag.targets = tg; drag.k0 = tg.map((q) => (q.c ? q.k ?? 1 : 0.5));
+        selNodes = [n];
+      } else if (n) {
         const already = selNodes.some((s) => s.arr === n.arr && s.i === n.i);
         if (drag.shift) { if (already) selNodes = selNodes.filter((s) => !(s.arr === n.arr && s.i === n.i)); else selNodes.push(n); }
         else if (!already) selNodes = [n];
@@ -1631,6 +1638,13 @@
       for (const o of selected()) { forEachPoint(o, (q) => { q.x += dx; q.y += dy; }); if (o._bb) o._bb = { x0: o._bb.x0 + dx, y0: o._bb.y0 + dy, x1: o._bb.x1 + dx, y1: o._bb.y1 + dy }; }
       dragTouch(selected());
       draw();
+    } else if (drag.kind === 'curve' && drag.moved) {
+      if (!drag.undone) { pushUndo(); drag.undone = true; }
+      const dk = (drag.sy - e.offsetY) / 120;
+      drag.targets.forEach((q, i) => { q.c = true; q.k = +Math.max(0.15, Math.min(1.8, drag.k0[i] + dk)).toFixed(2); });
+      hintFlash(tr('Rundung') + ' ' + Math.round((drag.targets[0].k / 1) * 100) + ' %');
+      dragTouch([drag.o]);
+      draw();
     } else if (drag.kind === 'node' && drag.moved) {
       if (!drag.undone) { pushUndo(); drag.undone = true; }
       const sp = selNodes.length === 1 ? snapPt(p, selNodes[0].arr[selNodes[0].i]) : p;
@@ -1674,6 +1688,17 @@
         if (st.defaults.fillBorder && st.defaults.fillBorder.on) applyBorder([o], st.defaults.fillBorder);
       }
       draft = null;
+      changed();
+      return;
+    }
+    if (d.kind === 'curve') {
+      if (!d.moved) {
+        pushUndo();
+        const toCurve = !d.targets[0].c;
+        d.targets.forEach((q) => { if (toCurve) { q.c = true; q.k = 0.5; } else { q.c = false; delete q.k; } });
+        hintFlash(toCurve ? tr('Kurve (sanft) – Strg gedrückt ziehen: hoch = runder, runter = flacher') : tr('Ecke'));
+      }
+      invalidate(d.o);
       changed();
       return;
     }

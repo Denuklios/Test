@@ -102,7 +102,7 @@
     'tool:select': ['Auswählen (Esc)', 'Objekte anklicken, verschieben, mit Shift mehrere wählen oder einen Rahmen um mehrere ziehen. Doppelklick auf Text = Text bearbeiten.'],
     'tool:garment': ['Kleidung verschieben', 'Schaltet die Kleidungsvorlage ein und verschiebt die Kleidung unter dem Rahmen. Rahmen und Design bleiben stehen; die genauen Abstände stehen im Kleidungs-Fenster. Pfeiltasten: 1 mm (mit Shift 10 mm).'],
     'tool:pan': ['Verschieben (Hand, Taste H)', 'Ansicht mit gedrückter Maustaste in jede Richtung schieben. Geht auch jederzeit: Leertaste gedrückt halten und Maus bewegen, Mausrad (hoch/runter), Shift + Mausrad (links/rechts).'],
-    'tool:reshape': ['Umformen (R)', 'Einzelne Punkte eines Objekts verschieben, einfügen (Doppelklick) oder löschen (Entf). Leertaste wechselt Ecke ↔ Kurve.'],
+    'tool:reshape': ['Umformen (R)', 'Einzelne Punkte eines Objekts verschieben, einfügen (Doppelklick) oder löschen (Entf). Strg + Klick auf einen Punkt macht aus einer Ecke eine sanfte Kurve (und zurück); Strg gedrückt halten und den Punkt hoch- oder runterziehen macht die Rundung stärker oder schwächer. Bei Satinsäulen wird der Punkt auf der gegenüberliegenden Kante mit umgestellt, Strg + Umschalt nur dieser eine. Leertaste wechselt ebenfalls Ecke ↔ Kurve.'],
     'tool:run': ['Laufstich', 'Eine einfache Stichlinie, z. B. für Umrisse oder feine Details. Linksklick = Ecke, Rechtsklick = Kurve, Enter = fertig.'],
     'tool:triple': ['Dreifachstich', 'Wie Laufstich, aber jeder Stich wird dreimal gestickt – kräftigere, gut sichtbare Linie.'],
     'tool:colC': ['Satin C – Linie mit fester Breite', 'Eine Satinraupe mit fester Breite entlang einer Linie – ideal für Ränder und Schriftzüge. Mitte zeichnen, Breite rechts einstellen.'],
