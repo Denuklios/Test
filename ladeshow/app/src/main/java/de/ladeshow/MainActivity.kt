@@ -1,0 +1,188 @@
+package de.ladeshow
+
+import android.Manifest
+import android.app.Activity
+import android.app.NotificationManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Switch
+import de.ladeshow.Ui.button
+import de.ladeshow.Ui.card
+import de.ladeshow.Ui.dp
+import de.ladeshow.Ui.hbox
+import de.ladeshow.Ui.text
+import de.ladeshow.Ui.vbox
+
+class MainActivity : Activity() {
+    private lateinit var root: LinearLayout
+    private var updateBusy = false
+    private var updateMsg: String? = null
+    private var updateInfo: Updater.Info? = null
+
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        root = vbox(20)
+        setContentView(ScrollView(this).apply { addView(root); isFillViewport = true })
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        ChargeService.start(this)
+        render()
+        checkUpdate(false)
+    }
+
+    override fun onRequestPermissionsResult(rc: Int, p: Array<out String>, g: IntArray) = render()
+
+    private fun render() {
+        val p = Prefs(this)
+        root.removeAllViews()
+
+        root.addView(text("⚡ LadeShow", 30f, bold = true))
+        root.addView(text("Eine Animation, wenn du das Ladekabel ansteckst oder abziehst.", 15f, Ui.MUTED).apply {
+            setPadding(0, dp(4), 0, dp(18))
+        })
+
+        // --- Einrichtung ---
+        val missingOverlay = !Settings.canDrawOverlays(this)
+        val missingNotif = Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        val missingFsi = Build.VERSION.SDK_INT >= 34 && !getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+        if (missingOverlay || missingNotif) {
+            root.addView(card(Ui.CARD, Ui.WARN).apply {
+                addView(text("Noch ein Schritt", 18f, bold = true))
+                if (missingOverlay) {
+                    addView(text("Damit die Animation über allem erscheint, braucht LadeShow die Erlaubnis „Über anderen Apps einblenden“. Dort LadeShow einschalten und zurückkommen.", 14f, Ui.MUTED).apply { setPadding(0, dp(6), 0, 0) })
+                    addView(button("Erlaubnis geben", primary = true) {
+                        startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                    })
+                }
+                if (missingNotif) {
+                    addView(text("Benachrichtigungen erlauben, damit es auch bei gesperrtem Handy klappt.", 14f, Ui.MUTED).apply { setPadding(0, dp(10), 0, 0) })
+                    addView(button("Benachrichtigungen erlauben") {
+                        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+                    })
+                }
+            })
+        } else if (missingFsi) {
+            root.addView(card().apply {
+                addView(text("Tipp: Für den Sperrbildschirm zusätzlich „Vollbild-Benachrichtigungen“ erlauben.", 14f, Ui.MUTED))
+                addView(button("Einstellung öffnen") {
+                    try { startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName"))) } catch (_: Exception) {}
+                })
+            })
+        }
+
+        // --- Schalter ---
+        root.addView(card().apply {
+            addView(switchRow("Animation an", p.enabled) {
+                p.enabled = it
+                if (it) ChargeService.start(this@MainActivity) else ChargeService.stop(this@MainActivity)
+            })
+            addView(switchRow("Auch beim Abziehen", p.onUnplug) { p.onUnplug = it })
+            addView(switchRow("Kurz vibrieren beim Anstecken", p.vibrate) { p.vibrate = it })
+        })
+
+        // --- Stil ---
+        root.addView(text("Stil wählen (antippen = Vorschau)", 15f, Ui.MUTED).apply { setPadding(dp(4), dp(8), 0, dp(8)) })
+        for (i in Styles.names.indices) {
+            val sel = p.style == i
+            root.addView(card(if (sel) Ui.CARD2 else Ui.CARD, if (sel) Ui.ACCENT else 0).apply {
+                addView(hbox().apply {
+                    addView(text(Styles.icons[i], 30f).apply { setPadding(0, 0, dp(14), 0) })
+                    addView(vbox().apply {
+                        addView(text(Styles.names[i] + if (sel) "  ✓" else "", 17f, if (sel) Ui.ACCENT else Ui.TEXT, bold = true))
+                        addView(text(Styles.descr[i], 13f, Ui.MUTED))
+                    }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                })
+                setOnClickListener {
+                    p.style = i; render()
+                    ChargeService.launch(this@MainActivity, true, i)
+                }
+            })
+        }
+        root.addView(hbox().apply {
+            val lp = { LinearLayout.LayoutParams(0, dp(50), 1f) }
+            addView(button("▶ Anstecken") { ChargeService.launch(this@MainActivity, true, p.style) }, lp().apply { rightMargin = dp(6) })
+            addView(button("▶ Abziehen") { ChargeService.launch(this@MainActivity, false, p.style) }, lp().apply { leftMargin = dp(6) })
+        })
+
+        // --- Tipp Akku ---
+        root.addView(text("Fehlt die Animation manchmal? Dann LadeShow in den Akku-Einstellungen auf „Nicht optimieren“ bzw. „Uneingeschränkt“ stellen.", 13f, Ui.MUTED).apply {
+            setPadding(dp(4), dp(18), dp(4), 0)
+        })
+        root.addView(button("Akku-Einstellungen öffnen") {
+            try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+            catch (_: Exception) { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
+        })
+
+        // --- Updates ---
+        root.addView(updateCard())
+    }
+
+    private fun switchRow(label: String, on: Boolean, change: (Boolean) -> Unit) = Switch(this).apply {
+        text = label; textSize = 16f; setTextColor(Ui.TEXT); isChecked = on
+        setPadding(0, dp(6), 0, dp(6))
+        setOnCheckedChangeListener { _, v -> change(v) }
+    }
+
+    private fun updateCard() = card().apply {
+        layoutParams = (layoutParams as LinearLayout.LayoutParams).apply { topMargin = dp(18) }
+        val err = updateMsg ?: Updater.status(this@MainActivity)
+        addView(text("Version ${Updater.currentName(this@MainActivity)} – antippen, um nach Updates zu suchen", 13f, Ui.MUTED).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            setOnClickListener { checkUpdate(true) }
+        })
+        if (updateBusy) addView(text("Suche nach Updates …", 14f, Ui.ACCENT).apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dp(6), 0, 0) })
+        val u = updateInfo
+        if (u != null) {
+            addView(text("Neue Version ${u.name} ist da" + if (u.notes.isNotBlank()) ": ${u.notes}" else "", 15f, bold = true).apply { setPadding(0, dp(8), 0, 0) })
+            if (!Updater.canInstall(this@MainActivity)) {
+                addView(text("Einmalig erlauben, dass LadeShow sich selbst aktualisiert:", 14f, Ui.MUTED))
+                addView(button("Installation erlauben", primary = true) {
+                    startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                })
+            } else addView(button("Jetzt installieren", primary = true) { install(u) })
+        }
+        if (err != null) {
+            addView(text(err, 14f, Ui.WARN).apply { setPadding(0, dp(8), 0, 0) })
+            addView(button("Über Browser installieren") {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updater.PAGE + "ladeshow.apk")))
+            })
+        }
+    }
+
+    /** Bei jedem Öffnen nach Updates schauen und, wenn erlaubt, gleich installieren */
+    private fun checkUpdate(manual: Boolean) {
+        if (updateBusy) return
+        updateBusy = true; updateMsg = null
+        if (manual) render()
+        Thread {
+            val u = Updater.check(this)
+            runOnUiThread {
+                updateBusy = false; updateInfo = u
+                if (u == null && manual && Updater.status(this) == null)
+                    android.widget.Toast.makeText(this, "Du hast die neueste Version", android.widget.Toast.LENGTH_SHORT).show()
+                render()
+                if (u != null && Updater.canInstall(this)) install(u)
+            }
+        }.start()
+    }
+
+    private fun install(u: Updater.Info) {
+        updateBusy = true; render()
+        Thread {
+            val err = Updater.downloadAndInstall(this, u)
+            runOnUiThread { updateBusy = false; updateMsg = err; render() }
+        }.start()
+    }
+}
