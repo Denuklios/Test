@@ -145,13 +145,7 @@ class MorphMesh(val a: FloatArray, val b: FloatArray, val indices: ShortArray) {
         fun build(faceA: FloatArray, faceB: FloatArray, w: Int, h: Int): MorphMesh {
             val pa = ArrayList<Float>(); val pb = ArrayList<Float>()
             // Rand: Ecken und Zwischenpunkte, bleiben fest
-            val steps = 4
-            for (i in 0 until steps) {
-                val f = i.toFloat() / steps
-                for ((x, y) in listOf(f * w to 0f, w.toFloat() to f * h, w - f * w to h.toFloat(), 0f to h - f * h)) {
-                    pa.add(x); pa.add(y); pb.add(x); pb.add(y)
-                }
-            }
+            for (v in Transfer.border(w, h)) { pa.add(v); pb.add(v) }
             // Gesichtspunkte, doppelte (fast gleiche) aussortieren
             val n = minOf(faceA.size, faceB.size) / 2
             val mids = ArrayList<Float>()
@@ -169,5 +163,100 @@ class MorphMesh(val a: FloatArray, val b: FloatArray, val indices: ShortArray) {
             val tri = Delaunay.triangulate(mids.toFloatArray())
             return MorphMesh(pa.toFloatArray(), pb.toFloatArray(), ShortArray(tri.size) { tri[it].toShort() })
         }
+    }
+}
+
+/** Punktgruppen mit eigener Farbe im Editor */
+object G {
+    const val OVAL = 0; const val BROW = 1; const val EYE = 2; const val NOSE = 3; const val LIPS = 4
+    const val MARK = 5; const val OUTLINE = 6; const val BODY = 7; const val OWN = 8
+    /** Farben je Gruppe */
+    val COLORS = intArrayOf(
+        0xFFFFD54F.toInt(), 0xFFFF8A65.toInt(), 0xFF4FC3F7.toInt(), 0xFF81C784.toInt(), 0xFFFF5C8A.toInt(),
+        0xFFE0E0E0.toInt(), 0xFFB98CFF.toInt(), 0xFFFFA726.toInt(), 0xFFFFFFFF.toInt()
+    )
+    /** Eigene Punkte: Farben reihum (wie bei FantaMorph), damit man Paare erkennt */
+    val CYCLE = intArrayOf(
+        0xFFFF5252.toInt(), 0xFF40C4FF.toInt(), 0xFF69F0AE.toInt(), 0xFFFFD740.toInt(),
+        0xFFE040FB.toInt(), 0xFFFF6E40.toInt(), 0xFF18FFFF.toInt(), 0xFFB2FF59.toInt()
+    )
+    /** Zu Linien verbinden (Umrisse) */
+    fun isLine(g: Int) = g in intArrayOf(OVAL, BROW, EYE, NOSE, LIPS, OUTLINE)
+    /** Für „Anpassen“ geeignet: feste Gesichtsteile */
+    fun isFace(g: Int) = g in OVAL..MARK
+
+    fun ofFaceKey(k: Int) = when (k) {
+        1 -> OVAL; in 2..5 -> BROW; 6, 7 -> EYE; in 8..11 -> LIPS; 12, 13 -> NOSE; else -> MARK
+    }
+}
+
+/** Ein Punktpaar: Stelle im Bild A und die passende Stelle im Bild B */
+class KeyPt(val g: Int, var ax: Float, var ay: Float, var bx: Float, var by: Float, val line: Int = -1) {
+    fun copy() = KeyPt(g, ax, ay, bx, by, line)
+}
+
+/** Umriss (Vordergrund-Maske), verkleinert gespeichert; scale = Bildpixel je Maskenpixel */
+class Mask(val w: Int, val h: Int, val scale: Float, val bits: BooleanArray) {
+    fun at(x: Int, y: Int) = x in 0 until w && y in 0 until h && bits[y * w + x]
+
+    fun centroid(): FloatArray? {
+        var sx = 0.0; var sy = 0.0; var n = 0
+        for (y in 0 until h) for (x in 0 until w) if (bits[y * w + x]) { sx += x; sy += y; n++ }
+        return if (n < 20) null else floatArrayOf((sx / n * scale).toFloat(), (sy / n * scale).toFloat())
+    }
+
+    /** Äußerster Rand des Umrisses vom Mittelpunkt (Bildkoordinaten) aus in Richtung angle; null, wenn er am Bildrand klebt. */
+    fun ray(cx: Float, cy: Float, angle: Double): FloatArray? {
+        val mx = cx / scale; val my = cy / scale
+        val dx = kotlin.math.cos(angle); val dy = kotlin.math.sin(angle)
+        var lastIn = -1.0; var r = 0.0
+        val maxR = (w + h).toDouble()
+        while (r < maxR) {
+            val x = (mx + dx * r).toInt(); val y = (my + dy * r).toInt()
+            if (x !in 0 until w || y !in 0 until h) {
+                if (lastIn >= r - 1.5) return null // Vordergrund reicht bis zum Bildrand
+                break
+            }
+            if (bits[y * w + x]) lastIn = r
+            r += 0.75
+        }
+        if (lastIn < 2) return null
+        return floatArrayOf(((mx + dx * lastIn) * scale).toFloat(), ((my + dy * lastIn) * scale).toFloat())
+    }
+}
+
+object Transfer {
+    /** Rand-Punkte wie im Morph-Netz */
+    fun border(w: Int, h: Int): FloatArray {
+        val o = ArrayList<Float>()
+        val steps = 4
+        for (i in 0 until steps) {
+            val f = i.toFloat() / steps
+            for ((x, y) in listOf(f * w to 0f, w.toFloat() to f * h, w - f * w to h.toFloat(), 0f to h - f * h)) { o.add(x); o.add(y) }
+        }
+        return o.toFloatArray()
+    }
+
+    /** Wo liegt Punkt (x,y) aus Bild „from“ im Bild „to“? Über das Dreiecksnetz der vorhandenen Paare geschätzt. */
+    fun map(x: Float, y: Float, from: FloatArray, to: FloatArray, w: Int, h: Int): FloatArray {
+        val b = border(w, h)
+        val f = b + from; val t = b + to
+        val tri = Delaunay.triangulate(f)
+        for (k in tri.indices step 3) {
+            val i = tri[k]; val j = tri[k + 1]; val l = tri[k + 2]
+            val x1 = f[2 * i]; val y1 = f[2 * i + 1]; val x2 = f[2 * j]; val y2 = f[2 * j + 1]; val x3 = f[2 * l]; val y3 = f[2 * l + 1]
+            val d = (y2 - y3) * (x1 - x3) + (x3 - x2) * (y1 - y3)
+            if (abs(d) < 1e-6f) continue
+            val l1 = ((y2 - y3) * (x - x3) + (x3 - x2) * (y - y3)) / d
+            val l2 = ((y3 - y1) * (x - x3) + (x1 - x3) * (y - y3)) / d
+            val l3 = 1 - l1 - l2
+            if (l1 >= -1e-4f && l2 >= -1e-4f && l3 >= -1e-4f) {
+                return floatArrayOf(
+                    l1 * t[2 * i] + l2 * t[2 * j] + l3 * t[2 * l],
+                    l1 * t[2 * i + 1] + l2 * t[2 * j + 1] + l3 * t[2 * l + 1]
+                )
+            }
+        }
+        return floatArrayOf(x, y)
     }
 }

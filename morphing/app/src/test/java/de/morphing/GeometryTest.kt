@@ -66,3 +66,24 @@ class GeometryTest {
         assertEquals(4, pa.size); assertEquals(3f, pb[0])
     }
 }
+
+class TransferTest {
+    @Test fun transferFollowsShift() {
+        // Alle Punkte in B um (30, 10) verschoben → neuer Punkt in der Mitte auch
+        val a = floatArrayOf(200f, 200f, 300f, 200f, 250f, 300f, 220f, 260f)
+        val b = FloatArray(a.size) { a[it] + if (it % 2 == 0) 30f else 10f }
+        val p = Transfer.map(250f, 240f, a, b, 640, 480)
+        assertEquals(280f, p[0], 0.5f); assertEquals(250f, p[1], 0.5f)
+    }
+
+    @Test fun rayFindsOutline() {
+        // Kreis mit Radius 20 in 100×100-Maske, Maßstab 2
+        val bits = BooleanArray(100 * 100) { val x = it % 100 - 50; val y = it / 100 - 50; x * x + y * y <= 400 }
+        val m = Mask(100, 100, 2f, bits)
+        val p = m.ray(100f, 100f, 0.0)!!
+        assertEquals(140f, p[0], 3f); assertEquals(100f, p[1], 1f)
+        // Maske bis zum Rand → kein Punkt
+        val full = Mask(10, 10, 1f, BooleanArray(100) { true })
+        assertEquals(null, full.ray(5f, 5f, 0.0))
+    }
+}

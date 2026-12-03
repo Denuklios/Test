@@ -1,1 +1,1 @@
-{"versionCode": 1, "version": "1.0", "file": "morphing.apk", "notes": "Erste Version: Gesichter morphen, Anpassen-Knopf, Video speichern, automatische Updates"}
+{"versionCode": 2, "version": "1.1", "file": "morphing.apk", "notes": "Erkennt jetzt Gesicht, Körper und Umriss (Haare) und vergleicht mit dem nächsten Bild. Neu: Punkte selbst setzen mit farbigen Punktpaaren, Lupe, Zoom und Probe-Regler."}

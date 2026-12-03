@@ -34,12 +34,11 @@ import de.morphing.Ui.hbox
 import de.morphing.Ui.slider
 import de.morphing.Ui.text
 import de.morphing.Ui.vbox
-import java.util.concurrent.Executors
 import java.util.concurrent.Semaphore
 
 class MainActivity : Activity() {
     private lateinit var project: Project
-    private val worker = Executors.newSingleThreadExecutor()
+    private val worker get() = Project.worker
     private lateinit var content: LinearLayout
     private lateinit var preview: ImageView
     private lateinit var seek: SeekBar
@@ -52,7 +51,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        project = Project(this)
+        project = Project.get(this)
         val scroll = ScrollView(this).apply { setBackgroundColor(Ui.BG); isFillViewport = true }
         content = vbox(16)
         scroll.addView(content)
@@ -103,6 +102,7 @@ class MainActivity : Activity() {
     @Deprecated("Activity-API")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 2) { work("Punkte übernehmen …") {}; return }
         if (requestCode != 1 || resultCode != RESULT_OK || data == null) return
         val uris = ArrayList<Uri>()
         data.clipData?.let { c -> for (i in 0 until c.itemCount) uris.add(c.getItemAt(i).uri) } ?: data.data?.let { uris.add(it) }
@@ -173,6 +173,10 @@ class MainActivity : Activity() {
             c.addView(seek, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)))
             playBtn.text = if (player.playing) "⏸ Anhalten" else "▶ Abspielen"
             c.addView(playBtn)
+            c.addView(button("🎯 Punkte ansehen & selbst setzen") {
+                val (i, _) = Timeline.at(seek.progress, frames.size, project.holdMs, project.transMs)
+                openPoints(i.coerceAtMost(frames.size - 2))
+            })
             c.addView(button("💾 Als Video speichern") { exportVideo() })
             content.addView(c)
         } else if (b == null) {
@@ -203,10 +207,21 @@ class MainActivity : Activity() {
         if (photos.isNotEmpty()) {
             val c = card()
             c.addView(text("Bilder (${photos.size})", 17f, Ui.TEXT, bold = true))
-            c.addView(text("Antippen: Gesicht wählen, verschieben, als Vorlage nehmen oder entfernen", 13f, Ui.MUTED))
+            c.addView(text("Bild antippen: Gesicht wählen, Punkte, verschieben, entfernen · Pfeil antippen: Punkte des Übergangs", 13f, Ui.MUTED))
             val row = hbox()
             val byPhoto = frames.associateBy { it.photo }
-            photos.forEachIndexed { i, p -> row.addView(thumb(i, p, byPhoto[p])) }
+            photos.forEachIndexed { i, p ->
+                if (i > 0) {
+                    // Übergang: antippen = Punkte bearbeiten
+                    val own = project.hasOwn(photos[i - 1], p)
+                    row.addView(TextView(this).apply {
+                        text = if (own) "✎\n→" else "→"; textSize = 16f; gravity = Gravity.CENTER
+                        setTextColor(if (own) Ui.ACCENT else Ui.MUTED); setPadding(0, 0, dp(8), 0)
+                        setOnClickListener { openPoints(i - 1) }
+                    })
+                }
+                row.addView(thumb(i, p, byPhoto[p]))
+            }
             c.addView(HorizontalScrollView(this).apply { addView(row); setPadding(0, dp(8), 0, 0) })
             c.addView(button("＋ Weitere Bilder") { pickImages() })
             content.addView(c)
@@ -238,13 +253,11 @@ class MainActivity : Activity() {
         val label = when {
             p.error != null -> "⚠"
             !p.analyzed -> "…"
-            p.faces.isEmpty() -> "kein Gesicht"
-            i == 0 -> "Vorlage"
-            p.faces.size > 1 -> "${i + 1} · ${p.faces.size} 👤"
-            else -> "${i + 1}"
+            else -> (if (i == 0) "Vorlage" else "${i + 1}") +
+                (if (p.faces.size > 1) " · ${p.faces.size}👤" else "") + "\n" + p.found()
         }
         box.addView(TextView(this).apply {
-            text = label; textSize = 11f; setTextColor(if (p.faces.isEmpty() && p.analyzed) Ui.WARN else Ui.TEXT)
+            text = label; textSize = 10f; setTextColor(if (p.analyzed && p.found() == "nichts erkannt") Ui.WARN else Ui.TEXT)
             setBackgroundColor(0xAA000000.toInt()); setPadding(dp(5), dp(1), dp(5), dp(1))
         }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START))
         box.setOnClickListener { if (busy == null) photoMenu(i, p) }
@@ -254,12 +267,19 @@ class MainActivity : Activity() {
     private fun photoMenu(i: Int, p: Photo) {
         val items = ArrayList<Pair<String, () -> Unit>>()
         if (p.faces.size > 1) items.add("👤 Gesicht wählen (${p.faces.size} gefunden)" to { pickFace(p) })
+        if (i < project.photos.size - 1) items.add("🎯 Punkte zum nächsten Bild" to { openPoints(i) })
         if (i > 0) items.add("⭐ Als erstes Bild (Vorlage)" to { work("Neue Vorlage …") { project.move(p, 0) } })
         if (i > 0) items.add("◀ Nach vorne" to { work("Verschieben …") { project.move(p, i - 1) } })
         if (i < project.photos.size - 1) items.add("▶ Nach hinten" to { work("Verschieben …") { project.move(p, i + 1) } })
         items.add("🗑 Entfernen" to { work("Entfernen …") { project.remove(p) } })
         AlertDialog.Builder(this).setTitle("Bild ${i + 1}")
             .setItems(items.map { it.first }.toTypedArray()) { _, w -> items[w].second() }.show()
+    }
+
+    private fun openPoints(i: Int) {
+        if (busy != null || project.pairs.isEmpty()) return
+        player.stopPlaying()
+        startActivityForResult(Intent(this, PointsActivity::class.java).putExtra("pair", i.coerceIn(0, project.pairs.size - 1)), 2)
     }
 
     /** Bild groß zeigen, Gesichter umrahmt – antippen wählt */

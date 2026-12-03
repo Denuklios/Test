@@ -8,6 +8,13 @@ import com.google.mlkit.vision.face.FaceContour
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.face.FaceLandmark
+import com.google.mlkit.vision.pose.PoseDetection
+import com.google.mlkit.vision.pose.defaults.PoseDetectorOptions
+import com.google.mlkit.vision.segmentation.Segmentation
+import com.google.mlkit.vision.segmentation.selfie.SelfieSegmenterOptions
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
+import java.nio.ByteOrder
 import kotlin.math.hypot
 
 /** Ein gefundenes Gesicht: Rahmen + 10 Merkpunkte (Augen, Nase, Mund …) */
@@ -94,5 +101,51 @@ object Faces {
             if (score < bestScore) { bestScore = score; best = i }
         }
         return best
+    }
+
+    // ---------- Körper ----------
+    private val pose by lazy {
+        PoseDetection.getClient(PoseDetectorOptions.Builder().setDetectorMode(PoseDetectorOptions.SINGLE_IMAGE_MODE).build())
+    }
+    /** Schultern, Ellbogen, Handgelenke, Hüfte, Knie, Knöchel */
+    val BODY = intArrayOf(11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28)
+
+    /** Gut erkannte Körperpunkte (Typ → x,y). Leer, wenn keine Person. */
+    fun body(bmp: Bitmap): Map<Int, FloatArray> = try {
+        val p = Tasks.await(pose.process(InputImage.fromBitmap(bmp, 0)))
+        p.allPoseLandmarks.filter { it.landmarkType in BODY && it.inFrameLikelihood > 0.8f }
+            .associate { it.landmarkType to floatArrayOf(it.position.x, it.position.y) }
+    } catch (_: Exception) { emptyMap() }
+
+    // ---------- Umriss ----------
+    private val subject by lazy {
+        SubjectSegmentation.getClient(SubjectSegmenterOptions.Builder().enableForegroundConfidenceMask().build())
+    }
+    private val selfie by lazy {
+        Segmentation.getClient(SelfieSegmenterOptions.Builder().setDetectorMode(SelfieSegmenterOptions.SINGLE_IMAGE_MODE).build())
+    }
+
+    /** Vordergrund-Maske (Motiv vom Hintergrund getrennt), verkleinert. */
+    fun outline(bmp: Bitmap): Mask? {
+        val small = 400f / maxOf(bmp.width, bmp.height)
+        val mw = (bmp.width * small).toInt().coerceAtLeast(1); val mh = (bmp.height * small).toInt().coerceAtLeast(1)
+        fun pack(w: Int, h: Int, get: (Int) -> Float): Mask {
+            val bits = BooleanArray(mw * mh)
+            for (y in 0 until mh) for (x in 0 until mw) {
+                val sx = (x * w / mw).coerceIn(0, w - 1); val sy = (y * h / mh).coerceIn(0, h - 1)
+                bits[y * mw + x] = get(sy * w + sx) > 0.5f
+            }
+            return Mask(mw, mh, bmp.width.toFloat() / mw, bits)
+        }
+        try {
+            val r = Tasks.await(subject.process(InputImage.fromBitmap(bmp, 0)))
+            val buf = r.foregroundConfidenceMask
+            if (buf != null) return pack(bmp.width, bmp.height) { buf.get(it) }
+        } catch (_: Exception) {}
+        return try {
+            val m = Tasks.await(selfie.process(InputImage.fromBitmap(bmp, 0)))
+            val fb = m.buffer.order(ByteOrder.nativeOrder()).asFloatBuffer()
+            pack(m.width, m.height) { fb.get(it) }
+        } catch (_: Exception) { null }
     }
 }
