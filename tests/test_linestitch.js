@@ -84,6 +84,13 @@ ok(centers > (L / 4) * 10, `Knötchen: ${centers} Sternstiche für ${Math.round(
   const left = all.filter((q) => q.x < 25).length, right = all.filter((q) => q.x > 35).length;
   ok(L.length === 2 && right > left * 1.5 && all.every((q) => q.x >= 4 && q.x <= 56 && q.y >= 4 && q.y <= 26), `Skizzenstich: ${L.length} Garne, hell ${left} / dunkel ${right} Stiche, nur im Motiv`);
 }
+// Skizzenstich farbig: zwei Farbflächen -> je Farbe eine Lage
+{
+  const W = 120, H = 60, data = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4; const inside = x > 10 && x < 110 && y > 10 && y < 50; const c = !inside ? [250, 250, 250] : x < 60 ? [200, 60, 40] : [40, 90, 200]; data[k] = c[0]; data[k + 1] = c[1]; data[k + 2] = c[2]; data[k + 3] = 255; }
+  const L = HW.threadpaint.sketch({ width: W, height: H, data }, { x: 0, y: 0, w: 60, h: 30 }, { colors: 3, details: false });
+  ok(L.length >= 2 && L.every((l) => l.stitches.length > 50), `Skizzenstich farbig: ${L.length} Farblagen`);
+}
 // Doppelzickzack: Rückweg kreuzt den Hinweg (gegenläufig), einfacher Zickzack nur einmal von Kante zu Kante
 {
   const P = [{ x: 0, y: 0 }, { x: 0, y: 6 }, { x: 40, y: 0 }, { x: 40, y: 6 }];

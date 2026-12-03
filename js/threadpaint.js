@@ -435,14 +435,14 @@
       }
     };
     // Schraffur je Tonstufe
-    const hatch = (k) => {
+    const hatch = (k, okIn, aIn, spIn) => {
       const t = (k + 0.9) / (N + 0.9);
-      const ok = (i) => fg[i] && dark[i] > t;
-      const a = a0 + angs[k % angs.length], ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
+      const ok = okIn || ((i) => fg[i] && dark[i] > t);
+      const a = aIn ?? a0 + angs[k % angs.length], ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
       const cs = [[0, 0], [W, 0], [0, H], [W, H]];
       const pn = cs.map(([x, y]) => x * nx + y * ny), pu = cs.map(([x, y]) => x * ux + y * uy);
       const n0 = Math.min(...pn), n1 = Math.max(...pn), u0 = Math.min(...pu), u1 = Math.max(...pu);
-      const spk = sp * res * (1 - 0.12 * (k / N)), st = res * 0.2, strokes = [];
+      const spk = (spIn || sp * (1 - 0.12 * (k / N))) * res, st = res * 0.2, strokes = [];
       for (let s = n0 + spk * rnd(); s < n1; s += spk * (0.85 + 0.3 * rnd())) {
         let seg = null;
         for (let u = u0; u <= u1 + st; u += st) {
@@ -459,13 +459,54 @@
       }
       return { strokes, ok };
     };
-    const two = (o.colors || 2) >= 2;
     const hex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+    // farbig: Hauptfarben des Bildes, jede Farbe schraffiert in eigenem Winkel; wo sie stark ist, zweite gekreuzte Lage
+    if ((o.colors || 2) > 2) {
+      const px = [], stp = Math.max(1, Math.floor(Math.sqrt((W * H) / 7000)));
+      for (let y = 0; y < H; y += stp) for (let x = 0; x < W; x += stp) { const i = y * W + x; if (fg[i]) px.push([D[i * 4], D[i * 4 + 1], D[i * 4 + 2]]); }
+      const fabC = o.fabric ? [1, 3, 5].map((k) => parseInt(o.fabric.slice(k, k + 2), 16)) : [255, 255, 255];
+      const d2 = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+      const C = kmeans(px, Math.min(16, o.colors) + 1, fabC).slice(1).filter((c) => d2(c, fabC) > 900);
+      let minD = Infinity; for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) minD = Math.min(minD, d2(C[i], C[j]));
+      const sig = Math.max(300, minD / 2.5), all = [fabC, ...C];
+      const share = C.map(() => new Float32Array(W * H));
+      for (let i = 0; i < W * H; i++) {
+        if (!fg[i]) continue;
+        const q = [D[i * 4], D[i * 4 + 1], D[i * 4 + 2]];
+        let tot = 0; const w = all.map((c) => { const v = Math.exp(-d2(q, c) / sig); tot += v; return v; });
+        for (let c = 0; c < C.length; c++) share[c][i] = w[c + 1] / tot;
+      }
+      const lumC = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+      const order = C.map((c, i) => i).sort((p, q) => lumC(C[q]) - lumC(C[p])); // hell zuerst, dunkel oben
+      const layers = [];
+      order.forEach((ci, n) => {
+        const sh = blur(share[ci], W, H, Math.max(1, Math.round(res * 0.6)));
+        const out = [], ang = a0 + n * 2.39996;
+        for (const [lv, thr] of [[0, 0.22], [1, 0.5]]) {
+          const ok = (i) => fg[i] && sh[i] > thr;
+          const { strokes } = hatch(lv, ok, ang + lv * 1.1, sp * (lv ? 1.15 : 1));
+          if (strokes.length) stitchStrokes(strokes, ok, out, len, 0.18);
+        }
+        if (out.length >= 20) layers.push({ hex: hex(C[ci]), stitches: out, ci });
+      });
+      if (o.details !== false && layers.length) {
+        const dk = order[order.length - 1];
+        const lines = sketch(img, box, { ...o, colors: 1, levels: 1, onlyLines: true });
+        const ln = lines.find((l) => l.lines);
+        if (ln) {
+          const top = layers[layers.length - 1];
+          if (top.ci === dk) { ln.stitches[0].j = 1; top.stitches.push(...ln.stitches); } // Konturen im dunkelsten Garn, kein extra Farbwechsel
+          else layers.push({ hex: hex(C[dk]), stitches: ln.stitches, detail: 'dark' });
+        }
+      }
+      return layers;
+    }
+    const two = (o.colors || 2) >= 2;
     const fabC = o.fabric ? [1, 3, 5].map((k) => parseInt(o.fabric.slice(k, k + 2), 16)) : [255, 255, 255];
     const greyC = darkC.map((v, i) => v * 0.55 + fabC[i] * 0.45);
     const lightOut = [], darkOut = [];
     const split = two ? Math.ceil(N / 2) : 0;
-    for (let k = 0; k < N; k++) {
+    for (let k = 0; k < N && !o.onlyLines; k++) {
       const { strokes, ok } = hatch(k);
       if (strokes.length) stitchStrokes(strokes, ok, k < split ? lightOut : darkOut, len, 0.12);
     }
@@ -504,6 +545,7 @@
       }
       if (strokes.length) stitchStrokes(strokes, (i) => fg[i] === 1 && dark[i] > (Math.max(1, split) + 0.9) / (N + 0.9), darkOut, Math.min(len, 1.8), 0.06);
     }
+    if (o.onlyLines) return darkOut.length >= 20 ? [{ hex: hex(darkC), stitches: darkOut, lines: true }] : [];
     const layers = [];
     if (lightOut.length >= 20) layers.push({ hex: hex(greyC), stitches: lightOut });
     if (darkOut.length >= 20) layers.push({ hex: hex(darkC), stitches: darkOut });
