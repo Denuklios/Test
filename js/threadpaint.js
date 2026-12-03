@@ -333,5 +333,182 @@
     return layers;
   }
 
-  HW.threadpaint = { paint };
+  /**
+   * Skizzenstich: Bild als Bleistiftzeichnung mit 1–2 Garnen. Helligkeit wird zu Tonstufen; jede Stufe ist eine
+   * Schraffur aus Laufstich-Linien in eigenem Winkel, dunkle Stellen bekommen mehr gekreuzte Lagen. Konturen als lockere
+   * Doppellinie obendrauf. o: colors (1|2), spacing (Linienabstand mm), len (Stichlänge mm), levels, angle, details, removeBg, fabric
+   */
+  function sketch(img, box, o = {}) {
+    const W = img.width, H = img.height, D = img.data, res = W / box.w;
+    // Hintergrund (wie paint): vom Rand aus zusammenhängende Randfarbe
+    const bg = new Uint8Array(W * H);
+    const border = [];
+    for (let x = 0; x < W; x++) border.push(x, (H - 1) * W + x);
+    for (let y = 0; y < H; y++) border.push(y * W, y * W + W - 1);
+    const med = [0, 1, 2].map((c) => { const v = border.map((i) => D[i * 4 + c]).sort((a, b) => a - b); return v[v.length >> 1]; });
+    if (o.removeBg !== false) {
+      const tol = (o.bgTol ?? 14) ** 2 * 3;
+      const near = (i) => D[i * 4 + 3] < 128 || (D[i * 4] - med[0]) ** 2 + (D[i * 4 + 1] - med[1]) ** 2 + (D[i * 4 + 2] - med[2]) ** 2 < tol;
+      const stack = border.filter(near); stack.forEach((i) => (bg[i] = 1));
+      while (stack.length) {
+        const i = stack.pop(), x = i % W, y = (i / W) | 0;
+        for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) if (j >= 0 && !bg[j] && near(j)) { bg[j] = 1; stack.push(j); }
+      }
+    }
+    const fg = new Uint8Array(W * H), lum = new Float32Array(W * H);
+    let dk = [0, 0, 0, 0];
+    const lumAll = [];
+    for (let i = 0; i < W * H; i++) {
+      lum[i] = 0.299 * D[i * 4] + 0.587 * D[i * 4 + 1] + 0.114 * D[i * 4 + 2];
+      if (!bg[i] && D[i * 4 + 3] >= 128) { fg[i] = 1; lumAll.push(lum[i]); }
+    }
+    if (lumAll.length < 50) return [];
+    lumAll.sort((a, b) => a - b);
+    const lo = lumAll[Math.floor(lumAll.length * 0.03)], hi = Math.max(lo + 30, 0.299 * med[0] + 0.587 * med[1] + 0.114 * med[2]);
+    for (let i = 0; i < W * H; i++) if (fg[i] && lum[i] <= lo + 8) { dk[0] += D[i * 4]; dk[1] += D[i * 4 + 1]; dk[2] += D[i * 4 + 2]; dk[3]++; }
+    const darkC = dk[3] ? [dk[0] / dk[3], dk[1] / dk[3], dk[2] / dk[3]] : [40, 40, 40];
+    // Dunkelheit 0..1, geglättet (Schraffur folgt Flächen, nicht einzelnen Pixeln)
+    const dark0 = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) dark0[i] = fg[i] ? Math.max(0, Math.min(1, (hi - lum[i]) / (hi - lo))) ** (o.gamma || 0.85) : 0;
+    const dark = blur(dark0, W, H, Math.max(1, Math.round(res * 0.5)));
+    const N = Math.max(2, Math.min(6, o.levels || 4));
+    const sp = Math.max(0.4, o.spacing || 1), len = Math.max(1, o.len || 2), a0 = ((o.angle ?? 40) * Math.PI) / 180;
+    const angs = [0, 1.25, 0.6, 1.9, 0.3, 2.3];
+    let seed = 13579;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const toMM = (p) => ({ x: box.x + p.x / res, y: box.y + p.y / res });
+    const at = (m, x, y) => { const u = Math.round(x), v = Math.round(y); return u >= 0 && v >= 0 && u < W && v < H ? m(v * W + u) : false; };
+    // Weg innerhalb einer Maske (grobes Raster, Breitensuche) – statt Sprung
+    const pathIn = (ok, a, b) => {
+      const gc = Math.max(1, Math.round(res * 0.5)), CW = Math.ceil(W / gc), CH = Math.ceil(H / gc);
+      const ca = Math.floor(a.y / gc) * CW + Math.floor(a.x / gc), cb = Math.floor(b.y / gc) * CW + Math.floor(b.x / gc);
+      const cOk = (c) => ok(Math.min(H - 1, ((c / CW) | 0) * gc + (gc >> 1)) * W + Math.min(W - 1, (c % CW) * gc + (gc >> 1)));
+      if (!cOk(ca) || !cOk(cb)) return null;
+      const prev = new Map([[ca, ca]]); const q = [ca]; let h = 0;
+      while (h < q.length && !prev.has(cb)) {
+        const c = q[h++], cx = c % CW, cy = (c / CW) | 0;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+          const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= CW || ny >= CH) continue;
+          const n = ny * CW + nx; if (prev.has(n) || !cOk(n)) continue; prev.set(n, c); q.push(n);
+        }
+        if (q.length > 60000) return null;
+      }
+      if (!prev.has(cb)) return null;
+      const pts = []; for (let c = cb; c !== ca; c = prev.get(c)) pts.push({ x: (c % CW + 0.5) * gc, y: (((c / CW) | 0) + 0.5) * gc });
+      return pts.reverse();
+    };
+    // Striche (Pixel-Punktlisten) der Reihe nach verbinden und in Laufstiche zerlegen
+    const stitchStrokes = (strokes, ok, out, sl, wob) => {
+      const used = new Array(strokes.length).fill(false);
+      let cur = out.length ? { x: (out[out.length - 1].x - box.x) * res, y: (out[out.length - 1].y - box.y) * res } : strokes[0][0];
+      for (let left = strokes.length; left; left--) {
+        let bi = -1, bd = Infinity, rev = false;
+        for (let i = 0; i < strokes.length; i++) {
+          if (used[i]) continue;
+          const s = strokes[i], a = s[0], b = s[s.length - 1];
+          const da = (a.x - cur.x) ** 2 + (a.y - cur.y) ** 2, db = (b.x - cur.x) ** 2 + (b.y - cur.y) ** 2;
+          if (da < bd) { bd = da; bi = i; rev = false; }
+          if (db < bd) { bd = db; bi = i; rev = true; }
+        }
+        used[bi] = true;
+        const s = rev ? strokes[bi].slice().reverse() : strokes[bi];
+        const gap = Math.sqrt(bd) / res;
+        if (!out.length) out.push({ ...toMM(s[0]), j: 0 });
+        else if (gap <= 1.8) out.push({ ...toMM(s[0]), j: 0 });
+        else {
+          const pth = gap < 40 ? pathIn(ok, cur, s[0]) : null;
+          if (pth && pth.length * 0.5 < gap * 3 + 12) {
+            let acc = 0, last = cur;
+            for (const q of pth) { acc += Math.hypot(q.x - last.x, q.y - last.y); last = q; if (acc / res >= 2.5) { out.push({ ...toMM(q), j: 0, tv: 1 }); acc = 0; } }
+            out.push({ ...toMM(s[0]), j: 0 });
+          } else out.push({ ...toMM(s[0]), j: 1 });
+        }
+        let acc = 0, want = sl * (0.3 + 0.7 * rnd());
+        for (let i = 1; i < s.length; i++) {
+          acc += Math.hypot(s[i].x - s[i - 1].x, s[i].y - s[i - 1].y) / res;
+          if (acc >= want || i === s.length - 1) {
+            const p = toMM(s[i]);
+            out.push({ x: p.x + (rnd() - 0.5) * wob, y: p.y + (rnd() - 0.5) * wob, j: 0 }); acc = 0; want = sl * (0.85 + 0.3 * rnd());
+          }
+        }
+        cur = s[s.length - 1];
+      }
+    };
+    // Schraffur je Tonstufe
+    const hatch = (k) => {
+      const t = (k + 0.9) / (N + 0.9);
+      const ok = (i) => fg[i] && dark[i] > t;
+      const a = a0 + angs[k % angs.length], ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
+      const cs = [[0, 0], [W, 0], [0, H], [W, H]];
+      const pn = cs.map(([x, y]) => x * nx + y * ny), pu = cs.map(([x, y]) => x * ux + y * uy);
+      const n0 = Math.min(...pn), n1 = Math.max(...pn), u0 = Math.min(...pu), u1 = Math.max(...pu);
+      const spk = sp * res * (1 - 0.12 * (k / N)), st = res * 0.2, strokes = [];
+      for (let s = n0 + spk * rnd(); s < n1; s += spk * (0.85 + 0.3 * rnd())) {
+        let seg = null;
+        for (let u = u0; u <= u1 + st; u += st) {
+          const x = s * nx + u * ux, y = s * ny + u * uy;
+          if (u <= u1 && at(ok, x, y)) { if (!seg) seg = []; seg.push({ x, y }); }
+          else if (seg) {
+            // ausgefranste Enden: zufällig kürzer
+            const cut = Math.floor(rnd() * Math.min(3, seg.length / 4));
+            const s2 = seg.slice(cut, seg.length - Math.floor(rnd() * Math.min(3, seg.length / 4)));
+            if (s2.length * 0.2 >= 0.8) strokes.push(s2);
+            seg = null;
+          }
+        }
+      }
+      return { strokes, ok };
+    };
+    const two = (o.colors || 2) >= 2;
+    const hex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+    const fabC = o.fabric ? [1, 3, 5].map((k) => parseInt(o.fabric.slice(k, k + 2), 16)) : [255, 255, 255];
+    const greyC = darkC.map((v, i) => v * 0.55 + fabC[i] * 0.45);
+    const lightOut = [], darkOut = [];
+    const split = two ? Math.ceil(N / 2) : 0;
+    for (let k = 0; k < N; k++) {
+      const { strokes, ok } = hatch(k);
+      if (strokes.length) stitchStrokes(strokes, ok, k < split ? lightOut : darkOut, len, 0.12);
+    }
+    // Konturen: dunkle Linien (Differenz zweier Weichzeichner) und Umriss, als lockere Doppellinie
+    if (o.details !== false) {
+      const lb = blur(lum, W, H, Math.max(1, Math.round(res * 0.8))), ls = blur(lum, W, H, Math.max(1, Math.round(res * 0.15)));
+      const fb = blur(Float32Array.from(fg), W, H, Math.max(1, Math.round(res * 0.25)));
+      const thr = o.detailThr ?? 18;
+      const want = (i) => fg[i] && (lb[i] - ls[i] > thr || (fb[i] < 0.75 && fb[i] > 0.3));
+      // Richtung: Strukturtensor der geglätteten Helligkeit
+      const L2 = blur(lum.map((v, i) => (fg[i] ? v : hi)), W, H, Math.max(1, Math.round(res * 0.3)));
+      const gx = new Float32Array(W * H), gy = new Float32Array(W * H);
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; gx[i] = L2[i + 1] - L2[i - 1]; gy[i] = L2[i + W] - L2[i - W]; }
+      const r = Math.max(1, Math.round(res * 0.8));
+      const Jxx = blur(gx.map((v) => v * v), W, H, r), Jyy = blur(gy.map((v) => v * v), W, H, r), Jxy = blur(gx.map((v, i) => v * gy[i]), W, H, r);
+      const dirAt = (x, y) => { const i = Math.round(y) * W + Math.round(x); return 0.5 * Math.atan2(2 * Jxy[i], Jxx[i] - Jyy[i]) + Math.PI / 2; };
+      const occ = new Uint8Array(W * H), strokes = [], step = res * 0.3;
+      for (let y = 2; y < H - 2; y += 2) for (let x = 2; x < W - 2; x += 2) {
+        const i0 = y * W + x; if (!want(i0) || occ[i0]) continue;
+        const pts = [{ x, y }];
+        for (const sgn of [1, -1]) {
+          let cx = x, cy = y, prev = null, Lx = 0; const line = [];
+          while (Lx < res * (o.detailMax || 25)) {
+            const a = dirAt(cx, cy); let dx = Math.cos(a), dy = Math.sin(a);
+            if (prev) { if (dx * prev.x + dy * prev.y < 0) { dx = -dx; dy = -dy; } } else { dx *= sgn; dy *= sgn; }
+            const qx = cx + dx * step, qy = cy + dy * step, u = Math.round(qx), v = Math.round(qy);
+            if (u < 1 || v < 1 || u >= W - 1 || v >= H - 1) break;
+            const ii = v * W + u; if (!want(ii) || occ[ii]) break;
+            cx = qx; cy = qy; prev = { x: dx, y: dy }; Lx += step; line.push({ x: cx, y: cy });
+          }
+          if (sgn === 1) pts.push(...line); else pts.unshift(...line.reverse());
+        }
+        const rr = Math.max(1, Math.round(res * 0.35));
+        for (const p of pts) for (let yy = -rr; yy <= rr; yy++) for (let xx = -rr; xx <= rr; xx++) { const u = Math.round(p.x) + xx, v = Math.round(p.y) + yy; if (u >= 0 && v >= 0 && u < W && v < H) occ[v * W + u] = 1; }
+        if (pts.length * 0.3 >= 1.5) strokes.push(pts.concat(pts.slice(0, -1).reverse().map((p) => ({ x: p.x + (rnd() - 0.5) * res * 0.25, y: p.y + (rnd() - 0.5) * res * 0.25 })))); // hin und leicht versetzt zurück
+      }
+      if (strokes.length) stitchStrokes(strokes, (i) => fg[i] === 1 && dark[i] > (Math.max(1, split) + 0.9) / (N + 0.9), darkOut, Math.min(len, 1.8), 0.06);
+    }
+    const layers = [];
+    if (lightOut.length >= 20) layers.push({ hex: hex(greyC), stitches: lightOut });
+    if (darkOut.length >= 20) layers.push({ hex: hex(darkC), stitches: darkOut });
+    return layers;
+  }
+
+  HW.threadpaint = { paint, sketch };
 })(typeof window !== 'undefined' ? window : globalThis);

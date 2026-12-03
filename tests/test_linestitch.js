@@ -75,6 +75,15 @@ ok(centers > (L / 4) * 10, `Knötchen: ${centers} Sternstiche für ${Math.round(
   const base = L.filter((l) => !l.detail);
   ok(base.length === 2 && all.length > 500 && all.every((q) => q.x >= -0.6 && q.x <= 60.6 && q.y >= -0.6 && q.y <= 40.6), `Fadenmalerei: ${base.length} Farblagen (+${L.length - base.length} Linienlagen), ${all.length} Stiche, alle im Bild`);
 }
+// Skizzenstich: Verlauf hell->dunkel -> dunkle Seite bekommt mehr Schraffur-Lagen (mehr Stiche), 2 Garne
+{
+  const W = 120, H = 60, data = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4; const inside = x > 10 && x < 110 && y > 10 && y < 50; const v = inside ? 230 - x * 2 : 250; data[k] = data[k + 1] = data[k + 2] = v; data[k + 3] = 255; }
+  const L = HW.threadpaint.sketch({ width: W, height: H, data }, { x: 0, y: 0, w: 60, h: 30 }, { colors: 2, details: false });
+  const all = L.flatMap((l) => l.stitches);
+  const left = all.filter((q) => q.x < 25).length, right = all.filter((q) => q.x > 35).length;
+  ok(L.length === 2 && right > left * 1.5 && all.every((q) => q.x >= 4 && q.x <= 56 && q.y >= 4 && q.y <= 26), `Skizzenstich: ${L.length} Garne, hell ${left} / dunkel ${right} Stiche, nur im Motiv`);
+}
 // Doppelzickzack: Rückweg kreuzt den Hinweg (gegenläufig), einfacher Zickzack nur einmal von Kante zu Kante
 {
   const P = [{ x: 0, y: 0 }, { x: 0, y: 6 }, { x: 40, y: 0 }, { x: 40, y: 6 }];
