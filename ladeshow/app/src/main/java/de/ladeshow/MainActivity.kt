@@ -65,6 +65,13 @@ class MainActivity : Activity() {
                     addView(button("Erlaubnis geben", primary = true) {
                         startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                     })
+                    addView(text("Kommt „Zugriff verweigert“ / „Eingeschränkte Einstellung“? Dann:\n" +
+                        "1. Unten auf „App-Info öffnen“ tippen\n" +
+                        "2. Oben rechts ⋮ → „Eingeschränkte Einstellungen zulassen“\n" +
+                        "3. Zurückkommen und nochmal „Erlaubnis geben“", 14f, Ui.MUTED).apply { setPadding(0, dp(12), 0, 0) })
+                    addView(button("App-Info öffnen") {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                    })
                 }
                 if (missingNotif) {
                     addView(text("Benachrichtigungen erlauben, damit es auch bei gesperrtem Handy klappt.", 14f, Ui.MUTED).apply { setPadding(0, dp(10), 0, 0) })
