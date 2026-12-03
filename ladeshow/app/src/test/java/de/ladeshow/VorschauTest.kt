@@ -28,9 +28,9 @@ class VorschauTest {
             val w = 1080; val h = 2340
             v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
             v.layout(0, 0, w, h)
-            v.play(style, connected, 73, if (connected) "Wird geladen · Netzteil" else "Kabel getrennt", if (connected) "Voll in 48 Min" else "")
+            v.play(style, connected, 73, if (connected) "Wird geladen · Netzteil" else "Kabel getrennt", if (connected) "Voll in 48 Min" else "", 10)
             var t = 0L
-            for (ms in listOf(300L, 700L, 1200L, 2200L)) {
+            for (ms in listOf(300L, 1200L, 2200L, 6000L)) {
                 while (t < ms) { ShadowSystemClock.advanceBy(Duration.ofMillis(16)); t += 16
                     val bmp = Bitmap.createBitmap(w / 4, h / 4, Bitmap.Config.ARGB_8888); val c = Canvas(bmp); c.scale(0.25f, 0.25f); v.draw(c) }
                 val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)

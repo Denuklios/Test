@@ -20,6 +20,7 @@ class Prefs(ctx: Context) {
     var enabled: Boolean get() = sp.getBoolean("enabled", true); set(v) = sp.edit().putBoolean("enabled", v).apply()
     var onUnplug: Boolean get() = sp.getBoolean("onUnplug", true); set(v) = sp.edit().putBoolean("onUnplug", v).apply()
     var vibrate: Boolean get() = sp.getBoolean("vibrate", true); set(v) = sp.edit().putBoolean("vibrate", v).apply()
+    var seconds: Int get() = sp.getInt("seconds", 7); set(v) = sp.edit().putInt("seconds", v).apply()
     var style: Int get() = sp.getInt("style", 0); set(v) = sp.edit().putInt("style", v).apply()
 }
 

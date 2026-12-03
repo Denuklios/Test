@@ -68,10 +68,11 @@ class AnimView(ctx: Context) : View(ctx) {
     private val path2 = Path()
     private val rect = RectF()
 
-    fun play(style: Int, connected: Boolean, level: Int, line1: String, line2: String) {
+    fun play(style: Int, connected: Boolean, level: Int, line1: String, line2: String, seconds: Int = 7) {
         this.style = style; this.connected = connected; this.level = level
         this.line1 = line1; this.line2 = line2
-        duration = if (connected) 4300L else 2800L
+        duration = if (connected) seconds * 1000L else max(2800L, seconds * 500L)
+        portArcT = -1f; portArcs.clear()
         startAt = SystemClock.uptimeMillis(); lastFrame = startAt
         parts.clear(); arcs.clear(); bursted = false; lastArcs = -1f
         alpha = 0f
@@ -129,6 +130,7 @@ class AnimView(ctx: Context) : View(ctx) {
             2 -> drawRing(c, t)
             else -> drawOrb(c, t)
         }
+        drawPort(c, t)
         stepParticles(c, dt)
     }
 
@@ -220,23 +222,23 @@ class AnimView(ctx: Context) : View(ctx) {
         }
 
         // Teilchen: beim Anschließen fliegt Energie herein, beim Abziehen platzt sie heraus
-        if (connected && t < 2.4f) repeat(3) {
-            val ang = rf(0f, (2 * PI).toFloat()); val dist = max(w, h) * rf(0.55f, 0.75f)
-            parts += P(cx + cos(ang) * dist, cy + sin(ang) * dist, -cos(ang) * rf(150f, 300f) * d, -sin(ang) * rf(150f, 300f) * d,
-                3f, 3f, rf(1.5f, 3.5f) * d, if (rnd.nextBoolean()) c1 else c2, 2)
+        if (connected && t < duration / 1000f - 1.2f && rnd.nextFloat() < 0.75f) {
+            val ang = rf(0f, (2 * PI).toFloat()); val dist = max(w, h) * rf(0.36f, 0.6f)
+            parts += P(cx + cos(ang) * dist, cy + sin(ang) * dist, -cos(ang) * rf(60f, 160f) * d, -sin(ang) * rf(60f, 160f) * d,
+                6f, 6f, rf(3f, 9f) * d, if (rnd.nextBoolean()) c1 else c2, 2)
         }
         if (!connected && !bursted) {
             bursted = true
-            repeat(90) {
+            repeat(70) {
                 val ang = rf(0f, (2 * PI).toFloat()); val sp = rf(120f, 520f) * d
-                parts += P(cx + cos(ang) * r, cy + sin(ang) * r, cos(ang) * sp, sin(ang) * sp, rf(0.8f, 1.8f), 1.8f, rf(1.5f, 4f) * d, if (rnd.nextBoolean()) c1 else c2, 3)
+                parts += P(cx + cos(ang) * r, cy + sin(ang) * r, cos(ang) * sp, sin(ang) * sp, rf(0.8f, 1.8f), 1.8f, rf(3f, 8f) * d, if (rnd.nextBoolean()) c1 else c2, 7)
             }
         }
         // Ziel für einfliegende Teilchen
         for (p in parts) if (p.kind == 2) {
             val dx = cx - p.x; val dy = cy - p.y; val dist = hypot(dx, dy)
             if (dist < r) p.life = 0f
-            val acc = 900 * d
+            val acc = 500 * d
             p.vx += dx / dist * acc * 0.016f; p.vy += dy / dist * acc * 0.016f
         }
 
@@ -379,7 +381,8 @@ class AnimView(ctx: Context) : View(ctx) {
         c.drawCircle(cx, cy, r * 1.1f, paint); paint.shader = null
 
         // Pulswellen
-        for (k in 0..3) {
+        val first = if (connected) max(0, ((t - 1.7f) / 0.9f).toInt()) else 0
+        for (k in first..(if (connected) first + 2 else 3)) {
             val base = if (connected) 0.3f + k * 0.9f else k * 0.55f
             val p = (t - base) / 1.4f
             if (p in 0f..1f) {
@@ -451,6 +454,63 @@ class AnimView(ctx: Context) : View(ctx) {
         drawLines(c, cx, cy + r * 1.6f, t)
     }
 
+    // ---------- Strom an der Ladebuchse (unten in der Mitte) ----------
+    private val portArcs = ArrayList<Path>()
+    private var portArcT = -1f
+
+    private fun drawPort(c: Canvas, t: Float) {
+        val cx = width / 2f; val by = height.toFloat()
+        val on = if (connected) clamp(t / 0.3f) else 1f - easeOut(t / 1.1f)
+        val flick = if (!connected && rnd.nextFloat() < 0.3f) 0.3f else 1f
+        val pulse = 0.75f + 0.25f * sin(t * 7f)
+        val k = on * flick
+        if (k <= 0.01f) return
+        // Leuchten an der Buchse
+        paint.shader = RadialGradient(cx, by, 150 * d, intArrayOf(a(c2, 0.55f * k * pulse), a(c1, 0.18f * k), 0), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+        c.drawCircle(cx, by, 150 * d, paint); paint.shader = null
+        // die Buchse selbst
+        rect.set(cx - 22 * d, by - 16 * d, cx + 22 * d, by - 3 * d)
+        stroke.strokeWidth = 5 * d; stroke.color = a(c2, 0.3f * k); c.drawRoundRect(rect, 6.5f * d, 6.5f * d, stroke)
+        stroke.strokeWidth = 2 * d; stroke.color = a(Color.WHITE, 0.9f * k); c.drawRoundRect(rect, 6.5f * d, 6.5f * d, stroke)
+        // kleine Entladungen rund um die Buchse
+        if (t - portArcT > 0.09f) {
+            portArcT = t; portArcs.clear()
+            repeat(if (connected) 2 else 3) {
+                val sx = cx + rf(-20f, 20f) * d; val sy = by - rf(4f, 16f) * d
+                val ang = rf(-PI.toFloat() * 0.95f, -PI.toFloat() * 0.05f); val len = rf(22f, 55f) * d
+                portArcs += jagged(sx, sy, sx + cos(ang) * len, sy + sin(ang) * len, 5, 6 * d)
+            }
+        }
+        for (p in portArcs) {
+            stroke.strokeWidth = 5 * d; stroke.color = a(c2, 0.25f * k); c.drawPath(p, stroke)
+            stroke.strokeWidth = 1.4f * d; stroke.color = a(Color.WHITE, rf(0.5f, 1f) * k); c.drawPath(p, stroke)
+        }
+        if (connected) {
+            // Strom fließt nach oben: Pfeile und Pünktchen
+            for (i in 0..2) {
+                val p = ((t * 0.9f + i / 3f) % 1f)
+                val y = by - 26 * d - p * 130 * d
+                val al = k * (1 - p) * (if (p < 0.15f) p / 0.15f else 1f)
+                stroke.strokeWidth = 3 * d; stroke.color = a(if (i % 2 == 0) c2 else c1, al)
+                c.drawLine(cx - 16 * d, y + 9 * d, cx, y, stroke); c.drawLine(cx, y, cx + 16 * d, y + 9 * d, stroke)
+            }
+            if (rnd.nextFloat() < 0.6f) parts += P(cx + rf(-14f, 14f) * d, by - 14 * d, 0f, -rf(120f, 260f) * d, 0.8f, 0.8f, rf(1.5f, 3f) * d, if (rnd.nextBoolean()) c1 else c2, 6)
+        } else if (t < 0.05f && parts.none { it.kind == 5 && it.y > by - 40 * d }) {
+            // Abziehen: Funken springen aus der Buchse
+            repeat(35) { parts += P(cx + rf(-15f, 15f) * d, by - 10 * d, rf(-260f, 260f) * d, -rf(200f, 650f) * d, rf(0.6f, 1.3f), 1.3f, rf(1.5f, 3f) * d, if (rnd.nextBoolean()) c1 else c2, 5) }
+        }
+    }
+
+    private fun jagged(x0: Float, y0: Float, x1: Float, y1: Float, n: Int, jit: Float): Path {
+        val p = Path(); p.moveTo(x0, y0)
+        val ang = atan2(y1 - y0, x1 - x0)
+        for (i in 1..n) {
+            val f = i / n.toFloat(); val j = if (i == n) 0f else rf(-jit, jit)
+            p.lineTo(x0 + (x1 - x0) * f - sin(ang) * j, y0 + (y1 - y0) * f + cos(ang) * j)
+        }
+        return p
+    }
+
     // ---------- Teilchen ----------
     private fun stepParticles(c: Canvas, dt: Float) {
         val it = parts.iterator()
@@ -460,11 +520,21 @@ class AnimView(ctx: Context) : View(ctx) {
             if (p.life <= 0f || p.y > height + 50 || p.y < -200 || p.x < -200 || p.x > width + 200) { it.remove(); continue }
             p.x += p.vx * dt; p.y += p.vy * dt
             when (p.kind) {
-                3 -> { p.vx *= 0.97f; p.vy *= 0.97f }
+                3, 7 -> { p.vx *= 0.97f; p.vy *= 0.97f }
+                6 -> { p.vx = sin(p.life * 14f + p.size) * 40 * d }
                 4 -> { p.vy += 500 * d * dt; p.vx *= 0.985f }
                 5 -> { p.vy += 900 * d * dt }
             }
             if (p.kind == 1) continue // Blasen zeichnet die Kugel selbst
+            if (p.kind == 2 || p.kind == 7) { // Blasen
+                val f = if (p.kind == 2) clamp((6f - p.life) / 0.4f) else clamp(p.life / p.max)
+                val wob = sin(p.life * 9f + p.size) * 0.08f
+                stroke.strokeWidth = 1.6f * d; stroke.color = a(p.color, f * 0.95f)
+                c.drawOval(p.x - p.size * (1 + wob), p.y - p.size * (1 - wob), p.x + p.size * (1 + wob), p.y + p.size * (1 - wob), stroke)
+                paint.color = a(p.color, f * 0.18f); c.drawCircle(p.x, p.y, p.size, paint)
+                paint.color = a(Color.WHITE, f * 0.85f); c.drawCircle(p.x - p.size * 0.38f, p.y - p.size * 0.38f, p.size * 0.22f, paint)
+                continue
+            }
             val f = if (p.kind == 2) 1f else clamp(p.life / p.max)
             stroke.strokeWidth = p.size; stroke.color = a(p.color, f * 0.9f)
             c.drawLine(p.x, p.y, p.x - p.vx * 0.03f, p.y - p.vy * 0.03f, stroke)

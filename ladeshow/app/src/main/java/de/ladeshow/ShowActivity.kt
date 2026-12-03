@@ -49,7 +49,7 @@ class ShowActivity : Activity() {
             line1 = "Kabel getrennt"
             line2 = if (b.level < 20) "Akku ist schon ziemlich leer" else ""
         }
-        view.play(style, connected, b.level, line1, line2)
+        view.play(style, connected, b.level, line1, line2, Prefs(this).seconds)
     }
 
     private fun close() {

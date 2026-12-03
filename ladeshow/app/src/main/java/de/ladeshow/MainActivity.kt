@@ -97,6 +97,14 @@ class MainActivity : Activity() {
             })
             addView(switchRow("Auch beim Abziehen", p.onUnplug) { p.onUnplug = it })
             addView(switchRow("Kurz vibrieren beim Anstecken", p.vibrate) { p.vibrate = it })
+            addView(text("Dauer der Animation", 16f).apply { setPadding(0, dp(10), 0, 0) })
+            addView(hbox().apply {
+                for ((i, sec) in listOf(4, 7, 10, 15, 30).withIndex()) {
+                    val sel = p.seconds == sec
+                    addView(button("$sec s", primary = sel) { p.seconds = sec; render() }.apply { textSize = 14f; setPadding(0, 0, 0, 0) },
+                        LinearLayout.LayoutParams(0, dp(44), 1f).apply { if (i > 0) leftMargin = dp(6); topMargin = dp(6) })
+                }
+            })
         })
 
         // --- Stil ---
