@@ -144,10 +144,11 @@ page_start('grosshaendler', 'Großhändler');
 .gh-item h3 { margin: 0; font-size: 1.1rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .gh-item details > summary { cursor: pointer; font-weight: 700; color: var(--red); }
 .gh-item details .form { margin-top: 10px; }
-.gh-list label.gh-pick { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line); cursor: pointer; }
-.gh-list label.gh-pick input { margin-top: 5px; width: 20px; height: 20px; }
+.gh-list .gh-pick { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line); }
+.gh-list .gh-pick > input { margin-top: 5px; width: 22px; height: 22px; }
+.gh-list .gh-pick > label { cursor: pointer; display: block; margin: 0; font-weight: normal; }
 .gh-list .gh-meta { grid-column: 2; }
-.gh-list label.gh-pick[hidden] { display: none; }
+.gh-list .gh-pick[hidden] { display: none; }
 .gh-count { font-weight: 700; margin: 4px 0 0; scroll-margin-top: 90px; }
 .gh-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
 .gh-filter button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; cursor: pointer; font: inherit; }
@@ -218,15 +219,18 @@ page_start('grosshaendler', 'Großhändler');
     <?php foreach (GH_CATS as $k => $v): ?><button type="button" data-v="<?= h($k) ?>"><?= h($v) ?></button><?php endforeach; ?></div>
   <p class="gh-count" id="gh-count"><?= count($cat) ?> Großhändler</p>
   <?php foreach ($cat as $k => [$name, $country, $cats, $what, $url, $reg, $mail]): $have = isset($taken[$k]); ?>
-  <label class="gh-pick" data-c="<?= h($country ?: 'xx') ?>" data-t="<?= h(implode(' ', $cats)) ?>">
-    <input type="checkbox" name="keys[]" value="<?= h($k) ?>" <?= $have ? 'disabled checked' : '' ?>>
-    <span><strong><?= h($name) ?></strong> <span class="muted small"><?= h(GH_COUNTRIES[$country] ?? $country) ?></span>
-      <?php if ($have): ?><span class="pill green">schon übernommen</span><?php endif; ?></span>
-    <span class="gh-meta"><?= h($what) ?><br>
+  <div class="gh-pick" data-c="<?= h($country ?: 'xx') ?>" data-t="<?= h(implode(' ', $cats)) ?>">
+    <input type="checkbox" id="pick-<?= h($k) ?>" name="keys[]" value="<?= h($k) ?>" <?= $have ? 'disabled checked' : '' ?>>
+    <label for="pick-<?= h($k) ?>"><strong><?= h($name) ?></strong> <span class="muted small"><?= h(GH_COUNTRIES[$country] ?? $country) ?></span>
+      <?php if ($have): ?><span class="pill green">schon übernommen</span><?php endif; ?><br>
+      <?= h($what) ?><br>
       <span class="small"><?php foreach ($cats as $c) echo '<span class="pill">' . h(GH_CATS[$c]) . '</span> '; ?>
-      · <?= $mail ? '✉️ Anfrage per E-Mail möglich' : ($reg ? '📝 Online-Formular' : '🔎 Händlerseite wird beim Übernehmen gesucht') ?>
-      · <a href="<?= h($url) ?>" target="_blank" rel="noopener" onclick="event.stopPropagation()">Website ↗</a></span></span>
-  </label>
+      · <?= $mail ? '✉️ Anfrage per E-Mail möglich' : ($reg ? '📝 Online-Formular' : '🔎 Händlerseite wird beim Übernehmen gesucht') ?></span></label>
+    <div class="gh-meta gh-links">
+      <a class="btn small ghost" href="<?= h($url) ?>" target="_blank" rel="noopener">🌐 Website ansehen</a>
+      <?php if ($reg !== '' && $reg !== $url): ?><a class="btn small ghost" href="<?= h($reg) ?>" target="_blank" rel="noopener">📝 Händlerseite</a><?php endif; ?>
+    </div>
+  </div>
   <?php endforeach; ?>
   <div class="gh-sticky actions"><button class="btn" type="submit">Ausgewählte übernehmen</button>
     <button class="btn ghost small" type="button" onclick="document.querySelectorAll('.gh-pick:not([hidden]) input:not(:disabled)').forEach(function(i){i.checked=true})">Alle sichtbaren ankreuzen</button></div>
