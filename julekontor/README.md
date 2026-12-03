@@ -70,6 +70,16 @@ Enthalten: die Website-Bereiche (siehe oben), **Mein Konto** (Passwort ändern) 
 
 **Passwort vergessen:** `data/private/config.php` per FTP löschen und unter `/admin/` ein neues Konto anlegen.
 
+## Großhändler
+
+Admin → **Laden → Großhändler**. Hilft, sich bei Großhändlern als Wiederverkäufer anzumelden.
+
+- **Auswahlliste:** rund 36 geprüfte Großhändler aus Dänemark, Deutschland, den Niederlanden, Belgien, Schweden, Großbritannien, Tschechien, der Slowakei und den USA, filterbar nach Land und Sortiment (Weihnachtsdeko, Glasschmuck, Holzkunst, Bastelbedarf, Bänder, Kerzen & Licht, Wohnen, Papier). Liste: `admin/inc/grosshandel-liste.php`.
+- **Seite eingeben:** Der Server ruft die Seite ab und sucht die Händler-/Anmeldeseite („Bliv forhandler“, „Händler werden“, „Become a retailer“ …) und die E-Mail-Adresse.
+- **Per E-Mail anfragen:** Die Anfrage geht auf Dänisch, Deutsch oder Englisch mit allen Firmendaten heraus, einzeln oder an alle auf einmal. Eine Blindkopie geht an die eigene Adresse. Lehnt der Server `mail()` ab, gibt es „Im Mailprogramm öffnen“.
+- **Ausfüll-Knopf:** ein Lesezeichen, das Firmenname, Ansprechpartner, Adresse, CVR/USt-IdNr., E-Mail, Telefon und Website in die Anmeldeformulare einträgt. Absenden, Passwort und „Ich bin kein Roboter“ bleiben beim Menschen.
+- Status je Großhändler (angefragt, freigeschaltet, abgelehnt), Kundennummer und Notizen. Die Daten liegen in der Tabelle `gh_suppliers`, die Firmendaten in `settings` (`gh_*`) und unter „Kontakt & Adresse“.
+
 ## Warenwirtschaft & Kasse
 
 Alles liegt im Admin unter **Laden**. Die Kasse läuft im Browser auf dem Tablet (Android oder iPad), am besten quer.

@@ -16,6 +16,7 @@ const JK_MODULES = [
     'kasse'         => ['title' => 'Kasse öffnen',     'icon' => '🧾', 'ready' => true,  'group' => 'Laden',   'roles' => JK_ALL, 'href' => 'kasse/'],
     'artikel'       => ['title' => 'Artikel',          'icon' => '🏷️', 'ready' => true,  'group' => 'Laden',   'roles' => ['admin']],
     'einkauf'       => ['title' => 'Einkauf & Lager',  'icon' => '🧺', 'ready' => true,  'group' => 'Laden',   'roles' => ['admin'], 'href' => 'kalkulation/#/lager'],
+    'grosshaendler' => ['title' => 'Großhändler',      'icon' => '🏭', 'ready' => true,  'group' => 'Laden',   'roles' => ['admin']],
     'lager'         => ['title' => 'Bestand buchen (Scanner)', 'icon' => '📦', 'ready' => true,  'group' => 'Laden',   'roles' => ['admin']],
     'verkaeufe'     => ['title' => 'Belege',           'icon' => '🧮', 'ready' => true,  'group' => 'Laden',   'roles' => JK_ALL],
     'abschluss'     => ['title' => 'Tagesabschluss',   'icon' => '🔒', 'ready' => true,  'group' => 'Laden',   'roles' => JK_ALL],
