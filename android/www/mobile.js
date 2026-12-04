@@ -1,7 +1,7 @@
 /* Wunsch-Fabrik Werkstatt – Handy-App (läuft in der Android-App, spricht mit api.php über den App-Schlüssel). */
 (() => {
 'use strict';
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.3.0';
 
 // ---------- Speicher & Sprache ----------
 const store = {
@@ -15,7 +15,7 @@ const XT = {
     a_pair_h: 'Handy-App verbinden', a_pair_text: 'Im Büro: Einstellungen → „Handy-App“ → Person anlegen. Dort steht ein Code (15 Minuten gültig). Den hier eintragen.',
     a_server: 'Adresse der Auftrags-App', a_code: 'Code', a_connect: 'Verbinden', a_connected: 'Verbunden als {0}', a_pair_bad: 'Code falsch oder abgelaufen – im Büro einen neuen erzeugen.',
     a_orders: 'Aufträge', a_new: 'Neu', a_receipt: 'Beleg', a_more: 'Mehr', a_offline: 'Offline – zuletzt geladener Stand von {0}', a_reload: 'Neu laden',
-    a_photo: 'Foto aufnehmen', a_gallery: 'Aus Galerie', a_photos: 'Fotos & Vorlagen', a_call: 'Anrufen', a_mail: 'E-Mail', a_items: 'Produkte', a_history: 'Verlauf',
+    a_photo: 'Foto aufnehmen', a_gallery: 'Aus Galerie', a_photos: 'Fotos & Vorlagen', a_call: 'Anrufen', a_mail: 'E-Mail', a_country: 'Land', a_vat_id: 'USt-Nr.', a_cust_type: 'Kundenart', a_business: 'Firma', a_private: 'Privat', a_items: 'Produkte', a_history: 'Verlauf',
     a_receipt_h: 'Beleg fotografieren', a_receipt_text: 'Kassenbon oder Rechnung fotografieren. Der Beleg wird gerade gezogen, zugeschnitten und als Entwurf gespeichert – gebucht wird im Büro.',
     a_receipt_done: 'Beleg gespeichert (Entwurf).', a_logout: 'App abmelden', a_logout_q: 'Diese App abmelden? Danach brauchst du einen neuen Code aus dem Büro.',
     a_account: 'Konto', a_language: 'Sprache', a_version: 'App-Version {0} · Server {1}', a_customer_new: '+ Neuer Kunde', a_customer_pick: 'Kunde suchen …',
@@ -38,7 +38,7 @@ const XT = {
     a_pair_h: 'Forbind mobil-appen', a_pair_text: 'På kontoret: Indstillinger → „Mobil-app“ → opret person. Der står en kode (gyldig i 15 minutter). Indtast den her.',
     a_server: 'Adresse til ordre-appen', a_code: 'Kode', a_connect: 'Forbind', a_connected: 'Forbundet som {0}', a_pair_bad: 'Forkert eller udløbet kode – lav en ny på kontoret.',
     a_orders: 'Ordrer', a_new: 'Ny', a_receipt: 'Bilag', a_more: 'Mere', a_offline: 'Offline – senest hentet {0}', a_reload: 'Genindlæs',
-    a_photo: 'Tag foto', a_gallery: 'Fra galleri', a_photos: 'Fotos & skabeloner', a_call: 'Ring op', a_mail: 'E-mail', a_items: 'Produkter', a_history: 'Historik',
+    a_photo: 'Tag foto', a_gallery: 'Fra galleri', a_photos: 'Fotos & skabeloner', a_call: 'Ring op', a_mail: 'E-mail', a_country: 'Land', a_vat_id: 'Momsnr.', a_cust_type: 'Kundetype', a_business: 'Firma', a_private: 'Privat', a_items: 'Produkter', a_history: 'Historik',
     a_receipt_h: 'Fotografér bilag', a_receipt_text: 'Fotografér kvittering eller faktura. Bilaget rettes op, beskæres og gemmes som kladde – bogføres på kontoret.',
     a_receipt_done: 'Bilag gemt (kladde).', a_logout: 'Log appen ud', a_logout_q: 'Log denne app ud? Derefter skal du have en ny kode fra kontoret.',
     a_account: 'Konto', a_language: 'Sprog', a_version: 'App-version {0} · server {1}', a_customer_new: '+ Ny kunde', a_customer_pick: 'Søg kunde …',
@@ -54,6 +54,41 @@ const t = (k, ...a) => {
   const d = (XT[lang] || {})[k] ?? XT.de[k] ?? (window.WF_I18N[lang] || {})[k] ?? window.WF_I18N.de[k] ?? k;
   return a.length ? String(d).replace(/\{(\d)\}/g, (_, i) => a[i]) : d;
 };
+
+// ---------- Kunde ----------
+function telNorm(phone, country) {
+  let n = String(phone || '').replace(/[^\d+]/g, '');
+  if (!n) return '';
+  if (n.startsWith('00')) n = '+' + n.slice(2);
+  if (n.startsWith('+')) return n;
+  if (country === 'DE' || (n.startsWith('0') && n.length >= 10)) return '+49' + n.replace(/^0/, '');
+  if (n.length === 8) return '+45' + n;
+  return n;
+}
+function callBtn(phone, country) {
+  const n = telNorm(phone, country);
+  if (!n) return null;
+  const cc = n.startsWith('+45') ? 'DK' : n.startsWith('+49') ? 'DE' : '';
+  return h('a', { class: 'btn callbtn', href: 'tel:' + n }, '📞 ', h('span', { class: 'flag' }, cc === 'DK' ? '🇩🇰' : cc === 'DE' ? '🇩🇪' : '🌍'), ' ' + String(phone).trim(),
+    cc ? h('small', {}, t('call_from_' + cc.toLowerCase())) : null);
+}
+const CTRY = { DK: '🇩🇰 Danmark', DE: '🇩🇪 Deutschland', SE: '🇸🇪 Sverige', NO: '🇳🇴 Norge', NL: '🇳🇱 Nederland', AT: '🇦🇹 Österreich', CH: '🇨🇭 Schweiz' };
+function custCard(c) {
+  const addr = String(c.address || '').trim();
+  const maps = addr ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr + (c.country && c.country !== 'DK' ? ', ' + c.country : ', Danmark')) : '';
+  return h('div', { class: 'card', style: 'margin-top:10px' },
+    h('h3', { style: 'margin-bottom:6px' }, t('customer')),
+    h('div', {}, h('b', {}, c.name || '—'), c.company && c.company !== c.name ? h('div', {}, c.company) : null),
+    h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin-top:10px' },
+      c.phone ? callBtn(c.phone, c.country) : null,
+      c.email ? h('a', { class: 'btn', href: 'mailto:' + c.email }, '✉ ' + c.email) : null),
+    addr ? h('a', { class: 'addr', href: maps }, '📍 ' + addr.replace(/, /g, '\n')) : null,
+    h('dl', { class: 'kv', style: 'margin-top:10px' },
+      c.country ? [h('dt', {}, t('a_country')), h('dd', {}, CTRY[c.country] || c.country)] : null,
+      c.vat_id ? [h('dt', {}, c.country === 'DK' ? 'CVR' : t('a_vat_id')), h('dd', {}, c.vat_id)] : null,
+      [h('dt', {}, t('a_cust_type')), h('dd', {}, +c.is_business ? t('a_business') : t('a_private'))]),
+    c.notes ? h('p', { class: 'muted', style: 'margin:8px 0 0;white-space:pre-wrap' }, '📝 ' + c.notes) : null);
+}
 
 // ---------- DOM ----------
 function h(tag, attrs, ...kids) {
@@ -249,11 +284,9 @@ async function orderView(id) {
   };
   const steps = h('div', { class: 'steps' }, me.statuses.map((s, i) => h('button', { class: i < idx ? 'done' : i === idx ? 'cur' : '', onclick: () => setSt(s) }, t('st_' + s))));
   const nextS = me.statuses[idx + 1];
-  const cust = h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin-top:6px' });
-  api('customer', { params: { id: o.customer_id } }).then(({ customer: c }) => {
-    cust.replaceChildren(...[c.phone ? h('a', { class: 'btn small', href: 'tel:' + c.phone.replace(/[^+\d]/g, '') }, '📞 ' + t('a_call')) : null,
-      c.email ? h('a', { class: 'btn small', href: 'mailto:' + c.email }, '✉ ' + t('a_mail')) : null].filter(Boolean));
-  }).catch(() => {});
+  // Kundenkarte: Telefon mit Flagge (von welcher SIM anrufen), Mail, Adresse (Karte), Land, CVR/USt-Nr., Notizen
+  const cust = h('div');
+  api('customer', { params: { id: o.customer_id } }).then(({ customer: c }) => cust.replaceChildren(custCard(c))).catch(() => {});
   const items = (o.items || []).map((i) => {
     const ov = Object.values(i.opts || {}).filter(Boolean), sz = Object.entries(i.sizes || {}).filter(([, q]) => +q > 0);
     return h('div', { class: 'free', style: 'align-items:flex-start;flex-wrap:wrap' },
