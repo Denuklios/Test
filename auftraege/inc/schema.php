@@ -5,7 +5,7 @@ function wf_migrate(PDO $db): void
 {
     $db->exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
-    if ($v >= 30) {
+    if ($v >= 31) {
         return;
     }
     if ($v < 1) {
@@ -82,6 +82,20 @@ function wf_migrate(PDO $db): void
     wf_migrate_v28($db);
     wf_migrate_v29($db);
     wf_migrate_v30($db);
+    wf_migrate_v31($db);
+}
+
+/** Version 31: Richtpreise für alle übrigen Katalogprodukte (siehe wf_catalog_prices), nur wo der Preis noch 0 ist. */
+function wf_migrate_v31(PDO $db): void
+{
+    require_once __DIR__ . '/catalog.php';
+    $db->beginTransaction();
+    $up = $db->prepare('UPDATE products SET price = ? WHERE sku = ? AND price = 0');
+    foreach (wf_catalog_prices() as $sku => $price) {
+        $up->execute([$price, $sku]);
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '31')");
+    $db->commit();
 }
 
 /**
