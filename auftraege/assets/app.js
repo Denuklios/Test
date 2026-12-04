@@ -408,6 +408,25 @@ function orderCard(o) {
   return card;
 }
 
+// Anruf-Knopf: Nummer mit Landesvorwahl (tel:), Flagge zeigt, von welcher SIM man anrufen sollte (DK/DE)
+function telNorm(phone, country) {
+  let n = String(phone || '').replace(/[^\d+]/g, '');
+  if (!n) return '';
+  if (n.startsWith('00')) n = '+' + n.slice(2);
+  if (n.startsWith('+')) return n;
+  if (country === 'DE' || (n.startsWith('0') && n.length >= 10)) return '+49' + n.replace(/^0/, '');
+  if (n.length === 8) return '+45' + n;
+  return n;
+}
+function callBtn(phone, country) {
+  const n = telNorm(phone, country);
+  if (!n) return null;
+  const cc = n.startsWith('+45') ? 'DK' : n.startsWith('+49') ? 'DE' : '';
+  const flag = cc === 'DK' ? '🇩🇰' : cc === 'DE' ? '🇩🇪' : '🌍';
+  return h('a', { class: 'btn small callbtn', href: 'tel:' + n, title: cc ? t('call_from_' + cc.toLowerCase()) : t('call') },
+    '📞 ', h('span', { class: 'flag' }, flag), ' ' + String(phone).trim(), cc ? h('small', {}, t('call_from_' + cc.toLowerCase())) : null);
+}
+
 // ---------- Auftrag Detail ----------
 route(/^\/order\/(\d+)$/, async (id) => {
   const { order: o } = await api('order', { params: { id } });
@@ -421,7 +440,8 @@ route(/^\/order\/(\d+)$/, async (id) => {
   show(
     h('a', { href: '#/', class: 'muted' }, '← ' + t('nav_orders')),
     h('div', { class: 'page-head', style: 'margin-top:8px' }, h('div', {}, h('div', { class: 'eyebrow' }, o.nr), h('h1', {}, o.title), h('div', { class: 'muted' }, h('a', { href: `#/customer/${o.customer_id}` }, o.customer_name + (o.customer_company ? ' · ' + o.customer_company : '')),
-      o.inquiry_id ? [' · ', h('a', { href: `#/inquiry/${o.inquiry_id}` }, '✉ ' + t('inq_from_site'))] : null)),
+      o.inquiry_id ? [' · ', h('a', { href: `#/inquiry/${o.inquiry_id}` }, '✉ ' + t('inq_from_site'))] : null),
+      o.customer_phone ? h('div', { style: 'margin-top:8px' }, callBtn(o.customer_phone, o.customer_country)) : null),
       h('div', { class: 'row' }, o.deleted_at ? h('button', { class: 'btn', onclick: async () => { await api('order_restore', { body: { id: o.id } }); reload(); } }, t('restore')) : [
         h('a', { class: 'btn', href: `#/order/${o.id}/edit` }, t('edit')),
         h('button', { class: 'btn danger', onclick: async () => { if (confirm(t('confirm_delete'))) { await api('order_delete', { body: { id: o.id } }); location.hash = '#/'; } } }, t('delete'))])),
@@ -1869,6 +1889,7 @@ route(/^\/customer\/(new|\d+)$/, async (id) => {
       h('div', {}, h('label', {}, t('cust_type')), bizRow),
       h('div', { class: 'grid c2' }, f('name', t('name'), mk('name')), f('company', t('company'), mk('company'))),
       h('div', { class: 'grid c2' }, f('phone', t('phone'), mk('phone', 'tel')), f('email', t('email'), mk('email', 'email'))),
+      !isNew && c.phone ? h('div', {}, callBtn(c.phone, c.country)) : null,
       f('address', t('address'), mk('address')),
       h('div', { class: 'grid c3' }, f('country', t('country'), h('select', {}, countryOpts(c.country || 'DK'))),
         f('currency', t('currency'), h('select', {}, me.currencies.map((x) => h('option', { value: x, selected: x === c.currency }, x)))),

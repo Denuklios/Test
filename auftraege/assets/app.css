@@ -655,3 +655,4 @@ body.noscroll{overflow:hidden}
 .mtrow.me .mtd{order:-1}
 .mtrow.me .mtt,.mtrow.me .msnip{text-align:right}
 .shopbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.shopbar .ok{color:#1f9d55;font-weight:600}
+.callbtn{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;text-decoration:none}.callbtn .flag{font-size:1.25em;line-height:1}.callbtn small{font-size:.75rem;opacity:.75;font-weight:400}
