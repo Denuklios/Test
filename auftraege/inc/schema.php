@@ -5,7 +5,7 @@ function wf_migrate(PDO $db): void
 {
     $db->exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
-    if ($v >= 29) {
+    if ($v >= 30) {
         return;
     }
     if ($v < 1) {
@@ -81,6 +81,24 @@ function wf_migrate(PDO $db): void
     wf_migrate_v27($db);
     wf_migrate_v28($db);
     wf_migrate_v29($db);
+    wf_migrate_v30($db);
+}
+
+/**
+ * Version 30: Preise für die Holzbretter aus dem Katalog (inkl. Gravur, Grundgröße, Buche/Akazie/Bambus).
+ * Mittleres Marktniveau DK/DE (siehe pricing.php „brett“), netto so gewählt, dass inkl. 25 % Moms ein runder Preis
+ * herauskommt. Nur wenn der Preis noch 0 ist; selbst eingetragene Preise bleiben.
+ */
+function wf_migrate_v30(PDO $db): void
+{
+    require_once __DIR__ . '/catalog.php';
+    $db->beginTransaction();
+    $up = $db->prepare('UPDATE products SET price = ? WHERE sku = ? AND price = 0');
+    foreach (wf_catalog_prices() as $sku => $price) {
+        $up->execute([$price, $sku]);
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '30')");
+    $db->commit();
 }
 
 /**

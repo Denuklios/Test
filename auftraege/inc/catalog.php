@@ -231,6 +231,12 @@ function wf_catalog(): array
 }
 
 /** Lädt den Katalog: legt fehlende Kategorien an und Produkte, deren Artikelnummer es noch nicht gibt. */
+/** Vorgegebene Netto-Preise (Øre) für Katalogprodukte; alle anderen starten mit 0. Schema v30 trägt sie auch nach. */
+function wf_catalog_prices(): array
+{
+    return ['WF-HB-001' => 23920, 'WF-HB-002' => 11920, 'WF-HB-003' => 22320, 'WF-HB-004' => 19920, 'WF-HB-005' => 27920, 'WF-HB-006' => 47920, 'WF-HB-007' => 27920];
+}
+
 function wf_catalog_import(PDO $db): array
 {
     $cats = 0;
@@ -251,7 +257,7 @@ function wf_catalog_import(PDO $db): array
             return (int)$db->lastInsertId();
         };
         $has = $db->prepare("SELECT 1 FROM products WHERE sku = ? AND sku <> ''");
-        $ins = $db->prepare("INSERT INTO products (name, unit, price, kind, active, processes, category_id, sku, options, sort) VALUES (?,?,0,?,1,'[]',?,?,?,?)");
+        $ins = $db->prepare("INSERT INTO products (name, unit, price, kind, active, processes, category_id, sku, options, sort) VALUES (?,?,?,?,1,'[]',?,?,?,?)");
         $sort = (int)$db->query('SELECT COALESCE(MAX(sort),0) FROM products')->fetchColumn();
         foreach (wf_catalog() as [$main, $sub, $sku, $name, $unit, $kind, $opts]) {
             $has->execute([$sku]);
@@ -260,7 +266,7 @@ function wf_catalog_import(PDO $db): array
                 continue;
             }
             $cid = $catId($sub, $catId($main, null));
-            $ins->execute([$name, in_array($unit, WF_UNITS, true) ? $unit : 'stk', $kind, $cid, $sku, json_encode($opts, JSON_UNESCAPED_UNICODE), ++$sort]);
+            $ins->execute([$name, in_array($unit, WF_UNITS, true) ? $unit : 'stk', wf_catalog_prices()[$sku] ?? 0, $kind, $cid, $sku, json_encode($opts, JSON_UNESCAPED_UNICODE), ++$sort]);
             $prods++;
         }
         $db->commit();
