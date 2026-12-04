@@ -99,19 +99,43 @@ object Battery {
     }
 }
 
-/** Kurze Töne (in res/raw), nur wenn das Handy laut ist */
+/** Kurze Töne (in res/raw) und Vibration */
 object Sounds {
-    fun play(ctx: Context, res: Int) {
+    // Starke Referenz, sonst räumt Android den Player mitten im Ton weg
+    private val playing = HashSet<android.media.MediaPlayer>()
+
+    /** Spielt den Ton; gibt false zurück, wenn das Handy lautlos/auf Vibration steht */
+    fun play(ctx: Context, res: Int): Boolean {
         val am = ctx.getSystemService(android.media.AudioManager::class.java)
-        if (am.ringerMode != android.media.AudioManager.RINGER_MODE_NORMAL) return
+        if (am.ringerMode != android.media.AudioManager.RINGER_MODE_NORMAL) return false
         try {
             val mp = android.media.MediaPlayer()
             mp.setAudioAttributes(android.media.AudioAttributes.Builder()
-                .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_EVENT)
                 .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             ctx.resources.openRawResourceFd(res).use { mp.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
-            mp.setOnCompletionListener { it.release() }
-            mp.prepare(); mp.start()
+            mp.setOnCompletionListener { playing.remove(it); it.release() }
+            mp.setOnErrorListener { p, _, _ -> playing.remove(p); p.release(); true }
+            mp.prepare(); playing += mp; mp.start()
+        } catch (_: Exception) {}
+        return true
+    }
+
+    /** Deutliches kurzes „Brrr-brr“ – im Vordergrund und als Benachrichtigung markiert, damit Android es nicht schluckt */
+    fun vibrate(ctx: Context, strong: Boolean = true) {
+        try {
+            val v = if (android.os.Build.VERSION.SDK_INT >= 31)
+                ctx.getSystemService(android.os.VibratorManager::class.java).defaultVibrator
+            else @Suppress("DEPRECATION") ctx.getSystemService(android.os.Vibrator::class.java)
+            if (v == null || !v.hasVibrator()) return
+            val timings = if (strong) longArrayOf(0, 70, 60, 140) else longArrayOf(0, 60)
+            val amps = if (strong) intArrayOf(0, 180, 0, 255) else intArrayOf(0, 200)
+            val effect = if (v.hasAmplitudeControl()) android.os.VibrationEffect.createWaveform(timings, amps, -1)
+                else android.os.VibrationEffect.createWaveform(timings, -1)
+            if (android.os.Build.VERSION.SDK_INT >= 33)
+                v.vibrate(effect, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_NOTIFICATION))
+            else @Suppress("DEPRECATION") v.vibrate(effect, android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_EVENT).build())
         } catch (_: Exception) {}
     }
 }

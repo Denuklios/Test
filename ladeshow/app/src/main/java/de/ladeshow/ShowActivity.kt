@@ -84,13 +84,17 @@ class ShowActivity : Activity() {
         }
         view.play(style, mode, b.level, line1, line2, p.seconds, b.plug == "kabellos", p.theme)
         handler.removeCallbacks(live); handler.postDelayed(live, 600)
-        // Ton (nicht nachts)
-        if (p.sound && !(Styles.isNight() && !preview)) Sounds.play(this, when (mode) {
-            MODE_FULL -> R.raw.s_full
-            MODE_LOW -> R.raw.s_low
-            MODE_DISCONNECT -> R.raw.s_disconnect
-            else -> R.raw.s_connect
-        })
+        // Ton (nicht nachts) und Vibration beim Anstecken
+        if (p.vibrate && (mode == MODE_CONNECT || mode == MODE_LOW)) Sounds.vibrate(this, mode == MODE_CONNECT)
+        if (p.sound && !(Styles.isNight() && !preview)) {
+            val ok = Sounds.play(this, when (mode) {
+                MODE_FULL -> R.raw.s_full
+                MODE_LOW -> R.raw.s_low
+                MODE_DISCONNECT -> R.raw.s_disconnect
+                else -> R.raw.s_connect
+            })
+            if (!ok && preview) android.widget.Toast.makeText(this, "Handy ist auf lautlos/Vibration – deshalb kein Ton", android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun charging(): Boolean {

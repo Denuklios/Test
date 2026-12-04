@@ -368,10 +368,7 @@ class AnimView(ctx: Context) : View(ctx) {
                 glowStroke(c, path, 0.7f + 0.3f * sin(t * 9f))
                 // Elektrische Entladungen
                 if (t - lastArcs > 0.07f) { lastArcs = t; makeArcs(cx, cy, s) }
-                for (arc in arcs) {
-                    stroke.strokeWidth = 6 * d; stroke.color = a(c2, 0.25f); c.drawPath(arc, stroke)
-                    stroke.strokeWidth = 1.6f * d; stroke.color = a(Color.WHITE, rf(0.5f, 1f)); c.drawPath(arc, stroke)
-                }
+                for (arc in arcs) glowArc(c, arc, c2, rf(0.6f, 1f))
                 // Blitzlicht
                 val flash = 1 - clamp((t - strike) / 0.35f)
                 if (flash > 0) c.drawColor(a(Color.WHITE, flash * 0.5f))
@@ -526,8 +523,34 @@ class AnimView(ctx: Context) : View(ctx) {
     }
 
     // ---------- Strom an der Ladebuchse (unten in der Mitte) ----------
-    private val portArcs = ArrayList<Path>()
+    private class Arc(val path: Path, val ex: Float, val ey: Float, val born: Float, val life: Float)
+    private val portArcs = ArrayList<Arc>()
     private var portArcT = -1f
+
+    /** Weicher Stromblitz: breiter, schwacher Schein außen, heller weißer Kern innen */
+    private fun glowArc(c: Canvas, p: Path, col: Int, f: Float) {
+        val widths = floatArrayOf(24f, 12f, 5f, 1.8f)
+        val alphas = floatArrayOf(0.1f, 0.22f, 0.5f, 1f)
+        for (i in widths.indices) {
+            stroke.strokeWidth = widths[i] * d
+            stroke.color = a(if (i == 3) Color.WHITE else if (i == 2) mix(col, Color.WHITE, 0.45f) else col, alphas[i] * f)
+            c.drawPath(p, stroke)
+        }
+    }
+
+    /** Leicht geschwungener Blitz mit Zacken, die zu den Enden hin kleiner werden */
+    private fun softBolt(x0: Float, y0: Float, x1: Float, y1: Float, n: Int, jit: Float): Path {
+        val p = Path(); p.moveTo(x0, y0)
+        val ang = atan2(y1 - y0, x1 - x0)
+        val bend = rf(-1f, 1f) * jit * 1.5f
+        for (i in 1..n) {
+            val f = i / n.toFloat()
+            val taper = sin(f * PI.toFloat())
+            val j = if (i == n) 0f else (bend * taper + rf(-jit, jit) * taper)
+            p.lineTo(x0 + (x1 - x0) * f - sin(ang) * j, y0 + (y1 - y0) * f + cos(ang) * j)
+        }
+        return p
+    }
 
     private fun drawPort(c: Canvas, t: Float) {
         val cx = width / 2f; val by = height.toFloat()
@@ -552,22 +575,36 @@ class AnimView(ctx: Context) : View(ctx) {
         // Leuchten an der Buchse
         paint.shader = RadialGradient(cx, by, 150 * d, intArrayOf(a(c2, 0.55f * k * pulse), a(c1, 0.18f * k), 0), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
         c.drawCircle(cx, by, 150 * d, paint); paint.shader = null
+        // Schimmer: weiche Lichtflecken, die langsam um die Buchse wabern
+        for (i in 0..3) {
+            val an = t * (0.9f + i * 0.35f) + i * 1.7f
+            val sx = cx + cos(an) * (24f + i * 6f) * d
+            val sy = by - 18 * d + sin(an * 1.3f) * 10 * d
+            val rr = (38f + 10f * sin(t * 2f + i)) * d
+            paint.shader = RadialGradient(sx, sy, rr, intArrayOf(a(if (i % 2 == 0) c2 else c1, 0.22f * k), 0), null, Shader.TileMode.CLAMP)
+            c.drawCircle(sx, sy, rr, paint)
+        }
+        paint.shader = null
         // die Buchse selbst
         rect.set(cx - 22 * d, by - 16 * d, cx + 22 * d, by - 3 * d)
         stroke.strokeWidth = 5 * d; stroke.color = a(c2, 0.3f * k); c.drawRoundRect(rect, 6.5f * d, 6.5f * d, stroke)
         stroke.strokeWidth = 2 * d; stroke.color = a(Color.WHITE, 0.9f * k); c.drawRoundRect(rect, 6.5f * d, 6.5f * d, stroke)
-        // kleine Entladungen rund um die Buchse
-        if (t - portArcT > 0.09f) {
-            portArcT = t; portArcs.clear()
-            repeat(if (connected) 2 else 3) {
-                val sx = cx + rf(-20f, 20f) * d; val sy = by - rf(4f, 16f) * d
-                val ang = rf(-PI.toFloat() * 0.95f, -PI.toFloat() * 0.05f); val len = rf(22f, 55f) * d
-                portArcs += jagged(sx, sy, sx + cos(ang) * len, sy + sin(ang) * len, 5, 6 * d)
-            }
+        // Stromblitze: entstehen an der Buchse, leuchten kurz auf und verglimmen weich
+        portArcs.removeAll { t - it.born > it.life }
+        if (t - portArcT > rf(0.12f, 0.3f) && portArcs.size < 3) {
+            portArcT = t
+            val side = if (rnd.nextBoolean()) -1f else 1f
+            val sx = cx + side * rf(8f, 20f) * d; val sy = by - rf(8f, 14f) * d
+            val ang = -PI.toFloat() / 2 + side * rf(0.25f, 1.1f); val len = rf(30f, 70f) * d
+            val ex = sx + cos(ang) * len; val ey = sy + sin(ang) * len
+            portArcs += Arc(softBolt(sx, sy, ex, ey, 9, 5 * d), ex, ey, t, rf(0.25f, 0.45f))
         }
-        for (p in portArcs) {
-            stroke.strokeWidth = 5 * d; stroke.color = a(c2, 0.25f * k); c.drawPath(p, stroke)
-            stroke.strokeWidth = 1.4f * d; stroke.color = a(Color.WHITE, rf(0.5f, 1f) * k); c.drawPath(p, stroke)
+        for (arc in portArcs) {
+            val age = (t - arc.born) / arc.life
+            val f = k * (if (age < 0.15f) age / 0.15f else 1f - (age - 0.15f) / 0.85f) * rf(0.8f, 1f)
+            paint.shader = RadialGradient(arc.ex, arc.ey, 18 * d, intArrayOf(a(c2, 0.45f * f), 0), null, Shader.TileMode.CLAMP)
+            c.drawCircle(arc.ex, arc.ey, 18 * d, paint); paint.shader = null
+            glowArc(c, arc.path, c2, f)
         }
         if (mode == MODE_LOW) {
             // Akku leer: Pfeile zeigen auf die Buchse – hier das Kabel rein!
@@ -594,15 +631,6 @@ class AnimView(ctx: Context) : View(ctx) {
         }
     }
 
-    private fun jagged(x0: Float, y0: Float, x1: Float, y1: Float, n: Int, jit: Float): Path {
-        val p = Path(); p.moveTo(x0, y0)
-        val ang = atan2(y1 - y0, x1 - x0)
-        for (i in 1..n) {
-            val f = i / n.toFloat(); val j = if (i == n) 0f else rf(-jit, jit)
-            p.lineTo(x0 + (x1 - x0) * f - sin(ang) * j, y0 + (y1 - y0) * f + cos(ang) * j)
-        }
-        return p
-    }
 
     // ---------- Teilchen ----------
     private fun stepParticles(c: Canvas, dt: Float) {
@@ -625,6 +653,12 @@ class AnimView(ctx: Context) : View(ctx) {
                 5 -> { p.vy += 900 * d * dt }
             }
             if (p.kind == 1) continue // Blasen zeichnet die Kugel selbst
+            if (p.kind == 6) { // leuchtende Strom-Pünktchen
+                val f = clamp(p.life / p.max)
+                paint.color = a(p.color, 0.25f * f); c.drawCircle(p.x, p.y, p.size * 2.6f, paint)
+                paint.color = a(mix(p.color, Color.WHITE, 0.5f), f); c.drawCircle(p.x, p.y, p.size * 0.8f, paint)
+                continue
+            }
             if (p.kind == 8 || p.kind == 10) { // Konfetti und fallende Blätter
                 val f = clamp(p.life / 0.6f)
                 c.save(); c.translate(p.x, p.y); c.rotate(p.life * (if (p.kind == 8) 260f else 90f) + p.size * 40f)

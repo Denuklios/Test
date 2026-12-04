@@ -119,16 +119,8 @@ class ChargeService : Service() {
         val mode = getSystemService(AudioManager::class.java).mode
         if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_RINGTONE) return
 
-        if (connected && p.vibrate) vibrate()
+        // Ton und Vibration macht die Animation selbst (im Vordergrund erlaubt Android das sicher)
         launch(this, mode, p.style)
-    }
-
-    private fun vibrate() {
-        try {
-            val v = getSystemService(Vibrator::class.java) ?: return
-            if (Build.VERSION.SDK_INT >= 29) v.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK))
-            else v.vibrate(VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE))
-        } catch (_: Exception) {}
     }
 
     companion object {
