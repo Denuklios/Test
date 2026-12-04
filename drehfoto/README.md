@@ -1,0 +1,33 @@
+# DrehFoto (Android) – Gegenstände rundherum fotografieren, auf der Website drehbar
+
+Download: https://www.wunsch-fabrik.dk/kalender/drehfoto/ – danach aktualisiert sich die App selbst
+(`./release.sh "Was ist neu"`, Commit mit `[hochladen]`).
+
+## Aufnahme – drei Arten
+- **Herumlaufen:** Start drücken, langsam einmal um den Gegenstand gehen. Der Lagesensor misst den Winkel,
+  die App löst alle 360°/N automatisch aus. Neigung wird überwacht (Rahmen wird rot), das blasse letzte Bild hilft beim Ausrichten.
+- **Drehteller von Hand:** Handy aufs Stativ. Teller weiterdrehen und loslassen – sobald das Bild ruhig ist, wird fotografiert.
+- **Drehteller mit Motor:** Handy aufs Stativ, Teller an, Start. Die App filmt, erkennt selbst, wann eine Runde voll ist
+  (Bild sieht wieder aus wie am Anfang), und holt N gleichmäßig verteilte Bilder aus dem Video. Stopp-Knopf geht immer.
+
+24/36/48/72 Bilder pro Runde. Optional zweite Runde schräg von oben (auf der Website: hoch/runter bzw. Knopf ⤒).
+Belichtung und Weißabgleich werden nach dem ersten Bild festgehalten. Lautstärketaste = Auslöser, Antippen = scharf stellen.
+Bilder: quadratisch 1400 px, JPEG.
+
+## Website
+Die App lädt nach `kalender/drehfoto/objekte/<id>/` (Schlüssel: Familienkalender-Code aus `secret.properties`,
+geprüft gegen `kalender/data/kalender.sqlite`). Danach gibt es:
+- Link: `https://www.wunsch-fabrik.dk/kalender/drehfoto/ansicht.html?id=<id>`
+- Einbau-Code:
+  ```html
+  <div class="drehfoto" data-id="<id>"></div>
+  <script src="https://www.wunsch-fabrik.dk/kalender/drehfoto/drehfoto.js" defer></script>
+  ```
+  Optionen: `data-auto="0"` (nicht von selbst drehen), `data-rahmen="0"` (ohne Hintergrund).
+- iframe: `ansicht.html?id=<id>&rahmen=0`
+
+Server-Dateien in `server/`: `upload.php` (meta/bild/fertig/liste/loeschen), `drehfoto.js`, `ansicht.html`, `index.html`.
+
+## Bauen
+`secret.properties` (gitignored) mit `FK_URL`, `FK_CODE` anlegen, `local.properties` mit `sdk.dir`.
+Signierschlüssel liegt in `keystore/`, damit Updates sich über die alte Version installieren lassen.
