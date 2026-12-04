@@ -3,8 +3,8 @@
 # Ergebnis: ../auftraege/app/wunsch-fabrik-werkstatt.apk (+ version.json), wird mit der Auftrags-App hochgeladen.
 # Version: hier und in www/mobile.js (APP_VERSION) gleich halten.
 set -e
-VERSION=1.3.0
-CODE=7
+VERSION=1.3.1
+CODE=8
 cd "$(dirname "$0")"
 SDK=${ANDROID_SDK:-/opt/android-sdk}
 BT=$SDK/build-tools/35.0.0

@@ -1,7 +1,7 @@
 /* Wunsch-Fabrik Werkstatt – Handy-App (läuft in der Android-App, spricht mit api.php über den App-Schlüssel). */
 (() => {
 'use strict';
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 
 // ---------- Speicher & Sprache ----------
 const store = {
@@ -15,7 +15,7 @@ const XT = {
     a_pair_h: 'Handy-App verbinden', a_pair_text: 'Im Büro: Einstellungen → „Handy-App“ → Person anlegen. Dort steht ein Code (15 Minuten gültig). Den hier eintragen.',
     a_server: 'Adresse der Auftrags-App', a_code: 'Code', a_connect: 'Verbinden', a_connected: 'Verbunden als {0}', a_pair_bad: 'Code falsch oder abgelaufen – im Büro einen neuen erzeugen.',
     a_orders: 'Aufträge', a_new: 'Neu', a_receipt: 'Beleg', a_more: 'Mehr', a_offline: 'Offline – zuletzt geladener Stand von {0}', a_reload: 'Neu laden',
-    a_photo: 'Foto aufnehmen', a_gallery: 'Aus Galerie', a_photos: 'Fotos & Vorlagen', a_call: 'Anrufen', a_mail: 'E-Mail', a_country: 'Land', a_vat_id: 'USt-Nr.', a_cust_type: 'Kundenart', a_business: 'Firma', a_private: 'Privat', a_items: 'Produkte', a_history: 'Verlauf',
+    a_photo: 'Foto aufnehmen', a_gallery: 'Aus Galerie', a_photos: 'Fotos & Vorlagen', a_call: 'Anrufen', a_mail: 'E-Mail', a_customers: 'Kunden', a_cust_search: 'Suchen: Name, Firma, Telefon …', a_country: 'Land', a_vat_id: 'USt-Nr.', a_cust_type: 'Kundenart', a_business: 'Firma', a_private: 'Privat', a_items: 'Produkte', a_history: 'Verlauf',
     a_receipt_h: 'Beleg fotografieren', a_receipt_text: 'Kassenbon oder Rechnung fotografieren. Der Beleg wird gerade gezogen, zugeschnitten und als Entwurf gespeichert – gebucht wird im Büro.',
     a_receipt_done: 'Beleg gespeichert (Entwurf).', a_logout: 'App abmelden', a_logout_q: 'Diese App abmelden? Danach brauchst du einen neuen Code aus dem Büro.',
     a_account: 'Konto', a_language: 'Sprache', a_version: 'App-Version {0} · Server {1}', a_customer_new: '+ Neuer Kunde', a_customer_pick: 'Kunde suchen …',
@@ -38,7 +38,7 @@ const XT = {
     a_pair_h: 'Forbind mobil-appen', a_pair_text: 'På kontoret: Indstillinger → „Mobil-app“ → opret person. Der står en kode (gyldig i 15 minutter). Indtast den her.',
     a_server: 'Adresse til ordre-appen', a_code: 'Kode', a_connect: 'Forbind', a_connected: 'Forbundet som {0}', a_pair_bad: 'Forkert eller udløbet kode – lav en ny på kontoret.',
     a_orders: 'Ordrer', a_new: 'Ny', a_receipt: 'Bilag', a_more: 'Mere', a_offline: 'Offline – senest hentet {0}', a_reload: 'Genindlæs',
-    a_photo: 'Tag foto', a_gallery: 'Fra galleri', a_photos: 'Fotos & skabeloner', a_call: 'Ring op', a_mail: 'E-mail', a_country: 'Land', a_vat_id: 'Momsnr.', a_cust_type: 'Kundetype', a_business: 'Firma', a_private: 'Privat', a_items: 'Produkter', a_history: 'Historik',
+    a_photo: 'Tag foto', a_gallery: 'Fra galleri', a_photos: 'Fotos & skabeloner', a_call: 'Ring op', a_mail: 'E-mail', a_customers: 'Kunder', a_cust_search: 'Søg: navn, firma, telefon …', a_country: 'Land', a_vat_id: 'Momsnr.', a_cust_type: 'Kundetype', a_business: 'Firma', a_private: 'Privat', a_items: 'Produkter', a_history: 'Historik',
     a_receipt_h: 'Fotografér bilag', a_receipt_text: 'Fotografér kvittering eller faktura. Bilaget rettes op, beskæres og gemmes som kladde – bogføres på kontoret.',
     a_receipt_done: 'Bilag gemt (kladde).', a_logout: 'Log appen ud', a_logout_q: 'Log denne app ud? Derefter skal du have en ny kode fra kontoret.',
     a_account: 'Konto', a_language: 'Sprog', a_version: 'App-version {0} · server {1}', a_customer_new: '+ Ny kunde', a_customer_pick: 'Søg kunde …',
@@ -90,6 +90,34 @@ function custCard(c) {
     c.notes ? h('p', { class: 'muted', style: 'margin:8px 0 0;white-space:pre-wrap' }, '📝 ' + c.notes) : null);
 }
 
+// Kunden-Reiter: Liste mit Suche, antippen zeigt alle Kundendaten und die Aufträge des Kunden
+async function customersView() {
+  const q = h('input', { type: 'search', placeholder: t('a_cust_search') });
+  const list = h('div', { class: 'list' });
+  let all = (store.get('customers') || {}).list || [];
+  const draw = () => {
+    const s = q.value.trim().toLowerCase();
+    const f = all.filter((c) => !s || [c.name, c.company, c.phone, c.email].join(' ').toLowerCase().includes(s));
+    list.replaceChildren(...(f.length ? f.slice(0, 200).map((c) => h('a', { href: '#', class: 'card', style: 'display:block;text-decoration:none;color:inherit;margin-bottom:8px', onclick: (e) => { e.preventDefault(); push(() => customerView(c.id)); } },
+      h('b', {}, c.name), c.company && c.company !== c.name ? h('span', { class: 'muted' }, ' · ' + c.company) : null,
+      h('div', { class: 'muted', style: 'font-size:.9rem' }, [c.phone, +c.order_count ? c.order_count + ' ' + t('a_orders') : ''].filter(Boolean).join(' · '))))
+      : [h('div', { class: 'empty' }, '—')]));
+  };
+  q.addEventListener('input', draw);
+  show(h('div', { class: 'eyebrow' }, t('a_customers')), h('div', { class: 'card', style: 'padding:10px' }, q), list);
+  draw();
+  try { all = (await api('customers')).customers; store.set('customers', { list: all }); draw(); } catch (e) { if (!all.length) list.replaceChildren(h('div', { class: 'empty' }, e.message)); }
+}
+async function customerView(id) {
+  show(h('div', { class: 'empty' }, '…'));
+  let c;
+  try { c = (await api('customer', { params: { id } })).customer; store.set('cust_' + id, c); } catch (e) { c = store.get('cust_' + id); if (!c) { show(backBtn(), h('div', { class: 'empty' }, e.message)); return; } }
+  const ords = (c.orders || []).map((o) => h('a', { href: '#', class: 'free', style: 'text-decoration:none;color:inherit;display:flex;justify-content:space-between;gap:8px', onclick: (e) => { e.preventDefault(); push(() => orderView(o.id)); } },
+    h('span', {}, h('b', {}, o.title || o.nr), h('div', { class: 'muted', style: 'font-size:.85rem' }, o.nr + (o.due_date ? ' · ' + dfmt(o.due_date) : ''))), h('span', { class: 'muted' }, t('st_' + o.status) + ' ›')));
+  show(h('div', { class: 'row', style: 'margin-bottom:8px' }, backBtn()), custCard(c),
+    ords.length ? h('div', { class: 'card' }, h('h3', { style: 'margin-bottom:8px' }, t('a_orders')), ...ords) : null);
+}
+
 // ---------- DOM ----------
 function h(tag, attrs, ...kids) {
   const e = document.createElement(tag);
@@ -122,7 +150,7 @@ function checkAppUpdate() {
 }
 function toast(msg) { const el = h('div', { class: 'toast' }, msg); document.body.append(el); setTimeout(() => el.remove(), 2800); }
 const ICON = {
-  list: 'M4 6h16M4 12h16M4 18h10', plus: 'M12 5v14M5 12h14', cam: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
+  list: 'M4 6h16M4 12h16M4 18h10', users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 3.5a4 4 0 0 1 0 7.5M19 14a5 5 0 0 1 3 5v2', plus: 'M12 5v14M5 12h14', cam: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
   more: 'M5 12h.01M12 12h.01M19 12h.01', back: 'M15 5l-7 7 7 7', reload: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
 };
 function icon(n) {
@@ -200,12 +228,12 @@ const langRow = () => h('div', { class: 'row', style: 'justify-content:center;ga
 
 // ---------- Navigation ----------
 let tab = 'orders';
-const routes = { orders: ordersView, new: () => orderForm(), receipt: receiptView, more: moreView };
+const routes = { orders: ordersView, customers: customersView, new: () => orderForm(), receipt: receiptView, more: moreView };
 function nav() {
   const n = document.getElementById('nav');
   const item = (k, ic, label, add) => h('a', { href: '#', class: (tab === k ? 'on ' : '') + (add ? 'add' : ''), onclick: (e) => { e.preventDefault(); go(k); } },
     add ? h('span', { class: 'fab' }, icon(ic)) : icon(ic), h('small', {}, label));
-  n.replaceChildren(item('orders', 'list', t('a_orders')), item('new', 'plus', t('a_new'), true), item('receipt', 'cam', t('a_receipt')), item('more', 'more', t('a_more')));
+  n.replaceChildren(item('orders', 'list', t('a_orders')), item('customers', 'users', t('a_customers')), item('new', 'plus', t('a_new'), true), item('receipt', 'cam', t('a_receipt')), item('more', 'more', t('a_more')));
   n.classList.remove('hidden');
 }
 let stack = [];
@@ -284,9 +312,6 @@ async function orderView(id) {
   };
   const steps = h('div', { class: 'steps' }, me.statuses.map((s, i) => h('button', { class: i < idx ? 'done' : i === idx ? 'cur' : '', onclick: () => setSt(s) }, t('st_' + s))));
   const nextS = me.statuses[idx + 1];
-  // Kundenkarte: Telefon mit Flagge (von welcher SIM anrufen), Mail, Adresse (Karte), Land, CVR/USt-Nr., Notizen
-  const cust = h('div');
-  api('customer', { params: { id: o.customer_id } }).then(({ customer: c }) => cust.replaceChildren(custCard(c))).catch(() => {});
   const items = (o.items || []).map((i) => {
     const ov = Object.values(i.opts || {}).filter(Boolean), sz = Object.entries(i.sizes || {}).filter(([, q]) => +q > 0);
     return h('div', { class: 'free', style: 'align-items:flex-start;flex-wrap:wrap' },
@@ -305,7 +330,7 @@ async function orderView(id) {
   show(
     h('div', { class: 'row', style: 'margin-bottom:8px' }, backBtn()),
     h('div', { class: 'eyebrow' }, o.nr), h('h1', { style: 'margin:2px 0 4px' }, o.title),
-    h('div', { class: 'muted' }, [o.customer_name, o.customer_company].filter(Boolean).join(' · ')), cust,
+    h('a', { href: '#', class: 'muted', style: 'color:inherit', onclick: (e) => { e.preventDefault(); push(() => customerView(o.customer_id)); } }, '👤 ' + [o.customer_name, o.customer_company].filter(Boolean).join(' · ') + ' ›'),
     h('div', { class: 'card' }, steps,
       nextS ? h('button', { class: 'btn primary', style: 'width:100%;margin-top:8px', onclick: () => setSt(nextS) }, '→ ' + t('st_' + nextS)) : null,
       h('dl', { class: 'kv', style: 'margin-top:12px' },
