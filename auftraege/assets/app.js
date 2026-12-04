@@ -1137,7 +1137,7 @@ async function orderForm(o, presetCustomer, note = '') {
   };
   const pickProd = async (p) => {
     psug.classList.add('hidden'); pq.value = '';
-    addItem({ product_id: p.id, name: p.name, sku: p.sku, optDefs: p.options, qty: items.length ? 1 : Math.max(1, +D.qty || 1), price: await toCur(+p.price), processes: p.processes }, true);
+    addItem({ product_id: p.id, name: p.name, sku: p.sku, extra: p.offer_text || '', optDefs: p.options, qty: items.length ? 1 : Math.max(1, +D.qty || 1), price: await toCur(+p.price), processes: p.processes }, true);
     itemsChanged();
   };
   const drawPsug = () => {
@@ -1608,12 +1608,14 @@ route(/^\/products(?:\?c=(-?\d+))?$/, async (cParam) => {
     const sec = (icon, title, sumText, open, ...kids) => h('details', { class: 'psec', open: !!open }, h('summary', {}, h('span', { class: 'psec-t' }, icon + ' ' + title), h('span', { class: 'psec-s' }, sumText || '')), h('div', { class: 'psec-b' }, ...kids));
     const nOpts = (p.options || []).length, nProcs = (p.processes || []).length;
     const delBtn = p.id ? h('button', { class: 'btn danger', onclick: async () => { if (confirm(t('prod_delete_confirm', p.name))) { await api('product_delete', { body: { id: p.id } }); closeDrawer(); render(); } } }, t('delete')) : null;
+    const otxt = h('textarea', { rows: 3, maxlength: 1000, placeholder: t('item_extra_ph') }, p.offer_text || ''); otxt.value = p.offer_text || '';
     const form = h('div', { class: 'prodform' + (p.id && !+p.active ? ' inactive' : '') },
       sec('🏷', t('ps_basics'), '', true,
         h('div', { class: 'grid', style: 'grid-template-columns:minmax(0,3fr) minmax(110px,1fr);gap:8px' }, h('div', {}, h('label', {}, t('prod_name')), nm), h('div', {}, h('label', {}, t('sku')), sku)), skuNote, sug,
         h('div', { class: 'grid c2', style: 'margin-top:8px' }, h('div', {}, h('label', {}, t('cat_label')), catSel), h('div', {}, h('label', {}, t('prod_kind')), kd)),
         h('div', { class: 'grid c2', style: 'margin-top:8px' }, h('div', {}, h('div', { class: 'prhead' }, prLabel, curSwitch), pr), h('div', {}, h('label', {}, t('unit')), un)), fxNote,
         calcBox,
+        h('div', { style: 'margin-top:8px' }, h('label', {}, t('prod_offer_text')), otxt, h('small', { class: 'muted', style: 'display:block;margin-top:2px' }, t('prod_offer_text_h'))),
         h('div', { style: 'margin-top:8px' }, h('label', {}, t('pimg_label')), imgBox, imgButtons)),
       sec('🎨', t('op_title_short'), nOpts ? optSummary(p) : t('ps_none_yet'), false,
         h('small', { class: 'muted', style: 'display:block;margin-bottom:6px' }, t('op_hint')), oped.el),
@@ -1627,7 +1629,7 @@ route(/^\/products(?:\?c=(-?\d+))?$/, async (cParam) => {
         h('div', { style: 'margin-top:10px' }, h('label', {}, '🛒 ' + t('src_title')), h('small', { class: 'muted', style: 'display:block;margin:2px 0 6px' }, t('src_hint')), psrc.el)),
       h('div', { class: 'pfoot' },
         h('label', { class: 'row', style: 'margin:0;gap:8px;text-transform:none;letter-spacing:0;font-size:.9rem;color:var(--text)' }, act, t('active')),
-        h('div', { class: 'row', style: 'gap:8px' }, delBtn, h('button', { class: 'btn primary', onclick: async () => { try { await api('product_save', { body: { id: p.id || 0, name: nm.value, unit: un.value, price: await priceDkk(), kind: kd.value, active: act.checked ? 1 : 0, processes: ppick.get(), category_id: catSel.value || null, sku: sku.value, barcode: bc.value, options: oped.get(), supplier: psrc.get().name, supplier_url: psrc.get().url, supplier_sku: psrc.get().sku, ...shipf.get(), ...shopf.get() } }).then(async (r) => { if (pendingImgs.length) { toast(t('uploading_files')); await uploadProductImages(r.id, pendingImgs); } return r; }); toast(t('saved')); closeDrawer(); render(); } catch (e) { toast(e.message); } } }, p.id ? t('save') : '+ ' + t('prod_add')))));
+        h('div', { class: 'row', style: 'gap:8px' }, delBtn, h('button', { class: 'btn primary', onclick: async () => { try { await api('product_save', { body: { id: p.id || 0, name: nm.value, unit: un.value, price: await priceDkk(), kind: kd.value, active: act.checked ? 1 : 0, processes: ppick.get(), category_id: catSel.value || null, sku: sku.value, barcode: bc.value, options: oped.get(), supplier: psrc.get().name, supplier_url: psrc.get().url, supplier_sku: psrc.get().sku, offer_text: otxt.value, ...shipf.get(), ...shopf.get() } }).then(async (r) => { if (pendingImgs.length) { toast(t('uploading_files')); await uploadProductImages(r.id, pendingImgs); } return r; }); toast(t('saved')); closeDrawer(); render(); } catch (e) { toast(e.message); } } }, p.id ? t('save') : '+ ' + t('prod_add')))));
     // Versandfelder sind schon ein eigener Abschnitt: dort nicht noch einmal zuklappen
     shipf.el.open = true; shipf.el.classList.add('flat');
     return form;

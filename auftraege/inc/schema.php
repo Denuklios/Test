@@ -5,7 +5,7 @@ function wf_migrate(PDO $db): void
 {
     $db->exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
-    if ($v >= 28) {
+    if ($v >= 29) {
         return;
     }
     if ($v < 1) {
@@ -80,6 +80,70 @@ function wf_migrate(PDO $db): void
     wf_migrate_v26($db);
     wf_migrate_v27($db);
     wf_migrate_v28($db);
+    wf_migrate_v29($db);
+}
+
+/**
+ * Version 29: Spalte products.offer_text (Standardtext fürs Angebot, Fremdware-Klausel bei „Textilien vom Kunden
+ * bereitgestellt“) und Preisliste Veredelung (mittleres Marktniveau, DKK ohne Moms) als Dienstleistungs-Produkte in der
+ * Kategorie „Veredelung“, damit sie im Auftrag nur ausgewählt werden müssen. Einmalig: Produkte mit gleichem Namen
+ * werden nicht doppelt angelegt, später geänderte Preise bleiben. Der Preis für „Textilien vom Kunden bereitgestellt“
+ * wird nur gesetzt, wenn er noch 0 ist.
+ */
+function wf_migrate_v29(PDO $db): void
+{
+    require_once __DIR__ . '/sku.php';
+    $list = [
+        // Name, Einheit, Preis in Øre
+        ['Punchen Stickdatei klein (bis 10.000 Stiche, z. B. Brustlogo)', 'stk', 35000],
+        ['Punchen Stickdatei groß (bis 30.000 Stiche, z. B. Rücken)', 'stk', 75000],
+        ['Stickdatei anpassen (bestehende Datei ändern)', 'stk', 15000],
+        ['Grafikarbeit / Vektorisieren', 'timer', 45000],
+        ['Siebdruck: Rahmen erstellen (je Farbe)', 'stk', 25000],
+        ['Stick klein bis 5.000 Stiche (ca. 8 cm)', 'stk', 3500],
+        ['Stick mittel bis 10.000 Stiche (ca. 12 cm)', 'stk', 5500],
+        ['Stick groß bis 20.000 Stiche (ca. 20 cm)', 'stk', 9000],
+        ['Stick Rücken bis 40.000 Stiche (ca. 30 cm)', 'stk', 16000],
+        ['Stick Name / Schriftzug (bis 15 Zeichen)', 'stk', 4000],
+        ['DTF-Druck klein bis 10 × 10 cm', 'stk', 2500],
+        ['DTF-Druck A5 bis 15 × 21 cm', 'stk', 4000],
+        ['DTF-Druck A4 bis 21 × 30 cm', 'stk', 6000],
+        ['DTF-Druck A3 bis 30 × 42 cm', 'stk', 9000],
+        ['Plot (Flex/Flock) klein bis 10 × 10 cm', 'stk', 3000],
+        ['Plot (Flex/Flock) A5 bis 15 × 21 cm', 'stk', 4500],
+        ['Plot (Flex/Flock) A4 bis 21 × 30 cm', 'stk', 7000],
+        ['Plot (Flex/Flock) A3 bis 30 × 42 cm', 'stk', 11000],
+        ['Siebdruck 1 Farbe je Stück (ab 25 Stück)', 'stk', 1800],
+        ['Siebdruck jede weitere Farbe je Stück', 'stk', 800],
+    ];
+    $cols = array_column($db->query('PRAGMA table_info(products)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+    $db->beginTransaction();
+    if ($cols && !in_array('offer_text', $cols, true)) {
+        $db->exec("ALTER TABLE products ADD COLUMN offer_text TEXT NOT NULL DEFAULT ''");
+    }
+    $db->prepare("UPDATE products SET offer_text = ? WHERE name = 'Textilien vom Kunden bereitgestellt' AND offer_text = ''")->execute(['Wir behandeln deine angelieferten Textilien selbstverständlich mit größter Sorgfalt. Da uns die genaue Materialbeschaffenheit bei Fremdware jedoch nicht bekannt ist, erfolgt die Bestickung auf dein eigenes Risiko – ein Ersatz des Textilwerts bei produktionsbedingten Schäden ist ausgeschlossen.']);
+    $cat = $db->query("SELECT id FROM product_categories WHERE name = 'Veredelung' AND parent_id IS NULL LIMIT 1")->fetchColumn();
+    if (!$cat) {
+        $db->exec("INSERT INTO product_categories (name, sort) VALUES ('Veredelung', 0)");
+        $cat = (int)$db->lastInsertId();
+    }
+    $has = $db->prepare('SELECT COUNT(*) FROM products WHERE name = ?');
+    $ins = $db->prepare("INSERT INTO products (name, unit, price, kind, active, sku, category_id, sort) VALUES (?, ?, ?, 'services', 1, ?, ?, ?)");
+    foreach ($list as $n => [$name, $unit, $price]) {
+        $has->execute([$name]);
+        if ((int)$has->fetchColumn()) {
+            continue;
+        }
+        $sku = '';
+        try {
+            $sku = wf_sku_for($db, (int)$cat, 'services');
+        } catch (Throwable $e) {
+        }
+        $ins->execute([$name, $unit, $price, $sku, (int)$cat, $n + 1]);
+    }
+    $db->prepare("UPDATE products SET price = 1500, category_id = COALESCE(category_id, ?) WHERE name = 'Textilien vom Kunden bereitgestellt' AND price = 0")->execute([(int)$cat]);
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '29')");
+    $db->commit();
 }
 
 /**

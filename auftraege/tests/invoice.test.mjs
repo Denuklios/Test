@@ -243,11 +243,14 @@ try {
     await call('company_save', { body: { ...co, terms_de: '' } });
   });
   await ok('Produkte anlegen, ändern, löschen', async () => {
+    // Die Datenbank legt selbst Produkte an (Schema v28/v29: „Textilien vom Kunden bereitgestellt“ + Preisliste Veredelung)
+    const seeded = new Set((await call('products')).j.products.map((p) => p.id));
+    const tx = (await call('products')).j.products.find((p) => p.name === 'Textilien vom Kunden bereitgestellt');
+    assert.equal(tx.price, 1500); assert.match(tx.offer_text, /auf dein eigenes Risiko/);
+    assert.ok((await call('products')).j.products.some((p) => p.name.startsWith('DTF-Druck A4') && p.price === 6000));
     const id = (await call('product_save', { body: { name: 'Stick bis 10.000 Stiche', unit: 'stk', price: '45,00', kind: 'services' } })).j.id;
     await call('product_save', { body: { id, name: 'Stick bis 10.000 Stiche', unit: 'stk', price: '49,50', kind: 'services', active: 1 } });
-    // „Textilien vom Kunden bereitgestellt“ legt die Datenbank selbst an (Schema v28)
-    const own = (ps) => ps.filter((p) => p.name !== 'Textilien vom Kunden bereitgestellt');
-    assert.equal((await call('products')).j.products.find((p) => p.name === 'Textilien vom Kunden bereitgestellt').price, 0);
+    const own = (ps) => ps.filter((p) => !seeded.has(p.id));
     let l = own((await call('products')).j.products); assert.equal(l[0].price, 4950); assert.equal(l[0].kind, 'services');
     await call('product_delete', { body: { id } }); assert.equal(own((await call('products')).j.products).length, 0);
   });

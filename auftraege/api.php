@@ -982,6 +982,10 @@ try {
                 $db->prepare('INSERT INTO products (name, unit, price, kind, active, processes, category_id, sku, options, supplier, supplier_url, supplier_sku, weight_g, len_mm, wid_mm, hgt_mm, foldable, barcode) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')->execute($vals);
                 $id = (int)$db->lastInsertId();
             }
+            // Standardtext fürs Angebot: kommt beim Auswählen des Produkts in „Extras / Ausführung“ der Position
+            if (array_key_exists('offer_text', $in)) {
+                $db->prepare('UPDATE products SET offer_text = ? WHERE id = ?')->execute([mb_substr(trim((string)$in['offer_text']), 0, 1000), $id]);
+            }
             // Webshop: nur wenn das Formular die Shop-Felder mitschickt (Schnell-Preisänderung lässt sie unverändert)
             if (array_key_exists('shop', $in)) {
                 $texts = wf_shop_texts_clean($in['shop_texts'] ?? []);
