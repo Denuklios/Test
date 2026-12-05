@@ -143,100 +143,145 @@
   };
   tick(); setInterval(tick, 1000);
 
-  /* ---------- Kern: holografische Licht-Kugel (gold, wie im Film) ---------- */
-  const cv = $("core"), cx = cv.getContext("2d"), W = cv.width, R = W * 0.3, TAU = Math.PI * 2;
+  /* ---------- Kern: goldenes Synapsen-Netz (Neuronen, Dendriten, feuernde Impulse) ---------- */
+  const cv = $("core"), cx = cv.getContext("2d"), W = cv.width, R = W * 0.34, TAU = Math.PI * 2;
   const off = document.createElement("canvas"); off.width = off.height = W;
   const ox = off.getContext("2d");
   const rnd = (a, b) => a + Math.random() * (b - a);
   const unit = () => { const z = rnd(-1, 1), t = rnd(0, TAU), r = Math.sqrt(1 - z * z); return [r * Math.cos(t), z, r * Math.sin(t)]; };
-  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
-  const norm = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
-  // Bogenstücke auf mehreren Schalen – mal Großkreis, mal Breitenkreis, manche mit Skalenstrichen
-  const arcs = [];
-  for (let i = 0; i < 260; i++) {
-    const n = i < 14 ? norm([rnd(-.15,.15), 1, rnd(-.15,.15)]) : unit();
-    const u = norm(cross(n, Math.abs(n[0]) < .9 ? [1,0,0] : [0,1,0])), v = cross(n, u);
-    const h = i < 14 ? rnd(-.85, .85) : (Math.random() < .55 ? 0 : rnd(-.7, .7));
-    const shell = i % 7 === 0 ? rnd(.3, .6) : rnd(.78, 1.08);
-    arcs.push({ n, u, v, h, r: Math.sqrt(1 - h * h), shell, a0: rnd(0, TAU),
-      len: Math.random() < .18 ? rnd(2, 5.5) : rnd(.15, 1.3), spd: rnd(-.012, .012),
-      w: rnd(.6, 2.6), f: rnd(.4, 3), ph: rnd(0, TAU), b: rnd(.35, 1), ticks: Math.random() < .3 });
+  const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  // Neuronen: viele auf der Kugelschale, einige im Inneren
+  const neurons = [];
+  for (let i = 0; i < 150; i++) {
+    const shell = i < 110 ? rnd(.86, 1.02) : rnd(.28, .75);
+    const p = unit().map(v => v * shell);
+    // Dendriten: verästelte Zweige (je Zweig 2–3 Glieder, manchmal Gabelung)
+    const twigs = [];
+    const nT = 3 + (Math.random() * 4 | 0);
+    for (let t = 0; t < nT; t++) {
+      let a = p, dir = unit(), len = rnd(.05, .11);
+      for (let s = 0; s < 3; s++) {
+        dir = add(dir, unit(), .55); const l = Math.hypot(...dir); dir = dir.map(v => v / l);
+        const b = add(a, dir, len); twigs.push([a, b]);
+        if (Math.random() < .35) { const d2 = add(dir, unit(), .9); twigs.push([b, add(b, d2, len * .6)]); }
+        a = b; len *= .7;
+      }
+    }
+    neurons.push({ p, twigs, flash: 0, ph: rnd(0, TAU), f: rnd(.3, 1.5), size: rnd(1.6, 3.4), links: [] });
   }
-  // radiale Lichtstreifen, die aus der Kugel schießen
-  const rays = Array.from({ length: 260 }, () => ({ d: unit(), r0: rnd(.75, 1.05), len: rnd(.04, .3), f: rnd(1, 6), ph: rnd(0, TAU), w: rnd(.6, 2) }));
-  let sparks = [];
+  // Axone: jedes Neuron mit seinen 2–4 nächsten Nachbarn, leicht gebogen
+  const axons = [];
+  neurons.forEach((n, i) => {
+    const near = neurons.map((m, j) => [dist(n.p, m.p), j]).filter(([d, j]) => j !== i).sort((a, b) => a[0] - b[0]).slice(0, 2 + (Math.random() * 3 | 0));
+    for (const [d, j] of near) {
+      if (d > .62 || axons.some(a => (a.a === j && a.b === i) || (a.a === i && a.b === j))) continue;
+      const mid = add(add(n.p, neurons[j].p).map(v => v / 2), unit(), d * rnd(.12, .3));
+      const ax = { a: i, b: j, c: mid, w: rnd(.7, 1.8) };
+      axons.push(ax); n.links.push(ax); neurons[j].links.push(ax);
+    }
+  });
+  const rays = Array.from({ length: 120 }, () => ({ d: unit(), r0: rnd(.95, 1.1), len: rnd(.03, .18), f: rnd(1, 6), ph: rnd(0, TAU) }));
+  let pulses = [], sparks = [];
   let mode = "idle", level = 0, lvlTarget = 0, rot = 0;
   const colors = { idle: [255,168,58], listening: [255,226,160], thinking: [255,128,30], speaking: [255,184,72], error: [255,64,48] };
   let col = colors.idle.slice();
+  const fire = (i, from = -1, depth = 0) => {     // Impuls von Neuron i zu einem Nachbarn schicken
+    const n = neurons[i]; if (!n.links.length) return;
+    const ax = n.links[(Math.random() * n.links.length) | 0];
+    const to = ax.a === i ? ax.b : ax.a; if (to === from && n.links.length > 1) return fire(i, from, depth);
+    pulses.push({ ax, rev: ax.a !== i, to, t: 0, v: rnd(.025, .05), depth });
+  };
   function frame() {
     const now = Date.now() / 1000;
     level += (lvlTarget - level) * 0.25;
     const target = colors[mode] || colors.idle;
     col = col.map((c, i) => c + (target[i] - c) * 0.08);
-    const speed = mode === "thinking" ? 0.014 : mode === "listening" ? 0.007 : mode === "speaking" ? 0.005 + level * 0.01 : 0.0035;
+    const speed = mode === "thinking" ? 0.01 : mode === "listening" ? 0.006 : mode === "speaking" ? 0.004 + level * 0.008 : 0.003;
     rot += speed;
-    const c = `${col[0]|0},${col[1]|0},${col[2]|0}`, hot = `255,${Math.min(255, col[1] + 45)|0},${Math.min(255, col[2] + 55)|0}`;
-    const breathe = 1 + Math.sin(now * 1.1) * 0.015 + level * 0.16;
-    const glow = mode === "thinking" ? 1.25 : 1 + level * 0.6;
-    const cr = Math.cos(rot), sr = Math.sin(rot), tilt = 0.32 + Math.sin(now * 0.23) * 0.08, ct = Math.cos(tilt), st = Math.sin(tilt);
-    const P = (x, y, z, s) => {           // drehen + leichte Perspektive
-      let X = x * cr - z * sr, Z = x * sr + z * cr;
-      const Y = y * ct - Z * st; Z = y * st + Z * ct;
-      const k = R * breathe * s * (1 + Z * 0.1);
+    const c = `${col[0]|0},${col[1]|0},${col[2]|0}`, hot = `255,${Math.min(255, col[1] + 60)|0},${Math.min(255, col[2] + 120)|0}`;
+    const breathe = 1 + Math.sin(now * 1.1) * 0.015 + level * 0.14;
+    const glow = mode === "thinking" ? 1.2 : 1 + level * 0.5;
+    const cr = Math.cos(rot), sr = Math.sin(rot), tilt = 0.3 + Math.sin(now * 0.21) * 0.08, ct = Math.cos(tilt), st = Math.sin(tilt);
+    const P = (v, s = 1) => {
+      let X = v[0] * cr - v[2] * sr, Z = v[0] * sr + v[2] * cr;
+      const Y = v[1] * ct - Z * st; Z = v[1] * st + Z * ct;
+      const k = R * breathe * s * (1 + Z * 0.12);
       return [X * k, Y * k, Z];
     };
+    const al = z => 0.18 + (z + 1) * 0.4;       // hinten dunkler, vorne heller
     ox.setTransform(1, 0, 0, 1, 0, 0); ox.clearRect(0, 0, W, W);
     ox.translate(W / 2, W / 2); ox.globalCompositeOperation = "lighter"; ox.lineCap = "round";
-    // Bögen
-    for (const a of arcs) {
-      a.a0 += a.spd * (mode === "thinking" ? 3 : 1);
-      const fl = 0.55 + 0.45 * Math.sin(now * a.f + a.ph);
-      const steps = Math.max(4, (a.len * 14) | 0);
-      let zs = 0; const pts = [];
-      for (let k = 0; k <= steps; k++) {
-        const t = a.a0 + a.len * k / steps, co = Math.cos(t), si = Math.sin(t);
-        const x = a.n[0]*a.h + a.r*(a.u[0]*co + a.v[0]*si), y = a.n[1]*a.h + a.r*(a.u[1]*co + a.v[1]*si), z = a.n[2]*a.h + a.r*(a.u[2]*co + a.v[2]*si);
-        const p = P(x, y, z, a.shell); pts.push(p); zs += p[2];
-        if (a.ticks && k % 2 === 0) pts.push(P(x, y, z, a.shell * 1.07), p);
-      }
-      const z = zs / (steps + 1), alpha = a.b * fl * (0.25 + (z + 1) * 0.38) * glow;
-      ox.strokeStyle = `rgba(${fl > .9 ? hot : c},${Math.min(1, alpha)})`; ox.lineWidth = a.w * (0.7 + (z + 1) * 0.35);
-      ox.beginPath(); ox.moveTo(pts[0][0], pts[0][1]);
-      for (let k = 1; k < pts.length; k++) ox.lineTo(pts[k][0], pts[k][1]);
-      ox.stroke();
+    const pn = neurons.map(n => P(n.p));
+    // Axone (gebogene Verbindungen)
+    for (const ax of axons) {
+      const a = pn[ax.a], b = pn[ax.b], m = P(ax.c), z = (a[2] + b[2]) / 2;
+      const hl = Math.max(neurons[ax.a].flash, neurons[ax.b].flash);
+      ox.strokeStyle = `rgba(${hl > .3 ? hot : c},${Math.min(1, (al(z) * .55 + hl * .5) * glow)})`;
+      ox.lineWidth = ax.w * (0.7 + (z + 1) * 0.3);
+      ox.beginPath(); ox.moveTo(a[0], a[1]); ox.quadraticCurveTo(2 * m[0] - (a[0] + b[0]) / 2, 2 * m[1] - (a[1] + b[1]) / 2, b[0], b[1]); ox.stroke();
     }
-    // Lichtstreifen
+    // Neuronen mit Dendriten
+    for (let i = 0; i < neurons.length; i++) {
+      const n = neurons[i], p = pn[i];
+      n.flash *= 0.93;
+      const fl = 0.6 + 0.4 * Math.sin(now * n.f + n.ph);
+      const a = Math.min(1, (al(p[2]) * fl + n.flash) * glow);
+      ox.strokeStyle = `rgba(${n.flash > .4 ? hot : c},${a * .8})`; ox.lineWidth = 0.9 + n.flash;
+      ox.beginPath();
+      for (const [u, v] of n.twigs) { const q = P(u), r = P(v); ox.moveTo(q[0], q[1]); ox.lineTo(r[0], r[1]); }
+      ox.stroke();
+      ox.fillStyle = `rgba(${hot},${a})`;
+      ox.beginPath(); ox.arc(p[0], p[1], n.size * (0.7 + (p[2] + 1) * 0.3) + n.flash * 3, 0, TAU); ox.fill();
+    }
+    // Impulse: laufen die Axone entlang, lassen das Ziel aufleuchten und feuern weiter (Kettenreaktion)
+    const rate = mode === "thinking" ? 1.6 : mode === "speaking" ? 0.35 + level * 1.4 : mode === "listening" ? 0.5 : 0.12;
+    for (let k = rate; k > 0; k--) if (Math.random() < k) fire((Math.random() * neurons.length) | 0);
+    const maxDepth = mode === "thinking" ? 6 : 3;
+    pulses = pulses.filter(p => {
+      p.t += p.v * (mode === "thinking" ? 1.5 : 1);
+      if (p.t >= 1) {
+        neurons[p.to].flash = 1;
+        if (p.depth < maxDepth && Math.random() < .75) fire(p.to, p.rev ? p.ax.a : p.ax.b === p.to ? p.ax.a : p.ax.b, p.depth + 1);
+        return false;
+      }
+      return true;
+    });
+    if (pulses.length > 260) pulses.splice(0, pulses.length - 260);
+    for (const p of pulses) {
+      const ax = p.ax, t = p.rev ? 1 - p.t : p.t;
+      const a = neurons[ax.a].p, b = neurons[ax.b].p, m = ax.c;
+      const ctl = [2 * m[0] - (a[0] + b[0]) / 2, 2 * m[1] - (a[1] + b[1]) / 2, 2 * m[2] - (a[2] + b[2]) / 2];
+      const bz = (t) => [0, 1, 2].map(i => (1 - t) ** 2 * a[i] + 2 * (1 - t) * t * ctl[i] + t * t * b[i]);
+      const h = P(bz(t)), tail = P(bz(Math.max(0, Math.min(1, t + (p.rev ? .12 : -.12)))));
+      ox.strokeStyle = `rgba(${hot},.95)`; ox.lineWidth = 2.4;
+      ox.beginPath(); ox.moveTo(tail[0], tail[1]); ox.lineTo(h[0], h[1]); ox.stroke();
+      ox.fillStyle = "rgba(255,250,235,1)"; ox.beginPath(); ox.arc(h[0], h[1], 2.6, 0, TAU); ox.fill();
+    }
+    // feine Lichtstreifen außen + Funken
     const rayBoost = mode === "thinking" ? 1.6 : 1 + level * 1.5;
+    ox.lineWidth = 1;
     for (const r of rays) {
-      const fl = Math.max(0, Math.sin(now * r.f + r.ph));
-      if (fl < 0.2) continue;
-      const a = P(...r.d, r.r0), b = P(...r.d, r.r0 + r.len * rayBoost);
-      ox.strokeStyle = `rgba(${c},${fl * (0.2 + (a[2] + 1) * 0.3)})`; ox.lineWidth = r.w;
+      const fl = Math.max(0, Math.sin(now * r.f + r.ph)); if (fl < .3) continue;
+      const a = P(r.d, r.r0), b = P(r.d, r.r0 + r.len * rayBoost);
+      ox.strokeStyle = `rgba(${c},${fl * al(a[2]) * .5})`;
       ox.beginPath(); ox.moveTo(a[0], a[1]); ox.lineTo(b[0], b[1]); ox.stroke();
     }
-    // Funken
-    if (Math.random() < (mode === "thinking" ? 0.9 : mode === "speaking" ? 0.3 + level : 0.15)) {
-      sparks.push({ d: unit(), r: 1, v: rnd(.006, .02), t: 0 });
-    }
+    if (Math.random() < (mode === "thinking" ? 0.8 : mode === "speaking" ? 0.25 + level : 0.1)) sparks.push({ d: unit(), r: 1, v: rnd(.006, .02), t: 0 });
     sparks = sparks.filter(s => (s.t += 0.02) < 1);
     for (const s of sparks) {
-      s.r += s.v; const a = P(...s.d, s.r), b = P(...s.d, s.r - s.v * 4);
-      ox.strokeStyle = `rgba(${hot},${1 - s.t})`; ox.lineWidth = 1.6;
+      s.r += s.v; const a = P(s.d, s.r), b = P(s.d, s.r - s.v * 4);
+      ox.strokeStyle = `rgba(${hot},${1 - s.t})`; ox.lineWidth = 1.5;
       ox.beginPath(); ox.moveTo(a[0], a[1]); ox.lineTo(b[0], b[1]); ox.stroke();
     }
-    // Kern: Spirale + Glut
-    for (let k = 0; k < 3; k++) {
-      const rr = R * (0.12 + k * 0.07) * breathe, a0 = -rot * (4 + k * 2) + k * 2;
-      ox.strokeStyle = `rgba(${hot},${0.5 + level * 0.4})`; ox.lineWidth = 2.4 - k * 0.5;
-      ox.beginPath(); ox.arc(0, 0, rr, a0, a0 + TAU * 0.7); ox.stroke();
-    }
+    // Glühender Kern
     const g = ox.createRadialGradient(0, 0, 0, 0, 0, R * 0.34 * breathe);
-    g.addColorStop(0, `rgba(${hot},${0.55 + level * 0.45})`); g.addColorStop(0.35, `rgba(${c},${0.25 + level * 0.3})`); g.addColorStop(1, `rgba(${c},0)`);
+    g.addColorStop(0, `rgba(${hot},${0.5 + level * 0.45})`); g.addColorStop(0.35, `rgba(${c},${0.22 + level * 0.3})`); g.addColorStop(1, `rgba(${c},0)`);
     ox.fillStyle = g; ox.beginPath(); ox.arc(0, 0, R * 0.34 * breathe, 0, TAU); ox.fill();
-    // Glühen (Bloom): unscharf + scharf übereinander
+    // Bloom
     cx.clearRect(0, 0, W, W); cx.globalCompositeOperation = "lighter";
-    cx.filter = "blur(18px)"; cx.globalAlpha = 0.9; cx.drawImage(off, 0, 0);
-    cx.filter = "blur(5px)"; cx.globalAlpha = 0.8; cx.drawImage(off, 0, 0);
+    cx.filter = "blur(16px)"; cx.globalAlpha = 0.9; cx.drawImage(off, 0, 0);
+    cx.filter = "blur(4px)"; cx.globalAlpha = 0.8; cx.drawImage(off, 0, 0);
     cx.filter = "none"; cx.globalAlpha = 1; cx.drawImage(off, 0, 0);
     cx.globalCompositeOperation = "source-over";
     requestAnimationFrame(frame);
@@ -335,7 +380,7 @@
   });
 
   /* ---------- Verbindung ---------- */
-  log("Holo-Kern aktiv · " + arcs.length + " Lichtbahnen", "tool");
+  log("Synapsen-Netz aktiv · " + neurons.length + " Neuronen · " + axons.length + " Synapsen", "tool");
   if (location.protocol.startsWith("http")) {
     const connect = () => {
       const es = new EventSource("/events");
