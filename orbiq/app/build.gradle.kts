@@ -19,8 +19,8 @@ android {
         applicationId = "de.drehfoto"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.6.1"
         buildConfigField("String", "FK_URL", "\"${secret.getProperty("FK_URL", "")}\"")
         buildConfigField("String", "FK_CODE", "\"${secret.getProperty("FK_CODE", "")}\"")
     }

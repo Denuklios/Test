@@ -1,18 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
 <defs>
- <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#162033"/><stop offset="1" stop-color="#070A12"/></linearGradient>
- <radialGradient id="glow" cx="0.5" cy="0.52" r="0.45"><stop offset="0" stop-color="#38BDF8" stop-opacity="0.35"/><stop offset="1" stop-color="#38BDF8" stop-opacity="0"/></radialGradient>
- <linearGradient id="orb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#A78BFA"/></linearGradient>
- <linearGradient id="top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0F9FF"/><stop offset="1" stop-color="#BAE6FD"/></linearGradient>
- <linearGradient id="left" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0284C7"/></linearGradient>
- <linearGradient id="right" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/></linearGradient>
+ <linearGradient id="bg" x1="0" y1="0" x2="108" y2="108" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#162033"/><stop offset="1" stop-color="#070A12"/></linearGradient>
+ <radialGradient id="glow" cx="54" cy="56" r="48" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#38BDF8" stop-opacity="0.35"/><stop offset="1" stop-color="#38BDF8" stop-opacity="0"/></radialGradient>
+ <linearGradient id="orb" x1="18" y1="0" x2="90" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#A78BFA"/></linearGradient>
+ <linearGradient id="body" x1="30" y1="38" x2="78" y2="76" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#6366F1"/></linearGradient>
+ <linearGradient id="top" x1="45" y1="49" x2="63" y2="59" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F0F9FF"/><stop offset="1" stop-color="#BAE6FD"/></linearGradient>
+ <linearGradient id="left" x1="0" y1="54" x2="0" y2="69" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0284C7"/></linearGradient>
+ <linearGradient id="right" x1="0" y1="54" x2="0" y2="69" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#4F46E5"/></linearGradient>
 </defs>
 <rect width="108" height="108" fill="url(#bg)"/>
 <rect width="108" height="108" fill="url(#glow)"/>
-<g transform="translate(54 56) scale(1.12) translate(-54 -56)"><g transform="rotate(-16 54 58)"><path d="M20,58 A34,11 0 0,1 88,58" fill="none" stroke="url(#orb)" stroke-width="3.2" stroke-linecap="round" opacity="0.55"/></g>
-<path d="M54,33 L72,43 L54,53 L36,43 Z" fill="url(#top)"/>
-<path d="M36,43 L54,53 L54,75 L36,65 Z" fill="url(#left)"/>
-<path d="M54,53 L72,43 L72,65 L54,75 Z" fill="url(#right)"/>
-<g transform="rotate(-16 54 58)"><path d="M88,58 A34,11 0 0,1 20,58" fill="none" stroke="url(#orb)" stroke-width="4.2" stroke-linecap="round"/>
-<circle cx="80" cy="65.3" r="5.2" fill="#fff"/><circle cx="80" cy="65.3" r="8.5" fill="#fff" opacity="0.18"/></g></g>
+<g transform="translate(54 56) scale(1.12) translate(-54 -56)"><g transform="rotate(-16 54 58)"><path d="M18,58 A36,12 0 0,1 90,58" fill="none" stroke="url(#orb)" stroke-width="3.2" stroke-linecap="round" opacity="0.55"/></g>
+<!-- Kamera -->
+<path d="M45,35.5 h18 l3,4.5 h7 a5,5 0 0,1 5,5 v26 a5,5 0 0,1 -5,5 h-38 a5,5 0 0,1 -5,-5 v-26 a5,5 0 0,1 5,-5 h7 z" fill="url(#body)"/>
+<rect x="34.5" y="42.5" width="6" height="3.2" rx="1.6" fill="#E0F2FE" opacity="0.8"/>
+<circle cx="54" cy="58.5" r="14.5" fill="#0B1220"/>
+<circle cx="54" cy="58.5" r="14.5" fill="none" stroke="#E0F2FE" stroke-width="2.4"/>
+<!-- Würfel im Objektiv -->
+<path d="M54,49.5 L62,54 L54,58.5 L46,54 Z" fill="url(#top)"/>
+<path d="M46,54 L54,58.5 L54,68 L46,63.5 Z" fill="url(#left)"/>
+<path d="M54,58.5 L62,54 L62,63.5 L54,68 Z" fill="url(#right)"/>
+<g transform="rotate(-16 54 58)"><path d="M90,58 A36,12 0 0,1 18,58" fill="none" stroke="url(#orb)" stroke-width="4.2" stroke-linecap="round"/>
+<circle cx="83" cy="65" r="8.5" fill="#fff" opacity="0.18"/><circle cx="83" cy="65" r="5" fill="#fff"/></g></g>
 </svg>

@@ -1,4 +1,4 @@
-<!-- Orbiq-Logo: Würfel (3D-Modell) mit Umlaufbahn und Kamera-Punkt. Vorlage: server/logo.svg -->
+<!-- Orbiq-Logo: Fotoapparat mit 3D-Würfel im Objektiv und Umlaufbahn. Vorlage: server/logo.svg -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
@@ -20,56 +20,66 @@
         </aapt:attr>
     </path>
     <group android:scaleX="1.12" android:scaleY="1.12" android:pivotX="54" android:pivotY="56">
-        <!-- hinterer Teil der Bahn -->
         <group android:rotation="-16" android:pivotX="54" android:pivotY="58">
-            <path android:pathData="M20,58 A34,11 0 0,1 88,58" android:fillColor="#00000000"
+            <path android:pathData="M18,58 A36,12 0 0,1 90,58" android:fillColor="#00000000"
                 android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeAlpha="0.55">
                 <aapt:attr name="android:strokeColor">
-                    <gradient android:type="linear" android:startX="20" android:startY="0" android:endX="88" android:endY="0">
+                    <gradient android:type="linear" android:startX="18" android:startY="0" android:endX="90" android:endY="0">
                         <item android:offset="0" android:color="#FF38BDF8"/>
                         <item android:offset="1" android:color="#FFA78BFA"/>
                     </gradient>
                 </aapt:attr>
             </path>
         </group>
-        <!-- Würfel -->
-        <path android:pathData="M54,33 L72,43 L54,53 L36,43 Z">
+        <!-- Kamera -->
+        <path android:pathData="M45,35.5 h18 l3,4.5 h7 a5,5 0 0,1 5,5 v26 a5,5 0 0,1 -5,5 h-38 a5,5 0 0,1 -5,-5 v-26 a5,5 0 0,1 5,-5 h7 z">
             <aapt:attr name="android:fillColor">
-                <gradient android:type="linear" android:startX="36" android:startY="33" android:endX="72" android:endY="53">
+                <gradient android:type="linear" android:startX="30" android:startY="38" android:endX="78" android:endY="76">
+                    <item android:offset="0" android:color="#FF38BDF8"/>
+                    <item android:offset="1" android:color="#FF6366F1"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:fillColor="#CCE0F2FE" android:pathData="M36.1,42.5 h2.8 a1.6,1.6 0 0,1 0,3.2 h-2.8 a1.6,1.6 0 0,1 0,-3.2 z"/>
+        <path android:fillColor="#FF0B1220" android:strokeColor="#FFE0F2FE" android:strokeWidth="2.4"
+            android:pathData="M39.5,58.5 a14.5,14.5 0 1,0 29,0 a14.5,14.5 0 1,0 -29,0"/>
+        <!-- Würfel im Objektiv -->
+        <path android:pathData="M54,49.5 L62,54 L54,58.5 L46,54 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="45" android:startY="49" android:endX="63" android:endY="59">
                     <item android:offset="0" android:color="#FFF0F9FF"/>
                     <item android:offset="1" android:color="#FFBAE6FD"/>
                 </gradient>
             </aapt:attr>
         </path>
-        <path android:pathData="M36,43 L54,53 L54,75 L36,65 Z">
+        <path android:pathData="M46,54 L54,58.5 L54,68 L46,63.5 Z">
             <aapt:attr name="android:fillColor">
-                <gradient android:type="linear" android:startX="45" android:startY="43" android:endX="45" android:endY="75">
+                <gradient android:type="linear" android:startX="0" android:startY="54" android:endX="0" android:endY="69">
                     <item android:offset="0" android:color="#FF38BDF8"/>
                     <item android:offset="1" android:color="#FF0284C7"/>
                 </gradient>
             </aapt:attr>
         </path>
-        <path android:pathData="M54,53 L72,43 L72,65 L54,75 Z">
+        <path android:pathData="M54,58.5 L62,54 L62,63.5 L54,68 Z">
             <aapt:attr name="android:fillColor">
-                <gradient android:type="linear" android:startX="63" android:startY="43" android:endX="63" android:endY="75">
+                <gradient android:type="linear" android:startX="0" android:startY="54" android:endX="0" android:endY="69">
                     <item android:offset="0" android:color="#FF818CF8"/>
                     <item android:offset="1" android:color="#FF4F46E5"/>
                 </gradient>
             </aapt:attr>
         </path>
-        <!-- vorderer Teil der Bahn mit Kamera-Punkt -->
         <group android:rotation="-16" android:pivotX="54" android:pivotY="58">
-            <path android:pathData="M88,58 A34,11 0 0,1 20,58" android:fillColor="#00000000"
+            <path android:pathData="M90,58 A36,12 0 0,1 18,58" android:fillColor="#00000000"
                 android:strokeWidth="4.2" android:strokeLineCap="round">
                 <aapt:attr name="android:strokeColor">
-                    <gradient android:type="linear" android:startX="20" android:startY="0" android:endX="88" android:endY="0">
+                    <gradient android:type="linear" android:startX="18" android:startY="0" android:endX="90" android:endY="0">
                         <item android:offset="0" android:color="#FF38BDF8"/>
                         <item android:offset="1" android:color="#FFA78BFA"/>
                     </gradient>
                 </aapt:attr>
             </path>
-            <path android:fillColor="#2EFFFFFF" android:pathData="M71.5,65.3 a8.5,8.5 0 1,0 17,0 a8.5,8.5 0 1,0 -17,0"/>
-            <path android:fillColor="#FFFFFFFF" android:pathData="M74.8,65.3 a5.2,5.2 0 1,0 10.4,0 a5.2,5.2 0 1,0 -10.4,0"/>
+            <path android:fillColor="#2EFFFFFF" android:pathData="M74.5,65 a8.5,8.5 0 1,0 17,0 a8.5,8.5 0 1,0 -17,0"/>
+            <path android:fillColor="#FFFFFFFF" android:pathData="M78,65 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0"/>
         </group>
     </group>
 </vector>
