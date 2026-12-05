@@ -1,6 +1,6 @@
 {
-  "build": 1,
-  "version": "1.0.0",
+  "build": 2,
+  "version": "1.1.0",
   "branch": "claude/wonderful-meitner-63rm82",
-  "notes": "Erste Version: Qwen3-Stimme Ryan, Wake-Word, Whisper, Claude-Hirn mit Werkzeugen, HUD, Auto-Update"
+  "notes": "Neuer Look: goldene holografische Licht-Kugel wie im Film"
 }
