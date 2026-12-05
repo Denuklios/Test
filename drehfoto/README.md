@@ -4,9 +4,9 @@ Download: https://www.wunsch-fabrik.dk/kalender/drehfoto/ – danach aktualisier
 (`./release.sh "Was ist neu"`, Commit mit `[hochladen]`).
 
 ## Aufnahme – drei Arten
-- **Orbit** (herumgehen): Start drücken, langsam einmal um den Gegenstand gehen. Der Lagesensor misst den Winkel,
+- **Freehand** (herumgehen): Start drücken, langsam einmal um den Gegenstand gehen. Der Lagesensor misst den Winkel,
   die App löst alle 360°/N automatisch aus. Neigung wird überwacht (Rahmen wird rot), das blasse letzte Bild hilft beim Ausrichten.
-- **Turn** (Drehteller von Hand): Handy aufs Stativ. Teller weiterdrehen und loslassen – sobald das Bild ruhig ist, wird fotografiert.
+- **Spin** (Drehteller von Hand): Handy aufs Stativ. Teller weiterdrehen und loslassen – sobald das Bild ruhig ist, wird fotografiert.
 - **Autospin** (Motor-Drehteller): Handy aufs Stativ, Teller an, Start. Die App filmt, erkennt selbst, wann eine Runde voll ist
   (Bild sieht wieder aus wie am Anfang), und holt N gleichmäßig verteilte Bilder aus dem Video. Stopp-Knopf geht immer.
 

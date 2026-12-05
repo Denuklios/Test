@@ -82,7 +82,7 @@ class Prefs(ctx: Context) {
 }
 
 enum class Modus(val titel: String, val kurz: String, val icon: Icon.Kind) {
-    LAUFEN("Orbit", "Orbit", Icon.Kind.ORBIT),
-    HAND("Turn", "Turn", Icon.Kind.PLATE),
+    LAUFEN("Freehand", "Freehand", Icon.Kind.ORBIT),
+    HAND("Spin", "Spin", Icon.Kind.PLATE),
     MOTOR("Autospin", "Autospin", Icon.Kind.MOTOR),
 }

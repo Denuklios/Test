@@ -112,7 +112,7 @@ class MainActivity : Activity() {
         }
         val hcol = vbox()
         hcol.addView(text("Neues Produkt aufnehmen", 19f, Ui.ON_ACCENT).apply { typeface = Ui.BOLD })
-        hcol.addView(text("Orbit · Turn · Autospin", 13.5f, 0xCC06121F.toInt()).apply { setPadding(0, dp(4), 0, 0) })
+        hcol.addView(text("Freehand · Spin · Autospin", 13.5f, 0xCC06121F.toInt()).apply { setPadding(0, dp(4), 0, 0) })
         hero.addView(hcol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         hero.addView(FrameLayout(this).apply {
             background = rounded(0x2606121F, dpf(28f))
@@ -185,8 +185,8 @@ class MainActivity : Activity() {
             r.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             c.addView(r)
         }
-        step(Icon.Kind.ORBIT, "Orbit", "Einmal langsam um das Produkt gehen – die App löst von selbst aus.")
-        step(Icon.Kind.PLATE, "Turn", "Handy aufs Stativ, Drehteller weiterdrehen und loslassen – das Foto kommt automatisch.")
+        step(Icon.Kind.ORBIT, "Freehand", "Einmal langsam um das Produkt gehen – die App löst von selbst aus.")
+        step(Icon.Kind.PLATE, "Spin", "Handy aufs Stativ, Drehteller weiterdrehen und loslassen – das Foto kommt automatisch.")
         step(Icon.Kind.MOTOR, "Autospin", "Handy aufs Stativ, Motor-Drehteller an, Start – die App erkennt, wann die Runde voll ist.")
         step(Icon.Kind.SPARK, "Automatisch ausgerichtet", "Verrutscht ein Bild etwas, wird es danach passend verschoben und skaliert.", last = true)
         content.addView(c)
