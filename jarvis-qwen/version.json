@@ -1,6 +1,6 @@
 {
-  "build": 3,
-  "version": "1.2.0",
+  "build": 4,
+  "version": "1.3.0",
   "branch": "claude/wonderful-meitner-63rm82",
-  "notes": "Kern als goldenes Synapsen-Netz: Neuronen mit Dendriten, feuernde Impulse als Kettenreaktion"
+  "notes": "JARVIS liest Roberts persönliches Profil (data/profil.md, nur lokal)"
 }

@@ -50,6 +50,12 @@ class Brain:
 
     def _system(self) -> list[dict]:
         blocks = [{"type": "text", "text": SYSTEM}]
+        profil = config.DATA / "profil.md"   # persönliches Profil, liegt nur lokal (nie im Repository)
+        if profil.exists():
+            txt = profil.read_text(encoding="utf-8-sig").strip()
+            if txt:
+                blocks.append({"type": "text", "text": "Roberts Profil – nutze es ganz selbstverständlich, "
+                               "ohne es aufzuzählen oder vorzulesen:\n" + txt})
         if self.memory.facts:
             blocks.append({"type": "text", "text": "Was du über Robert weißt:\n- " + "\n- ".join(self.memory.facts)})
         blocks[-1]["cache_control"] = {"type": "ephemeral"}
