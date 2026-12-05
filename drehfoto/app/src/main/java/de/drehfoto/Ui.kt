@@ -15,7 +15,7 @@ import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
 
-/** Design von Rundblick: dunkel, ruhig, ein Farbverlauf (Himmelblau → Indigo) als Akzent. Ohne XML-Layouts. */
+/** Design von Orbiq: dunkel, ruhig, ein Farbverlauf (Himmelblau → Indigo) als Akzent. Ohne XML-Layouts. */
 object Ui {
     const val BG = 0xFF0B0F17.toInt()
     const val SURFACE = 0xFF141A26.toInt()

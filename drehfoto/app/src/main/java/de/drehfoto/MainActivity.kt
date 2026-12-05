@@ -96,7 +96,7 @@ class MainActivity : Activity() {
             addView(iconView(Icon.Kind.ORBIT, Ui.ON_ACCENT, 26, 2.2f), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
         }, LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(14) })
         val ht = vbox()
-        ht.addView(title("Rundblick", 28f))
+        ht.addView(title("Orbiq", 28f))
         ht.addView(text("360°-Produktfotos für die Website", 13.5f, Ui.MUTED))
         head.addView(ht)
         content.addView(head)
@@ -112,7 +112,7 @@ class MainActivity : Activity() {
         }
         val hcol = vbox()
         hcol.addView(text("Neues Produkt aufnehmen", 19f, Ui.ON_ACCENT).apply { typeface = Ui.BOLD })
-        hcol.addView(text("Rundgang · Drehteller · Motorteller", 13.5f, 0xCC06121F.toInt()).apply { setPadding(0, dp(4), 0, 0) })
+        hcol.addView(text("Orbit · Turn · Autospin", 13.5f, 0xCC06121F.toInt()).apply { setPadding(0, dp(4), 0, 0) })
         hero.addView(hcol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         hero.addView(FrameLayout(this).apply {
             background = rounded(0x2606121F, dpf(28f))
@@ -136,7 +136,7 @@ class MainActivity : Activity() {
             if (list.size % 2 == 1) row!!.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(12) })
         }
 
-        content.addView(text("Rundblick ${Updater.currentName(this)} · antippen = nach Update suchen", 12f, Ui.FAINT).apply {
+        content.addView(text("Orbiq ${Updater.currentName(this)} · antippen = nach Update suchen", 12f, Ui.FAINT).apply {
             gravity = Gravity.CENTER; setPadding(0, dp(20), 0, dp(12))
             setOnClickListener { updateStarted = false; Updater.setStatus(this@MainActivity, null); checkUpdate(force = true) }
         })
@@ -185,9 +185,9 @@ class MainActivity : Activity() {
             r.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             c.addView(r)
         }
-        step(Icon.Kind.ORBIT, "Rundgang", "Langsam einmal um das Produkt gehen – die App löst von selbst aus.")
-        step(Icon.Kind.PLATE, "Drehteller", "Handy aufs Stativ, Teller weiterdrehen und loslassen – das Foto kommt automatisch.")
-        step(Icon.Kind.MOTOR, "Motorteller", "Handy aufs Stativ, Teller an, Start – die App erkennt, wann die Runde voll ist.")
+        step(Icon.Kind.ORBIT, "Orbit", "Einmal langsam um das Produkt gehen – die App löst von selbst aus.")
+        step(Icon.Kind.PLATE, "Turn", "Handy aufs Stativ, Drehteller weiterdrehen und loslassen – das Foto kommt automatisch.")
+        step(Icon.Kind.MOTOR, "Autospin", "Handy aufs Stativ, Motor-Drehteller an, Start – die App erkennt, wann die Runde voll ist.")
         step(Icon.Kind.SPARK, "Automatisch ausgerichtet", "Verrutscht ein Bild etwas, wird es danach passend verschoben und skaliert.", last = true)
         content.addView(c)
         content.addView(text("Tipp: ruhiger, einfarbiger Hintergrund und gleichmäßiges Licht ergeben die schönsten Drehungen.", 13f, Ui.FAINT).apply {
@@ -210,7 +210,7 @@ class MainActivity : Activity() {
                 val c = card()
                 c.addView(text("Update ${u.name} ist da", 17f, Ui.TEXT, bold = true))
                 if (u.notes.isNotBlank()) c.addView(text(u.notes, 13.5f, Ui.MUTED).apply { setPadding(0, dp(4), 0, 0) })
-                c.addView(text("Einmal erlauben, dass Rundblick Updates installieren darf – danach geht es automatisch.", 13f, Ui.FAINT).apply { setPadding(0, dp(6), 0, 0) })
+                c.addView(text("Einmal erlauben, dass Orbiq Updates installieren darf – danach geht es automatisch.", 13f, Ui.FAINT).apply { setPadding(0, dp(6), 0, 0) })
                 c.addView(pill("Erlauben & installieren", Icon.Kind.UPLOAD, Style.PRIMARY) {
                     if (Updater.canInstall(this)) installUpdate(u)
                     else startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))

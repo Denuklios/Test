@@ -67,5 +67,11 @@ class ScreensTest {
 
         val cap = Robolectric.buildActivity(CaptureActivity::class.java).setup().get()
         shot(cap.window.decorView, "4-aufnahme")
+
+        // wie auf Roberts Handy: größere Schrift
+        RuntimeEnvironment.setFontScale(1.3f)
+        Prefs(RuntimeEnvironment.getApplication()).modus = Modus.HAND.name
+        val big = Robolectric.buildActivity(CaptureActivity::class.java).setup().get()
+        shot(big.window.decorView, "5-aufnahme-grosse-schrift")
     }
 }

@@ -176,7 +176,9 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
         val root = vbox().apply { setBackgroundColor(Color.BLACK) }
         val w = resources.displayMetrics.widthPixels
         val h = resources.displayMetrics.heightPixels
-        val camH = min(w * 4 / 3, h - dp(370))
+        // Platz für Bedienung unten – wächst mit der eingestellten Schriftgröße
+        val fs = resources.configuration.fontScale.coerceIn(1f, 2f)
+        val camH = min(w * 4 / 3, h - dp(250) - (dp(150) * fs).toInt())
         val camW = camH * 3 / 4
 
         val camBox = FrameLayout(this).apply {
@@ -225,7 +227,9 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
 
         val ctrl = vbox().apply { setPadding(dp(22), dp(12), dp(22), dp(16)); gravity = Gravity.CENTER_HORIZONTAL }
         status = text("", 18f, Ui.TEXT).apply { gravity = Gravity.CENTER; typeface = Ui.BOLD }
-        hint = text("", 13.5f, Ui.MUTED).apply { gravity = Gravity.CENTER; maxLines = 3; setPadding(0, dp(4), 0, 0) }
+        hint = text("", 13.5f, Ui.MUTED).apply {
+            gravity = Gravity.CENTER; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0)
+        }
         ctrl.addView(status); ctrl.addView(hint)
         ctrl.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
 
@@ -268,7 +272,12 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
                 addView(iconView(m.icon, if (on) Ui.ON_ACCENT else Ui.TEXT, 22).apply {
                     layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply { gravity = Gravity.CENTER_HORIZONTAL }
                 })
-                addView(text(m.kurz, 12.5f, if (on) Ui.ON_ACCENT else Ui.TEXT).apply { typeface = Ui.MEDIUM; setPadding(0, dp(3), 0, 0) })
+                addView(text(m.kurz, 13f, if (on) Ui.ON_ACCENT else Ui.TEXT).apply {
+                    typeface = Ui.MEDIUM; setPadding(0, dp(3), 0, 0)
+                    gravity = Gravity.CENTER; maxLines = 1
+                    setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(20))
+                })
             }
             modeRow.addView(seg, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
@@ -295,11 +304,11 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
         when {
             !running -> {
                 status.text = if (ring == 1) "Runde 2 – schräg von oben" else modus.titel
-                hint.text = if (ring == 1) "Handy etwas höher halten und leicht nach unten neigen, dann Start."
+                hint.text = if (ring == 1) "Handy etwas höher halten, leicht nach unten neigen, dann Start."
                 else when (modus) {
-                    Modus.LAUFEN -> "Produkt ins helle Feld. Start drücken, dann langsam einmal herumgehen – die App löst alle $st° selbst aus."
-                    Modus.HAND -> "Handy aufs Stativ. Nach dem Start den Teller um $st° weiterdrehen und loslassen – das Foto kommt von selbst."
-                    Modus.MOTOR -> "Handy aufs Stativ, Teller einschalten, Start. Die App erkennt, wann die Runde voll ist."
+                    Modus.LAUFEN -> "Start drücken, dann langsam einmal ums Produkt gehen. Die App löst selbst aus."
+                    Modus.HAND -> "Handy aufs Stativ. Teller je $st° drehen und loslassen – das Foto kommt von selbst."
+                    Modus.MOTOR -> "Handy aufs Stativ, Teller an, Start. Die App erkennt, wann die Runde voll ist."
                 }
                 shutter.mode = if (modus == Modus.MOTOR) ShutterView.Mode.RECORD else ShutterView.Mode.PHOTO
                 shutterLabel.text = "Start"
@@ -311,7 +320,7 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
             modus == Modus.MOTOR -> {
                 val sec = (SystemClock.elapsedRealtime() - recStart) / 1000
                 status.text = if (refSig == null) "Startbild wird gemerkt …" else "Dreht sich …"
-                hint.text = "Stoppt nach einer vollen Runde von selbst. Oder Stopp drücken, sobald das Produkt wieder wie am Anfang steht."
+                hint.text = "Stoppt nach einer vollen Runde von selbst – oder Stopp drücken."
                 shutter.mode = ShutterView.Mode.STOP
                 shutterLabel.text = "Stopp"
                 topPill.visibility = View.VISIBLE
@@ -325,10 +334,10 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
                     Modus.LAUFEN -> if (yaw.isNaN()) "Kein Lagesensor – bitte bei jedem Schritt selbst auslösen (Knopf oder Lautstärketaste)."
                     else {
                         val tilt = if (startPitch.isNaN()) 0.0 else Math.toDegrees(pitch - startPitch)
-                        if (abs(tilt) > 6) "Neigung ${"%+.0f".format(tilt)}° – Handy wieder so halten wie beim ersten Foto"
-                        else "Weiter so – langsam herumgehen, Abstand gleich halten"
+                        if (abs(tilt) > 6) "Neigung ${"%+.0f".format(tilt)}° – Handy wie beim ersten Foto halten"
+                        else "Weiter so – langsam gehen, Abstand gleich halten"
                     }
-                    Modus.HAND -> "Teller um $st° weiterdrehen und loslassen. Das blasse Bild zeigt das letzte Foto."
+                    Modus.HAND -> "Teller $st° weiterdrehen und loslassen. Blass = letztes Foto."
                     Modus.MOTOR -> ""
                 }
                 shutter.mode = ShutterView.Mode.PHOTO
