@@ -1,13 +1,13 @@
-# DrehFoto (Android) – Gegenstände rundherum fotografieren, auf der Website drehbar
+# Rundblick (Android, intern „drehfoto“) – Gegenstände rundherum fotografieren, auf der Website drehbar
 
 Download: https://www.wunsch-fabrik.dk/kalender/drehfoto/ – danach aktualisiert sich die App selbst
 (`./release.sh "Was ist neu"`, Commit mit `[hochladen]`).
 
 ## Aufnahme – drei Arten
-- **Herumlaufen:** Start drücken, langsam einmal um den Gegenstand gehen. Der Lagesensor misst den Winkel,
+- **Rundgang:** Start drücken, langsam einmal um den Gegenstand gehen. Der Lagesensor misst den Winkel,
   die App löst alle 360°/N automatisch aus. Neigung wird überwacht (Rahmen wird rot), das blasse letzte Bild hilft beim Ausrichten.
-- **Drehteller von Hand:** Handy aufs Stativ. Teller weiterdrehen und loslassen – sobald das Bild ruhig ist, wird fotografiert.
-- **Drehteller mit Motor:** Handy aufs Stativ, Teller an, Start. Die App filmt, erkennt selbst, wann eine Runde voll ist
+- **Drehteller:** Handy aufs Stativ. Teller weiterdrehen und loslassen – sobald das Bild ruhig ist, wird fotografiert.
+- **Motorteller:** Handy aufs Stativ, Teller an, Start. Die App filmt, erkennt selbst, wann eine Runde voll ist
   (Bild sieht wieder aus wie am Anfang), und holt N gleichmäßig verteilte Bilder aus dem Video. Stopp-Knopf geht immer.
 
 24/36/48/72 Bilder pro Runde. Optional zweite Runde schräg von oben (auf der Website: hoch/runter bzw. Knopf ⤒).
@@ -31,3 +31,11 @@ Server-Dateien in `server/`: `upload.php` (meta/bild/fertig/liste/loeschen), `dr
 ## Bauen
 `secret.properties` (gitignored) mit `FK_URL`, `FK_CODE` anlegen, `local.properties` mit `sdk.dir`.
 Signierschlüssel liegt in `keystore/`, damit Updates sich über die alte Version installieren lassen.
+
+## Automatisch ausrichten (`Align.kt`, getestet in `AlignTest`)
+Nach der Aufnahme wird jede Runde ausgerichtet (Originale bleiben in `original/`, Schalter in der Produkt-Ansicht):
+- **Umriss** (ruhiger Hintergrund): Gegenstand vom Hintergrund trennen; die Höhe des Umrisses ist beim Drehen konstant →
+  Größe/Abstand und Höhe exakt angleichen; Drehachse aus gegenüberliegenden (gespiegelten) Ansichten → mittig; Zittern herausrechnen.
+- **Kanten** (unruhiger Hintergrund): Kantenbilder aufeinanderfolgender Bilder per Kreuzkorrelation übereinanderlegen,
+  Fehler über die geschlossene Runde verteilen (Stativ: Bildrand = stillstehender Hintergrund).
+Bildschirmfotos der Oberfläche: `gradle testReleaseUnitTest --tests '*Screens*'` → `app/build/screens/`.

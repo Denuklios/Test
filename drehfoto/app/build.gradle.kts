@@ -19,8 +19,8 @@ android {
         applicationId = "de.drehfoto"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         buildConfigField("String", "FK_URL", "\"${secret.getProperty("FK_URL", "")}\"")
         buildConfigField("String", "FK_CODE", "\"${secret.getProperty("FK_CODE", "")}\"")
     }
@@ -57,3 +57,19 @@ dependencies {
     implementation("androidx.camera:camera-view:$camerax")
     implementation("androidx.activity:activity-ktx:1.9.3")
 }
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+}
+android.testOptions.unitTests.isReturnDefaultValues = true
+tasks.withType<Test> {
+    testLogging { showStandardStreams = true; events("passed", "failed") }
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
+    maxHeapSize = "3g"
+}
+
+// Bildschirmfotos der Oberfläche (nur Test): ./gradlew testReleaseUnitTest --tests '*Screens*'
+dependencies {
+    testImplementation("org.robolectric:robolectric:4.14.1")
+}
+android.testOptions.unitTests.isIncludeAndroidResources = true

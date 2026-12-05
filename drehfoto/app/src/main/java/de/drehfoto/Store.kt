@@ -16,13 +16,14 @@ class Obj(
     var modus: String,
     var uploadedAt: Long = 0,
     var changedAt: Long = System.currentTimeMillis(),
+    var aligned: Boolean = false,
 ) {
     val frames get() = rings.sum()
     val isUploaded get() = uploadedAt >= changedAt && uploadedAt > 0
 
     fun toJson() = JSONObject().apply {
         put("id", id); put("name", name); put("created", created); put("modus", modus)
-        put("rings", JSONArray(rings)); put("uploadedAt", uploadedAt); put("changedAt", changedAt)
+        put("rings", JSONArray(rings)); put("uploadedAt", uploadedAt); put("changedAt", changedAt); put("aligned", aligned)
     }
 
     companion object {
@@ -31,7 +32,7 @@ class Obj(
             return Obj(
                 j.getString("id"), j.optString("name"), j.optLong("created"),
                 MutableList(r.length()) { r.getInt(it) }, j.optString("modus"),
-                j.optLong("uploadedAt"), j.optLong("changedAt"),
+                j.optLong("uploadedAt"), j.optLong("changedAt"), j.optBoolean("aligned"),
             )
         }
     }
@@ -80,8 +81,8 @@ class Prefs(ctx: Context) {
         set(v) = sp.edit().putString("modus", v).apply()
 }
 
-enum class Modus(val titel: String, val kurz: String) {
-    LAUFEN("Herumlaufen", "Laufen"),
-    HAND("Drehteller von Hand", "Teller Hand"),
-    MOTOR("Drehteller mit Motor", "Teller Motor"),
+enum class Modus(val titel: String, val kurz: String, val icon: Icon.Kind) {
+    LAUFEN("Rundgang", "Rundgang", Icon.Kind.ORBIT),
+    HAND("Drehteller", "Drehteller", Icon.Kind.PLATE),
+    MOTOR("Motorteller", "Motorteller", Icon.Kind.MOTOR),
 }

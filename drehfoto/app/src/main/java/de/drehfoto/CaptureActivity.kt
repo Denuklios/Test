@@ -56,11 +56,12 @@ import androidx.camera.video.Recording
 import androidx.camera.video.VideoCapture
 import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.PreviewView
-import de.drehfoto.Ui.button
 import de.drehfoto.Ui.dp
+import de.drehfoto.Ui.dpf
 import de.drehfoto.Ui.hbox
+import de.drehfoto.Ui.iconView
+import de.drehfoto.Ui.roundButton
 import de.drehfoto.Ui.rounded
-import de.drehfoto.Ui.rowButton
 import de.drehfoto.Ui.text
 import de.drehfoto.Ui.vbox
 import java.io.File
@@ -91,7 +92,9 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
     private lateinit var overlay: Overlay
     private lateinit var status: TextView
     private lateinit var hint: TextView
-    private lateinit var shutter: TextView
+    private lateinit var shutter: ShutterView
+    private lateinit var shutterLabel: TextView
+    private lateinit var topPill: TextView
     private lateinit var undoBtn: View
     private lateinit var doneBtn: View
     private lateinit var setupBar: LinearLayout
@@ -173,10 +176,15 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
         val root = vbox().apply { setBackgroundColor(Color.BLACK) }
         val w = resources.displayMetrics.widthPixels
         val h = resources.displayMetrics.heightPixels
-        val camH = min(w * 4 / 3, h - dp(250))
+        val camH = min(w * 4 / 3, h - dp(370))
         val camW = camH * 3 / 4
 
-        val camBox = FrameLayout(this)
+        val camBox = FrameLayout(this).apply {
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(v: View, out: android.graphics.Outline) { out.setRoundRect(0, 0, v.width, v.height, dpf(22f)) }
+            }
+            clipToOutline = true
+        }
         preview = PreviewView(this).apply {
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
             scaleType = PreviewView.ScaleType.FIT_CENTER
@@ -185,13 +193,23 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
         overlay = Overlay(this)
         camBox.addView(overlay, FrameLayout.LayoutParams(camW, camH))
 
-        // Auswahl oben (nur vor dem Start sichtbar)
-        setupBar = vbox(6)
-        modeRow = hbox(); countRow = hbox()
+        // Auswahl (nur vor dem Start sichtbar) – unter der Kamera, damit das Bildfeld frei bleibt
+        setupBar = vbox().apply { setPadding(dp(16), dp(14), dp(16), 0) }
+        modeRow = hbox().apply { background = rounded(Ui.SURFACE, dpf(18f), dp(1), Ui.STROKE); setPadding(dp(4), dp(4), dp(4), dp(4)) }
+        countRow = hbox().apply { gravity = Gravity.CENTER; setPadding(0, dp(10), 0, 0) }
         setupBar.addView(modeRow); setupBar.addView(countRow)
-        camBox.addView(setupBar, FrameLayout.LayoutParams(camW, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP))
-        root.addView(camBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, camH).apply { gravity = Gravity.CENTER_HORIZONTAL })
-        camBox.layoutParams = (camBox.layoutParams as LinearLayout.LayoutParams).apply { width = camW }
+
+        // Statusschild oben während der Aufnahme
+        topPill = text("", 14f, Color.WHITE).apply {
+            typeface = Ui.MEDIUM
+            background = rounded(0xB30B0F17.toInt(), dpf(16f))
+            setPadding(dp(14), dp(7), dp(14), dp(8))
+        }
+        camBox.addView(topPill, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(12) })
+
+        root.addView(camBox, LinearLayout.LayoutParams(camW, camH).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(10) })
+        root.addView(setupBar)
 
         preview.setOnTouchListener { v, e ->
             if (e.action == MotionEvent.ACTION_UP) {
@@ -205,111 +223,126 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
             true
         }
 
-        val ctrl = vbox(14)
-        status = text("", 20f, Ui.TEXT, bold = true).apply { gravity = Gravity.CENTER }
-        hint = text("", 14f, Ui.MUTED).apply { gravity = Gravity.CENTER }
+        val ctrl = vbox().apply { setPadding(dp(22), dp(12), dp(22), dp(16)); gravity = Gravity.CENTER_HORIZONTAL }
+        status = text("", 18f, Ui.TEXT).apply { gravity = Gravity.CENTER; typeface = Ui.BOLD }
+        hint = text("", 13.5f, Ui.MUTED).apply { gravity = Gravity.CENTER; maxLines = 3; setPadding(0, dp(4), 0, 0) }
         ctrl.addView(status); ctrl.addView(hint)
+        ctrl.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
 
-        val row = hbox().apply { gravity = Gravity.CENTER; setPadding(0, dp(12), 0, 0) }
-        undoBtn = text("↶\nZurück", 13f, Ui.TEXT).apply {
-            gravity = Gravity.CENTER; setPadding(dp(8), dp(8), dp(8), dp(8)); setOnClickListener { undo() }
+        val row = hbox().apply { gravity = Gravity.CENTER }
+        fun side(kind: Icon.Kind, label: String, click: () -> Unit) = vbox().apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            addView(roundButton(kind, 52, 0xFF1C2433.toInt()) { click() })
+            addView(text(label, 12f, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, 0) })
         }
-        shutter = TextView(this).apply {
-            gravity = Gravity.CENTER; textSize = 15f; setTextColor(Ui.BG)
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
-            background = rounded(Ui.ACCENT, dp(40).toFloat(), dp(4), Color.WHITE)
-            setOnClickListener { onShutter() }
-        }
-        doneBtn = text("✓\nFertig", 13f, Ui.TEXT).apply {
-            gravity = Gravity.CENTER; setPadding(dp(8), dp(8), dp(8), dp(8)); setOnClickListener { finishEarly() }
-        }
-        row.addView(undoBtn, LinearLayout.LayoutParams(dp(80), dp(80)))
-        row.addView(shutter, LinearLayout.LayoutParams(dp(80), dp(80)).apply { marginStart = dp(24); marginEnd = dp(24) })
-        row.addView(doneBtn, LinearLayout.LayoutParams(dp(80), dp(80)))
+        undoBtn = side(Icon.Kind.UNDO, "Zurück") { undo() }
+        doneBtn = side(Icon.Kind.CHECK, "Fertig") { finishEarly() }
+        shutter = ShutterView(this).apply { setOnClickListener { onShutter() } }
+        row.addView(undoBtn, LinearLayout.LayoutParams(dp(76), ViewGroup.LayoutParams.WRAP_CONTENT))
+        row.addView(shutter, LinearLayout.LayoutParams(dp(84), dp(84)).apply { marginStart = dp(26); marginEnd = dp(26) })
+        row.addView(doneBtn, LinearLayout.LayoutParams(dp(76), ViewGroup.LayoutParams.WRAP_CONTENT))
         ctrl.addView(row)
+        shutterLabel = text("", 12.5f, Ui.MUTED).apply { gravity = Gravity.CENTER; typeface = Ui.MEDIUM; setPadding(0, dp(8), 0, 0) }
+        ctrl.addView(shutterLabel)
         root.addView(ctrl, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
         refreshSetup()
         refresh()
     }
 
-    private fun chip(label: String, on: Boolean, click: () -> Unit) = text(label, 13f, if (on) Ui.BG else Ui.TEXT).apply {
-        gravity = Gravity.CENTER
-        background = rounded(if (on) Ui.ACCENT else 0xAA1A2233.toInt(), dp(14).toFloat())
-        setPadding(dp(8), dp(7), dp(8), dp(7))
-        setOnClickListener { click() }
-        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
-    }
-
     private fun refreshSetup() {
         modeRow.removeAllViews(); countRow.removeAllViews()
-        for (m in Modus.entries) modeRow.addView(chip(m.kurz, m == modus) {
-            if (m != modus) {
-                modus = m; prefs.modus = m.name; refreshSetup(); bindCamera()
-                if (m == Modus.LAUFEN) startSensors() else sensors?.unregisterListener(this)
-                refresh()
+        for (m in Modus.entries) {
+            val on = m == modus
+            val seg = vbox().apply {
+                gravity = Gravity.CENTER
+                background = if (on) Ui.gradient(dpf(14f)) else null
+                setPadding(dp(4), dp(8), dp(4), dp(7))
+                setOnClickListener {
+                    if (m != modus) {
+                        modus = m; prefs.modus = m.name; refreshSetup(); bindCamera()
+                        if (m == Modus.LAUFEN) startSensors() else sensors?.unregisterListener(this@CaptureActivity)
+                        refresh()
+                    }
+                }
+                addView(iconView(m.icon, if (on) Ui.ON_ACCENT else Ui.TEXT, 22).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply { gravity = Gravity.CENTER_HORIZONTAL }
+                })
+                addView(text(m.kurz, 12.5f, if (on) Ui.ON_ACCENT else Ui.TEXT).apply { typeface = Ui.MEDIUM; setPadding(0, dp(3), 0, 0) })
             }
+            modeRow.addView(seg, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        countRow.addView(text("Bilder", 12.5f, 0xCCFFFFFF.toInt()).apply {
+            setPadding(dp(4), dp(5), dp(4), dp(6))
         })
-        for (c in listOf(24, 36, 48, 72)) countRow.addView(chip("$c Bilder", c == count) {
-            count = c; prefs.count = c; refreshSetup(); refresh()
-        })
+        for (c in listOf(24, 36, 48, 72)) {
+            val on = c == count
+            countRow.addView(text("$c", 13f, if (on) Ui.ON_ACCENT else Color.WHITE).apply {
+                typeface = Ui.MEDIUM; gravity = Gravity.CENTER
+                background = if (on) Ui.gradient(dpf(13f)) else rounded(Ui.SURFACE, dpf(13f), dp(1), Ui.STROKE)
+                setPadding(dp(12), dp(5), dp(12), dp(6))
+                setOnClickListener { count = c; prefs.count = c; refreshSetup(); refresh() }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6) })
+        }
         setupBar.visibility = if (running || shots > 0 || rings.isNotEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun refresh() {
-        setupBar.visibility = if (running || shots > 0 || rings.isNotEmpty()) View.GONE else View.VISIBLE
-        val ringTxt = if (ring == 1) " · 2. Runde" else ""
+        val setup = !(running || shots > 0 || rings.isNotEmpty())
+        setupBar.visibility = if (setup) View.VISIBLE else View.GONE
+        val ringTxt = if (ring == 1) " · Runde 2" else ""
+        val st = "%.0f".format(step)
         when {
             !running -> {
-                status.text = if (ring == 1) "2. Runde: Handy etwas höher, schräg von oben" else modus.titel
-                hint.text = when (modus) {
-                    Modus.LAUFEN -> "Gegenstand in das helle Quadrat. Start drücken und dann langsam einmal rundherum gehen – " +
-                        "Abstand und Höhe gleich halten. Die App löst alle ${"%.0f".format(step)}° von selbst aus."
-                    Modus.HAND -> "Handy fest hinstellen (Stativ). Start drücken, dann den Teller jeweils um ${"%.0f".format(step)}° " +
-                        "weiterdrehen und loslassen – sobald das Bild ruhig ist, wird fotografiert."
-                    Modus.MOTOR -> "Handy fest hinstellen, Drehteller einschalten, dann Start. Die App filmt und merkt selbst, " +
-                        "wann eine Runde voll ist. Daraus werden $count Bilder."
+                status.text = if (ring == 1) "Runde 2 – schräg von oben" else modus.titel
+                hint.text = if (ring == 1) "Handy etwas höher halten und leicht nach unten neigen, dann Start."
+                else when (modus) {
+                    Modus.LAUFEN -> "Produkt ins helle Feld. Start drücken, dann langsam einmal herumgehen – die App löst alle $st° selbst aus."
+                    Modus.HAND -> "Handy aufs Stativ. Nach dem Start den Teller um $st° weiterdrehen und loslassen – das Foto kommt von selbst."
+                    Modus.MOTOR -> "Handy aufs Stativ, Teller einschalten, Start. Die App erkennt, wann die Runde voll ist."
                 }
-                shutter.text = "START"
+                shutter.mode = if (modus == Modus.MOTOR) ShutterView.Mode.RECORD else ShutterView.Mode.PHOTO
+                shutterLabel.text = "Start"
+                topPill.visibility = if (ring == 1) View.VISIBLE else View.GONE
+                topPill.text = "Runde 2"
                 undoBtn.visibility = View.INVISIBLE
                 doneBtn.visibility = View.INVISIBLE
             }
             modus == Modus.MOTOR -> {
                 val sec = (SystemClock.elapsedRealtime() - recStart) / 1000
-                status.text = "● Aufnahme ${sec} s$ringTxt"
-                hint.text = if (refSig == null) "Startbild wird gemerkt …"
-                else "Stoppt automatisch nach einer vollen Runde. Oder selbst stoppen, wenn der Gegenstand wieder wie am Anfang steht."
-                shutter.text = "STOPP"
+                status.text = if (refSig == null) "Startbild wird gemerkt …" else "Dreht sich …"
+                hint.text = "Stoppt nach einer vollen Runde von selbst. Oder Stopp drücken, sobald das Produkt wieder wie am Anfang steht."
+                shutter.mode = ShutterView.Mode.STOP
+                shutterLabel.text = "Stopp"
+                topPill.visibility = View.VISIBLE
+                topPill.text = "●  ${sec / 60}:%02d$ringTxt".format(sec % 60)
                 undoBtn.visibility = View.INVISIBLE
                 doneBtn.visibility = View.INVISIBLE
             }
             else -> {
-                status.text = "Foto $shots von $count$ringTxt"
+                status.text = "Foto $shots von $count"
                 hint.text = when (modus) {
                     Modus.LAUFEN -> if (yaw.isNaN()) "Kein Lagesensor – bitte bei jedem Schritt selbst auslösen (Knopf oder Lautstärketaste)."
                     else {
                         val tilt = if (startPitch.isNaN()) 0.0 else Math.toDegrees(pitch - startPitch)
-                        val turned = abs(total)
-                        "Gedreht: ${"%.0f".format(turned)}° – weiter gehen" +
-                            if (abs(tilt) > 6) "\nNeigung ${"%+.0f".format(tilt)}° – wie beim ersten Foto halten" else ""
+                        if (abs(tilt) > 6) "Neigung ${"%+.0f".format(tilt)}° – Handy wieder so halten wie beim ersten Foto"
+                        else "Weiter so – langsam herumgehen, Abstand gleich halten"
                     }
-                    Modus.HAND -> "Teller um ${"%.0f".format(step)}° weiterdrehen und loslassen. Das blasse Bild zeigt das letzte Foto."
+                    Modus.HAND -> "Teller um $st° weiterdrehen und loslassen. Das blasse Bild zeigt das letzte Foto."
                     Modus.MOTOR -> ""
                 }
-                shutter.text = "📷"
-                shutter.textSize = 26f
+                shutter.mode = ShutterView.Mode.PHOTO
+                shutterLabel.text = "Selbst auslösen"
+                topPill.visibility = View.VISIBLE
+                topPill.text = (if (modus == Modus.LAUFEN && !yaw.isNaN()) "${"%.0f".format(abs(total))}°  ·  " else "") + "$shots / $count$ringTxt"
                 undoBtn.visibility = if (shots > 1) View.VISIBLE else View.INVISIBLE
                 doneBtn.visibility = if (shots >= 8) View.VISIBLE else View.INVISIBLE
             }
         }
-        if (shutter.text != "📷") shutter.textSize = 15f
-        overlay.count = count
-        overlay.shots = shots
-        overlay.angle = when {
-            modus == Modus.LAUFEN && running -> abs(total)
-            modus == Modus.MOTOR && running && periodMs == 0L && refSig != null -> -1.0
-            else -> shots * step
-        }
+        shutter.count = count
+        shutter.shots = shots
+        shutter.angle = if (modus == Modus.LAUFEN && running && !yaw.isNaN()) abs(total) else -1.0
+        shutter.invalidate()
         overlay.warnTilt = modus == Modus.LAUFEN && running && !yaw.isNaN() && !startPitch.isNaN() && abs(Math.toDegrees(pitch - startPitch)) > 6
         overlay.invalidate()
     }
@@ -467,7 +500,7 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
         val b = AlertDialog.Builder(this).setTitle(if (ring == 0) "Runde fertig – $n Bilder" else "Zweite Runde fertig – $n Bilder")
             .setCancelable(false)
             .setPositiveButton("Speichern") { _, _ -> askName() }
-        if (ring == 0) b.setMessage("Optional: eine zweite Runde schräg von oben – dann kann man auf der Website auch von oben draufschauen.")
+        if (ring == 0) b.setMessage("Optional: eine zweite Runde schräg von oben – dann kann man auf der Website auch von oben draufschauen. Danach wird automatisch ausgerichtet.")
             .setNeutralButton("2. Runde von oben") { _, _ -> ring = 1; shots = 0; overlay.ghost = null; refresh() }
         b.setNegativeButton("Runde wiederholen") { _, _ ->
             rings.removeAt(ring); shots = 0; overlay.ghost = null; overlay.first = null
@@ -483,7 +516,7 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
             setText("Objekt " + SimpleDateFormat("d.M. HH:mm", Locale.GERMANY).format(Date()))
             selectAll()
         }
-        AlertDialog.Builder(this).setTitle("Wie heißt der Gegenstand?")
+        AlertDialog.Builder(this).setTitle("Wie heißt das Produkt?")
             .setView(FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(et) })
             .setCancelable(false)
             .setPositiveButton("Speichern") { _, _ -> save(et.text.toString().trim().ifEmpty { "Objekt" }) }
@@ -498,7 +531,7 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
         if (!d.renameTo(target)) { d.copyRecursively(target, true); d.deleteRecursively() }
         val o = Obj(id, name, System.currentTimeMillis(), rings.toMutableList(), modus.name)
         Store.save(this, o)
-        startActivity(Intent(this, ViewerActivity::class.java).putExtra("id", id).putExtra("upload", true))
+        startActivity(Intent(this, ViewerActivity::class.java).putExtra("id", id).putExtra("neu", true))
         finish()
     }
 
@@ -669,7 +702,7 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
         Thread {
             try {
                 Bilder.extractFrames(videoFile, start, period, count, { Store.frame(this, WORK, ring, it) }) { n ->
-                    runOnUiThread { status.text = "Bild $n von $count wird gespeichert …"; overlay.shots = n; overlay.angle = n * step; overlay.invalidate() }
+                    runOnUiThread { status.text = "Bild $n von $count wird gespeichert …"; shutter.shots = n; shutter.invalidate() }
                 }
                 videoFile.delete()
                 runOnUiThread {
@@ -686,28 +719,24 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
 
     // ---------------------------------------------------------------- Overlay
 
-    /** Helles Quadrat, blasses Vorgängerbild, Fortschrittsrad */
+    /** Helles Feld mit Eckwinkeln, blasses Vorgängerbild, Raster */
     class Overlay(ctx: Context) : View(ctx) {
         var ghost: Bitmap? = null
         var first: Bitmap? = null
-        var count = 36
-        var shots = 0
-        var angle = 0.0
         var warnTilt = false
         private var flashUntil = 0L
         private var focusX = -1f; private var focusY = -1f; private var focusUntil = 0L
-        private val dim = Paint().apply { color = 0x99000000.toInt() }
-        private val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.WHITE; strokeWidth = 3f }
-        private val grid = Paint().apply { color = 0x33FFFFFF; strokeWidth = 1.5f }
-        private val ghostP = Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = 90 }
-        private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 5f; strokeCap = Paint.Cap.ROUND }
-        private val ptr = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; strokeWidth = 6f; strokeCap = Paint.Cap.ROUND }
-        private val bgCircle = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x88000000.toInt() }
+        private val dim = Paint().apply { color = 0x8C000000.toInt() }
+        private val corner = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+        private val grid = Paint().apply { color = 0x26FFFFFF; strokeWidth = 1.2f }
+        private val ghostP = Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = 85 }
+        private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Ui.ACCENT }
 
-        fun flash() { flashUntil = SystemClock.uptimeMillis() + 120; invalidate(); postDelayed({ invalidate() }, 130) }
+        fun flash() { flashUntil = SystemClock.uptimeMillis() + 110; invalidate(); postDelayed({ invalidate() }, 120) }
         fun focus(x: Float, y: Float) { focusX = x; focusY = y; focusUntil = SystemClock.uptimeMillis() + 900; invalidate(); postDelayed({ invalidate() }, 950) }
 
         override fun onDraw(c: Canvas) {
+            val d = resources.displayMetrics.density
             val w = width.toFloat(); val h = height.toFloat()
             val s = min(w, h)
             val top = (h - s) / 2; val left = (w - s) / 2
@@ -719,28 +748,77 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
                 c.drawLine(left + s * i / 3, top, left + s * i / 3, top + s, grid)
                 c.drawLine(left, top + s * i / 3, left + s, top + s * i / 3, grid)
             }
-            frame.color = if (warnTilt) Ui.WARN else Color.WHITE
-            c.drawRect(sq, frame)
-
-            // Fortschrittsrad unten rechts im Quadrat
-            val r = s * 0.11f
-            val cx = sq.right - r - 16; val cy = sq.bottom - r - 16
-            c.drawCircle(cx, cy, r + 10, bgCircle)
-            for (i in 0 until count) {
-                val a = Math.toRadians(i * 360.0 / count - 90)
-                tick.color = if (i < shots) Ui.ACCENT else 0x66FFFFFF
-                val r1 = r * 0.78f; val r2 = r
-                c.drawLine(cx + (r1 * Math.cos(a)).toFloat(), cy + (r1 * Math.sin(a)).toFloat(),
-                    cx + (r2 * Math.cos(a)).toFloat(), cy + (r2 * Math.sin(a)).toFloat(), tick)
+            // Eckwinkel
+            corner.color = if (warnTilt) Ui.WARN else Color.WHITE
+            corner.strokeWidth = 3.5f * d
+            val inset = 10 * d; val len = 26 * d
+            val l = sq.left + inset; val t = sq.top + inset; val r = sq.right - inset; val b = sq.bottom - inset
+            val p = android.graphics.Path().apply {
+                moveTo(l, t + len); lineTo(l, t); lineTo(l + len, t)
+                moveTo(r - len, t); lineTo(r, t); lineTo(r, t + len)
+                moveTo(r, b - len); lineTo(r, b); lineTo(r - len, b)
+                moveTo(l + len, b); lineTo(l, b); lineTo(l, b - len)
             }
-            if (angle >= 0) {
-                val a = Math.toRadians(angle - 90)
-                c.drawLine(cx, cy, cx + (r * 0.65f * Math.cos(a)).toFloat(), cy + (r * 0.65f * Math.sin(a)).toFloat(), ptr)
-            }
+            c.drawPath(p, corner)
+            // kleines Kreuz in der Mitte
+            corner.strokeWidth = 1.5f * d; corner.color = 0x99FFFFFF.toInt()
+            val cx = sq.centerX(); val cy = sq.centerY(); val k = 8 * d
+            c.drawLine(cx - k, cy, cx + k, cy, corner); c.drawLine(cx, cy - k, cx, cy + k, corner)
             if (focusX >= 0 && SystemClock.uptimeMillis() < focusUntil) {
-                frame.color = Ui.ACCENT; c.drawCircle(focusX, focusY, 50f, frame)
+                ring.strokeWidth = 2 * d; c.drawCircle(focusX, focusY, 34 * d, ring)
             }
-            if (SystemClock.uptimeMillis() < flashUntil) c.drawColor(0x88FFFFFF.toInt())
+            if (SystemClock.uptimeMillis() < flashUntil) c.drawColor(0x77FFFFFF)
         }
     }
+}
+
+/** Auslöser mit Fortschrittsring: Striche rundherum = Bilder der Runde, Zeiger = gedrehter Winkel. */
+class ShutterView(ctx: Context) : View(ctx) {
+    enum class Mode { PHOTO, RECORD, STOP }
+    var mode = Mode.PHOTO
+    var count = 36
+    var shots = 0
+    var angle = -1.0
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    init { isClickable = true }
+
+    override fun onDraw(c: Canvas) {
+        val d = resources.displayMetrics.density
+        val cx = width / 2f; val cy = height / 2f
+        val rOut = min(width, height) / 2f - 2 * d
+        // Striche
+        p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND
+        p.strokeWidth = (if (count > 48) 2.2f else 3f) * d
+        for (i in 0 until count) {
+            val a = Math.toRadians(i * 360.0 / count - 90)
+            p.color = if (i < shots) (if (i % 2 == 0) Ui.ACCENT else Ui.ACCENT2) else 0x40FFFFFF
+            val r1 = rOut - 7 * d
+            c.drawLine(cx + (r1 * Math.cos(a)).toFloat(), cy + (r1 * Math.sin(a)).toFloat(),
+                cx + (rOut * Math.cos(a)).toFloat(), cy + (rOut * Math.sin(a)).toFloat(), p)
+        }
+        if (angle >= 0) {
+            val a = Math.toRadians(angle - 90)
+            p.color = Color.WHITE; p.style = Paint.Style.FILL
+            c.drawCircle(cx + (rOut * Math.cos(a)).toFloat(), cy + (rOut * Math.sin(a)).toFloat(), 4.5f * d, p)
+        }
+        // Knopf
+        val rIn = rOut - 13 * d
+        p.style = Paint.Style.FILL
+        val pressed = isPressed
+        when (mode) {
+            Mode.PHOTO -> { p.color = if (pressed) 0xFFCBD5E1.toInt() else Color.WHITE; c.drawCircle(cx, cy, rIn, p) }
+            Mode.RECORD -> {
+                p.color = Color.WHITE; c.drawCircle(cx, cy, rIn, p)
+                p.color = 0xFFEF4444.toInt(); c.drawCircle(cx, cy, rIn - 5 * d, p)
+            }
+            Mode.STOP -> {
+                p.color = Color.WHITE; c.drawCircle(cx, cy, rIn, p)
+                p.color = 0xFFEF4444.toInt(); val q = rIn * 0.42f
+                c.drawRoundRect(RectF(cx - q, cy - q, cx + q, cy + q), 5 * d, 5 * d, p)
+            }
+        }
+    }
+
+    override fun drawableStateChanged() { super.drawableStateChanged(); invalidate() }
 }

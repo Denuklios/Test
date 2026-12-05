@@ -127,7 +127,7 @@ class UpdateReceiver : BroadcastReceiver() {
                 confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 try { ctx.startActivity(confirm) } catch (_: Exception) {}
                 val tap = PendingIntent.getActivity(ctx, 10, confirm, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                Updater.notify(ctx, 7, "DrehFoto-Update bereit", "Tippen, um das Update zu installieren", tap)
+                Updater.notify(ctx, 7, "Rundblick-Update bereit", "Tippen, um das Update zu installieren", tap)
             }
             PackageInstaller.STATUS_SUCCESS -> {
                 Updater.setStatus(ctx, null)

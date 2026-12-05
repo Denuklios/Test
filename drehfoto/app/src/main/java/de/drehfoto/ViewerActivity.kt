@@ -8,135 +8,214 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Shader
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import de.drehfoto.Ui.button
+import de.drehfoto.Ui.Style
+import de.drehfoto.Ui.badge
 import de.drehfoto.Ui.card
+import de.drehfoto.Ui.divider
 import de.drehfoto.Ui.dp
+import de.drehfoto.Ui.dpf
 import de.drehfoto.Ui.hbox
-import de.drehfoto.Ui.rowButton
+import de.drehfoto.Ui.pill
+import de.drehfoto.Ui.pillRow
+import de.drehfoto.Ui.roundButton
+import de.drehfoto.Ui.rounded
+import de.drehfoto.Ui.switchRow
 import de.drehfoto.Ui.text
+import de.drehfoto.Ui.title
 import de.drehfoto.Ui.vbox
 import kotlin.math.abs
 import kotlin.math.min
 
-/** Ansicht eines Gegenstands: drehen, hochladen, Link/Einbau-Code. */
+/** Ein Produkt: drehen, ausrichten, online stellen, Link/Einbau-Code. */
 class ViewerActivity : Activity() {
     private lateinit var obj: Obj
     private lateinit var spin: SpinView
     private lateinit var content: LinearLayout
-    private var uploading = false
-    private var uploadErr: String? = null
-    private var progress: ProgressBar? = null
-    private var progressText: TextView? = null
+    private lateinit var ringRow: LinearLayout
+    private lateinit var nameView: TextView
+    private var busy: String? = null          // „Wird ausgerichtet“ / „Wird online gestellt“
+    private var err: String? = null
+    private var bar: Bar? = null
+    private var barText: TextView? = null
+    private var side = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         obj = Store.load(this, intent.getStringExtra("id") ?: "") ?: run { finish(); return }
-        val scroll = ScrollView(this)
-        val root = vbox(16)
+        val scroll = ScrollView(this).apply { setBackgroundColor(Ui.BG); isVerticalScrollBarEnabled = false }
+        val root = vbox().apply { setPadding(dp(20), dp(16), dp(20), dp(24)) }
         scroll.addView(root)
-        spin = SpinView(this)
-        val side = resources.displayMetrics.widthPixels - dp(32)
-        root.addView(spin, LinearLayout.LayoutParams(side, side).apply { bottomMargin = dp(8) })
-        root.addView(text(if (obj.rings.size > 1) "Zum Drehen wischen · hoch/runter = Ansicht von oben" else "Zum Drehen wischen", 13f, Ui.MUTED).apply {
-            gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(12))
-        })
-        content = vbox()
+
+        val top = hbox().apply { setPadding(0, 0, 0, dp(14)) }
+        top.addView(roundButton(Icon.Kind.BACK, 44, Ui.SURFACE) { finish() })
+        nameView = title(obj.name, 22f).apply {
+            maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(14), 0, dp(8), 0)
+            setOnClickListener { rename() }
+        }
+        top.addView(nameView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        top.addView(roundButton(Icon.Kind.EDIT, 44, Ui.SURFACE) { rename() })
+        root.addView(top)
+
+        side = resources.displayMetrics.widthPixels - dp(40)
+        spin = SpinView(this).apply {
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, out: Outline) { out.setRoundRect(0, 0, v.width, v.height, dpf(24f)) }
+            }
+            clipToOutline = true
+        }
+        root.addView(spin, LinearLayout.LayoutParams(side, side))
+        ringRow = hbox().apply { gravity = Gravity.CENTER; setPadding(0, dp(12), 0, dp(4)) }
+        root.addView(ringRow)
+        content = vbox().apply { setPadding(0, dp(10), 0, 0) }
         root.addView(content)
         setContentView(scroll)
+
+        loadFrames()
+        refresh()
+        if (intent.getBooleanExtra("neu", false)) {
+            if (!obj.aligned) align(thenUpload = true) else if (!obj.isUploaded) upload()
+        }
+    }
+
+    override fun onDestroy() { if (::spin.isInitialized) spin.stop(); super.onDestroy() }
+
+    private fun loadFrames() {
         Thread {
             val maxSide = if (obj.frames > 48) 480 else min(side, 720)
             val rings = obj.rings.mapIndexed { r, n -> (0 until n).mapNotNull { Bilder.loadScaled(Store.frame(this, obj.id, r, it), maxSide) } }
-            runOnUiThread { spin.setFrames(rings) }
+            runOnUiThread { spin.setFrames(rings); refreshRings() }
         }.start()
-        refresh()
-        if (intent.getBooleanExtra("upload", false) && !obj.isUploaded) upload()
     }
 
-    override fun onDestroy() { spin.stop(); super.onDestroy() }
+    private fun refreshRings() {
+        ringRow.removeAllViews()
+        if (obj.rings.size < 2) {
+            ringRow.addView(text("Wischen zum Drehen", 13f, Ui.FAINT))
+            return
+        }
+        val seg = hbox().apply { background = rounded(Ui.SURFACE, dpf(14f), dp(1), Ui.STROKE); setPadding(dp(4), dp(4), dp(4), dp(4)) }
+        listOf("Seitlich", "Von oben").forEachIndexed { i, s ->
+            val on = spin.ring == i
+            seg.addView(text(s, 13.5f, if (on) Ui.ON_ACCENT else Ui.MUTED).apply {
+                typeface = Ui.MEDIUM; gravity = Gravity.CENTER
+                background = if (on) Ui.gradient(dpf(11f)) else null
+                setPadding(dp(16), dp(7), dp(16), dp(8))
+                setOnClickListener { spin.switchRing(i); refreshRings() }
+            })
+        }
+        ringRow.addView(seg)
+        spin.onRingChanged = { refreshRings() }
+    }
 
     private fun refresh() {
         content.removeAllViews()
-        val head = card()
-        head.addView(text(obj.name, 22f, Ui.TEXT, bold = true).apply { setOnClickListener { rename() } })
-        head.addView(text("${obj.frames} Bilder · ${Modus.entries.firstOrNull { it.name == obj.modus }?.titel ?: ""}" +
-            if (obj.rings.size > 1) " · 2 Runden" else "", 14f, Ui.MUTED))
-        content.addView(head)
+        val modus = Modus.entries.firstOrNull { it.name == obj.modus }
 
+        // Online
         val web = card()
+        val b = busy
         when {
-            uploading -> {
-                web.addView(text("⬆ Wird hochgeladen …", 17f, Ui.TEXT, bold = true))
-                progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = obj.frames }
-                web.addView(progress)
-                progressText = text("", 13f, Ui.MUTED); web.addView(progressText)
+            b != null -> {
+                web.addView(text(b, 17f, Ui.TEXT, bold = true))
+                bar = Bar(this)
+                web.addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(8)).apply { topMargin = dp(14); bottomMargin = dp(8) })
+                barText = text("", 13f, Ui.MUTED); web.addView(barText)
             }
             obj.isUploaded -> {
-                web.addView(text("✓ Online – auf der Website drehbar", 17f, Ui.OK, bold = true))
-                web.addView(text(Uploader.viewUrl(obj.id), 13f, Ui.MUTED).apply { setTextIsSelectable(true) })
-                val r1 = hbox()
-                r1.addView(rowButton("Link teilen", primary = true) { share() })
-                r1.addView(rowButton("Ansehen") { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Uploader.viewUrl(obj.id)))) })
-                web.addView(r1)
-                web.addView(button("Einbau-Code für die Website kopieren") {
-                    copy("Einbau-Code", Uploader.embedCode(obj.id))
-                    AlertDialog.Builder(this).setTitle("Einbau-Code kopiert")
-                        .setMessage("Einfach in die Produktseite einfügen:\n\n${Uploader.embedCode(obj.id)}\n\n" +
-                            "Geht es nur mit einem iframe (z. B. Shop-Baukasten), dann lange hier drücken für die iframe-Variante.")
-                        .setPositiveButton("OK", null)
-                        .setNeutralButton("iframe kopieren") { _, _ -> copy("iframe", Uploader.iframeCode(obj.id)) }
-                        .show()
+                val h = hbox()
+                h.addView(text("Auf der Website", 17f, Ui.TEXT, bold = true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                h.addView(badge("● Online", Ui.OK))
+                web.addView(h)
+                web.addView(text(Uploader.viewUrl(obj.id).removePrefix("https://"), 13f, Ui.FAINT).apply {
+                    setPadding(0, dp(6), 0, dp(4)); maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE
                 })
+                web.addView(pillRow(
+                    pill("Link teilen", Icon.Kind.SHARE, Style.PRIMARY) { share() },
+                    pill("Ansehen", Icon.Kind.GLOBE) { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Uploader.viewUrl(obj.id)))) },
+                ))
+                web.addView(pill("Einbau-Code für die Website", Icon.Kind.CODE) { embed() })
             }
             else -> {
-                if (uploadErr != null) {
-                    web.addView(text("⚠ Hochladen hat nicht geklappt", 17f, Ui.WARN, bold = true))
-                    web.addView(text(uploadErr!!, 13f, Ui.MUTED))
+                if (err != null) {
+                    web.addView(text("Online stellen hat nicht geklappt", 17f, Ui.WARN, bold = true))
+                    web.addView(text(err!!, 13f, Ui.MUTED).apply { setPadding(0, dp(4), 0, 0) })
                 } else {
-                    web.addView(text(if (obj.uploadedAt > 0) "Geändert – noch nicht online" else "Noch nicht online", 17f, Ui.TEXT, bold = true))
-                    web.addView(text("Lädt die Bilder auf wunsch-fabrik.dk. Danach gibt es einen Link und einen Einbau-Code für die Website.", 13f, Ui.MUTED))
+                    val h = hbox()
+                    h.addView(text(if (obj.uploadedAt > 0) "Geändert" else "Noch nicht online", 17f, Ui.TEXT, bold = true),
+                        LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                    h.addView(badge("Entwurf", Ui.MUTED))
+                    web.addView(h)
+                    web.addView(text("Danach gibt es einen Link und einen Einbau-Code für deine Website.", 13.5f, Ui.MUTED).apply { setPadding(0, dp(4), 0, 0) })
                 }
-                web.addView(button(if (uploadErr != null) "Nochmal versuchen" else "Hochladen", primary = true) { upload() })
+                web.addView(pill(if (err != null) "Nochmal versuchen" else "Online stellen", Icon.Kind.CLOUD, Style.PRIMARY) { upload() })
             }
         }
         content.addView(web)
 
-        val more = card()
-        val r2 = hbox()
-        r2.addView(rowButton("Umbenennen") { rename() })
-        r2.addView(rowButton("Löschen") { delete() })
-        more.addView(r2)
-        content.addView(more)
+        // Einstellungen
+        val set = card()
+        set.addView(switchRow(Icon.Kind.SPARK, "Automatisch ausrichten",
+            "Gleicht Verrutschen, Höhe und Abstand zwischen den Bildern aus", obj.aligned) { on ->
+            if (busy != null) return@switchRow
+            if (on) align(thenUpload = obj.uploadedAt > 0)
+            else Thread { Ausrichten.undo(this, obj); runOnUiThread { loadFrames(); refresh(); if (obj.uploadedAt > 0) upload() } }.start()
+        })
+        set.addView(divider())
+        set.addView(text("${obj.frames} Bilder · ${modus?.titel ?: ""}" + if (obj.rings.size > 1) " · 2 Runden" else "", 13f, Ui.FAINT))
+        content.addView(set)
+
+        content.addView(pill("Produkt löschen", Icon.Kind.TRASH, Style.DANGER) { delete() })
     }
 
-    private fun upload() {
-        if (uploading) return
-        uploading = true; uploadErr = null
+    private fun progress(done: Int, total: Int, what: String) = runOnUiThread {
+        bar?.value = done.toFloat() / total
+        barText?.text = "$what $done von $total"
+    }
+
+    private fun align(thenUpload: Boolean) {
+        if (busy != null) return
+        busy = "Bilder werden ausgerichtet …"; err = null
         refresh()
         Thread {
             try {
-                Uploader.upload(this, obj) { done, total ->
-                    runOnUiThread { progress?.progress = done; progressText?.text = "Bild $done von $total" }
-                }
-                runOnUiThread { uploading = false; refresh(); Toast.makeText(this, "Online!", Toast.LENGTH_SHORT).show() }
+                Ausrichten.run(this, obj) { d, t -> progress(d, t, "Schritt") }
+                runOnUiThread { busy = null; loadFrames(); refresh(); if (thenUpload) upload() }
             } catch (e: Exception) {
-                runOnUiThread { uploading = false; uploadErr = e.message ?: e.toString(); refresh() }
+                runOnUiThread { busy = null; err = "Ausrichten: ${e.message}"; refresh() }
+            }
+        }.start()
+    }
+
+    private fun upload() {
+        if (busy != null) return
+        busy = "Wird online gestellt …"; err = null
+        refresh()
+        Thread {
+            try {
+                Uploader.upload(this, obj) { d, t -> progress(d, t, "Bild") }
+                runOnUiThread { busy = null; refresh(); Toast.makeText(this, "Online!", Toast.LENGTH_SHORT).show() }
+            } catch (e: Exception) {
+                runOnUiThread { busy = null; err = e.message ?: e.toString(); refresh() }
             }
         }.start()
     }
@@ -145,6 +224,15 @@ class ViewerActivity : Activity() {
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "${obj.name} – rundherum ansehen: ${Uploader.viewUrl(obj.id)}")
         }, "Link teilen"))
+    }
+
+    private fun embed() {
+        copy("Einbau-Code", Uploader.embedCode(obj.id))
+        AlertDialog.Builder(this).setTitle("Einbau-Code kopiert")
+            .setMessage("In die Produktseite einfügen – dort erscheint die drehbare Ansicht:\n\n${Uploader.embedCode(obj.id)}")
+            .setPositiveButton("OK", null)
+            .setNeutralButton("Lieber als iframe") { _, _ -> copy("iframe-Code", Uploader.iframeCode(obj.id)) }
+            .show()
     }
 
     private fun copy(label: String, s: String) {
@@ -158,9 +246,9 @@ class ViewerActivity : Activity() {
             .setView(FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(et) })
             .setPositiveButton("OK") { _, _ ->
                 obj.name = et.text.toString().trim().ifEmpty { obj.name }
-                val wasOnline = obj.isUploaded
+                val wasOnline = obj.uploadedAt > 0
                 obj.changedAt = System.currentTimeMillis()
-                Store.save(this, obj); refresh()
+                Store.save(this, obj); nameView.text = obj.name; refresh()
                 if (wasOnline) upload()   // Name auch online ändern
             }.setNegativeButton("Abbrechen", null).show()
     }
@@ -171,11 +259,11 @@ class ViewerActivity : Activity() {
             .setPositiveButton("Löschen") { _, _ ->
                 val online = obj.uploadedAt > 0
                 Thread {
-                    var err: String? = null
-                    if (online) try { Uploader.deleteOnline(obj.id) } catch (e: Exception) { err = e.message }
+                    var e: String? = null
+                    if (online) try { Uploader.deleteOnline(obj.id) } catch (x: Exception) { e = x.message }
                     runOnUiThread {
-                        if (err != null) {
-                            AlertDialog.Builder(this).setTitle("Online löschen hat nicht geklappt").setMessage("$err\n\nTrotzdem auf dem Handy löschen?")
+                        if (e != null) {
+                            AlertDialog.Builder(this).setTitle("Online löschen hat nicht geklappt").setMessage("$e\n\nTrotzdem auf dem Handy löschen?")
                                 .setPositiveButton("Ja") { _, _ -> Store.delete(this, obj.id); finish() }
                                 .setNegativeButton("Nein", null).show()
                         } else { Store.delete(this, obj.id); finish() }
@@ -185,33 +273,60 @@ class ViewerActivity : Activity() {
     }
 }
 
+/** Fortschrittsbalken mit Farbverlauf */
+class Bar(ctx: Context) : View(ctx) {
+    var value = 0f
+        set(v) { field = v.coerceIn(0f, 1f); invalidate() }
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ui.SURFACE2 }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    override fun onDraw(c: Canvas) {
+        val r = height / 2f
+        c.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), r, r, track)
+        if (value > 0) {
+            fill.shader = LinearGradient(0f, 0f, width.toFloat(), 0f, Ui.ACCENT, Ui.ACCENT2, Shader.TileMode.CLAMP)
+            c.drawRoundRect(RectF(0f, 0f, maxOf(height.toFloat(), width * value), height.toFloat()), r, r, fill)
+        }
+    }
+}
+
 /** Dreh-Ansicht: wischen = drehen, hoch/runter = andere Runde, dreht sich anfangs von selbst. */
 class SpinView(ctx: Context) : View(ctx) {
     private var rings: List<List<Bitmap>> = emptyList()
-    private var ring = 0
+    var ring = 0; private set
+    var onRingChanged: (() -> Unit)? = null
     private var pos = 0.0
     private var auto = true
     private var downX = 0f; private var downY = 0f; private var downPos = 0.0; private var ringSwitched = false
     private val h = Handler(Looper.getMainLooper())
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val loading = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ui.MUTED; textSize = 40f; textAlign = Paint.Align.CENTER }
+    private val loading = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ui.MUTED; textSize = 38f; textAlign = Paint.Align.CENTER }
     private val tick = object : Runnable {
         override fun run() {
-            if (auto) { pos += 0.5; invalidate() }
+            if (auto) { pos += 0.45; invalidate() }
             h.postDelayed(this, 50)
         }
     }
 
-    init { setBackgroundColor(0xFF1A2233.toInt()) }
+    init { setBackgroundColor(Ui.SURFACE2) }
 
     fun setFrames(r: List<List<Bitmap>>) {
         rings = r.filter { it.isNotEmpty() }
-        ring = 0
+        if (ring >= rings.size) ring = 0
+        // Hintergrund an die Bildfarbe anpassen (sieht aus wie ein Foto, nicht wie ein Kasten)
+        rings.firstOrNull()?.firstOrNull()?.let { setBackgroundColor(it.getPixel(2, 2)) }
         invalidate()
         h.removeCallbacks(tick); h.post(tick)
     }
 
     fun stop() = h.removeCallbacks(tick)
+
+    fun switchRing(r: Int) {
+        if (r == ring || r >= rings.size) return
+        val frac = pos / rings[ring].size
+        ring = r
+        pos = frac * rings[ring].size
+        invalidate()
+    }
 
     override fun onDraw(c: Canvas) {
         val list = rings.getOrNull(ring)
@@ -234,15 +349,10 @@ class SpinView(ctx: Context) : View(ctx) {
             MotionEvent.ACTION_MOVE -> {
                 val dy = e.y - downY
                 if (!ringSwitched && rings.size > 1 && abs(dy) > height * 0.15f && abs(dy) > abs(e.x - downX)) {
-                    val newRing = if (dy > 0) 1 else 0   // nach unten ziehen = von oben schauen
-                    if (newRing != ring && newRing < rings.size) {
-                        // gleiche Richtung beibehalten
-                        val frac = pos / n
-                        ring = newRing
-                        pos = frac * rings[ring].size
-                        downPos = pos; downX = e.x
-                    }
+                    switchRing(if (dy > 0) 1 else 0)   // nach unten ziehen = von oben schauen
+                    downPos = pos; downX = e.x
                     ringSwitched = true
+                    onRingChanged?.invoke()
                 }
                 pos = downPos - (e.x - downX) / width * n * 1.1
                 invalidate()
