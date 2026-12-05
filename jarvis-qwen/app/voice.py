@@ -1,0 +1,399 @@
+"""Mund: Qwen3-TTS mit Sprecher „Ryan“ (kostenlos, läuft auf dem PC).
+
+Damit JARVIS trotzdem schnell antwortet:
+- Das Modell wird EINMAL geladen und bleibt im Speicher.
+- Antworten werden satzweise gesprochen: Während Satz 1 läuft, wird Satz 2 schon berechnet.
+- Häufige Sätze („Sehr wohl, Sir.“) liegen fertig im Zwischenspeicher (data/stimme/).
+- Mit Grafikkarte (CUDA) läuft das größere 1.7B-Modell mit Sprechstil, ohne das schnelle 0.6B-Modell.
+"""
+from __future__ import annotations
+
+import hashlib
+import queue
+import random
+import re
+import threading
+import time
+from pathlib import Path
+from typing import Callable
+
+import numpy as np
+
+import config
+
+CACHE = config.DATA / "stimme"
+CACHE.mkdir(exist_ok=True)
+
+# Sätze, die oft vorkommen und deshalb vorab erzeugt werden
+STANDARDSAETZE = [
+    "Ja, Sir?",
+    "Sir?",
+    "Zu Diensten.",
+    "Sehr wohl, Sir.",
+    "Erledigt, Sir.",
+    "Einen Moment, Sir.",
+    "Das habe ich leider nicht verstanden, Sir.",
+    "Wie Sie wünschen.",
+    "Ich schaue nach.",
+    "Moment.",
+    "Einen Augenblick, Sir.",
+    "Ich kümmere mich darum.",
+]
+FUELLSAETZE = ["Einen Moment, Sir.", "Moment.", "Einen Augenblick, Sir.", "Ich schaue nach.", "Ich kümmere mich darum."]
+
+# ----------------------------------------------------------------- Text aufbereiten
+
+_ABK = {
+    r"\bz\.\s?B\.": "zum Beispiel",
+    r"\bu\.\s?a\.": "unter anderem",
+    r"\bd\.\s?h\.": "das heißt",
+    r"\bbzw\.": "beziehungsweise",
+    r"\bca\.": "circa",
+    r"\bggf\.": "gegebenenfalls",
+    r"\busw\.": "und so weiter",
+    r"\bNr\.": "Nummer",
+    r"\bkm/h\b": "Kilometer pro Stunde",
+    r"°C\b": " Grad",
+    r"°": " Grad",
+    r"%": " Prozent",
+    r"€": " Euro",
+    r"\bkWh\b": "Kilowattstunden",
+}
+
+
+def speakable(text: str) -> str:
+    """Markdown, Links und Sonderzeichen entfernen, Abkürzungen ausschreiben."""
+    t = re.sub(r"```.*?```", " ", text, flags=re.S)
+    t = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", t)          # [Text](Link) -> Text
+    t = re.sub(r"https?://\S+", "", t)
+    t = re.sub(r"[*_#`>|]+", "", t)
+    t = re.sub(r"^\s*[-•]\s+", "", t, flags=re.M)
+    for pat, rep in _ABK.items():
+        t = re.sub(pat, rep, t)
+    t = re.sub(r"(\d{1,2}):(\d{2})\s*Uhr", lambda m: f"{int(m[1])} Uhr {int(m[2])}" if m[2] != "00" else f"{int(m[1])} Uhr", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    return t
+
+
+_SPLIT = re.compile(r"(?<=[.!?…])\s+(?=[A-ZÄÖÜ0-9„\"'(])")
+
+
+def split_sentences(text: str) -> list[str]:
+    """In Sätze teilen; sehr kurze Stücke an den Vorgänger hängen (klingt flüssiger)."""
+    out: list[str] = []
+    for part in _SPLIT.split(text.strip()):
+        part = part.strip()
+        if not part:
+            continue
+        if out and len(part) < 18:
+            out[-1] += " " + part
+        else:
+            out.append(part)
+    return out
+
+
+class SentenceBuffer:
+    """Sammelt gestreamten Text und gibt fertige Sätze heraus, sobald sie komplett sind."""
+
+    def __init__(self) -> None:
+        self.buf = ""
+
+    def feed(self, chunk: str) -> list[str]:
+        self.buf += chunk
+        done: list[str] = []
+        while True:
+            m = _SPLIT.search(self.buf)
+            if not m:
+                break
+            sentence, self.buf = self.buf[: m.start()].strip(), self.buf[m.end():]
+            # Erster Satz darf kurz sein (schneller Start), danach kurze Stücke zusammenhalten
+            if len(sentence) < 18 and self.buf and done:
+                self.buf = sentence + " " + self.buf
+                break
+            if sentence:
+                done.append(sentence)
+        return done
+
+    def flush(self) -> list[str]:
+        rest, self.buf = self.buf.strip(), ""
+        return [rest] if rest else []
+
+
+# ----------------------------------------------------------------- Qwen3-TTS
+
+
+def _pick_device():
+    import torch
+
+    if torch.cuda.is_available():
+        return "cuda:0", torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16, True
+    return "cpu", torch.float32, False
+
+
+class QwenVoice:
+    """Lädt Qwen3-TTS einmal und erzeugt Audio (numpy float32, Abtastrate sr)."""
+
+    def __init__(self) -> None:
+        self.model = None
+        self.sr = 24000
+        self.ready = threading.Event()
+        self.error: str | None = None
+        self.info = "Stimme wird geladen …"
+        self.speaker = config.get("QWEN_SPRECHER", "Ryan")
+        self.tempo = config.get_float("QWEN_TEMPO", 1.12)
+        self.style = config.get("QWEN_STIL", "")
+        self.use_style = False
+        self.gpu = False
+        self._lock = threading.Lock()
+
+    def load(self) -> None:
+        try:
+            import torch
+            from qwen_tts import Qwen3TTSModel
+
+            device, dtype, gpu = _pick_device()
+            self.gpu = gpu
+            name = config.get("QWEN_MODELL", "auto")
+            if name == "auto":
+                name = "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice" if gpu else "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"
+            if not gpu:
+                import os
+
+                torch.set_num_threads(max(1, (os.cpu_count() or 4) - 1))
+            t = time.time()
+            self.model = Qwen3TTSModel.from_pretrained(name, device_map=device, dtype=dtype)
+            self.use_style = "1.7B" in name and bool(self.style)
+            speakers = [s.lower() for s in (self.model.get_supported_speakers() or [])]
+            if speakers and self.speaker.lower() not in speakers:
+                self.error = f"Sprecher {self.speaker} gibt es nicht ({', '.join(speakers)})"
+            short = name.split("/")[-1].replace("Qwen3-TTS-12Hz-", "")
+            self.info = f"Qwen3 {self.speaker} · {short} · {'Grafikkarte' if gpu else 'Prozessor'}"
+            print(f"  [Stimme geladen in {time.time() - t:.0f} s: {self.info}]")
+            self.synth("Sir.")   # einmal aufwärmen
+            self.ready.set()
+        except Exception as e:  # noqa: BLE001
+            self.error = f"Stimme konnte nicht geladen werden: {e}"
+            self.info = "Stimme gestört"
+            print("  [" + self.error + "]")
+            self.ready.set()
+
+    def _cache_file(self, text: str) -> Path:
+        key = f"{self.info}|{self.tempo}|{self.style if self.use_style else ''}|{text}"
+        return CACHE / (hashlib.sha1(key.encode("utf-8")).hexdigest()[:20] + ".npy")
+
+    def synth(self, text: str) -> np.ndarray:
+        f = self._cache_file(text)
+        if f.exists():
+            try:
+                return np.load(f)
+            except Exception:  # noqa: BLE001
+                f.unlink(missing_ok=True)
+        with self._lock:
+            kw = {"text": text, "speaker": self.speaker, "language": "German"}
+            if self.use_style:
+                kw["instruct"] = self.style
+            wavs, sr = self.model.generate_custom_voice(**kw)
+        self.sr = sr
+        audio = np.asarray(wavs[0], dtype=np.float32)
+        audio = _trim_silence(audio, sr)
+        if abs(self.tempo - 1.0) > 0.01:
+            audio = _time_stretch(audio, self.tempo)
+        if len(text) <= 60:          # kurze Sätze merken, die kommen wieder
+            np.save(f, audio)
+        return audio
+
+
+def _trim_silence(a: np.ndarray, sr: int, thr: float = 0.01) -> np.ndarray:
+    idx = np.where(np.abs(a) > thr)[0]
+    if len(idx) == 0:
+        return a
+    s = max(0, idx[0] - int(0.03 * sr))
+    e = min(len(a), idx[-1] + int(0.12 * sr))
+    return a[s:e]
+
+
+def _time_stretch(a: np.ndarray, rate: float) -> np.ndarray:
+    """Schneller sprechen ohne höhere Stimme (WSOLA)."""
+    try:
+        from audiotsm import wsola
+        from audiotsm.io.array import ArrayReader, ArrayWriter
+
+        reader = ArrayReader(a.reshape(1, -1))
+        writer = ArrayWriter(channels=1)
+        wsola(channels=1, speed=rate).run(reader, writer)
+        return writer.data[0].astype(np.float32)
+    except Exception:  # noqa: BLE001
+        return a
+
+
+# ----------------------------------------------------------------- Mund (Warteschlange + Wiedergabe)
+
+
+class Mouth:
+    """Spricht Sätze nacheinander. Berechnen und Abspielen laufen parallel."""
+
+    def __init__(self, on_state: Callable[[str], None] | None = None,
+                 on_level: Callable[[float], None] | None = None) -> None:
+        self.voice = QwenVoice()
+        self.on_state = on_state or (lambda s: None)
+        self.on_level = on_level or (lambda v: None)
+        self.texts: queue.Queue = queue.Queue()
+        self.audio: queue.Queue = queue.Queue(maxsize=3)
+        self.gen = 0                     # wird bei Unterbrechung erhöht -> alte Sätze verfallen
+        self.speaking = threading.Event()
+        self.pending = 0
+        self._plock = threading.Lock()
+        self.last_end = 0.0
+        self.last_play_start = 0.0
+        self.out_device = _find_device(config.get("LAUTSPRECHER"), output=True)
+        threading.Thread(target=self.voice.load, daemon=True).start()
+        threading.Thread(target=self._synth_loop, daemon=True).start()
+        threading.Thread(target=self._play_loop, daemon=True).start()
+        threading.Thread(target=self._warm_cache, daemon=True).start()
+
+    # --- öffentlich
+    def say(self, text: str) -> None:
+        for s in split_sentences(speakable(text)):
+            self.say_sentence(s)
+
+    def say_sentence(self, sentence: str) -> None:
+        s = speakable(sentence)
+        if not s or not re.search(r"\w", s):
+            return
+        with self._plock:
+            self.pending += 1
+        self.speaking.set()
+        self.texts.put((self.gen, s))
+
+    def stop(self) -> None:
+        """Sofort verstummen (z. B. wenn man „Jarvis“ dazwischenruft)."""
+        self.gen += 1
+        try:
+            import sounddevice as sd
+
+            sd.stop()
+        except Exception:  # noqa: BLE001
+            pass
+        for q in (self.texts, self.audio):
+            while True:
+                try:
+                    q.get_nowait()
+                except queue.Empty:
+                    break
+        with self._plock:
+            self.pending = 0
+        self._done()
+
+    def filler(self) -> bool:
+        """Sofort einen fertigen Füllsatz abspielen („Einen Moment, Sir.“), während der echte Satz noch rechnet.
+        Nur aus dem Zwischenspeicher – kostet keine Rechenzeit."""
+        for s in random.sample(FUELLSAETZE, len(FUELLSAETZE)):
+            f = self.voice._cache_file(s)
+            if f.exists():
+                with self._plock:
+                    self.pending += 1
+                self.speaking.set()
+                self.audio.put((self.gen, np.load(f), self.voice.sr))
+                return True
+        return False
+
+    def busy(self) -> bool:
+        return self.speaking.is_set()
+
+    def wait(self, timeout: float = 120) -> None:
+        end = time.time() + timeout
+        while self.speaking.is_set() and time.time() < end:
+            time.sleep(0.05)
+
+    # --- intern
+    def _done(self) -> None:
+        if self.speaking.is_set():
+            self.speaking.clear()
+            self.last_end = time.time()
+            self.on_level(0.0)
+            self.on_state("idle")
+
+    def _finish_one(self) -> None:
+        with self._plock:
+            self.pending = max(0, self.pending - 1)
+            empty = self.pending == 0
+        if empty:
+            self._done()
+
+    def _warm_cache(self) -> None:
+        self.voice.ready.wait()
+        if self.voice.model is None:
+            return
+        for s in STANDARDSAETZE:
+            try:
+                self.voice.synth(s)
+            except Exception:  # noqa: BLE001
+                return
+
+    def _synth_loop(self) -> None:
+        while True:
+            gen, s = self.texts.get()
+            if gen != self.gen:
+                continue
+            if not self.voice.ready.is_set():
+                self.on_state("thinking")
+                self.voice.ready.wait()
+            if self.voice.model is None:
+                self._finish_one()
+                continue
+            t = time.time()
+            try:
+                audio = self.voice.synth(s)
+            except Exception as e:  # noqa: BLE001
+                print(f"  [Stimme: {e}]")
+                self._finish_one()
+                continue
+            dur = len(audio) / self.voice.sr
+            print(f"  [Stimme {time.time() - t:.1f} s für {dur:.1f} s: {s[:50]}]")
+            if gen == self.gen:
+                self.audio.put((gen, audio, self.voice.sr))
+            else:
+                self._finish_one()
+
+    def _play_loop(self) -> None:
+        import sounddevice as sd
+
+        while True:
+            gen, audio, sr = self.audio.get()
+            if gen != self.gen:
+                self._finish_one()
+                continue
+            self.on_state("speaking")
+            self.last_play_start = time.time()
+            try:
+                sd.play(audio, sr, device=self.out_device)
+                # Lautstärke an das HUD melden, solange es spielt
+                step = int(sr * 0.05)
+                t0 = time.time()
+                n = len(audio)
+                while True:
+                    pos = int((time.time() - t0) * sr)
+                    if pos >= n or gen != self.gen:
+                        break
+                    seg = audio[pos:pos + step]
+                    self.on_level(float(min(1.0, np.sqrt(np.mean(seg ** 2)) * 6)) if len(seg) else 0.0)
+                    time.sleep(0.05)
+                sd.wait()
+            except Exception as e:  # noqa: BLE001
+                print(f"  [Lautsprecher: {e}]")
+            self._finish_one()
+
+
+def _find_device(name: str, output: bool):
+    if not name:
+        return None
+    try:
+        import sounddevice as sd
+
+        for i, d in enumerate(sd.query_devices()):
+            ch = d["max_output_channels"] if output else d["max_input_channels"]
+            if ch > 0 and name.lower() in d["name"].lower():
+                return i
+    except Exception:  # noqa: BLE001
+        pass
+    return None

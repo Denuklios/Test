@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>J.A.R.V.I.S.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --c: #3fd8ff; --c2: #1a7fa8; --dim: #0b2a38; --warn: #ffb347; --err: #ff5a5a; --bg: #02070b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at center, #06202e 0%, var(--bg) 70%); color: var(--c);
+    font: 15px/1.4 "Segoe UI", "Bahnschrift", system-ui, sans-serif; overflow: hidden; user-select: none; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(63,216,255,.035) 0 1px, transparent 1px 3px); }
+  .grid { display: grid; grid-template-columns: 330px 1fr 330px; grid-template-rows: 1fr auto; height: 100vh; gap: 18px; padding: 22px; }
+  .panel { border: 1px solid rgba(63,216,255,.25); border-radius: 6px; padding: 14px 16px; background: rgba(3,20,30,.55);
+    position: relative; backdrop-filter: blur(2px); }
+  .panel::before, .panel::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--c); }
+  .panel::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
+  .panel::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+  h3 { margin: 0 0 10px; font-size: 12px; letter-spacing: .25em; color: var(--c2); font-weight: 600; }
+  .side { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
+  .big { font-size: 46px; font-weight: 200; letter-spacing: .04em; line-height: 1; }
+  .muted { color: #7fb6c8; font-size: 13px; }
+  .row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin: 3px 0; }
+  .bar { height: 5px; background: var(--dim); border-radius: 3px; overflow: hidden; margin: 2px 0 8px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--c); transition: width .6s; }
+  .bar i.hot { background: var(--warn); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  #cal li, #rem li { font-size: 13px; padding: 4px 0; border-bottom: 1px dashed rgba(63,216,255,.12); }
+  #cal b, #rem b { color: #fff; font-weight: 500; margin-right: 6px; }
+  .center { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; position: relative; }
+  canvas#core { width: min(58vh, 100%); height: min(58vh, 100%); cursor: pointer; }
+  #status { margin-top: 6px; font-size: 13px; letter-spacing: .3em; text-transform: uppercase; }
+  #status[data-state=listening] { color: #fff; } #status[data-state=thinking] { color: var(--warn); }
+  #status[data-state=error] { color: var(--err); }
+  #you { min-height: 22px; margin-top: 16px; color: #9fd9ea; font-size: 16px; text-align: center; max-width: 80%; }
+  #him { min-height: 56px; margin-top: 8px; color: #fff; font-size: 21px; font-weight: 300; text-align: center; max-width: 85%; }
+  #him.typing::after { content: "▍"; animation: blink 1s steps(1) infinite; color: var(--c); }
+  @keyframes blink { 50% { opacity: 0; } }
+  .bottom { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 380px; gap: 18px; }
+  #log { height: 118px; overflow: hidden; font: 12px/1.5 Consolas, monospace; }
+  #log li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #8cc7d8; }
+  #log li time { color: var(--c2); margin-right: 8px; }
+  #log li.user span { color: #fff; } #log li.err span { color: var(--err); } #log li.tool span { color: #6fa6b8; }
+  .input { display: flex; gap: 8px; align-items: center; }
+  .input input { flex: 1; min-width: 0; background: rgba(0,0,0,.35); border: 1px solid rgba(63,216,255,.35); color: #fff; padding: 10px 12px;
+    border-radius: 4px; font: inherit; outline: none; }
+  .input input:focus { border-color: var(--c); }
+  button { background: transparent; color: var(--c); border: 1px solid var(--c); border-radius: 4px; padding: 9px 12px; font: inherit; cursor: pointer; }
+  button:hover { background: rgba(63,216,255,.12); }
+  #mic.on { background: var(--c); color: #000; }
+  .tiny { font-size: 11px; color: #5d93a6; margin-top: 8px; display: flex; justify-content: space-between; gap: 8px; }
+  #ver { cursor: pointer; text-decoration: underline dotted; }
+  #setup { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.75); z-index: 9; }
+  #setup .panel { width: 560px; } #setup p { color: #cfefff; }
+  #setup input { width: 100%; margin: 10px 0; }
+  .ok { color: #7dffb0; } .bad { color: var(--err); }
+</style>
+</head>
+<body>
+<div class="grid">
+  <div class="side">
+    <div class="panel">
+      <h3>ZEIT</h3>
+      <div class="big" id="clock">--:--</div>
+      <div class="muted" id="date"></div>
+    </div>
+    <div class="panel">
+      <h3>WETTER · <span id="wPlace">–</span></h3>
+      <div style="display:flex;align-items:baseline;gap:12px"><div class="big" id="wTemp">–</div><div id="wDesc" class="muted"></div></div>
+      <div class="row"><span>Wind</span><span id="wWind">–</span></div>
+      <div class="row"><span>Böen</span><span id="wGust">–</span></div>
+      <div class="row"><span>Heute</span><span id="wToday">–</span></div>
+      <div class="row"><span>Morgen</span><span id="wTomorrow">–</span></div>
+      <div class="row"><span>Sonne</span><span id="wSun">–</span></div>
+    </div>
+    <div class="panel" style="flex:1;min-height:0;overflow:hidden">
+      <h3>KALENDER</h3>
+      <ul id="cal"><li class="muted">–</li></ul>
+    </div>
+  </div>
+
+  <div class="center">
+    <canvas id="core" width="900" height="900" title="Antippen = sprechen"></canvas>
+    <div id="status" data-state="idle"><span id="statusText">Startet</span></div>
+    <div id="you"></div>
+    <div id="him"></div>
+  </div>
+
+  <div class="side">
+    <div class="panel">
+      <h3>SYSTEM</h3>
+      <div class="row"><span>Prozessor</span><span id="iCpu">–</span></div><div class="bar"><i id="bCpu"></i></div>
+      <div class="row"><span>Arbeitsspeicher</span><span id="iRam">–</span></div><div class="bar"><i id="bRam"></i></div>
+      <div class="row"><span>Akku</span><span id="iBat">–</span></div><div class="bar"><i id="bBat"></i></div>
+      <div class="row"><span>Kamera-Helligkeit</span><span id="iLight">–</span></div>
+    </div>
+    <div class="panel">
+      <h3>KERNSYSTEME</h3>
+      <div class="row"><span>Gehirn</span><span id="iBrain">–</span></div>
+      <div class="row"><span>Stimme</span><span id="iVoice">–</span></div>
+      <div class="row"><span>Ohren</span><span id="iEars">–</span></div>
+      <div class="row"><span>Smart-Home</span><span id="iHome">–</span></div>
+    </div>
+    <div class="panel" style="flex:1;min-height:0;overflow:hidden">
+      <h3>ERINNERUNGEN</h3>
+      <ul id="rem"><li class="muted">Keine</li></ul>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel"><h3>PROTOKOLL</h3><ul id="log"></ul></div>
+    <div class="panel">
+      <h3>EINGABE</h3>
+      <div class="input">
+        <input id="txt" placeholder="Schreiben oder „Hey Jarvis“ sagen …" autocomplete="off">
+        <button id="mic" title="Jetzt sprechen">🎙</button>
+        <button id="stop" title="Still sein">■</button>
+      </div>
+      <div class="tiny"><span>Version <span id="ver" title="Antippen: nach Update suchen">–</span> <span id="upd"></span></span><span>Esc/F11: Vollbild</span></div>
+    </div>
+  </div>
+</div>
+
+<div id="setup"><div class="panel">
+  <h3>EINRICHTUNG</h3>
+  <p>Für das Gehirn braucht JARVIS einen Claude-API-Schlüssel (console.anthropic.com → API Keys).
+     Die Stimme (Qwen3 Ryan) ist kostenlos und läuft auf diesem PC.</p>
+  <input id="key" placeholder="sk-ant-…" class="input" style="padding:10px;background:#000;color:#fff;border:1px solid var(--c)">
+  <button id="saveKey">Speichern und starten</button>
+</div></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const post = (path, body = "") => fetch("/" + path, { method: "POST", body }).catch(() => {});
+
+  /* ---------- Uhr ---------- */
+  const tick = () => {
+    const d = new Date();
+    $("clock").textContent = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+    $("date").textContent = d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  };
+  tick(); setInterval(tick, 1000);
+
+  /* ---------- Kern: Neuralnetz-Kugel ---------- */
+  const cv = $("core"), cx = cv.getContext("2d"), W = cv.width, R = W * 0.3;
+  const N = 220, pts = [];
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = i * 2.39996;
+    pts.push([Math.cos(th) * r, y, Math.sin(th) * r]);
+  }
+  const edges = [];
+  pts.forEach((p, i) => pts.forEach((q, j) => {
+    if (j > i && (p[0]-q[0])**2 + (p[1]-q[1])**2 + (p[2]-q[2])**2 < 0.055) edges.push([i, j]);
+  }));
+  let mode = "idle", level = 0, lvlTarget = 0, rot = 0, pulses = [];
+  const colors = { idle: [63,216,255], listening: [255,255,255], thinking: [255,179,71], speaking: [63,216,255], error: [255,90,90] };
+  let col = [63,216,255];
+  function frame() {
+    level += (lvlTarget - level) * 0.25;
+    const target = colors[mode] || colors.idle;
+    col = col.map((c, i) => c + (target[i] - c) * 0.08);
+    const speed = mode === "thinking" ? 0.012 : mode === "listening" ? 0.006 : 0.003;
+    rot += speed;
+    cx.clearRect(0, 0, W, W);
+    const c = `${col[0]|0},${col[1]|0},${col[2]|0}`;
+    const breathe = 1 + Math.sin(Date.now() / 900) * 0.015 + level * 0.18;
+    // Ringe
+    cx.save(); cx.translate(W/2, W/2);
+    for (let k = 0; k < 3; k++) {
+      cx.beginPath(); cx.strokeStyle = `rgba(${c},${0.18 + k*0.06})`; cx.lineWidth = 2;
+      const rr = R * (1.22 + k * 0.09) * breathe, a0 = rot * (k % 2 ? -2 : 1.5) + k;
+      cx.arc(0, 0, rr, a0, a0 + Math.PI * (1.1 + k * 0.25)); cx.stroke();
+    }
+    cx.beginPath(); cx.strokeStyle = `rgba(${c},.08)`; cx.lineWidth = 18; cx.arc(0, 0, R * 1.42, 0, 7); cx.stroke();
+    // Punkte projizieren
+    const cr = Math.cos(rot), sr = Math.sin(rot), ct = Math.cos(0.35), st = Math.sin(0.35);
+    const pr = pts.map(([x, y, z]) => {
+      let X = x * cr - z * sr, Z = x * sr + z * cr;
+      let Y = y * ct - Z * st; Z = y * st + Z * ct;
+      const s = R * breathe * (1 + level * 0.25 * Math.sin(Date.now()/120 + x*6));
+      return [X * s, Y * s, Z];
+    });
+    cx.lineWidth = 1;
+    for (const [i, j] of edges) {
+      const a = pr[i], b = pr[j], z = (a[2] + b[2]) / 2;
+      cx.strokeStyle = `rgba(${c},${0.08 + (z + 1) * 0.14})`;
+      cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke();
+    }
+    for (const p of pr) {
+      cx.fillStyle = `rgba(${c},${0.35 + (p[2] + 1) * 0.3})`;
+      cx.beginPath(); cx.arc(p[0], p[1], 1.6 + (p[2] + 1) * 1.2, 0, 7); cx.fill();
+    }
+    // Synapsen-Impulse
+    if (Math.random() < (mode === "thinking" ? 0.9 : mode === "speaking" ? 0.4 + level : 0.12)) {
+      pulses.push({ e: edges[(Math.random() * edges.length) | 0], t: 0 });
+    }
+    pulses = pulses.filter(p => (p.t += 0.06) < 1);
+    for (const p of pulses) {
+      const a = pr[p.e[0]], b = pr[p.e[1]];
+      cx.fillStyle = `rgba(255,255,255,${1 - p.t})`;
+      cx.beginPath(); cx.arc(a[0] + (b[0]-a[0]) * p.t, a[1] + (b[1]-a[1]) * p.t, 2.6, 0, 7); cx.fill();
+    }
+    // Glühender Kern
+    const g = cx.createRadialGradient(0, 0, 0, 0, 0, R * 0.55 * breathe);
+    g.addColorStop(0, `rgba(${c},${0.55 + level * 0.45})`); g.addColorStop(1, `rgba(${c},0)`);
+    cx.fillStyle = g; cx.beginPath(); cx.arc(0, 0, R * 0.55 * breathe, 0, 7); cx.fill();
+    cx.restore();
+    requestAnimationFrame(frame);
+  }
+  frame();
+
+  /* ---------- Protokoll ---------- */
+  function log(text, kind = "") {
+    const li = document.createElement("li"); li.className = kind;
+    const tm = document.createElement("time"); tm.textContent = new Date().toLocaleTimeString("de-DE");
+    const sp = document.createElement("span"); sp.textContent = text;
+    li.append(tm, sp); $("log").prepend(li);
+    while ($("log").children.length > 8) $("log").lastChild.remove();
+  }
+
+  /* ---------- Schnittstelle für Python ---------- */
+  const labels = { idle: "Bereit", listening: "Hört zu", thinking: "Denkt nach", speaking: "Spricht", error: "Störung" };
+  let typer = null;
+  const J = window.jarvis = {
+    state(m, text) {
+      mode = m; $("status").dataset.state = m; $("statusText").textContent = text || labels[m] || m;
+      $("mic").classList.toggle("on", m === "listening");
+      if (m !== "speaking") lvlTarget = 0;
+    },
+    level(v) { lvlTarget = v; },
+    user(text) { $("you").textContent = text ? "SIE › " + text : ""; if (text) log(text, "user"); },
+    reply(text, append) {
+      const el = $("him"); clearInterval(typer);
+      const start = append ? el.textContent : "";
+      const s = start + (append && start ? " " : "") + (text || "");
+      let i = start.length; el.classList.add("typing");
+      typer = setInterval(() => {
+        i = Math.min(s.length, i + 2); el.textContent = s.slice(-420).slice(0, Math.max(0, i - Math.max(0, s.length - 420)));
+        if (i >= s.length) { clearInterval(typer); el.classList.remove("typing"); }
+      }, 28);
+      if (text && !append) log("JARVIS: " + text);
+    },
+    clearReply() { $("him").textContent = ""; },
+    log(text, kind) { log(text, kind || "tool"); },
+    info(o) {
+      for (const [k, id] of [["brain","iBrain"],["voice","iVoice"],["ears","iEars"],["home","iHome"]])
+        if (o[k] != null) { $(id).textContent = o[k]; $(id).className = /gestört|fehlt|nicht|aus$/i.test(o[k]) ? "bad" : ""; }
+      if (o.version) $("ver").textContent = o.version;
+      if (o.update != null) $("upd").textContent = o.update;
+    },
+    stats(s) {
+      $("iCpu").textContent = s.cpu + " %"; $("bCpu").style.width = s.cpu + "%"; $("bCpu").classList.toggle("hot", s.cpu > 85);
+      const ram = Math.round(s.ram_used / s.ram_total * 100);
+      $("iRam").textContent = `${s.ram_used.toFixed(1).replace(".", ",")} / ${s.ram_total.toFixed(0)} GB`;
+      $("bRam").style.width = ram + "%"; $("bRam").classList.toggle("hot", ram > 88);
+      if (s.battery == null) { $("iBat").textContent = "Netzbetrieb"; $("bBat").style.width = "100%"; }
+      else { $("iBat").textContent = s.battery + " %" + (s.plugged ? " ⚡" : ""); $("bBat").style.width = s.battery + "%"; $("bBat").classList.toggle("hot", s.battery < 20 && !s.plugged); }
+      $("iLight").textContent = s.light >= 0 ? Math.round(s.light / 2.55) + " %" : "–";
+    },
+    weather(w) {
+      const n = w.jetzt, t0 = w.tage[0], t1 = w.tage[1];
+      $("wPlace").textContent = w.ort.toUpperCase(); $("wTemp").textContent = n.temperatur + "°";
+      $("wDesc").textContent = n.wetter + (n.gefuehlt !== n.temperatur ? ` · gefühlt ${n.gefuehlt}°` : "");
+      $("wWind").textContent = `${n.wind_kmh} km/h aus ${n.windrichtung}`; $("wGust").textContent = `${n.boeen_kmh} km/h`;
+      $("wToday").textContent = `${t0.min}° / ${t0.max}° · ${t0.regen_prozent ?? 0} % Regen`;
+      $("wTomorrow").textContent = `${t1.min}° / ${t1.max}° · ${t1.wetter}`;
+      $("wSun").textContent = `${t0.sonnenaufgang} – ${t0.sonnenuntergang}`;
+    },
+    calendar(items) {
+      const ul = $("cal"); ul.innerHTML = "";
+      if (!items.length) ul.innerHTML = '<li class="muted">Keine Termine</li>';
+      for (const it of items.slice(0, 9)) { const li = document.createElement("li"); const b = document.createElement("b");
+        b.textContent = it.when; li.append(b, it.title); ul.append(li); }
+    },
+    reminders(items) {
+      const ul = $("rem"); ul.innerHTML = "";
+      if (!items.length) ul.innerHTML = '<li class="muted">Keine</li>';
+      for (const it of items.slice(0, 8)) { const li = document.createElement("li"); const b = document.createElement("b");
+        b.textContent = it.when; li.append(b, it.text); ul.append(li); }
+    },
+    setup(show) { $("setup").style.display = show ? "flex" : "none"; },
+  };
+
+  /* ---------- Eingaben ---------- */
+  $("txt").addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.value.trim()) { post("send", e.target.value.trim()); e.target.value = ""; }
+  });
+  $("mic").onclick = () => post("talk");
+  cv.onclick = () => post("talk");
+  $("stop").onclick = () => post("stop");
+  $("ver").onclick = () => { $("upd").textContent = "suche …"; post("update"); };
+  $("cal").onclick = () => {
+    if (!/nicht verbunden/.test($("cal").textContent)) return;
+    const v = prompt("Einladung aus der Familienkalender-App einfügen (oder nur den Gruppen-Code):");
+    if (v && v.trim()) post("fkcode", v.trim());
+  };
+  $("saveKey").onclick = () => { const k = $("key").value.trim(); if (k) post("apikey", k); };
+  document.addEventListener("keydown", e => {
+    if (e.key === "F11") { e.preventDefault(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+    if (e.key === " " && document.activeElement !== $("txt")) { e.preventDefault(); post("talk"); }
+  });
+
+  /* ---------- Verbindung ---------- */
+  log("Neuralnetz aufgebaut · Synapsen: " + edges.length, "tool");
+  if (location.protocol.startsWith("http")) {
+    const connect = () => {
+      const es = new EventSource("/events");
+      es.onmessage = e => { const { call, args } = JSON.parse(e.data); if (J[call]) J[call](...args); };
+      es.onerror = () => { J.state("error", "Verbindung verloren"); es.close(); setTimeout(connect, 2000); };
+      es.onopen = () => post("ready");
+    };
+    connect();
+  } else {
+    setTimeout(() => { J.state("thinking"); J.user("Wie wird das Wetter morgen?"); }, 1500);
+    setTimeout(() => { J.state("speaking"); J.level(.6); J.reply("Grau und nass, Sir. Also ein ganz gewöhnlicher Dezembertag in Dänemark."); }, 3200);
+    setTimeout(() => J.state("idle"), 8000);
+  }
+})();
+</script>
+</body>
+</html>

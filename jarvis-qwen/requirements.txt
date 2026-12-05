@@ -1,0 +1,14 @@
+# torch/torchaudio installiert installieren.ps1 passend zur Grafikkarte (CUDA oder CPU) – nicht hier
+anthropic>=2.17
+qwen-tts
+soundfile
+audiotsm
+sounddevice
+numpy
+faster-whisper
+openwakeword>=0.6
+onnxruntime
+webrtcvad-wheels
+opencv-python
+psutil
+httpx
