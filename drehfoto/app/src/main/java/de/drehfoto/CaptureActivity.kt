@@ -178,8 +178,10 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
         val h = resources.displayMetrics.heightPixels
         // Platz für Bedienung unten – wächst mit der eingestellten Schriftgröße
         val fs = resources.configuration.fontScale.coerceIn(1f, 2f)
-        val camH = min(w * 4 / 3, h - dp(250) - (dp(150) * fs).toInt())
-        val camW = camH * 3 / 4
+        // Vorschau = genau das Quadrat, das fotografiert wird, so breit wie möglich
+        val side = min(w - dp(12), h - dp(250) - (dp(110) * fs).toInt())
+        val camH = side
+        val camW = side
 
         val camBox = FrameLayout(this).apply {
             outlineProvider = object : android.view.ViewOutlineProvider() {
@@ -189,7 +191,7 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
         }
         preview = PreviewView(this).apply {
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-            scaleType = PreviewView.ScaleType.FIT_CENTER
+            scaleType = PreviewView.ScaleType.FILL_CENTER
         }
         camBox.addView(preview, FrameLayout.LayoutParams(camW, camH))
         overlay = Overlay(this)
@@ -210,7 +212,7 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
         camBox.addView(topPill, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(12) })
 
-        root.addView(camBox, LinearLayout.LayoutParams(camW, camH).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(10) })
+        root.addView(camBox, LinearLayout.LayoutParams(camW, camH).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(6) })
         root.addView(setupBar)
 
         preview.setOnTouchListener { v, e ->
