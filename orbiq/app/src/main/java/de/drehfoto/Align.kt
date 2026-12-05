@@ -31,9 +31,14 @@ object Align {
 
     data class Box(val l: Double, val r: Double, val t: Double, val b: Double, val ok: Boolean)
 
-    fun analyze(frames: List<Img>, fixedCamera: Boolean): Result {
+    fun analyze(frames: List<Img>, fixedCamera: Boolean, masks: List<BooleanArray?>? = null): Result {
         val n = frames.size
         if (n < 4) return Result(frames.map { Fix(0.0, 0.0, 1.0, bgColor(it)) }, "keine")
+        // Produkt-Masken (Objekterkennung): in allen Modi das Produkt selbst an dieselbe Stelle setzen
+        if (masks != null) {
+            val mb = masks.mapIndexed { i, m -> if (m == null) Box(0.0, 0.0, 0.0, 0.0, false) else boxOf(m, frames[i].w, frames[i].h) }
+            if (mb.count { it.ok } >= n * 0.6) return Result(bySilhouette(frames, mb, fixedCamera, keepShape = 0.15), "Produkt")
+        }
         val boxes = frames.map { silhouette(it) }
         if (boxes.count { it.ok } >= n * 0.7) return Result(bySilhouette(frames, boxes, fixedCamera), "Umriss")
         // Unruhiger Hintergrund beim Herumlaufen: Gegenstand über seine Farben finden (anders als der Bildrand).
@@ -130,6 +135,9 @@ object Align {
         val d = dilate(inv, w, h, rad)
         return BooleanArray(m.size) { !d[it] }
     }
+
+    /** Nur den zusammenhängenden Bereich in der Bildmitte behalten (andere erkannte Dinge weg). */
+    fun keepCentral(m: BooleanArray, w: Int, h: Int): BooleanArray = component(close(m, w, h, max(1, w / 100)), w, h)
 
     /** Größte zusammenhängende Fläche, die die Bildmitte berührt (sonst die größte überhaupt). */
     private fun component(m: BooleanArray, w: Int, h: Int): BooleanArray {
@@ -244,7 +252,7 @@ object Align {
         return DoubleArray(n) { i -> var s = 0.0; for (k in -h..h) s += v[((i + k) % n + n) % n]; s / (2 * h + 1) }
     }
 
-    private fun bySilhouette(frames: List<Img>, boxes: List<Box>, fixedCamera: Boolean): List<Fix> {
+    private fun bySilhouette(frames: List<Img>, boxes: List<Box>, fixedCamera: Boolean, keepShape: Double? = null): List<Fix> {
         val n = frames.size
         val w = frames[0].w.toDouble(); val h = frames[0].h.toDouble()
         val cx0 = w / 2; val cy0 = h / 2
@@ -254,12 +262,13 @@ object Align {
         val t = fill(DoubleArray(n) { boxes[it].t }, ok)
         val b = fill(DoubleArray(n) { boxes[it].b }, ok)
         val heights = DoubleArray(n) { b[it] - t[it] }
-        val refH = median(heights)
+        // Produkt-Modus: Produkt groß ins Bild (rund 72 % der Bildhöhe), egal wie klein es fotografiert wurde
+        val refH = if (keepShape != null) min(h * 0.72, median(heights) * 2.5) else median(heights)
 
         // Größe: Höhe des Umrisses bleibt beim Drehen gleich → auf den Median bringen (Stativ: nur bei echter Abweichung)
         val scale = DoubleArray(n) { i ->
-            val s = (refH / heights[i]).coerceIn(0.8, 1.25)
-            if (fixedCamera && abs(s - 1) < 0.02) 1.0 else s
+            val s = if (keepShape != null) (refH / heights[i]).coerceIn(0.5, 3.0) else (refH / heights[i]).coerceIn(0.8, 1.25)
+            if (fixedCamera && keepShape == null && abs(s - 1) < 0.02) 1.0 else s
         }
         // Werte nach dem Skalieren um die Bildmitte
         fun sx(i: Int, x: Double) = cx0 + scale[i] * (x - cx0)
@@ -275,12 +284,13 @@ object Align {
         val axis = if (n % 2 == 0) (0 until n).map { (L[(it + n / 2) % n] + R[it]) / 2 }.average() else center.average()
         val smooth = smoothCircular(center, if (n >= 24) 5 else 3)
         // Stativ: langsame Änderungen sind echte Form → nur Zittern entfernen. Rundgang: stärker zentrieren.
-        val keep = if (fixedCamera) 1.0 else 0.15
+        val keep = keepShape ?: if (fixedCamera) 1.0 else 0.15
         val dx = DoubleArray(n) { i -> cx0 + keep * (smooth[i] - axis) - center[i] }
 
         return (0 until n).map { i ->
-            val fdx = (dx[i] / w).coerceIn(-0.2, 0.2)
-            val fdy = (dy[i] / h).coerceIn(-0.2, 0.2)
+            val lim = if (keepShape != null) 1.0 else 0.2
+            val fdx = (dx[i] / w).coerceIn(-lim, lim)
+            val fdy = (dy[i] / h).coerceIn(-lim, lim)
             Fix(fdx, fdy, scale[i], bgColor(frames[i]))
         }
     }

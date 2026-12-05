@@ -31,8 +31,7 @@ object Modell {
         for ((r, cnt) in o.rings.withIndex()) for (i in 0 until cnt) {
             progress("Foto ${++done} von $n erkennen")
             val b = Bilder.loadScaled(Store.frame(ctx, o.id, r, i), 800) ?: throw Exception("Foto $done fehlt")
-            val small = img(b, 200)
-            masks += Align.mask(small) ?: BooleanArray(200 * 200)
+            masks += Segment.mask(b, 200) ?: BooleanArray(200 * 200)
             imgs += img(b, 400)
             b.recycle()
         }

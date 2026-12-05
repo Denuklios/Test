@@ -19,8 +19,8 @@ android {
         applicationId = "de.drehfoto"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.6.1"
+        versionCode = 9
+        versionName = "1.7"
         buildConfigField("String", "FK_URL", "\"${secret.getProperty("FK_URL", "")}\"")
         buildConfigField("String", "FK_CODE", "\"${secret.getProperty("FK_CODE", "")}\"")
     }
@@ -56,6 +56,9 @@ dependencies {
     implementation("androidx.camera:camera-video:$camerax")
     implementation("androidx.camera:camera-view:$camerax")
     implementation("androidx.activity:activity-ktx:1.9.3")
+    // Objekterkennung (läuft im Handy, Modell kommt über Google Play)
+    implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
+    implementation("com.google.android.gms:play-services-base:18.5.0")
 }
 
 dependencies {

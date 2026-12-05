@@ -55,7 +55,10 @@ class Modell3DTest {
         assumeTrue(dir != null && File(dir, "raw/c000.rgb").exists())
         val raw = File(dir, "raw")
         val n = (0 until 360).takeWhile { File(raw, "%03d.rgb".format(it)).exists() }.size
-        val masks = (0 until n).map { Align.mask(load(File(raw, "%03d.rgb".format(it)), 200))!! }
+        val masks = (0 until n).map { i ->
+            val f = File(raw, "%03d.msk".format(i))
+            if (f.exists()) f.readBytes().let { b -> BooleanArray(b.size) { b[it].toInt() == 1 } } else Align.mask(load(File(raw, "%03d.rgb".format(i)), 200))!!
+        }
         val imgs = (0 until n).map { load(File(raw, "c%03d.rgb".format(it)), 400) }
         val t0 = System.currentTimeMillis()
         val res = Modell3D.build(masks, 200, imgs, (System.getProperty("orbiq.elev") ?: "35").toDouble()) { println("… $it") }

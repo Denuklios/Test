@@ -48,6 +48,7 @@ class MainActivity : Activity() {
         scroll.addView(content)
         setContentView(scroll)
         Updater.schedule(this)
+        Segment.prefetch(this)   // Objekterkennung schon mal laden
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
     }

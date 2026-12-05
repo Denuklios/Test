@@ -35,7 +35,9 @@ class RealAlignTest {
         println("Motiv: " + spread(boxes))
         boxes.forEachIndexed { i, b -> println("  $i: ok=${b.ok} l=%.0f r=%.0f t=%.0f b=%.0f".format(b.l, b.r, b.t, b.b)) }
         if (System.getProperty("orbiq.nachher") == "1") return
-        val res = Align.analyze(a, fixedCamera = System.getProperty("orbiq.stativ") == "1")
+        val mk = (a.indices).map { File(raw, "%03d.msk".format(it)) }
+        val segMasks = if (mk.all { it.exists() }) mk.map { f -> f.readBytes().let { b -> BooleanArray(b.size) { b[it].toInt() == 1 } } } else null
+        val res = Align.analyze(a, fixedCamera = System.getProperty("orbiq.stativ") == "1", masks = segMasks)
         println("Verfahren: ${res.method}")
         File(dir, "fixes.txt").writeText(res.fixes.joinToString("\n") { "${it.dx} ${it.dy} ${it.scale} ${it.bg}" })
     }

@@ -30,15 +30,17 @@ object Ausrichten {
         var done = 0
         val methods = mutableListOf<String>()
         for ((r, n) in o.rings.withIndex()) {
+            val masks = ArrayList<BooleanArray?>()
             val small = (0 until n).map { i ->
-                val b = Bilder.loadScaled(orig(ctx, o.id, r, i), A * 2) ?: throw Exception("Bild fehlt")
+                val b = Bilder.loadScaled(orig(ctx, o.id, r, i), 800) ?: throw Exception("Bild fehlt")
+                masks += Segment.mask(b, A)
                 val s = Bitmap.createScaledBitmap(b, A, A, true)
                 val px = IntArray(A * A); s.getPixels(px, 0, A, 0, 0, A, A)
-                if (s != b) b.recycle(); s.recycle()
+                b.recycle(); if (s != b) s.recycle()
                 progress(++done, total)
                 Align.Img(A, A, px)
             }
-            val res = Align.analyze(small, fixed)
+            val res = Align.analyze(small, fixed, masks)
             methods += res.method
             for (i in 0 until n) {
                 val src = Bilder.loadScaled(orig(ctx, o.id, r, i), Bilder.SIZE) ?: continue

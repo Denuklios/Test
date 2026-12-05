@@ -107,7 +107,22 @@ object Modell3D {
             return if (wall < 0.5 * k) ys[n] else null
         }
         cut((g - 1) downTo 0, eTop)?.let { top -> for (j in top + 1 until g) clearSlice(occ, g, j) }
-        cut(0 until g, eBottom)?.let { bottom -> for (j in 0 until bottom) clearSlice(occ, g, j) }
+        cutBottom(occ, g, rad, eBottom)
+    }
+
+    /**
+     * Unterseite: Die Kamera ist immer über dem Tisch, die Unterseite sieht sie nie – das Schnitzen lässt dort
+     * einen Kegel stehen. Produkte stehen auf dem Tisch, also unten gerade abschneiden, wo die volle Breite beginnt.
+     */
+    private fun cutBottom(occ: FloatArray, g: Int, rad: DoubleArray, e: Double) {
+        if (e < Math.toRadians(5.0)) return
+        val ys = (0 until g).filter { rad[it] > 0.5 }
+        if (ys.size < 10) return
+        val rMax = ys.maxOf { rad[it] }
+        val win = minOf(ys.size / 3, (2 * rMax * Math.tan(e)).toInt() + 4)
+        val rm = (0 until win).maxOf { rad[ys[it]] }
+        val n = (0 until win).first { rad[ys[it]] >= 0.9 * rm }
+        for (j in 0 until ys[n]) clearSlice(occ, g, j)
     }
 
     private fun clearSlice(occ: FloatArray, g: Int, j: Int) { for (k in 0 until g) for (i in 0 until g) occ[(k * g + j) * g + i] = 0f }
