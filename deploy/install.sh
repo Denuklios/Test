@@ -111,7 +111,7 @@ rsync -a --delete --exclude node_modules --exclude data --exclude .git --exclude
 cd "$APP"
 npm ci --no-audit --no-fund
 npm run build
-rm -rf node_modules tests tools docs fraesstudio/tests
+rm -rf node_modules tests stickstudio/tests stickstudio/tools stickstudio/docs fraesstudio/tests
 # KI-Modell für „Foto → 3D-Relief“ (Depth Anything V2 Small, Apache-2.0, ca. 27 MB) – einmalig, bleibt bei Updates erhalten
 MODEL_DIR=/var/lib/stickstudio-models
 mkdir -p "$MODEL_DIR"

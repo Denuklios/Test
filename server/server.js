@@ -15,6 +15,7 @@ const geo = require('./geoip');
 const licenses = require('./licenses');
 
 const ROOT = path.join(__dirname, '..');
+const STICK = path.join(ROOT, 'stickstudio'); // StickStudio (index.html, css, js, fonts, dist)
 const ENV = process.env;
 const PORT = +(ENV.PORT || 8080);
 const DATA_DIR = ENV.DATA_DIR || path.join(ROOT, 'data');
@@ -207,8 +208,8 @@ const APP_DIRS = ['js/', 'css/', 'fonts/'];
 function staticFile(res, rel, cacheable) {
   const norm = path.posix.normalize(rel).replace(/^\/+/, '');
   if (norm.includes('..') || SERVER_ONLY.has(norm) || sourceBlocked(norm)) return false;
-  const file = path.join(ROOT, norm);
-  if (!file.startsWith(ROOT + path.sep)) return false;
+  const file = path.join(STICK, norm);
+  if (!file.startsWith(STICK + path.sep)) return false;
   let st;
   try { st = fs.statSync(file); } catch (e) { return false; }
   if (!st.isFile()) return false;
@@ -254,14 +255,14 @@ let bundle = null; // { name, code, data: [...] }
 setImmediate(() => loadBundle());
 function loadBundle() {
   try {
-    const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist', 'manifest.json'), 'utf8'));
-    bundle = { name: man.bundle, code: fs.readFileSync(path.join(ROOT, 'dist', man.bundle), 'utf8'), data: man.data || [] };
+    const man = JSON.parse(fs.readFileSync(path.join(STICK, 'dist', 'manifest.json'), 'utf8'));
+    bundle = { name: man.bundle, code: fs.readFileSync(path.join(STICK, 'dist', man.bundle), 'utf8'), data: man.data || [] };
   } catch (e) { bundle = null; }
   return bundle;
 }
 function appHtml() {
   if (!indexCache || ENV.NODE_ENV !== 'production') {
-    let h = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    let h = fs.readFileSync(path.join(STICK, 'index.html'), 'utf8');
     if (ENV.NODE_ENV !== 'production' || !bundle) loadBundle();
     if (bundle) {
       // alle Programm-Skripte durch die eine Datei ersetzen; Schriftdaten bleiben eigene Dateien

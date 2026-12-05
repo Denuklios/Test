@@ -3,7 +3,7 @@
 'use strict';
 const path = require('path');
 
-const root = path.join(__dirname, '..');
+const root = path.join(__dirname, '..', 'stickstudio');
 globalThis.window = undefined;
 for (const f of ['geometry', 'dst', 'dst_io', 'formats']) require(path.join(root, 'js', f + '.js'));
 const HW = globalThis.HW;

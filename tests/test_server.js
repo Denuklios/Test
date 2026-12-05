@@ -55,7 +55,7 @@ const ok = (c, m) => { if (!c) { fail++; console.log('FEHLER:', m); } else conso
   // Programmseite ohne Formatcode, Formatcode nicht abrufbar
   r = await req('kunde', '/');
   const html = await r.text();
-  const built = fs.existsSync(path.join(__dirname, '..', 'dist', 'manifest.json'));
+  const built = fs.existsSync(path.join(__dirname, '..', 'stickstudio', 'dist', 'manifest.json'));
   const bundleSrc = (/src="(\/app\/app\.[0-9a-f]+\.js)"/.exec(html) || [])[1];
   ok(r.status === 200 && (built ? !!bundleSrc && !html.includes('js/app.js') : html.includes('js/online.js')) && !html.includes('dst_io.js') && !html.includes('formats.js'), 'Programmseite ohne Formatcode, mit Online-Anbindung' + (built ? ' (verschleierte Datei)' : ''));
   ok(r.headers.get('content-security-policy').includes("script-src 'self'"), 'Sicherheitsrichtlinie gesetzt');

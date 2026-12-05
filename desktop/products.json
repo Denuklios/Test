@@ -4,7 +4,7 @@
     "code": "STK",
     "appId": "dk.wunschfabrik.stickstudio",
     "description": "Stickprogramm: digitalisieren, Schrift, DST/PES/JEF/EXP",
-    "src": "..",
+    "src": "../stickstudio",
     "files": [
       "index.html",
       "css",
