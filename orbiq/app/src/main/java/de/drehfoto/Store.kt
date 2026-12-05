@@ -18,12 +18,19 @@ class Obj(
     var changedAt: Long = System.currentTimeMillis(),
     var aligned: Boolean = false,
 ) {
+    /** Blickwinkel von oben je Runde in Grad (Lagesensor), NaN = unbekannt */
+    var elev: MutableList<Double> = mutableListOf()
+    /** 3D-Modell vorhanden (modell.glb/modell.stl), Zeitpunkt */
+    var modelAt: Long = 0
+    var modelOnline: Boolean = false
+
     val frames get() = rings.sum()
     val isUploaded get() = uploadedAt >= changedAt && uploadedAt > 0
 
     fun toJson() = JSONObject().apply {
         put("id", id); put("name", name); put("created", created); put("modus", modus)
         put("rings", JSONArray(rings)); put("uploadedAt", uploadedAt); put("changedAt", changedAt); put("aligned", aligned)
+        put("elev", JSONArray(elev.map { if (it.isNaN()) -1.0 else it })); put("modelAt", modelAt); put("modelOnline", modelOnline)
     }
 
     companion object {
@@ -33,7 +40,11 @@ class Obj(
                 j.getString("id"), j.optString("name"), j.optLong("created"),
                 MutableList(r.length()) { r.getInt(it) }, j.optString("modus"),
                 j.optLong("uploadedAt"), j.optLong("changedAt"), j.optBoolean("aligned"),
-            )
+            ).apply {
+                val e = j.optJSONArray("elev") ?: JSONArray()
+                elev = MutableList(e.length()) { e.getDouble(it).let { v -> if (v < 0) Double.NaN else v } }
+                modelAt = j.optLong("modelAt"); modelOnline = j.optBoolean("modelOnline")
+            }
         }
     }
 }

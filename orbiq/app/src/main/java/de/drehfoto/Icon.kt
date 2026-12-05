@@ -10,7 +10,7 @@ import android.graphics.drawable.Drawable
 
 /** Schlichte Linien-Symbole (24er-Raster), selbst gezeichnet – keine Emojis, keine Bibliothek. */
 class Icon(private val kind: Kind, private val color: Int, private val stroke: Float = 2f) : Drawable() {
-    enum class Kind { CAMERA, ORBIT, PLATE, MOTOR, SHARE, LINK, CODE, TRASH, EDIT, UPLOAD, CHECK, BACK, UNDO, GLOBE, SPARK, PLUS, CLOUD, STACK }
+    enum class Kind { CAMERA, ORBIT, PLATE, MOTOR, SHARE, LINK, CODE, TRASH, EDIT, UPLOAD, CHECK, BACK, UNDO, GLOBE, SPARK, PLUS, CLOUD, STACK, CUBE }
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
@@ -104,6 +104,14 @@ class Icon(private val kind: Kind, private val color: Int, private val stroke: F
                     quadTo(21.5f, 19f, 17f, 19f); close()
                 }
                 c.drawPath(path, p)
+            }
+            Kind.CUBE -> { // Würfel in Schrägansicht
+                val path = Path().apply {
+                    moveTo(12f, 2.8f); lineTo(20.2f, 7.4f); lineTo(20.2f, 16.6f); lineTo(12f, 21.2f); lineTo(3.8f, 16.6f); lineTo(3.8f, 7.4f); close()
+                }
+                c.drawPath(path, p)
+                c.drawPath(Path().apply { moveTo(3.8f, 7.4f); lineTo(12f, 12f); lineTo(20.2f, 7.4f) }, p)
+                c.drawLine(12f, 12f, 12f, 21.2f, p)
             }
             Kind.STACK -> {
                 c.drawRoundRect(RectF(4f, 8f, 16f, 20f), 2f, 2f, p)

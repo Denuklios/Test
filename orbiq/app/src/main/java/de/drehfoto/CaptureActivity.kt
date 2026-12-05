@@ -124,6 +124,10 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
     private var lastYaw = Double.NaN
     private var total = 0.0
     private var startPitch = Double.NaN
+    // Blickwinkel von oben je Runde (Lagesensor, für das 3D-Modell)
+    private var pitchSum = 0.0
+    private var pitchN = 0
+    private val ringElev = mutableListOf<Double>()
 
     // Drehteller von Hand
     private var lastSig: IntArray? = null
@@ -431,6 +435,8 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
         running = true
         shots = 0
         work().listFiles()?.filter { it.name.startsWith("r${ring}_") }?.forEach { it.delete() }
+        pitchSum = 0.0; pitchN = 0
+        if (modus != Modus.LAUFEN) startSensors()
         when (modus) {
             Modus.LAUFEN -> {
                 total = 0.0; lastYaw = Double.NaN
@@ -507,6 +513,8 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
         running = false
         lockExposure(ring == 0)   // für die 2. Runde gleiche Belichtung behalten
         if (rings.size > ring) rings[ring] = n else rings.add(n)
+        val el = if (pitchN > 0) (pitchSum / pitchN).coerceIn(0.0, 80.0) else Double.NaN
+        if (ringElev.size > ring) ringElev[ring] = el else ringElev.add(el)
         refresh()
         val b = AlertDialog.Builder(this).setTitle(if (ring == 0) "Runde fertig – $n Bilder" else "Zweite Runde fertig – $n Bilder")
             .setCancelable(false)
@@ -514,7 +522,7 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
         if (ring == 0) b.setMessage("Optional: eine zweite Runde schräg von oben – dann kann man auf der Website auch von oben draufschauen. Danach wird automatisch ausgerichtet.")
             .setNeutralButton("2. Runde von oben") { _, _ -> ring = 1; shots = 0; overlay.ghost = null; refresh() }
         b.setNegativeButton("Runde wiederholen") { _, _ ->
-            rings.removeAt(ring); shots = 0; overlay.ghost = null; overlay.first = null
+            rings.removeAt(ring); if (ringElev.size > ring) ringElev.removeAt(ring); shots = 0; overlay.ghost = null; overlay.first = null
             if (ring == 0) lockExposure(false)
             refresh(); refreshSetup()
         }
@@ -541,6 +549,7 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
         File(d, "meta.json").delete()
         if (!d.renameTo(target)) { d.copyRecursively(target, true); d.deleteRecursively() }
         val o = Obj(id, name, System.currentTimeMillis(), rings.toMutableList(), modus.name)
+        o.elev = ringElev.toMutableList()
         Store.save(this, o)
         startActivity(Intent(this, ViewerActivity::class.java).putExtra("id", id).putExtra("neu", true))
         finish()
@@ -560,7 +569,7 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
 
     override fun onResume() {
         super.onResume()
-        if (modus == Modus.LAUFEN) startSensors()
+        startSensors()   // Herumlaufen: Winkel; alle Modi: Blickwinkel von oben fürs 3D-Modell
     }
 
     override fun onDestroy() {
@@ -590,6 +599,7 @@ class CaptureActivity : ComponentActivity(), SensorEventListener {
         SensorManager.getOrientation(remap, ori)
         yaw = ori[0].toDouble()
         pitch = ori[1].toDouble()
+        if (running) { pitchSum += abs(Math.toDegrees(pitch)); pitchN++ }
         if (!running || modus != Modus.LAUFEN) return
         if (startPitch.isNaN()) startPitch = pitch
         if (!lastYaw.isNaN()) {

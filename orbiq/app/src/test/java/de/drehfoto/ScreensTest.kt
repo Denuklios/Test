@@ -64,6 +64,16 @@ class ScreensTest {
         val v = Robolectric.buildActivity(ViewerActivity::class.java,
             Intent(RuntimeEnvironment.getApplication(), ViewerActivity::class.java).putExtra("id", a.id)).setup().get()
         shot(v.window.decorView, "3-produkt-online")
+        // weiter unten: 3D-Karte (ohne und mit Modell)
+        fun scrolled(act: android.app.Activity, name: String) {
+            val sv = (act.window.decorView.findViewById<android.view.ViewGroup>(android.R.id.content)).getChildAt(0) as android.widget.ScrollView
+            shadowOf(Looper.getMainLooper()).idle(); sv.scrollTo(0, 2200); shot(act.window.decorView, name)
+        }
+        scrolled(v, "3b-produkt-3d-erstellen")
+        Modell.glb(RuntimeEnvironment.getApplication(), a.id).writeBytes(ByteArray(10))
+        val v2 = Robolectric.buildActivity(ViewerActivity::class.java,
+            Intent(RuntimeEnvironment.getApplication(), ViewerActivity::class.java).putExtra("id", a.id)).setup().get()
+        scrolled(v2, "3c-produkt-3d-fertig")
 
         val cap = Robolectric.buildActivity(CaptureActivity::class.java).setup().get()
         shot(cap.window.decorView, "4-aufnahme")

@@ -35,6 +35,7 @@ import de.drehfoto.Ui.divider
 import de.drehfoto.Ui.dp
 import de.drehfoto.Ui.dpf
 import de.drehfoto.Ui.hbox
+import de.drehfoto.Ui.iconView
 import de.drehfoto.Ui.pill
 import de.drehfoto.Ui.pillRow
 import de.drehfoto.Ui.roundButton
@@ -177,6 +178,34 @@ class ViewerActivity : Activity() {
         }
         content.addView(web)
 
+        // Orbiq 3D: echtes 3D-Modell aus den Fotos
+        if (busy == null) {
+            val c3 = card()
+            val h3 = hbox()
+            h3.addView(FrameLayout(this).apply {
+                background = Ui.rounded(0x1F38BDF8, dpf(12f))
+                addView(iconView(Icon.Kind.CUBE, Ui.ACCENT, 22), FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
+            }, LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(14) })
+            h3.addView(text("3D-Modell", 17f, Ui.TEXT, bold = true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            h3.addView(badge("Beta", Ui.ACCENT2))
+            c3.addView(h3)
+            if (Modell.exists(this, obj.id)) {
+                c3.addView(text("Frei drehbar – auch von oben und unten. Kommt mit „Online stellen“ auf die Website.", 13.5f, Ui.MUTED).apply { setPadding(0, dp(8), 0, 0) })
+                c3.addView(pillRow(
+                    pill("3D ansehen", Icon.Kind.CUBE, Style.PRIMARY) { startActivity(Intent(this, ModellActivity::class.java).putExtra("id", obj.id)) },
+                    pill("3D-Druck", Icon.Kind.SHARE) { shareStl() },
+                ))
+                c3.addView(pillRow(
+                    pill("Neu berechnen", null, Style.GHOST) { buildModel() },
+                    pill("Entfernen", null, Style.GHOST) { Modell.delete(this, obj); refresh() },
+                ))
+            } else {
+                c3.addView(text("Orbiq rechnet aus deinen Fotos ein echtes 3D-Modell – frei drehbar und als Datei für den 3D-Druck. Mulden (z. B. das Innere eines Eimers) werden dabei gefüllt. Mit einer 2. Runde von oben wird die Oberseite genauer.", 13.5f, Ui.MUTED).apply { setPadding(0, dp(8), 0, 0) })
+                c3.addView(pill("3D-Modell erstellen", Icon.Kind.CUBE, Style.PRIMARY) { buildModel() })
+            }
+            content.addView(c3)
+        }
+
         // Einstellungen
         val set = card()
         set.addView(switchRow(Icon.Kind.SPARK, "Automatisch ausrichten",
@@ -209,6 +238,33 @@ class ViewerActivity : Activity() {
                 runOnUiThread { busy = null; err = "Ausrichten: ${e.message}"; refresh() }
             }
         }.start()
+    }
+
+    private fun buildModel() {
+        if (busy != null) return
+        busy = "3D-Modell wird berechnet …"; err = null
+        refresh()
+        Thread {
+            try {
+                var step = 0
+                val total = obj.frames + 7f
+                Modell.build(this, obj) { t -> step++; runOnUiThread { barText?.text = t; bar?.value = step / total } }
+                runOnUiThread { busy = null; refresh(); startActivity(Intent(this, ModellActivity::class.java).putExtra("id", obj.id)) }
+            } catch (e: Throwable) {
+                runOnUiThread { busy = null; err = "3D-Modell: ${e.message ?: e}"; refresh() }
+            }
+        }.start()
+    }
+
+    private fun shareStl() {
+        val f = Modell.stl(this, obj.id)
+        if (!f.exists()) return
+        val uri = androidx.core.content.FileProvider.getUriForFile(this, "de.drehfoto.dateien", f)
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+            type = "model/stl"; putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, "${obj.name} – 3D-Modell (STL, 10 cm hoch)")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }, "3D-Modell (STL) teilen"))
     }
 
     private fun upload() {

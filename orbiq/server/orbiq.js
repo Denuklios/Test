@@ -24,6 +24,8 @@
     'font-size:18px;line-height:38px;text-align:center;cursor:pointer;padding:0}' +
     '.orbiq .df-knopf:hover{background:rgba(16,21,31,.8)}' +
     '.orbiq .df-voll{right:10px}.orbiq .df-zoom{right:56px}.orbiq .df-oben{right:102px}' +
+    '.orbiq .df-knopf{z-index:3}.orbiq .df-3d{left:10px;width:auto;padding:0 15px;border-radius:19px;font-size:14px;font-weight:600;line-height:38px;background:linear-gradient(135deg,#38BDF8,#818CF8);color:#06121F}' +
+    '.orbiq .df-3dbox{position:absolute;inset:0;z-index:2;background:inherit;cursor:grab}' +
     '.orbiq:fullscreen{max-width:none;border-radius:0;background:#fff}' +
     '.orbiq .df-fehler{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#98A2B8;font-size:14px;text-align:center;padding:20px}';
 
@@ -129,7 +131,7 @@
     // Ziehen
     var drag = null;
     box.addEventListener('pointerdown', function (e) {
-      if (e.target.classList.contains('df-knopf')) return;
+      if (e.target.classList.contains('df-knopf') || (e.target.closest && e.target.closest('.df-3dbox'))) return;
       stopAuto();
       drag = { x: e.clientX, y: e.clientY, pos: pos, panX: panX, panY: panY, ringDone: false, axis: null };
       box.classList.add('df-drag');
@@ -188,6 +190,16 @@
       b.textContent = zoom > 1 ? '\u2212' : '+';
       show();
     });
+    // Echtes 3D-Modell (Orbiq 3D), falls vorhanden
+    if (m.modell) {
+      var ansicht3d = null, box3d = null;
+      knopf('df-3d', '3D', 'Als 3D-Modell frei drehen', function (b) {
+        if (box3d) { ansicht3d.stop(); box3d.remove(); box3d = null; b.textContent = '3D'; return; }
+        box3d = el('div', 'df-3dbox', box);
+        b.textContent = 'Fotos';
+        ladeModellJs(function () { ansicht3d = window.OrbiqModell.zeige(box3d, dir + 'modell.glb?v=' + (m.v || 0)); });
+      });
+    }
     if (rings.length > 1) knopf('df-oben', '\u2912', 'Von oben / von vorn', function () { setRing(ring ? 0 : 1); });
 
     box.addEventListener('dblclick', function () {
@@ -195,6 +207,19 @@
       var z = box.querySelector('.df-zoom'); if (z) z.textContent = zoom > 1 ? '\u2212' : '+';
       show();
     });
+  }
+
+  var modellJs = null;
+  function ladeModellJs(fn) {
+    if (window.OrbiqModell) return fn();
+    if (!modellJs) {
+      modellJs = [];
+      var sc = document.createElement('script');
+      sc.src = BASE + 'modell.js';
+      sc.onload = function () { modellJs.forEach(function (f) { f(); }); };
+      document.head.appendChild(sc);
+    }
+    modellJs.push(fn);
   }
 
   function initAll() {

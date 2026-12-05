@@ -27,6 +27,11 @@
         <activity android:name=".CaptureActivity" android:exported="false"
             android:screenOrientation="portrait" android:theme="@style/CamTheme" />
         <activity android:name=".ViewerActivity" android:exported="false" />
+        <activity android:name=".ModellActivity" android:exported="false" />
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="de.drehfoto.dateien"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/dateien" />
+        </provider>
 
         <receiver android:name=".UpdateReceiver" android:exported="false" />
         <service android:name=".UpdateJob" android:exported="false"

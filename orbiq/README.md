@@ -47,3 +47,12 @@ Nach der Aufnahme wird nur auf dem Handy gespeichert (und ausgerichtet). Auf die
 ## Server-Ordner
 Eigener Projektordner `projekte/orbiq/`. Der alte Ordner `kalender/drehfoto/` enthält nur noch eine Weiterleitung
 (`umzug/`) plus version.json + APK, damit alte App-Versionen das Update noch finden.
+
+## Orbiq 3D (eigenes 3D-Modell aus den Fotos)
+`Modell3D.kt` (reines Kotlin, getestet in `Modell3DTest`): Umriss je Foto (`Align.mask`) → Form schnitzen
+(Visual Hull mit Perspektive, Blickwinkel vom Lagesensor je Runde, Drehrichtung über Farbvergleich, jedes Foto
+einzeln eingepasst) → „Hütchen“ über flacher Ober-/Unterseite abschneiden → Oberfläche (Surface Nets, geschlossen)
+→ Farben aus den Fotos → `modell.glb` (Website/App) und `modell.stl` (3D-Druck, 10 cm hoch).
+Betrachter: `server/modell.js` (eigenes WebGL, wird beim Bauen auch als Asset in die App kopiert).
+Upload: `upload.php?a=modell`, in meta.json `modell: 1` → in der Website-Ansicht erscheint der Knopf „3D“.
+Grenze: Mulden/Öffnungen sind in keinem Umriss sichtbar und bleiben gefüllt.

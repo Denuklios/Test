@@ -19,8 +19,8 @@ android {
         applicationId = "de.drehfoto"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.6"
         buildConfigField("String", "FK_URL", "\"${secret.getProperty("FK_URL", "")}\"")
         buildConfigField("String", "FK_CODE", "\"${secret.getProperty("FK_CODE", "")}\"")
     }
@@ -62,6 +62,14 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 android.testOptions.unitTests.isReturnDefaultValues = true
+
+// Der 3D-Betrachter ist derselbe wie auf der Website: server/modell.js kommt als Asset in die App
+val modellJs = tasks.register<Copy>("modellJs") {
+    from("../server/modell.js")
+    into(layout.buildDirectory.dir("gen-assets"))
+}
+android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("gen-assets"))
+tasks.named("preBuild") { dependsOn(modellJs) }
 tasks.withType<Test> {
     testLogging { showStandardStreams = true; events("passed", "failed") }
     systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
@@ -69,6 +77,8 @@ tasks.withType<Test> {
     System.getProperty("orbiq.bilder")?.let { systemProperty("orbiq.bilder", it) }
     System.getProperty("orbiq.stativ")?.let { systemProperty("orbiq.stativ", it) }
     System.getProperty("orbiq.nachher")?.let { systemProperty("orbiq.nachher", it) }
+    System.getProperty("orbiq.elev")?.let { systemProperty("orbiq.elev", it) }
+    System.getProperty("orbiq.debug")?.let { systemProperty("orbiq.debug", it) }
     testLogging { showStandardStreams = true }
 }
 

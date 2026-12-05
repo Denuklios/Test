@@ -91,13 +91,16 @@ class MainActivity : Activity() {
 
         // Kopf
         val head = hbox().apply { setPadding(dp(4), 0, 0, dp(22)) }
-        head.addView(FrameLayout(this).apply {
-            background = Ui.gradient(dpf(14f))
-            addView(iconView(Icon.Kind.ORBIT, Ui.ON_ACCENT, 26, 2.2f), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
-        }, LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(14) })
+        head.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_launcher)
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, out: Outline) { out.setRoundRect(0, 0, v.width, v.height, dpf(14f)) }
+            }
+            clipToOutline = true
+        }, LinearLayout.LayoutParams(dp(50), dp(50)).apply { marginEnd = dp(14) })
         val ht = vbox()
         ht.addView(title("Orbiq", 28f))
-        ht.addView(text("360°-Produktfotos für die Website", 13.5f, Ui.MUTED))
+        ht.addView(text("360°-Fotos & 3D-Modelle für die Website", 13.5f, Ui.MUTED))
         head.addView(ht)
         content.addView(head)
 
@@ -188,7 +191,8 @@ class MainActivity : Activity() {
         step(Icon.Kind.ORBIT, "Freehand", "Einmal langsam um das Produkt gehen – die App löst von selbst aus.")
         step(Icon.Kind.PLATE, "Spin", "Handy aufs Stativ, Drehteller weiterdrehen und loslassen – das Foto kommt automatisch.")
         step(Icon.Kind.MOTOR, "Autospin", "Handy aufs Stativ, Motor-Drehteller an, Start – die App erkennt, wann die Runde voll ist.")
-        step(Icon.Kind.SPARK, "Automatisch ausgerichtet", "Verrutscht ein Bild etwas, wird es danach passend verschoben und skaliert.", last = true)
+        step(Icon.Kind.SPARK, "Automatisch ausgerichtet", "Verrutscht ein Bild etwas, wird es danach passend verschoben und skaliert.")
+        step(Icon.Kind.CUBE, "3D-Modell", "Aus denselben Fotos rechnet Orbiq ein echtes 3D-Modell – für die Website und den 3D-Druck.", last = true)
         content.addView(c)
         content.addView(text("Tipp: ruhiger, einfarbiger Hintergrund und gleichmäßiges Licht ergeben die schönsten Drehungen.", 13f, Ui.FAINT).apply {
             setPadding(dp(4), 0, dp(4), 0)

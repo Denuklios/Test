@@ -203,6 +203,18 @@ object Align {
         return Box(l, rr, t, bb, ok)
     }
 
+    /** Maske des Gegenstands: ruhiger Hintergrund → Farbabstand zum Rand, sonst Motiv-Erkennung. */
+    fun mask(im: Img): BooleanArray? {
+        if (silhouette(im).ok) {
+            val bg = bgColor(im)
+            val noise = borderPixels(im).map { dist(it, bg) }.sorted()
+            val thr = max(30, (noise[(noise.size * 0.9).toInt()] * 1.8).roundToInt())
+            val m = BooleanArray(im.w * im.h) { dist(im.px[it], bg) > thr }
+            return component(close(m, im.w, im.h, max(1, im.w / 80)), im.w, im.h)
+        }
+        return subjectMask(im)
+    }
+
     private fun percentile(hist: DoubleArray, total: Double, p: Double): Double {
         val target = total * p
         var acc = 0.0

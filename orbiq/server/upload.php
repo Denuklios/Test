@@ -11,6 +11,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') exit;
 const OBJ_DIR = __DIR__ . '/objekte';
 const DB_FILE = __DIR__ . '/../../kalender/data/kalender.sqlite';
 const MAX_BILD = 6 * 1024 * 1024;
+const MAX_MODELL = 25 * 1024 * 1024;
 
 function out($d, int $c = 200): void { http_response_code($c); echo json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit; }
 function fail(string $m, int $c = 400): void { out(['ok' => false, 'error' => $m], $c); }
@@ -92,6 +93,20 @@ try {
             rename("$f.tmp", $f);
             out(['ok' => true]);
 
+        case 'modell': // 3D-Modell (GLB) zum Produkt
+            if (!$post) fail('POST erwartet', 405);
+            auth();
+            ensureDir();
+            $id = objId();
+            $data = (string) file_get_contents('php://input');
+            if (strlen($data) < 100 || strlen($data) > MAX_MODELL) fail('3D-Modell zu groß oder leer');
+            if (substr($data, 0, 4) !== 'glTF') fail('Kein GLB');
+            $d = OBJ_DIR . "/$id";
+            if (!is_dir($d)) mkdir($d, 0775, true);
+            file_put_contents("$d/modell.glb.tmp", $data);
+            rename("$d/modell.glb.tmp", "$d/modell.glb");
+            out(['ok' => true]);
+
         case 'fertig':
             if (!$post) fail('POST erwartet', 405);
             auth();
@@ -111,8 +126,10 @@ try {
             foreach (glob("$d/r*_*.jpg") ?: [] as $f) {
                 if (preg_match('/r(\d+)_(\d+)\.jpg$/', $f, $mm) && ((int) $mm[1] >= count($rings) || (int) $mm[2] >= $rings[(int) $mm[1]])) @unlink($f);
             }
+            if (empty($b['modell'])) @unlink("$d/modell.glb");
             $meta = [
                 'name' => mb_substr(trim((string) ($b['name'] ?? '')), 0, 80),
+                'modell' => is_file("$d/modell.glb") ? 1 : 0,
                 'rings' => $rings,
                 'w' => (int) ($b['w'] ?? 0),
                 'h' => (int) ($b['h'] ?? 0),

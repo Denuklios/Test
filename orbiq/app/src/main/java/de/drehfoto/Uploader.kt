@@ -55,11 +55,13 @@ object Uploader {
             }
             progress(++done, total)
         }
+        val modell = Modell.glb(ctx, o.id)
+        if (modell.exists()) post("a=modell&id=$id", modell.readBytes(), "model/gltf-binary")
         val first = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
         android.graphics.BitmapFactory.decodeFile(Store.frame(ctx, o.id, 0, 0).path, first)
         val meta = JSONObject().apply {
             put("name", o.name); put("rings", JSONArray(o.rings))
-            put("w", first.outWidth); put("h", first.outHeight)
+            put("w", first.outWidth); put("h", first.outHeight); put("modell", modell.exists())
         }
         post("a=fertig&id=$id", meta.toString().toByteArray(), "application/json")
         o.uploadedAt = System.currentTimeMillis()
