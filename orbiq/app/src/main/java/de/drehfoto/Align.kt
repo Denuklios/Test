@@ -16,7 +16,8 @@ import kotlin.math.sqrt
  *    sich beim Drehen um die senkrechte Achse nicht → Größe und Höhe lassen sich exakt angleichen.
  *    Links/rechts: Drehachse aus gegenüberliegenden Ansichten (Spiegelbilder) bestimmen, Gegenstand
  *    darauf zentrieren und das Zittern von Bild zu Bild herausrechnen.
- * 2. Ist der Hintergrund zu unruhig: Kanten von Bild zu Bild übereinanderlegen (Kreuzkorrelation),
+ * 2. Herumlaufen vor unruhigem Hintergrund: Gegenstand über seine Farben erkennen (Motiv), dann wie 1.
+ * 3. Sonst: Kanten von Bild zu Bild übereinanderlegen (Kreuzkorrelation),
  *    Fehler über die geschlossene Runde verteilen (letztes Bild muss wieder ans erste passen).
  */
 object Align {
@@ -34,9 +35,125 @@ object Align {
         val n = frames.size
         if (n < 4) return Result(frames.map { Fix(0.0, 0.0, 1.0, bgColor(it)) }, "keine")
         val boxes = frames.map { silhouette(it) }
-        val valid = boxes.count { it.ok }
-        return if (valid >= n * 0.7) Result(bySilhouette(frames, boxes, fixedCamera), "Umriss")
-        else Result(byEdges(frames, fixedCamera), "Kanten")
+        if (boxes.count { it.ok } >= n * 0.7) return Result(bySilhouette(frames, boxes, fixedCamera), "Umriss")
+        // Unruhiger Hintergrund beim Herumlaufen: Gegenstand über seine Farben finden (anders als der Bildrand).
+        // Auf dem Stativ steht der Hintergrund still – dort ist der Kanten-Abgleich genauer.
+        if (!fixedCamera) {
+            val subj = frames.map { subject(it) }
+            if (subj.count { it.ok } >= n * 0.6) return Result(bySilhouette(frames, subj, fixedCamera), "Motiv")
+        }
+        return Result(byEdges(frames, fixedCamera), "Kanten")
+    }
+
+    // ------------------------------------------------------------------ Motiv vor unruhigem Hintergrund
+
+    private const val Q = 8   // Farbstufen je Kanal
+    private fun bin(c: Int) = ((r(c) * Q / 256) * Q + g(c) * Q / 256) * Q + b(c) * Q / 256
+
+    /**
+     * Findet den Gegenstand auch vor unruhigem Hintergrund: Farben, die in der Bildmitte häufig und am
+     * Bildrand selten sind, gehören zum Gegenstand. Zwei Runden verfeinern das Farbmodell, danach zählt nur
+     * der zusammenhängende Bereich in der Mitte. Box.ok = Höhe sicher messbar (oben und unten frei).
+     */
+    fun subject(im: Img): Box {
+        val w = im.w; val h = im.h; val n = w * h
+        val fg = subjectMask(im) ?: return Box(0.0, 0.0, 0.0, 0.0, false)
+        return boxOf(fg, w, h)
+    }
+
+    fun subjectMask(im: Img): BooleanArray? {
+        val w = im.w; val h = im.h; val n = w * h
+        val bins = IntArray(n) { bin(im.px[it]) }
+        val nb = Q * Q * Q
+        val ring = max(2, w / 12)
+        var fg = BooleanArray(n) { i -> val x = i % w; val y = i / w; x in w * 3 / 10 until w * 7 / 10 && y in h * 3 / 10 until h * 7 / 10 }
+        val bgSeed = BooleanArray(n) { i -> val x = i % w; val y = i / w; x < ring || y < ring || x >= w - ring || y >= h - ring }
+        val hRand = DoubleArray(nb); var cRand = 0.0
+        for (i in 0 until n) if (bgSeed[i]) { hRand[bins[i]]++; cRand++ }
+        repeat(3) { round ->
+            val hf = DoubleArray(nb); val hb = DoubleArray(nb)
+            var cf = 0.0; var cb = 0.0
+            for (i in 0 until n) {
+                if (fg[i]) { hf[bins[i]]++; cf++ }
+                else if (round > 0 || bgSeed[i]) { hb[bins[i]]++; cb++ }
+            }
+            if (cf < 10 || cb < 10) return null
+            // Rand ist immer Hintergrund-Beleg (auch wenn der Gegenstand ihn berührt, zählt er dort nur wenig)
+            val like0 = BooleanArray(nb) { k -> (hf[k] / cf) > 1.5 * (hb[k] / cb) + 0.0005 }
+            // Verwandte Farbtöne (Schatten, Glanz) dazunehmen, wenn sie am Bildrand praktisch nicht vorkommen
+            val like = BooleanArray(nb) { k ->
+                like0[k] || (hRand[k] / cRand < 0.001 && neighbours(k).any { like0[it] })
+            }
+            fg = BooleanArray(n) { like[bins[it]] }
+            fg = component(close(fg, w, h, max(1, w / 80)), w, h)
+        }
+        return fg
+    }
+
+    private fun boxOf(fg: BooleanArray, w: Int, h: Int): Box {
+        val n = w * h
+        // kleine Löcher/Fransen glätten: Zeilen- und Spaltenprofile mit Perzentilen
+        val colX = DoubleArray(w); val rowY = DoubleArray(h); var area = 0.0
+        for (i in 0 until n) if (fg[i]) { colX[i % w]++; rowY[i / w]++; area++ }
+        val frac = area / n
+        if (area < 20) return Box(0.0, 0.0, 0.0, 0.0, false)
+        val l = percentile(colX, area, 0.01); val rr = percentile(colX, area, 0.99)
+        val t = percentile(rowY, area, 0.003); val bb = percentile(rowY, area, 0.997)
+        val touches = t <= 1.5 || bb >= h - 2.5
+        val ok = frac in 0.03..0.85 && !touches && bb - t > h * 0.15
+        return Box(l, rr, t, bb, ok)
+    }
+
+    private fun neighbours(k: Int): List<Int> {
+        val r0 = k / (Q * Q); val g0 = (k / Q) % Q; val b0 = k % Q
+        val out = ArrayList<Int>(26)
+        for (dr in -1..1) for (dg in -1..1) for (db in -1..1) {
+            val r1 = r0 + dr; val g1 = g0 + dg; val b1 = b0 + db
+            if ((dr != 0 || dg != 0 || db != 0) && r1 in 0 until Q && g1 in 0 until Q && b1 in 0 until Q) out += (r1 * Q + g1) * Q + b1
+        }
+        return out
+    }
+
+    /** Schließen (erst wachsen, dann schrumpfen): dünne Trenner wie ein Henkel teilen den Gegenstand nicht mehr. */
+    private fun close(m: BooleanArray, w: Int, h: Int, rad: Int): BooleanArray = erode(dilate(m, w, h, rad), w, h, rad)
+
+    private fun dilate(m: BooleanArray, w: Int, h: Int, rad: Int): BooleanArray {
+        val a = BooleanArray(m.size)
+        for (y in 0 until h) for (x in 0 until w) { var v = false; for (k in -rad..rad) { val xx = x + k; if (xx in 0 until w && m[y * w + xx]) { v = true; break } }; a[y * w + x] = v }
+        val o = BooleanArray(m.size)
+        for (y in 0 until h) for (x in 0 until w) { var v = false; for (k in -rad..rad) { val yy = y + k; if (yy in 0 until h && a[yy * w + x]) { v = true; break } }; o[y * w + x] = v }
+        return o
+    }
+
+    private fun erode(m: BooleanArray, w: Int, h: Int, rad: Int): BooleanArray {
+        val inv = BooleanArray(m.size) { !m[it] }
+        val d = dilate(inv, w, h, rad)
+        return BooleanArray(m.size) { !d[it] }
+    }
+
+    /** Größte zusammenhängende Fläche, die die Bildmitte berührt (sonst die größte überhaupt). */
+    private fun component(m: BooleanArray, w: Int, h: Int): BooleanArray {
+        val lab = IntArray(m.size) { -1 }
+        val stack = IntArray(m.size)
+        var best = -1; var bestScore = -1.0; var cur = 0
+        for (s in m.indices) {
+            if (!m[s] || lab[s] >= 0) continue
+            var sp = 0; stack[sp++] = s; lab[s] = cur
+            var size = 0; var central = 0
+            while (sp > 0) {
+                val i = stack[--sp]; size++
+                val x = i % w; val y = i / w
+                if (x in w * 3 / 8 until w * 5 / 8 && y in h * 3 / 8 until h * 5 / 8) central++
+                if (x > 0 && m[i - 1] && lab[i - 1] < 0) { lab[i - 1] = cur; stack[sp++] = i - 1 }
+                if (x < w - 1 && m[i + 1] && lab[i + 1] < 0) { lab[i + 1] = cur; stack[sp++] = i + 1 }
+                if (y > 0 && m[i - w] && lab[i - w] < 0) { lab[i - w] = cur; stack[sp++] = i - w }
+                if (y < h - 1 && m[i + w] && lab[i + w] < 0) { lab[i + w] = cur; stack[sp++] = i + w }
+            }
+            val score = central * 1000.0 + size
+            if (score > bestScore) { bestScore = score; best = cur }
+            cur++
+        }
+        return BooleanArray(m.size) { lab[it] == best }
     }
 
     // ------------------------------------------------------------------ Hintergrund / Umriss
@@ -146,7 +263,7 @@ object Align {
         val axis = if (n % 2 == 0) (0 until n).map { (L[(it + n / 2) % n] + R[it]) / 2 }.average() else center.average()
         val smooth = smoothCircular(center, if (n >= 24) 5 else 3)
         // Stativ: langsame Änderungen sind echte Form → nur Zittern entfernen. Rundgang: stärker zentrieren.
-        val keep = if (fixedCamera) 1.0 else 0.4
+        val keep = if (fixedCamera) 1.0 else 0.15
         val dx = DoubleArray(n) { i -> cx0 + keep * (smooth[i] - axis) - center[i] }
 
         return (0 until n).map { i ->

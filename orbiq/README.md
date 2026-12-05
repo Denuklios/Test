@@ -1,6 +1,6 @@
 # Orbiq (Android, intern „drehfoto“) – Gegenstände rundherum fotografieren, auf der Website drehbar
 
-Download: https://www.wunsch-fabrik.dk/kalender/drehfoto/ – danach aktualisiert sich die App selbst
+Download: https://www.wunsch-fabrik.dk/projekte/orbiq/ – danach aktualisiert sich die App selbst
 (`./release.sh "Was ist neu"`, Commit mit `[hochladen]`).
 
 ## Aufnahme – drei Arten
@@ -15,18 +15,18 @@ Belichtung und Weißabgleich werden nach dem ersten Bild festgehalten. Lautstär
 Bilder: quadratisch 1400 px, JPEG.
 
 ## Website
-Die App lädt nach `kalender/drehfoto/objekte/<id>/` (Schlüssel: Familienkalender-Code aus `secret.properties`,
+Die App lädt nach `projekte/orbiq/objekte/<id>/` (Schlüssel: Familienkalender-Code aus `secret.properties`,
 geprüft gegen `kalender/data/kalender.sqlite`). Danach gibt es:
-- Link: `https://www.wunsch-fabrik.dk/kalender/drehfoto/ansicht.html?id=<id>`
+- Link: `https://www.wunsch-fabrik.dk/projekte/orbiq/ansicht.html?id=<id>`
 - Einbau-Code:
   ```html
-  <div class="drehfoto" data-id="<id>"></div>
-  <script src="https://www.wunsch-fabrik.dk/kalender/drehfoto/drehfoto.js" defer></script>
+  <div class="orbiq" data-id="<id>"></div>
+  <script src="https://www.wunsch-fabrik.dk/projekte/orbiq/orbiq.js" defer></script>
   ```
   Optionen: `data-auto="0"` (nicht von selbst drehen), `data-rahmen="0"` (ohne Hintergrund).
 - iframe: `ansicht.html?id=<id>&rahmen=0`
 
-Server-Dateien in `server/`: `upload.php` (meta/bild/fertig/liste/loeschen), `drehfoto.js`, `ansicht.html`, `index.html`.
+Server-Dateien in `server/`: `upload.php` (meta/bild/fertig/liste/loeschen), `orbiq.js`, `ansicht.html`, `index.html`.
 
 ## Bauen
 `secret.properties` (gitignored) mit `FK_URL`, `FK_CODE` anlegen, `local.properties` mit `sdk.dir`.
@@ -39,3 +39,11 @@ Nach der Aufnahme wird jede Runde ausgerichtet (Originale bleiben in `original/`
 - **Kanten** (unruhiger Hintergrund): Kantenbilder aufeinanderfolgender Bilder per Kreuzkorrelation übereinanderlegen,
   Fehler über die geschlossene Runde verteilen (Stativ: Bildrand = stillstehender Hintergrund).
 Bildschirmfotos der Oberfläche: `gradle testReleaseUnitTest --tests '*Screens*'` → `app/build/screens/`.
+
+## Hochladen nur auf Befehl
+Nach der Aufnahme wird nur auf dem Handy gespeichert (und ausgerichtet). Auf die Website kommt es erst mit
+„Online stellen“; Änderungen (Name, Ausrichten an/aus) zeigen „Geändert“ und gehen mit „Online aktualisieren“ hoch.
+
+## Server-Ordner
+Eigener Projektordner `projekte/orbiq/`. Der alte Ordner `kalender/drehfoto/` enthält nur noch eine Weiterleitung
+(`umzug/`) plus version.json + APK, damit alte App-Versionen das Update noch finden.

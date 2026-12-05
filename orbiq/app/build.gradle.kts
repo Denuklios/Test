@@ -19,8 +19,8 @@ android {
         applicationId = "de.drehfoto"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 6
+        versionName = "1.5"
         buildConfigField("String", "FK_URL", "\"${secret.getProperty("FK_URL", "")}\"")
         buildConfigField("String", "FK_CODE", "\"${secret.getProperty("FK_CODE", "")}\"")
     }
@@ -66,6 +66,10 @@ tasks.withType<Test> {
     testLogging { showStandardStreams = true; events("passed", "failed") }
     systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
     maxHeapSize = "3g"
+    System.getProperty("orbiq.bilder")?.let { systemProperty("orbiq.bilder", it) }
+    System.getProperty("orbiq.stativ")?.let { systemProperty("orbiq.stativ", it) }
+    System.getProperty("orbiq.nachher")?.let { systemProperty("orbiq.nachher", it) }
+    testLogging { showStandardStreams = true }
 }
 
 // Bildschirmfotos der Oberfläche (nur Test): ./gradlew testReleaseUnitTest --tests '*Screens*'

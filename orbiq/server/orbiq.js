@@ -1,36 +1,36 @@
 /*
- * DrehFoto \u2013 360\u00b0-Ansicht f\u00fcr die Website.
+ * Orbiq \u2013 360\u00b0-Ansicht f\u00fcr die Website.
  * Einbauen:
- *   <div class="drehfoto" data-id="ID"></div>
- *   <script src="https://www.wunsch-fabrik.dk/kalender/drehfoto/drehfoto.js" defer></script>
+ *   <div class="orbiq" data-id="ID"></div>
+ *   <script src="https://www.wunsch-fabrik.dk/projekte/orbiq/orbiq.js" defer></script>
  * Optionen am div: data-auto="0" (nicht von selbst drehen), data-rahmen="0" (ohne Rahmen/Hintergrund)
  */
 (function () {
   'use strict';
   var script = document.currentScript;
-  var BASE = script && script.src ? script.src.replace(/[^\/]*(\?.*)?$/, '') : 'https://www.wunsch-fabrik.dk/kalender/drehfoto/';
+  var BASE = script && script.src ? script.src.replace(/[^\/]*(\?.*)?$/, '') : 'https://www.wunsch-fabrik.dk/projekte/orbiq/';
 
   var css = '' +
-    '.drehfoto{position:relative;width:100%;max-width:700px;aspect-ratio:1/1;user-select:none;-webkit-user-select:none;touch-action:pan-y;' +
+    '.orbiq{position:relative;width:100%;max-width:700px;aspect-ratio:1/1;user-select:none;-webkit-user-select:none;touch-action:pan-y;' +
     'background:#fff;border-radius:14px;overflow:hidden;cursor:grab;font-family:system-ui,-apple-system,Segoe UI,sans-serif}' +
-    '.drehfoto.df-ohne{border-radius:0;background:transparent}' +
-    '.drehfoto.df-drag{cursor:grabbing}' +
-    '.drehfoto img.df-bild{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;transform-origin:50% 50%;transition:transform .25s}' +
-    '.drehfoto .df-lade{position:absolute;left:15%;right:15%;bottom:48%;height:6px;border-radius:3px;background:rgba(0,0,0,.08);overflow:hidden}' +
-    '.drehfoto .df-lade i{display:block;height:100%;width:0;background:#4FC3F7;transition:width .2s}' +
-    '.drehfoto .df-tipp{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(16,21,31,.72);color:#fff;' +
+    '.orbiq.df-ohne{border-radius:0;background:transparent}' +
+    '.orbiq.df-drag{cursor:grabbing}' +
+    '.orbiq img.df-bild{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;transform-origin:50% 50%;transition:transform .25s}' +
+    '.orbiq .df-lade{position:absolute;left:15%;right:15%;bottom:48%;height:6px;border-radius:3px;background:rgba(0,0,0,.08);overflow:hidden}' +
+    '.orbiq .df-lade i{display:block;height:100%;width:0;background:#4FC3F7;transition:width .2s}' +
+    '.orbiq .df-tipp{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(16,21,31,.72);color:#fff;' +
     'font-size:13px;padding:7px 14px;border-radius:20px;pointer-events:none;transition:opacity .6s;white-space:nowrap}' +
-    '.drehfoto .df-knopf{position:absolute;top:10px;width:38px;height:38px;border:0;border-radius:50%;background:rgba(16,21,31,.55);color:#fff;' +
+    '.orbiq .df-knopf{position:absolute;top:10px;width:38px;height:38px;border:0;border-radius:50%;background:rgba(16,21,31,.55);color:#fff;' +
     'font-size:18px;line-height:38px;text-align:center;cursor:pointer;padding:0}' +
-    '.drehfoto .df-knopf:hover{background:rgba(16,21,31,.8)}' +
-    '.drehfoto .df-voll{right:10px}.drehfoto .df-zoom{right:56px}.drehfoto .df-oben{right:102px}' +
-    '.drehfoto:fullscreen{max-width:none;border-radius:0;background:#fff}' +
-    '.drehfoto .df-fehler{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#98A2B8;font-size:14px;text-align:center;padding:20px}';
+    '.orbiq .df-knopf:hover{background:rgba(16,21,31,.8)}' +
+    '.orbiq .df-voll{right:10px}.orbiq .df-zoom{right:56px}.orbiq .df-oben{right:102px}' +
+    '.orbiq:fullscreen{max-width:none;border-radius:0;background:#fff}' +
+    '.orbiq .df-fehler{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#98A2B8;font-size:14px;text-align:center;padding:20px}';
 
   function addCss() {
-    if (document.getElementById('drehfoto-css')) return;
+    if (document.getElementById('orbiq-css')) return;
     var s = document.createElement('style');
-    s.id = 'drehfoto-css';
+    s.id = 'orbiq-css';
     s.textContent = css;
     document.head.appendChild(s);
   }
@@ -45,6 +45,7 @@
   function init(box) {
     if (box.__drehfoto) return;
     box.__drehfoto = true;
+    box.classList.add('orbiq');
     addCss();
     var id = box.getAttribute('data-id');
     if (box.getAttribute('data-rahmen') === '0') box.classList.add('df-ohne');
@@ -197,10 +198,10 @@
   }
 
   function initAll() {
-    var list = document.querySelectorAll('.drehfoto[data-id]');
+    var list = document.querySelectorAll('.orbiq[data-id], .drehfoto[data-id]');
     for (var i = 0; i < list.length; i++) init(list[i]);
   }
 
-  window.DrehFoto = { init: init, initAll: initAll };
+  window.Orbiq = window.DrehFoto = { init: init, initAll: initAll };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll); else initAll();
 })();

@@ -21,11 +21,11 @@ import java.net.URL
 
 /**
  * Automatische Updates wie beim SchichtWecker: Auf dem Server liegen
- * kalender/drehfoto/version.json und die APK. Die App prüft bei jedem Öffnen
+ * projekte/orbiq/version.json und die APK. Die App prüft bei jedem Öffnen
  * und einmal am Tag im Hintergrund.
  */
 object Updater {
-    const val BASE = "https://www.wunsch-fabrik.dk/kalender/drehfoto/"
+    const val BASE = "https://www.wunsch-fabrik.dk/projekte/orbiq/"
     const val PAGE = BASE
 
     data class Info(val code: Long, val name: String, val url: String, val notes: String)
@@ -49,7 +49,7 @@ object Updater {
             val j = JSONObject(c.inputStream.bufferedReader().readText()); c.disconnect()
             val code = j.optLong("versionCode", 0)
             if (code <= currentCode(ctx)) { setStatus(ctx, null); null }
-            else Info(code, j.optString("version"), BASE + j.optString("file", "drehfoto.apk") + "?v=$code", j.optString("notes"))
+            else Info(code, j.optString("version"), BASE + j.optString("file", "orbiq.apk") + "?v=$code", j.optString("notes"))
         }
     } catch (e: Exception) { setStatus(ctx, "Update-Prüfung fehlgeschlagen: ${e.message ?: e}"); null }
 
@@ -69,7 +69,7 @@ object Updater {
             if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
             val id = pi.createSession(params)
             pi.openSession(id).use { s ->
-                s.openWrite("drehfoto.apk", 0, f.length()).use { out -> f.inputStream().use { it.copyTo(out) }; s.fsync(out) }
+                s.openWrite("orbiq.apk", 0, f.length()).use { out -> f.inputStream().use { it.copyTo(out) }; s.fsync(out) }
                 val status = PendingIntent.getBroadcast(
                     ctx, 9, Intent(ctx, UpdateReceiver::class.java),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,

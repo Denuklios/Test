@@ -164,7 +164,7 @@ class MainActivity : Activity() {
             maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(4), dp(10), dp(4), dp(6))
         })
         val meta = hbox().apply { setPadding(dp(4), 0, dp(4), 0) }
-        meta.addView(if (o.isUploaded) badge("● Online", Ui.OK) else badge("Entwurf", Ui.MUTED))
+        meta.addView(when { o.isUploaded -> badge("● Online", Ui.OK); o.uploadedAt > 0 -> badge("Geändert", Ui.WARN); else -> badge("Entwurf", Ui.MUTED) })
         meta.addView(text("  ${o.frames} Bilder", 12f, Ui.FAINT))
         t.addView(meta)
         return t
@@ -221,7 +221,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun browser() = startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updater.PAGE + "drehfoto.apk?v=" + System.currentTimeMillis())))
+    private fun browser() = startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updater.PAGE + "orbiq.apk?v=" + System.currentTimeMillis())))
 }
 
 /** Hält sein Kind quadratisch */

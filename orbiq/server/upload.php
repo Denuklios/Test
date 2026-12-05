@@ -1,6 +1,6 @@
 <?php
 // DrehFoto – nimmt die Bilder aus der App an und liefert sie an die Dreh-Ansicht.
-// Liegt in kalender/drehfoto/. Schlüssel = Gruppen-Code des Familienkalenders (kalender/data/kalender.sqlite).
+// Liegt in projekte/orbiq/ (eigener Projektordner). Schlüssel = Gruppen-Code des Familienkalenders (kalender/data/kalender.sqlite).
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -9,7 +9,7 @@ header('Access-Control-Allow-Headers: Content-Type, X-Group-Key');
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') exit;
 
 const OBJ_DIR = __DIR__ . '/objekte';
-const DB_FILE = __DIR__ . '/../data/kalender.sqlite';
+const DB_FILE = __DIR__ . '/../../kalender/data/kalender.sqlite';
 const MAX_BILD = 6 * 1024 * 1024;
 
 function out($d, int $c = 200): void { http_response_code($c); echo json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit; }
@@ -68,7 +68,7 @@ try {
             $m = readMeta($id);
             if (!$m) fail('Nicht gefunden', 404);
             header('Cache-Control: public, max-age=60');
-            $base = dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/kalender/drehfoto/upload.php'));
+            $base = dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/projekte/orbiq/upload.php'));
             $m['ok'] = true;
             $m['id'] = $id;
             $m['base'] = rtrim($base, '/') . "/objekte/$id/";

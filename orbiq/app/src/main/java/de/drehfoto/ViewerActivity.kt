@@ -93,7 +93,7 @@ class ViewerActivity : Activity() {
         loadFrames()
         refresh()
         if (intent.getBooleanExtra("neu", false)) {
-            if (!obj.aligned) align(thenUpload = true) else if (!obj.isUploaded) upload()
+            if (!obj.aligned) align()   // nur ausrichten – hochgeladen wird erst mit „Online stellen“
         }
     }
 
@@ -161,13 +161,18 @@ class ViewerActivity : Activity() {
                     web.addView(text(err!!, 13f, Ui.MUTED).apply { setPadding(0, dp(4), 0, 0) })
                 } else {
                     val h = hbox()
-                    h.addView(text(if (obj.uploadedAt > 0) "Geändert" else "Noch nicht online", 17f, Ui.TEXT, bold = true),
+                    val changed = obj.uploadedAt > 0
+                    h.addView(text(if (changed) "Geändert" else "Nur auf dem Handy", 17f, Ui.TEXT, bold = true),
                         LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                    h.addView(badge("Entwurf", Ui.MUTED))
+                    h.addView(if (changed) badge("Online: alter Stand", Ui.WARN) else badge("Entwurf", Ui.MUTED))
                     web.addView(h)
-                    web.addView(text("Danach gibt es einen Link und einen Einbau-Code für deine Website.", 13.5f, Ui.MUTED).apply { setPadding(0, dp(4), 0, 0) })
+                    web.addView(text(
+                        if (changed) "Deine Änderung ist auf dem Handy gespeichert. Auf der Website steht noch der alte Stand, bis du aktualisierst."
+                        else "Erst wenn du auf „Online stellen“ tippst, kommt es auf die Website. Danach gibt es Link und Einbau-Code.",
+                        13.5f, Ui.MUTED).apply { setPadding(0, dp(4), 0, 0) })
                 }
-                web.addView(pill(if (err != null) "Nochmal versuchen" else "Online stellen", Icon.Kind.CLOUD, Style.PRIMARY) { upload() })
+                web.addView(pill(when { err != null -> "Nochmal versuchen"; obj.uploadedAt > 0 -> "Online aktualisieren"; else -> "Online stellen" },
+                    Icon.Kind.CLOUD, Style.PRIMARY) { upload() })
             }
         }
         content.addView(web)
@@ -177,8 +182,8 @@ class ViewerActivity : Activity() {
         set.addView(switchRow(Icon.Kind.SPARK, "Automatisch ausrichten",
             "Gleicht Verrutschen, Höhe und Abstand zwischen den Bildern aus", obj.aligned) { on ->
             if (busy != null) return@switchRow
-            if (on) align(thenUpload = obj.uploadedAt > 0)
-            else Thread { Ausrichten.undo(this, obj); runOnUiThread { loadFrames(); refresh(); if (obj.uploadedAt > 0) upload() } }.start()
+            if (on) align()
+            else Thread { Ausrichten.undo(this, obj); runOnUiThread { loadFrames(); refresh() } }.start()
         })
         set.addView(divider())
         set.addView(text("${obj.frames} Bilder · ${modus?.titel ?: ""}" + if (obj.rings.size > 1) " · 2 Runden" else "", 13f, Ui.FAINT))
@@ -192,14 +197,14 @@ class ViewerActivity : Activity() {
         barText?.text = "$what $done von $total"
     }
 
-    private fun align(thenUpload: Boolean) {
+    private fun align() {
         if (busy != null) return
         busy = "Bilder werden ausgerichtet …"; err = null
         refresh()
         Thread {
             try {
                 Ausrichten.run(this, obj) { d, t -> progress(d, t, "Schritt") }
-                runOnUiThread { busy = null; loadFrames(); refresh(); if (thenUpload) upload() }
+                runOnUiThread { busy = null; loadFrames(); refresh() }
             } catch (e: Exception) {
                 runOnUiThread { busy = null; err = "Ausrichten: ${e.message}"; refresh() }
             }
@@ -246,10 +251,8 @@ class ViewerActivity : Activity() {
             .setView(FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(et) })
             .setPositiveButton("OK") { _, _ ->
                 obj.name = et.text.toString().trim().ifEmpty { obj.name }
-                val wasOnline = obj.uploadedAt > 0
                 obj.changedAt = System.currentTimeMillis()
-                Store.save(this, obj); nameView.text = obj.name; refresh()
-                if (wasOnline) upload()   // Name auch online ändern
+                Store.save(this, obj); nameView.text = obj.name; refresh()   // online erst mit „Online aktualisieren“
             }.setNegativeButton("Abbrechen", null).show()
     }
 

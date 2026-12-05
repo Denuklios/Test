@@ -8,7 +8,7 @@ import java.net.URL
 import java.net.URLEncoder
 
 /**
- * Lädt die Bilder auf den eigenen Server (kalender/drehfoto/upload.php).
+ * Lädt die Bilder auf den eigenen Server (projekte/orbiq/upload.php).
  * Als Schlüssel dient der Familienkalender-Code (fest eingebaut).
  */
 object Uploader {
@@ -17,7 +17,7 @@ object Uploader {
     fun viewUrl(id: String) = Updater.BASE + "ansicht.html?id=$id"
 
     fun embedCode(id: String) =
-        "<div class=\"drehfoto\" data-id=\"$id\"></div>\n<script src=\"${Updater.BASE}drehfoto.js\" defer></script>"
+        "<div class=\"orbiq\" data-id=\"$id\"></div>\n<script src=\"${Updater.BASE}orbiq.js\" defer></script>"
 
     fun iframeCode(id: String) =
         "<iframe src=\"${viewUrl(id)}&rahmen=0\" style=\"width:100%;max-width:700px;aspect-ratio:1;border:0\" allowfullscreen></iframe>"

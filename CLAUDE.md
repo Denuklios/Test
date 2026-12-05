@@ -4,9 +4,12 @@
 Schon in der allerersten Version, nie erst auf Nachfrage nachrüsten.
 Muster (wie Familienkalender `kalender-app/` und SchichtWecker `schichtwecker/`):
 - Server-Ordner der App mit `version.json` ({versionCode, version, file, notes}) + APK + kleiner Download-Seite
-- Upload per GitHub Action über SFTP nach `www.wunsch-fabrik.dk/kalender/<app>/` (Secrets FTP_SERVER,
+- Upload per GitHub Action über SFTP nach `www.wunsch-fabrik.dk/projekte/<app>/` – JEDES Projekt (außer der
+  Website selbst) bekommt dort seinen eigenen Ordner, nie mehr in `kalender/` (Secrets FTP_SERVER,
   FTP_USERNAME, FTP_PASSWORD, optional FTP_DIR; Website-Ordner an `db_config.php` erkennen), ausgelöst
-  durch `[hochladen]` in der Commit-Nachricht. Vorlage: `.github/workflows/schichtwecker-hochladen.yml`
+  durch `[hochladen]` in der Commit-Nachricht. Vorlage: `.github/workflows/orbiq-hochladen.yml`
+  (Orbiq liegt unter `projekte/orbiq/`; Altlasten in `kalender/` wie SchichtWecker beim nächsten Update dorthin umziehen,
+  alter Ordner behält nur version.json + APK als Brücke für installierte Versionen)
 - In der App: bei JEDEM Öffnen (nicht stündlich drosseln!) und täglich im Hintergrund `version.json` prüfen, APK laden, per
   PackageInstaller installieren (REQUEST_INSTALL_PACKAGES, `setRequireUserAction(NOT_REQUIRED)`), beim
   ersten Mal „Installation erlauben“-Knopf. Fehler immer sichtbar anzeigen + Knopf „Über Browser installieren“,

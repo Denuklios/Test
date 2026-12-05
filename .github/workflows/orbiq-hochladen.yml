@@ -1,8 +1,9 @@
-# Lädt DrehFoto (version.json, APK, upload.php, Dreh-Ansicht) per SFTP nach www.wunsch-fabrik.dk/kalender/drehfoto/.
+# Lädt Orbiq (version.json, APK, upload.php, Dreh-Ansicht) per SFTP in den eigenen Projektordner
+# www.wunsch-fabrik.dk/projekte/orbiq/. Der alte Ordner kalender/drehfoto/ wird zur Weiterleitung:
+# hochgeladene Produkte (objekte/) ziehen einmalig um, dort bleiben nur version.json + APK für alte App-Versionen.
 # Läuft bei einem Push mit „[hochladen]“ in der Beschreibung auf diesen Zweig oder von Hand.
 # Gleiche Zugangsdaten wie Website und Familienkalender: FTP_SERVER, FTP_USERNAME, FTP_PASSWORD, optional FTP_DIR.
-# Lädt nur in den Unterordner drehfoto/, gelöscht wird nichts (hochgeladene Objekte in objekte/ bleiben).
-name: DrehFoto hochladen
+name: Orbiq hochladen
 
 on:
   workflow_dispatch:
@@ -22,8 +23,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Prüfen
         run: |
-          test -f drehfoto/server/version.json && test -f drehfoto/server/drehfoto.apk && test -f drehfoto/server/upload.php
-          cat drehfoto/server/version.json
+          test -f orbiq/server/version.json && test -f orbiq/server/orbiq.apk && test -f orbiq/server/upload.php
+          test -f orbiq/umzug/version.json && test -f orbiq/umzug/drehfoto.apk
+          cat orbiq/server/version.json
       - name: Per SFTP hochladen
         env:
           SFTP_HOST: ${{ secrets.FTP_SERVER }}
@@ -46,10 +48,20 @@ jobs:
             if lftp -e "$CONN; cls -1 '$c/db_config.php'; bye" 2>/dev/null | grep -q 'db_config.php'; then FOUND="$c"; break; fi
           done
           [ -n "$FOUND" ] || { echo "::error::Website-Ordner nicht gefunden. FTP_DIR als Secret eintragen."; exit 1; }
-          echo "Ziel: $FOUND/kalender/drehfoto"
-          lftp -e "$CONN; mkdir -p -f '$FOUND/kalender/drehfoto'; mirror --reverse --no-perms --verbose=1 ./drehfoto/server/ '$FOUND/kalender/drehfoto'; bye"
+          NEU="$FOUND/projekte/orbiq"; ALT="$FOUND/kalender/drehfoto"
+          echo "Ziel: $NEU"
+          lftp -e "$CONN; mkdir -p -f '$NEU/objekte'; mirror --reverse --no-perms --verbose=1 ./orbiq/server/ '$NEU'; bye"
+          # Einmaliger Umzug der schon hochgeladenen Produkte aus dem alten Kalender-Ordner
+          OBJ=$(lftp -e "$CONN; cls -1 '$ALT/objekte/'; bye" 2>/dev/null | sed 's#/*$##' | xargs -r -n1 basename || true)
+          for o in $OBJ; do
+            echo "Umzug: $o"
+            lftp -e "$CONN; mv '$ALT/objekte/$o' '$NEU/objekte/$o'; bye" || echo "::warning::$o nicht verschoben"
+          done
+          # Alter Ordner: nur noch Weiterleitung + Update für alte App-Versionen
+          lftp -e "$CONN; set cmd:fail-exit no; rm -f '$ALT/upload.php'; rmdir '$ALT/objekte'; mirror --reverse --no-perms --verbose=1 ./orbiq/umzug/ '$ALT'; bye" || true
       - name: Online prüfen
         run: |
           sleep 5
+          curl -sS --max-time 30 "https://www.wunsch-fabrik.dk/projekte/orbiq/version.json?t=$(date +%s)" | tee /dev/stderr | grep -q versionCode
+          curl -sS --max-time 30 "https://www.wunsch-fabrik.dk/projekte/orbiq/upload.php?a=meta&id=x" | tee /dev/stderr | grep -q '"ok":false'
           curl -sS --max-time 30 "https://www.wunsch-fabrik.dk/kalender/drehfoto/version.json?t=$(date +%s)" | tee /dev/stderr | grep -q versionCode
-          curl -sS --max-time 30 "https://www.wunsch-fabrik.dk/kalender/drehfoto/upload.php?a=meta&id=x" | tee /dev/stderr | grep -q '"ok":false'

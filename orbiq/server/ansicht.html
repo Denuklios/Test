@@ -4,15 +4,15 @@
 html,body{margin:0;height:100%;background:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#10151F}
 body{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 h1{font-size:20px;font-weight:600;margin:4px 0 12px;text-align:center}
-.drehfoto{width:min(100%,calc(100vh - 80px))!important;max-width:900px!important}
-body.ohne{padding:0}body.ohne h1{display:none}body.ohne .drehfoto{width:100%!important;max-width:none!important}
+.orbiq{width:min(100%,calc(100vh - 80px))!important;max-width:900px!important}
+body.ohne{padding:0}body.ohne h1{display:none}body.ohne .orbiq{width:100%!important;max-width:none!important}
 </style></head>
-<body><h1 id="t"></h1><div class="drehfoto" id="v"></div>
+<body><h1 id="t"></h1><div class="orbiq" id="v"></div>
 <script>
 var q=new URLSearchParams(location.search),id=q.get('id')||'';
 if(q.get('rahmen')==='0'){document.body.classList.add('ohne');document.getElementById('v').setAttribute('data-rahmen','0')}
 document.getElementById('v').setAttribute('data-id',id);
 fetch('upload.php?a=meta&id='+encodeURIComponent(id)).then(function(r){return r.json()}).then(function(m){if(m.ok&&m.name){document.getElementById('t').textContent=m.name;document.title=m.name+' – 360°'}}).catch(function(){});
 </script>
-<script src="drehfoto.js"></script>
+<script src="orbiq.js"></script>
 </body></html>
