@@ -4513,11 +4513,20 @@
   $('#propToggle').addEventListener('click', () => setPropOpen($('#propPanel').classList.contains('closed')));
   $('#ltColors').addEventListener('click', () => { listMode = 'colors'; try { localStorage.setItem('stickstudio-list', listMode); } catch (e) { /* egal */ } renderList(); });
   $('#ltObjs').addEventListener('click', () => { listMode = 'objects'; try { localStorage.setItem('stickstudio-list', listMode); } catch (e) { /* egal */ } renderList(); });
-  // Werkzeuggruppen: offene Gruppen merken
-  document.querySelectorAll('#toolbox details').forEach((d) => {
-    try { const v = localStorage.getItem('stickstudio-acc-' + d.dataset.acc); if (v !== null) d.open = v === '1'; } catch (e) { /* egal */ }
-    d.addEventListener('toggle', () => { try { localStorage.setItem('stickstudio-acc-' + d.dataset.acc, d.open ? '1' : '0'); } catch (e) { /* egal */ } });
+  // Werkzeuggruppen: Icon-Schiene, Werkzeuge klappen als Panel daneben auf (immer nur eine Gruppe offen)
+  const groups = [...document.querySelectorAll('#toolbox details')];
+  const closeGroups = (except) => groups.forEach((g2) => { if (g2 !== except) g2.open = false; });
+  groups.forEach((d) => {
+    d.open = false;
+    const fly = document.createElement('div'); fly.className = 'fly';
+    [...d.children].filter((c) => c.tagName !== 'SUMMARY').forEach((c) => fly.appendChild(c));
+    d.appendChild(fly);
+    d.querySelector('summary').title = d.querySelector('summary').textContent;
+    d.addEventListener('toggle', () => { if (d.open) closeGroups(d); });
+    fly.addEventListener('click', (e) => { if (e.target.closest('button')) setTimeout(() => (d.open = false), 0); });
   });
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#toolbox')) closeGroups(null); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGroups(null); });
   $('#checkInfo').addEventListener('click', () => issueDialog(issues, false));
   $('#curveMode').addEventListener('click', () => { curveMode = !curveMode; $('#curveMode').classList.toggle('active', curveMode); setHint(); });
   $('#modal').addEventListener('pointerdown', (e) => { if (e.target.id === 'modal') closeModal(); });

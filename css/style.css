@@ -277,3 +277,79 @@ details.panel[open] summary.phd { margin-bottom: 8px; }
 #qwheel.pinned .qw-pin { background: var(--accent); color: #fff; border-color: var(--accent); }
 #qwheel.pinned .qw-ring { box-shadow: 0 0 0 2px var(--accent), 0 10px 40px rgba(0,0,0,.25); }
 #qwBtn { cursor: grab; touch-action: none; }
+
+/* ===== Eigenes Erscheinungsbild „Werkbank“: Graphit + Kupfer, Werkzeugleiste als Icon-Schiene mit Ausklapp-Panel ===== */
+:root {
+  --bg: #f3f1ee; --panel: #ffffff; --line: #e2ddd6; --text: #22262a; --muted: #77736c;
+  --accent: #c8642f; --accent-soft: #fbeee6; --bar: #1f2427; --bar-hover: #343b40; --hd: #1f2427; --tb: #2a3034;
+  --rail: #1f2427; --rail-hi: #353d42;
+}
+#menubar { background: var(--bar); border-bottom: 1px solid #000; }
+.brand { color: #f0a77a; }
+/* obere Leiste: kompakte Symbole, Namen als Tooltip */
+#tbar { height: 44px; background: var(--tb); border: 0; padding: 4px 8px; gap: 6px; align-items: center; }
+#tbar .g { border: 0; background: rgba(255,255,255,.06); border-radius: 9px; padding: 2px; gap: 2px; height: 36px; align-items: center; }
+#tbar button { min-width: 34px; height: 32px; border-radius: 7px; color: #e8e4de; padding: 0 6px; }
+#tbar button span { display: none; }
+#tbar button b { color: #f1ede7; font-size: 17px; line-height: 20px; }
+#tbar button:hover { background: rgba(255,255,255,.12); }
+#tbar button.on { background: var(--accent); border-color: var(--accent); }
+#tbar button.go { flex-direction: row; gap: 6px; min-width: 0; padding: 0 14px; background: var(--accent); border-radius: 18px; }
+#tbar button.go span { display: inline; font-size: 13px; font-weight: 600; }
+#tbar button.go:hover { background: #b0551f; }
+#ctxbar { background: #faf8f5; border-bottom: 1px solid var(--line); }
+#ctxbar > button.active { background: var(--accent-soft); border-color: #eab595; }
+main { position: relative; height: calc(100% - 32px - 44px - 38px - 46px - 30px); }
+body.hasBanner main { height: calc(100% - 32px - 44px - 38px - 46px - 30px - 30px); }
+/* linke Icon-Schiene */
+#toolbox { width: 74px; background: var(--rail); border-right: 0; padding: 6px 5px; display: flex; flex-direction: column; gap: 3px; overflow: visible; position: relative; z-index: 15; }
+#toolbox .acchd { display: none; }
+#toolbox .selbox { flex-direction: column; gap: 3px; padding: 0 0 6px; margin-bottom: 4px; background: none; border: 0; border-bottom: 1px solid #3a4246; }
+#toolbox .selbox button { border: 0; background: none; color: #cfcac3; padding: 5px 2px; border-radius: 8px; }
+#toolbox .selbox button b { color: #f1ede7; font-size: 17px; }
+#toolbox .selbox button span { font-size: 10px; }
+#toolbox .selbox button:hover { background: var(--rail-hi); }
+#toolbox .selbox button.active { background: var(--accent); color: #fff; }
+#toolbox details { position: relative; border: 0; }
+#toolbox summary { flex-direction: column; gap: 2px; padding: 6px 2px; border-radius: 8px; background: none; color: #cfcac3; font-weight: 500; font-size: 9.5px; line-height: 1.15; text-align: center; }
+#toolbox summary:hover { background: var(--rail-hi); }
+#toolbox details[open] > summary { background: var(--rail-hi); color: #fff; box-shadow: inset 3px 0 0 var(--accent); }
+#toolbox summary::before, #toolbox details[open] > summary::before { width: auto; font-size: 18px; color: #f1ede7; line-height: 20px; }
+#toolbox details[data-acc="design"] > summary::before { content: '▤'; }
+#toolbox details[data-acc="text"] > summary::before { content: 'A'; font-family: Georgia, serif; }
+#toolbox details[data-acc="bild"] > summary::before { content: '▧'; }
+#toolbox details[data-acc="auto"] > summary::before { content: '✨'; }
+#toolbox details[data-acc="digi"] > summary::before { content: '✎'; }
+#toolbox details[data-acc="edit"] > summary::before { content: '✂'; }
+#toolbox details[data-acc="effekte"] > summary::before { content: '❋'; }
+#toolbox details[data-acc="hoop"] > summary::before { content: '◰'; }
+#toolbox details[data-acc="out"] > summary::before { content: '⤓'; }
+/* Ausklapp-Panel neben der Schiene */
+#toolbox details[open] { z-index: 2; }
+#toolbox details > button { display: none; }
+#toolbox details[open] > button { display: flex; }
+#toolbox details[open]::after { content: ''; }
+#toolbox .fly { display: none; }
+#toolbox details[open] > .fly { display: block; position: absolute; left: calc(100% + 10px); top: -4px; width: 236px; background: var(--panel); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.05); padding: 6px; }
+#toolbox .fly button { display: flex; flex-direction: row; justify-content: flex-start; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: 7px; background: none; text-align: left; }
+#toolbox .fly button b { width: 22px; text-align: center; font-size: 16px; color: var(--accent); font-weight: 400; }
+#toolbox .fly button span { font-size: 13px; }
+#toolbox .fly button:hover { background: var(--accent-soft); }
+#toolbox .fly button.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+/* rechte Seite: ruhige Karten statt grauer Balken */
+#side { background: #faf8f5; border-left: 1px solid var(--line); }
+.panel .phd, .panel summary.phd { background: none; color: var(--text); text-transform: uppercase; letter-spacing: .6px; font-size: 11px; font-weight: 700; border-bottom: 1px solid var(--line); }
+.panel .phd small { color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
+.ltabs button.on { background: var(--accent) !important; color: #fff !important; }
+.blk { margin: 4px 2px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.blk.sel { border-color: var(--accent); background: var(--accent-soft); }
+.blk .nd { border-radius: 50%; }
+/* Garnfarben: runde Spulen */
+#colbar { background: #faf8f5; }
+#colbar .sw { width: 28px !important; height: 28px !important; border-radius: 50% !important; box-shadow: inset 0 0 0 2px rgba(255,255,255,.5), 0 0 0 1px rgba(0,0,0,.18); }
+#colbar > button b { color: var(--accent); }
+#statusbar { background: var(--bar); }
+#statusbar #playBtn, #statusbar #tipToggle { background: var(--accent); }
+#stage { background: #dcd7cf; }
+#colbar .sw { align-items: center; justify-content: center; padding: 0; }
+#colbar .sw.active { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent) !important; }
