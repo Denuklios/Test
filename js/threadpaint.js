@@ -434,28 +434,56 @@
         cur = s[s.length - 1];
       }
     };
-    // Schraffur je Tonstufe
+    // Richtungsfeld (Strukturtensor): Striche laufen entlang von Formen und Kanten statt als gerades Gitter
+    const fL = blur(lum.map((v, i) => (fg[i] ? v : hi)), W, H, Math.max(1, Math.round(res * 0.6)));
+    const fgx = new Float32Array(W * H), fgy = new Float32Array(W * H);
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; fgx[i] = fL[i + 1] - fL[i - 1]; fgy[i] = fL[i + W] - fL[i - W]; }
+    const fr = Math.max(1, Math.round(res * 3));
+    const FJxx = blur(fgx.map((v) => v * v), W, H, fr), FJyy = blur(fgy.map((v) => v * v), W, H, fr), FJxy = blur(fgx.map((v, i) => v * fgy[i]), W, H, fr);
+    const ph = [rnd() * 6.3, rnd() * 6.3, rnd() * 6.3];
+    const flowAt = (x, y, off) => {
+      const i = Math.max(0, Math.min(H - 1, Math.round(y))) * W + Math.max(0, Math.min(W - 1, Math.round(x)));
+      const a = FJxx[i], b = FJxy[i], c = FJyy[i], coh = Math.hypot(a - c, 2 * b) / (a + c + 1e-6);
+      // sanft schwankende Grundrichtung (wie von Hand geführt), an deutlichen Formen deren Verlauf
+      const mx = x / res, my = y / res;
+      const wob = 0.45 * Math.sin(mx / 7 + ph[0]) * Math.cos(my / 9 + ph[1]) + 0.25 * Math.sin((mx + my) / 4 + ph[2]);
+      const base = a + c > 4 && coh > 0.15 ? 0.5 * Math.atan2(2 * b, a - c) + Math.PI / 2 : a0;
+      return base + off + wob;
+    };
+    // Striche je Tonstufe: gebogene, unterschiedlich lange Linien im Richtungsfeld, gleichmäßiger Abstand, ausgefranste Enden
     const hatch = (k, okIn, aIn, spIn) => {
       const t = (k + 0.9) / (N + 0.9);
       const ok = okIn || ((i) => fg[i] && dark[i] > t);
-      const a = aIn ?? a0 + angs[k % angs.length], ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
-      const cs = [[0, 0], [W, 0], [0, H], [W, H]];
-      const pn = cs.map(([x, y]) => x * nx + y * ny), pu = cs.map(([x, y]) => x * ux + y * uy);
-      const n0 = Math.min(...pn), n1 = Math.max(...pn), u0 = Math.min(...pu), u1 = Math.max(...pu);
-      const spk = (spIn || sp * (1 - 0.12 * (k / N))) * res, st = res * 0.2, strokes = [];
-      for (let s = n0 + spk * rnd(); s < n1; s += spk * (0.85 + 0.3 * rnd())) {
-        let seg = null;
-        for (let u = u0; u <= u1 + st; u += st) {
-          const x = s * nx + u * ux, y = s * ny + u * uy;
-          if (u <= u1 && at(ok, x, y)) { if (!seg) seg = []; seg.push({ x, y }); }
-          else if (seg) {
-            // ausgefranste Enden: zufällig kürzer
-            const cut = Math.floor(rnd() * Math.min(3, seg.length / 4));
-            const s2 = seg.slice(cut, seg.length - Math.floor(rnd() * Math.min(3, seg.length / 4)));
-            if (s2.length * 0.2 >= 0.8) strokes.push(s2);
-            seg = null;
+      const off = aIn ?? angs[k % angs.length];
+      const spk = (spIn || sp * (1 - 0.12 * (k / N))) * res, step = res * 0.3, strokes = [];
+      const cell = Math.max(1, spk), GW = Math.ceil(W / cell) + 1, occ = new Map();
+      const free = (x, y, rad) => {
+        const cx = Math.floor(x / cell), cy = Math.floor(y / cell), n = Math.ceil(rad / cell);
+        for (let yy = cy - n; yy <= cy + n; yy++) for (let xx = cx - n; xx <= cx + n; xx++) { const l = occ.get(yy * GW + xx); if (l) for (const p of l) if ((p.x - x) ** 2 + (p.y - y) ** 2 < rad * rad) return false; }
+        return true;
+      };
+      const mark = (p) => { const kk = Math.floor(p.y / cell) * GW + Math.floor(p.x / cell); if (!occ.has(kk)) occ.set(kk, []); occ.get(kk).push(p); };
+      const seeds = [];
+      for (let y = spk / 2; y < H; y += spk) for (let x = spk / 2; x < W; x += spk) if (at(ok, x, y)) seeds.push({ x: x + (rnd() - 0.5) * spk, y: y + (rnd() - 0.5) * spk });
+      for (let i = seeds.length - 1; i > 0; i--) { const j2 = Math.floor(rnd() * (i + 1)); [seeds[i], seeds[j2]] = [seeds[j2], seeds[i]]; }
+      for (const s0 of seeds) {
+        if (!at(ok, s0.x, s0.y) || !free(s0.x, s0.y, spk * 0.75)) continue;
+        const maxL = res * (o.strokeLen || 6) * (0.5 + rnd());
+        const pts = [s0];
+        for (const sgn of [1, -1]) {
+          let x = s0.x, y = s0.y, prev = null, L = 0; const line = [];
+          while (L < maxL / 2) {
+            const a = flowAt(x, y, off); let dx = Math.cos(a), dy = Math.sin(a);
+            if (prev) { if (dx * prev.x + dy * prev.y < 0) { dx = -dx; dy = -dy; } } else { dx *= sgn; dy *= sgn; }
+            const nx = x + dx * step, ny = y + dy * step;
+            if (!at(ok, nx, ny) || !free(nx, ny, spk * 0.6)) break;
+            x = nx; y = ny; prev = { x: dx, y: dy }; L += step; line.push({ x, y });
           }
+          if (sgn === 1) pts.push(...line); else pts.unshift(...line.reverse());
         }
+        if (pts.length * 0.3 < 1.2) continue;
+        pts.forEach(mark);
+        strokes.push(pts);
       }
       return { strokes, ok };
     };
@@ -481,7 +509,7 @@
       const layers = [];
       order.forEach((ci, n) => {
         const sh = blur(share[ci], W, H, Math.max(1, Math.round(res * 0.6)));
-        const out = [], ang = a0 + n * 2.39996;
+        const out = [], ang = n * 2.39996;
         for (const [lv, thr] of [[0, 0.22], [1, 0.5]]) {
           const ok = (i) => fg[i] && sh[i] > thr;
           const { strokes } = hatch(lv, ok, ang + lv * 1.1, sp * (lv ? 1.15 : 1));
