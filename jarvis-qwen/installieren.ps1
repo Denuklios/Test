@@ -18,6 +18,12 @@ if (-not $py) {
 if (-not (Test-Path ".venv\Scripts\python.exe")) { & $py[0] $py[1] -m venv .venv }
 $P = Join-Path $Root ".venv\Scripts\python.exe"
 & $P -m pip install -q --upgrade pip
+$env:PIP_NO_CACHE_DIR = "1"   # kein Zwischenspeicher: spart mehrere GB auf C:
+$frei = [math]::Round((Get-PSDrive ($Root.Substring(0,1))).Free / 1GB, 1)
+if ($frei -lt 14) {
+  Write-Host "Achtung: Nur $frei GB frei. JARVIS braucht etwa 10 bis 12 GB (Programme + Stimme + Spracherkennung)." -ForegroundColor Yellow
+  Write-Host "Wenn es abbricht: Platz schaffen (z. B. Datenträgerbereinigung) und installieren.bat erneut starten." -ForegroundColor Yellow
+}
 
 # 3) torch + torchaudio IMMER zusammen aus derselben Quelle (sonst startet die Stimme nicht)
 $gpu = $false
@@ -28,6 +34,7 @@ else { $idx = "https://download.pytorch.org/whl/cpu"; Write-Host "Keine NVIDIA-G
 & $P -m pip install -q -r requirements.txt
 # qwen-tts kann eine unpassende torchaudio-Version nachziehen -> zur Sicherheit erneut passend installieren
 & $P -m pip install -q --force-reinstall --no-deps torch torchaudio --index-url $idx
+& $P -m pip cache purge *> $null
 
 # 4) .env anlegen
 if (-not (Test-Path ".env")) { Copy-Item ".env.example" ".env" }
