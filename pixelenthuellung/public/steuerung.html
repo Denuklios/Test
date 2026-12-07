@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Pixel-Enthüllung – Steuerung</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --rot: #ff2d6f; --gelb: #ffd21f; --karte: #17151f; --rand: #2b2838; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0d0c13; color: #eee; font: 15px/1.45 "Segoe UI", system-ui, Arial, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 24px; border-bottom: 1px solid var(--rand); background: #12111a; }
+  header h1 { margin: 0; font-size: 20px; } header h1 span { color: var(--rot); }
+  #version { margin-left: auto; color: #999; cursor: pointer; font-size: 13px; border: 1px solid var(--rand); padding: 4px 10px; border-radius: 14px; }
+  #version:hover { color: #fff; }
+  main { display: grid; grid-template-columns: minmax(380px, 520px) 1fr; gap: 24px; padding: 24px; }
+  .karte { background: var(--karte); border: 1px solid var(--rand); border-radius: 14px; padding: 18px; margin-bottom: 18px; }
+  .karte h2 { margin: 0 0 12px; font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: #bbb; }
+  label { display: block; margin: 10px 0 4px; color: #bbb; font-size: 13px; }
+  input[type=text], input[type=number] { width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid #3a3650; background: #0f0e16; color: #fff; font-size: 15px; }
+  .reihe { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .reihe > input { flex: 1; }
+  .reihe > input[type=checkbox] { flex: none; width: 18px; height: 18px; }
+  button { padding: 10px 16px; border-radius: 9px; border: 0; background: #2d2a3d; color: #fff; font-weight: 600; cursor: pointer; font-size: 14px; }
+  button:hover { filter: brightness(1.2); }
+  button.haupt { background: var(--rot); }
+  button.warn { background: #4a1f28; color: #ffb3c0; }
+  #status { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; background: #0f0e16; margin-top: 12px; }
+  #punkt { width: 12px; height: 12px; border-radius: 50%; background: #666; flex: none; }
+  #punkt.verbunden { background: #3ddc84; box-shadow: 0 0 10px #3ddc84; } #punkt.verbinde { background: var(--gelb); }
+  #ablage { border: 2px dashed #3a3650; border-radius: 12px; padding: 18px; text-align: center; cursor: pointer; color: #aaa; }
+  #ablage.drauf { border-color: var(--rot); color: #fff; }
+  #ablage img { max-width: 100%; max-height: 200px; border-radius: 8px; display: block; margin: 0 auto 8px; }
+  .gross { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .klein { color: #999; font-size: 13px; }
+  .fehler { color: #ff8095; }
+  #vorschau { position: sticky; top: 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #vorschau iframe { width: 405px; height: 720px; border: 1px solid var(--rand); border-radius: 14px; background: #000; }
+  code { background: #0f0e16; padding: 2px 6px; border-radius: 5px; color: var(--gelb); user-select: all; }
+  ol { padding-left: 20px; margin: 6px 0; } li { margin: 4px 0; }
+  #updatezeile { margin-top: 8px; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pixel-<span>Enthüllung</span></h1>
+  <span class="klein">Jedes Like im TikTok-LIVE deckt ein Pixel auf</span>
+  <span id="version" title="Antippen: jetzt nach Updates suchen">Version …</span>
+</header>
+<main>
+  <div>
+    <div class="karte">
+      <h2>1 · TikTok</h2>
+      <label for="tiktok">Dein TikTok-Name</label>
+      <div class="reihe">
+        <input id="tiktok" type="text" placeholder="@deinname" autocomplete="off">
+        <button class="haupt" id="verbinden">Verbinden</button>
+        <button id="trennen">Trennen</button>
+      </div>
+      <label class="reihe" style="color:#ddd"><input type="checkbox" id="auto"> Automatisch verbinden, sobald ich live gehe</label>
+      <div id="status"><div id="punkt"></div><div id="meldung">…</div></div>
+    </div>
+
+    <div class="karte">
+      <h2>2 · Bild</h2>
+      <div id="ablage">Bild hierher ziehen oder klicken<br><span class="klein">JPG, PNG oder WEBP – ein neues Bild startet eine neue Reihenfolge</span></div>
+      <input type="file" id="datei" accept="image/*" hidden>
+      <label for="titel">Überschrift in der Einblendung</label>
+      <input id="titel" type="text">
+      <label for="ziel">Ziel (Likes bis zum ganzen Bild)</label>
+      <div class="reihe">
+        <input id="ziel" type="number" min="100" step="1000">
+        <button data-ziel="10000">10.000</button><button data-ziel="100000">100.000</button><button data-ziel="1000000">1 Mio.</button>
+      </div>
+      <div class="klein" id="rasterinfo"></div>
+    </div>
+
+    <div class="karte">
+      <h2>3 · Stand</h2>
+      <div class="gross" id="stand">0</div>
+      <div class="klein" id="standinfo"></div>
+      <div class="reihe" style="margin-top:12px">
+        <button id="t100">+100 Test</button><button id="t10k">+10.000 Test</button>
+        <button id="korrigieren">Zähler setzen …</button>
+        <button class="warn" id="vonvorne">Von vorne beginnen</button>
+      </div>
+      <div class="klein" style="margin-top:8px">Der Stand wird laufend gespeichert. Programm schließen, PC neu starten – es geht genau da weiter.</div>
+    </div>
+
+    <div class="karte">
+      <h2>4 · In den LIVE einblenden</h2>
+      <ol>
+        <li><b>TikTok LIVE Studio</b> oder <b>OBS</b> öffnen.</li>
+        <li>Quelle hinzufügen → <b>Link / Browser</b> → Adresse <code>http://localhost:7777/overlay</code>, Größe <b>1080 × 1920</b>.</li>
+        <li>Ohne eigenen Hintergrund (über die Kamera legen): <code>http://localhost:7777/overlay?transparent</code></li>
+        <li>Gibt es keine Browser-Quelle: <button id="fenster">Einblendung als Fenster öffnen</button> und per <b>Fensteraufnahme</b> einbinden.</li>
+      </ol>
+      <div class="klein">Dieses Programm muss während des LIVE laufen (schwarzes Fenster nicht schließen).</div>
+    </div>
+  </div>
+
+  <div id="vorschau">
+    <div class="klein">Vorschau – so sehen es die Zuschauer</div>
+    <iframe src="/overlay" title="Vorschau"></iframe>
+    <div id="updatezeile" class="klein"></div>
+  </div>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => Number(n).toLocaleString('de-DE');
+  const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  let s = null, bildKey = null;
+
+  function feldSetzen(el, wert) { if (document.activeElement !== el) el.value = wert; }
+  function anzeigen(n) {
+    s = n;
+    $('version').textContent = 'Version ' + s.version;
+    feldSetzen($('tiktok'), s.tiktok ? '@' + s.tiktok : '');
+    feldSetzen($('titel'), s.titel);
+    feldSetzen($('ziel'), s.ziel);
+    $('auto').checked = s.autoVerbinden;
+    $('punkt').className = s.live.status;
+    $('meldung').textContent = s.live.meldung || (s.live.status === 'verbunden' ? 'Verbunden' : 'Nicht verbunden');
+    $('stand').textContent = `${fmt(s.likes)} / ${fmt(s.ziel)}`;
+    const pz = Math.min(100, s.likes / s.ziel * 100);
+    $('standinfo').textContent = `${pz.toLocaleString('de-DE', { maximumFractionDigits: 3 })} % enthüllt` + (s.live.zuschauer ? ` · ${fmt(s.live.zuschauer)} Zuschauer` : '');
+    if (s.bild !== bildKey) {
+      bildKey = s.bild;
+      $('ablage').innerHTML = s.bild ? `<img src="${s.bild}" alt="">Anderes Bild? Hierher ziehen oder klicken` : 'Bild hierher ziehen oder klicken<br><span class="klein">JPG, PNG oder WEBP</span>';
+      if (s.bild) { const im = new Image(); im.onload = () => rasterInfo(im.naturalWidth / im.naturalHeight); im.src = s.bild; }
+    }
+    if (s.bild && window._aspect) rasterInfo(window._aspect);
+    const u = s.update || {};
+    const zeile = $('updatezeile');
+    zeile.className = 'klein' + (u.status === 'fehler' ? ' fehler' : '');
+    zeile.innerHTML = '';
+    if (u.meldung) zeile.append(u.meldung);
+    if (u.status === 'fehler' || u.status === 'wartet') {
+      const b = document.createElement('button'); b.textContent = 'Über Browser installieren'; b.style.marginLeft = '8px';
+      b.onclick = () => window.open(u.download, '_blank'); zeile.append(b);
+      if (u.status === 'wartet') { const j = document.createElement('button'); j.textContent = 'Jetzt installieren'; j.style.marginLeft = '8px'; j.onclick = () => post('/api/update'); zeile.append(j); }
+    }
+  }
+  function rasterInfo(aspect) {
+    window._aspect = aspect;
+    const cols = Math.max(1, Math.round(Math.sqrt(s.ziel * aspect))), rows = Math.max(1, Math.round(s.ziel / cols));
+    $('rasterinfo').textContent = `Das Bild wird in ${fmt(cols)} × ${fmt(rows)} = ${fmt(cols * rows)} Felder geteilt.`;
+  }
+
+  function verbindenSSE() {
+    const es = new EventSource('/events');
+    es.onmessage = (e) => anzeigen(JSON.parse(e.data));
+    es.onerror = () => { $('meldung').textContent = 'Programm läuft nicht – bitte „Pixel-Enthüllung“ starten.'; $('punkt').className = ''; es.close(); setTimeout(verbindenSSE, 2000); };
+  }
+  verbindenSSE();
+
+  // Einstellungen
+  $('verbinden').onclick = async () => { await post('/api/einstellungen', { tiktok: $('tiktok').value }); post('/api/verbinden'); };
+  $('trennen').onclick = () => post('/api/trennen');
+  $('tiktok').onkeydown = (e) => { if (e.key === 'Enter') $('verbinden').click(); };
+  $('auto').onchange = () => post('/api/einstellungen', { autoVerbinden: $('auto').checked });
+  $('titel').onchange = () => post('/api/einstellungen', { titel: $('titel').value });
+  $('ziel').onchange = () => post('/api/einstellungen', { ziel: Number($('ziel').value) });
+  document.querySelectorAll('[data-ziel]').forEach((b) => b.onclick = () => post('/api/einstellungen', { ziel: Number(b.dataset.ziel) }));
+
+  // Bild
+  const ablage = $('ablage');
+  async function hochladen(f) {
+    if (!f || !f.type.startsWith('image/')) return alert('Bitte eine Bilddatei wählen.');
+    if (s && s.likes > 0 && !confirm('Neues Bild verwenden? Der Zähler bleibt, aber die Reihenfolge der Pixel wird neu gemischt.')) return;
+    ablage.textContent = 'Lade hoch …';
+    const r = await fetch('/api/bild', { method: 'POST', headers: { 'Content-Type': f.type }, body: f });
+    if (!r.ok) alert('Hochladen fehlgeschlagen: ' + (await r.text()));
+    bildKey = null; if (s) anzeigen(s);
+  }
+  ablage.onclick = () => $('datei').click();
+  $('datei').onchange = () => hochladen($('datei').files[0]);
+  ablage.ondragover = (e) => { e.preventDefault(); ablage.classList.add('drauf'); };
+  ablage.ondragleave = () => ablage.classList.remove('drauf');
+  ablage.ondrop = (e) => { e.preventDefault(); ablage.classList.remove('drauf'); hochladen(e.dataTransfer.files[0]); };
+
+  // Stand
+  $('t100').onclick = () => post('/api/likes', { plus: 100, wer: 'Test' });
+  $('t10k').onclick = () => post('/api/likes', { plus: 10000, wer: 'Test' });
+  $('korrigieren').onclick = () => { const v = prompt('Zähler auf welchen Wert setzen?', s ? s.likes : 0); if (v !== null && v.trim() !== '') post('/api/likes', { setzen: Number(v.replace(/\D/g, '')) }); };
+  $('vonvorne').onclick = () => { if (confirm('Wirklich von vorne? Zähler geht auf 0 und das Bild wird wieder ganz verdeckt.')) post('/api/neustart'); };
+  $('fenster').onclick = () => window.open('/overlay', 'einblendung', 'width=540,height=960');
+  $('version').onclick = () => post('/api/update');
+</script>
+</body>
+</html>

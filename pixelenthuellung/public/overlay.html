@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Pixel-Enthüllung – Einblendung</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #07070c; font-family: "Segoe UI", system-ui, Arial, sans-serif; }
+  body.transparent { background: transparent; }
+  /* Bühne immer 1080×1920 (TikTok hochkant), passend ins Fenster skaliert */
+  #buehne { position: absolute; left: 50%; top: 50%; width: 1080px; height: 1920px; transform-origin: 0 0;
+    display: flex; flex-direction: column; align-items: center; color: #fff;
+    background: radial-gradient(circle at 50% 35%, #2a1036 0%, #0d0a1a 55%, #07070c 100%); }
+  body.transparent #buehne { background: transparent; }
+  #titel { margin-top: 110px; width: 960px; text-align: center; font-size: 74px; line-height: 1.08; font-weight: 900;
+    color: #ffd21f; text-transform: uppercase; letter-spacing: 1px;
+    text-shadow: 0 0 2px #000, 0 6px 0 #a35a00, 0 10px 30px rgba(0,0,0,.8); -webkit-text-stroke: 3px #3a1a00; paint-order: stroke fill; }
+  #rahmen { position: relative; margin-top: 60px; width: 960px; height: 960px; display: flex; align-items: center; justify-content: center; }
+  #bildbox { position: relative; border-radius: 28px; overflow: hidden;
+    box-shadow: 0 0 0 6px rgba(255,255,255,.12), 0 0 60px rgba(255,40,90,.45), 0 30px 80px rgba(0,0,0,.7); }
+  #bildbox.feier { animation: puls .9s ease-out; }
+  @keyframes puls { 0% { box-shadow: 0 0 0 6px #fff, 0 0 140px #ffd21f, 0 30px 80px rgba(0,0,0,.7); transform: scale(1.025); } 100% { transform: scale(1); } }
+  canvas, #voll { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  #voll { position: absolute; inset: 0; object-fit: cover; opacity: 0; transition: opacity 3s ease; image-rendering: auto; }
+  #bildbox.fertig #voll { opacity: 1; }
+  #leer { font-size: 44px; color: #aaa; text-align: center; padding: 40px; }
+  #zahl { margin-top: 50px; font-size: 118px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums;
+    text-shadow: 0 6px 24px rgba(0,0,0,.8); }
+  #zahl { text-align: center; }
+  #zahl small { display: block; margin-top: 10px; font-size: 48px; color: #ffb3c7; font-weight: 800; }
+  #balken { margin-top: 34px; width: 900px; height: 46px; border-radius: 23px; background: rgba(255,255,255,.12); overflow: hidden;
+    box-shadow: inset 0 3px 8px rgba(0,0,0,.6); }
+  #fuell { height: 100%; width: 0; border-radius: 23px; background: linear-gradient(90deg, #ff2d6f, #ff8a00, #ffd21f);
+    box-shadow: 0 0 24px rgba(255,90,60,.8); transition: width .5s ease; }
+  #prozent { margin-top: 18px; font-size: 46px; font-weight: 800; color: #ffd21f; }
+  #hinweis { margin-top: 26px; font-size: 50px; font-weight: 800; }
+  #hinweis b { color: #ff2d6f; }
+  #toast { position: absolute; right: 60px; top: 1180px; font-size: 42px; font-weight: 800; padding: 14px 28px; border-radius: 40px;
+    background: rgba(255,45,111,.92); box-shadow: 0 10px 30px rgba(0,0,0,.5); opacity: 0; transform: translateY(20px); transition: all .35s ease; max-width: 700px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #toast.an { opacity: 1; transform: translateY(0); }
+  #fertigtext { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(.6); font-size: 130px; font-weight: 900; color: #ffd21f;
+    -webkit-text-stroke: 5px #3a1a00; paint-order: stroke fill; text-shadow: 0 10px 40px #000; opacity: 0; transition: all 1s cubic-bezier(.2,1.6,.4,1); pointer-events: none; }
+  #bildbox.fertig #fertigtext { opacity: 1; transform: translate(-50%,-50%) scale(1); animation: weg 1s 6s forwards; }
+  @keyframes weg { to { opacity: 0; } }
+  #konfetti { position: absolute; inset: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="buehne">
+  <div id="titel">Wer ist das? Jedes Like = 1 Pixel!</div>
+  <div id="rahmen">
+    <div id="bildbox"><div id="leer">Noch kein Bild – bitte in der Steuerung auswählen.</div></div>
+  </div>
+  <div id="zahl">0 <small>von 1.000.000 Likes</small></div>
+  <div id="balken"><div id="fuell"></div></div>
+  <div id="prozent">0 % enthüllt</div>
+  <div id="hinweis">Tippt auf den Bildschirm! <b>❤ = 1 Pixel</b></div>
+  <div id="toast"></div>
+  <canvas id="konfetti" width="1080" height="1920"></canvas>
+</div>
+<script src="/reveal.js"></script>
+<script>
+  if (new URLSearchParams(location.search).has('transparent')) document.body.classList.add('transparent');
+  const buehne = document.getElementById('buehne');
+  function skalieren() {
+    const s = Math.min(innerWidth / 1080, innerHeight / 1920);
+    buehne.style.transform = `translate(-50%, -50%) scale(${s})`;
+    buehne.style.transformOrigin = '50% 50%';
+  }
+  addEventListener('resize', skalieren); skalieren();
+
+  const fmt = (n) => n.toLocaleString('de-DE');
+  const box = document.getElementById('bildbox');
+  let reveal = null, bildUrl = null, letzterToast = 0, letzteStufe = -1, ersterStand = true;
+
+  async function bildLaden(url, seed, ziel) {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    // Box an das Seitenverhältnis anpassen (max. 960×960)
+    const a = img.naturalWidth / img.naturalHeight;
+    const w = a >= 1 ? 960 : Math.round(960 * a), h = a >= 1 ? Math.round(960 / a) : 960;
+    box.style.width = w + 'px'; box.style.height = h + 'px';
+    box.innerHTML = '';
+    reveal = PixelReveal.create(img, ziel, seed);
+    box.appendChild(reveal.canvas);
+    const voll = document.createElement('img'); voll.id = 'voll'; voll.src = url; box.appendChild(voll);
+    const t = document.createElement('div'); t.id = 'fertigtext'; t.textContent = 'ENTHÜLLT!'; box.appendChild(t);
+  }
+
+  let laeuft = Promise.resolve();
+  async function anwenden(s) {
+    document.getElementById('titel').textContent = s.titel || '';
+    const key = s.bild ? `${s.bild}|${s.seed}|${s.ziel}` : null;
+    if (key !== bildUrl) {
+      bildUrl = key; reveal = null;
+      if (s.bild) await bildLaden(s.bild, s.seed, s.ziel);
+      else { box.style.width = box.style.height = ''; box.innerHTML = '<div id="leer">Noch kein Bild – bitte in der Steuerung auswählen.</div>'; }
+    }
+    const likes = Math.min(s.likes, s.ziel);
+    const anteil = s.ziel ? likes / s.ziel : 0;
+    if (reveal) reveal.zeige(anteil);
+    document.getElementById('zahl').innerHTML = `${fmt(s.likes)} <small>von ${fmt(s.ziel)} Likes</small>`;
+    document.getElementById('fuell').style.width = (anteil * 100).toFixed(3) + '%';
+    const pz = anteil * 100;
+    document.getElementById('prozent').textContent = (pz < 10 ? pz.toLocaleString('de-DE', { maximumFractionDigits: 2 }) : pz.toLocaleString('de-DE', { maximumFractionDigits: 1 })) + ' % enthüllt';
+    const fertig = s.likes >= s.ziel && !!reveal;
+    const warFertig = box.classList.contains('fertig');
+    box.classList.toggle('fertig', fertig);
+    // Feier bei jeden 10 %
+    const stufe = Math.floor(anteil * 10);
+    if (!ersterStand && stufe > letzteStufe && stufe > 0) { feier(fertig ? 400 : 160); box.classList.remove('feier'); void box.offsetWidth; box.classList.add('feier'); }
+    if (fertig && !warFertig && !ersterStand) feier(500);
+    letzteStufe = stufe; ersterStand = false;
+    // Wer hat geliked
+    const l = s.live && s.live.letzter;
+    if (l && l.zeit !== letzterToast) {
+      letzterToast = l.zeit;
+      const t = document.getElementById('toast');
+      t.textContent = `+${fmt(l.anzahl)} ❤ ${l.name}`;
+      t.classList.add('an'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('an'), 2500);
+    }
+  }
+
+  // Konfetti
+  const kc = document.getElementById('konfetti'), kx = kc.getContext('2d');
+  let teile = [];
+  function feier(n) {
+    const farben = ['#ffd21f', '#ff2d6f', '#ff8a00', '#38e1ff', '#7dff6b', '#fff'];
+    for (let i = 0; i < n; i++) teile.push({ x: 540 + (Math.random() - .5) * 300, y: 900, vx: (Math.random() - .5) * 34, vy: -Math.random() * 38 - 10,
+      r: Math.random() * Math.PI, vr: (Math.random() - .5) * .4, f: farben[i % farben.length], w: 10 + Math.random() * 14, h: 6 + Math.random() * 8 });
+    if (teile.length === n) requestAnimationFrame(zeichne);
+  }
+  function zeichne() {
+    kx.clearRect(0, 0, 1080, 1920);
+    teile = teile.filter((p) => p.y < 2000);
+    for (const p of teile) {
+      p.vy += 1.1; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      kx.save(); kx.translate(p.x, p.y); kx.rotate(p.r); kx.fillStyle = p.f; kx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); kx.restore();
+    }
+    if (teile.length) requestAnimationFrame(zeichne);
+  }
+
+  function verbinden() {
+    const es = new EventSource('/events');
+    es.onmessage = (e) => { const s = JSON.parse(e.data); laeuft = laeuft.then(() => anwenden(s)).catch(console.error); };
+    es.onerror = () => { es.close(); setTimeout(verbinden, 2000); };
+  }
+  verbinden();
+</script>
+</body>
+</html>
