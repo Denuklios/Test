@@ -1,6 +1,6 @@
 {
-  "build": 7,
-  "version": "1.3.3",
+  "build": 8,
+  "version": "1.3.4",
   "branch": "claude/wonderful-meitner-63rm82",
-  "notes": "Installer zeigt Fortschrittsbalken beim Herunterladen"
+  "notes": "Modelle laden bei wackeligem Internet weiter statt abzubrechen"
 }
