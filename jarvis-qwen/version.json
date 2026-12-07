@@ -1,6 +1,6 @@
 {
-  "build": 6,
-  "version": "1.3.2",
+  "build": 7,
+  "version": "1.3.3",
   "branch": "claude/wonderful-meitner-63rm82",
-  "notes": "Läuft jetzt auch auf ARM-Laptops (Snapdragon) über x64-Python; Installer stoppt bei Fehlern mit klarer Meldung"
+  "notes": "Installer zeigt Fortschrittsbalken beim Herunterladen"
 }

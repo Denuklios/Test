@@ -46,8 +46,9 @@ $gpu = $false
 try { nvidia-smi *> $null; if ($LASTEXITCODE -eq 0) { $gpu = $true } } catch {}
 if ($gpu) { $idx = "https://download.pytorch.org/whl/cu128"; Write-Host "NVIDIA-Grafikkarte gefunden: schnelle Stimme" -ForegroundColor Green }
 else { $idx = "https://download.pytorch.org/whl/cpu"; Write-Host "Keine NVIDIA-Grafikkarte: Stimme läuft auf dem Prozessor" -ForegroundColor Yellow }
-& $P -m pip install -q torch torchaudio --index-url $idx; Ok "torch installieren"
-& $P -m pip install -q -r requirements.txt; Ok "Pakete installieren"
+Write-Host "Lade Stimme und Spracherkennung (ca. 1 GB, 10-30 Minuten) ..." -ForegroundColor Cyan
+& $P -m pip install --progress-bar on torch torchaudio --index-url $idx; Ok "torch installieren"
+& $P -m pip install --progress-bar on -r requirements.txt; Ok "Pakete installieren"
 # qwen-tts kann eine unpassende torchaudio-Version nachziehen -> zur Sicherheit erneut passend installieren
 & $P -m pip install -q --force-reinstall --no-deps torch torchaudio --index-url $idx; Ok "torch prüfen"
 
