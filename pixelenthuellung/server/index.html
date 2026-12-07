@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel-Enthüllung – Download</title>
+<style>body{font-family:system-ui,Arial,sans-serif;background:#0d0c13;color:#eee;max-width:640px;margin:40px auto;padding:0 20px}
+a.k{display:inline-block;background:#ff2d6f;color:#fff;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:700}
+h1 span{color:#ff2d6f}</style></head>
+<body><h1>Pixel-<span>Enthüllung</span></h1>
+<p>Deckt ein Bild im TikTok-LIVE Feld für Feld auf – jedes Like = ein Pixel. Für Windows (Node.js nötig).</p>
+<p id="v">…</p>
+<p><a class="k" href="pixelenthuellung.zip">Herunterladen</a></p>
+<p>Entpacken, <b>start.bat</b> doppelklicken. Updates kommen danach automatisch.</p>
+<script>fetch('version.json?t='+Date.now()).then(r=>r.json()).then(j=>{document.getElementById('v').textContent='Version '+j.version+' – '+j.notes})</script>
+</body></html>
