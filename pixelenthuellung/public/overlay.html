@@ -7,15 +7,16 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #07070c; font-family: "Segoe UI", system-ui, Arial, sans-serif; }
   body.transparent { background: transparent; }
-  /* Bühne immer 1080×1920 (TikTok hochkant), passend ins Fenster skaliert */
+  /* Bühne immer 1080×1920 (TikTok hochkant), passend ins Fenster skaliert.
+     Unteres Drittel bleibt frei: dort liegen im LIVE TikToks Kommentare und Herzen. */
   #buehne { position: absolute; left: 50%; top: 50%; width: 1080px; height: 1920px; transform-origin: 0 0;
     display: flex; flex-direction: column; align-items: center; color: #fff;
     background: radial-gradient(circle at 50% 35%, #2a1036 0%, #0d0a1a 55%, #07070c 100%); }
   body.transparent #buehne { background: transparent; }
-  #titel { margin-top: 110px; width: 960px; text-align: center; font-size: 74px; line-height: 1.08; font-weight: 900;
+  #titel { margin-top: 150px; width: 960px; text-align: center; font-size: 66px; line-height: 1.08; font-weight: 900;
     color: #ffd21f; text-transform: uppercase; letter-spacing: 1px;
     text-shadow: 0 0 2px #000, 0 6px 0 #a35a00, 0 10px 30px rgba(0,0,0,.8); -webkit-text-stroke: 3px #3a1a00; paint-order: stroke fill; }
-  #rahmen { position: relative; margin-top: 60px; width: 960px; height: 960px; display: flex; align-items: center; justify-content: center; }
+  #rahmen { position: relative; margin-top: 40px; width: 860px; min-height: 300px; display: flex; align-items: center; justify-content: center; }
   #bildbox { position: relative; border-radius: 28px; overflow: hidden;
     box-shadow: 0 0 0 6px rgba(255,255,255,.12), 0 0 60px rgba(255,40,90,.45), 0 30px 80px rgba(0,0,0,.7); }
   #bildbox.feier { animation: puls .9s ease-out; }
@@ -24,18 +25,18 @@
   #voll { position: absolute; inset: 0; object-fit: cover; opacity: 0; transition: opacity 3s ease; image-rendering: auto; }
   #bildbox.fertig #voll { opacity: 1; }
   #leer { font-size: 44px; color: #aaa; text-align: center; padding: 40px; }
-  #zahl { margin-top: 50px; font-size: 118px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums;
+  #zahl { margin-top: 34px; font-size: 104px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums;
     text-shadow: 0 6px 24px rgba(0,0,0,.8); }
   #zahl { text-align: center; }
-  #zahl small { display: block; margin-top: 10px; font-size: 48px; color: #ffb3c7; font-weight: 800; }
-  #balken { margin-top: 34px; width: 900px; height: 46px; border-radius: 23px; background: rgba(255,255,255,.12); overflow: hidden;
+  #zahl small { display: block; margin-top: 6px; font-size: 40px; color: #ffb3c7; font-weight: 800; }
+  #balken { margin-top: 22px; width: 860px; height: 40px; border-radius: 23px; background: rgba(255,255,255,.12); overflow: hidden;
     box-shadow: inset 0 3px 8px rgba(0,0,0,.6); }
   #fuell { height: 100%; width: 0; border-radius: 23px; background: linear-gradient(90deg, #ff2d6f, #ff8a00, #ffd21f);
     box-shadow: 0 0 24px rgba(255,90,60,.8); transition: width .5s ease; }
-  #prozent { margin-top: 18px; font-size: 46px; font-weight: 800; color: #ffd21f; }
-  #hinweis { margin-top: 26px; font-size: 50px; font-weight: 800; }
+  #prozent { margin-top: 12px; font-size: 40px; font-weight: 800; color: #ffd21f; }
+  #hinweis { margin-top: 14px; font-size: 40px; font-weight: 800; }
   #hinweis b { color: #ff2d6f; }
-  #toast { position: absolute; right: 60px; top: 1180px; font-size: 42px; font-weight: 800; padding: 14px 28px; border-radius: 40px;
+  #toast { position: absolute; right: -20px; top: -30px; z-index: 5; font-size: 42px; font-weight: 800; padding: 14px 28px; border-radius: 40px;
     background: rgba(255,45,111,.92); box-shadow: 0 10px 30px rgba(0,0,0,.5); opacity: 0; transform: translateY(20px); transition: all .35s ease; max-width: 700px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #toast.an { opacity: 1; transform: translateY(0); }
@@ -49,14 +50,13 @@
 <body>
 <div id="buehne">
   <div id="titel">Wer ist das? Jedes Like = 1 Pixel!</div>
+  <div id="hinweis">Tippt auf den Bildschirm! <b>❤ = 1 Pixel</b></div>
   <div id="rahmen">
-    <div id="bildbox"><div id="leer">Noch kein Bild – bitte in der Steuerung auswählen.</div></div>
+    <div id="toast"></div><div id="bildbox"><div id="leer">Noch kein Bild – bitte in der Steuerung auswählen.</div></div>
   </div>
   <div id="zahl">0 <small>von 1.000.000 Likes</small></div>
   <div id="balken"><div id="fuell"></div></div>
   <div id="prozent">0 % enthüllt</div>
-  <div id="hinweis">Tippt auf den Bildschirm! <b>❤ = 1 Pixel</b></div>
-  <div id="toast"></div>
   <canvas id="konfetti" width="1080" height="1920"></canvas>
 </div>
 <script src="/reveal.js"></script>
@@ -78,9 +78,9 @@
     const img = new Image();
     img.src = url;
     await img.decode();
-    // Box an das Seitenverhältnis anpassen (max. 960×960)
+    // Box an das Seitenverhältnis anpassen (max. 860 breit, 760 hoch)
     const a = img.naturalWidth / img.naturalHeight;
-    const w = a >= 1 ? 960 : Math.round(960 * a), h = a >= 1 ? Math.round(960 / a) : 960;
+    const w = Math.round(Math.min(860, 760 * a)), h = Math.round(w / a);
     box.style.width = w + 'px'; box.style.height = h + 'px';
     box.innerHTML = '';
     reveal = PixelReveal.create(img, ziel, seed);
