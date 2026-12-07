@@ -4,20 +4,36 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
 Write-Host "=== JARVIS wird eingerichtet ===" -ForegroundColor Cyan
 
-# 1) Python 3.12 (3.11 geht auch)
-$py = $null
-foreach ($v in "3.12", "3.11") { try { & py -$v -c "print(1)" *> $null; if ($LASTEXITCODE -eq 0) { $py = @("py", "-$v"); break } } catch {} }
-if (-not $py) {
-  Write-Host "Python 3.12 wird installiert ..." -ForegroundColor Yellow
-  winget install -e --id Python.Python.3.12 --scope user --accept-package-agreements --accept-source-agreements
-  $env:Path = [Environment]::GetEnvironmentVariable("Path", "User") + ";" + [Environment]::GetEnvironmentVariable("Path", "Machine")
-  $py = @("py", "-3.12")
-}
+function Ok($was) { if ($LASTEXITCODE -ne 0) { Write-Host "FEHLER bei: $was" -ForegroundColor Red; Write-Host "Bitte Foto von diesem Fenster an Claude schicken." -ForegroundColor Red; exit 1 } }
 
-# 2) Eigene Umgebung .venv
-if (-not (Test-Path ".venv\Scripts\python.exe")) { & $py[0] $py[1] -m venv .venv }
+# 1) Python 3.12 (x64) – auch auf ARM-Laptops (Snapdragon): dort läuft x64 über die Windows-Emulation,
+#    denn Stimme und Spracherkennung gibt es nicht für ARM.
+$arm = ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") -or ($env:PROCESSOR_ARCHITEW6432 -eq "ARM64")
+if ($arm) { Write-Host "ARM-Prozessor erkannt: JARVIS nutzt x64-Python (Emulation)" -ForegroundColor Yellow }
+function IstX64($exe) {
+  try { $r = & $exe -c "import sys,sysconfig;print(sys.version_info[:2]>=(3,11) and sys.version_info[:2]<=(3,12) and sysconfig.get_platform()=='win-amd64')" 2>$null; return ($r -eq "True") } catch { return $false }
+}
+$pyExe = $null
+$kandidaten = @("$env:LOCALAPPDATA\Programs\Python\Python312\python.exe", "$env:LOCALAPPDATA\Programs\Python\Python311\python.exe",
+                "$env:ProgramFiles\Python312\python.exe", "$env:ProgramFiles\Python311\python.exe")
+foreach ($k in $kandidaten) { if ((Test-Path $k) -and (IstX64 $k)) { $pyExe = $k; break } }
+if (-not $pyExe) {
+  Write-Host "Python 3.12 (x64) wird installiert ..." -ForegroundColor Yellow
+  $inst = Join-Path $env:TEMP "python-3.12.10-amd64.exe"
+  Invoke-WebRequest "https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe" -OutFile $inst -UseBasicParsing
+  $ziel = "$env:LOCALAPPDATA\Programs\Python\Python312"
+  Start-Process $inst -ArgumentList "/quiet InstallAllUsers=0 PrependPath=0 Include_launcher=0 Include_test=0 TargetDir=`"$ziel`"" -Wait
+  Remove-Item $inst -ErrorAction SilentlyContinue
+  $pyExe = "$ziel\python.exe"
+  if (-not (IstX64 $pyExe)) { Write-Host "FEHLER: Python 3.12 (x64) konnte nicht installiert werden." -ForegroundColor Red; exit 1 }
+}
+Write-Host "Python: $pyExe" -ForegroundColor DarkGray
+
+# 2) Eigene Umgebung .venv (eine alte ARM-Umgebung wird ersetzt)
+if ((Test-Path ".venv\Scripts\python.exe") -and -not (IstX64 ".venv\Scripts\python.exe")) { Remove-Item ".venv" -Recurse -Force }
+if (-not (Test-Path ".venv\Scripts\python.exe")) { & $pyExe -m venv .venv; Ok "Python-Umgebung anlegen" }
 $P = Join-Path $Root ".venv\Scripts\python.exe"
-& $P -m pip install -q --upgrade pip
+& $P -m pip install -q --upgrade pip; Ok "pip aktualisieren"
 $env:PIP_NO_CACHE_DIR = "1"   # kein Zwischenspeicher: spart mehrere GB auf C:
 $frei = [math]::Round((Get-PSDrive ($Root.Substring(0,1))).Free / 1GB, 1)
 if ($frei -lt 14) {
@@ -30,18 +46,17 @@ $gpu = $false
 try { nvidia-smi *> $null; if ($LASTEXITCODE -eq 0) { $gpu = $true } } catch {}
 if ($gpu) { $idx = "https://download.pytorch.org/whl/cu128"; Write-Host "NVIDIA-Grafikkarte gefunden: schnelle Stimme" -ForegroundColor Green }
 else { $idx = "https://download.pytorch.org/whl/cpu"; Write-Host "Keine NVIDIA-Grafikkarte: Stimme läuft auf dem Prozessor" -ForegroundColor Yellow }
-& $P -m pip install -q torch torchaudio --index-url $idx
-& $P -m pip install -q -r requirements.txt
+& $P -m pip install -q torch torchaudio --index-url $idx; Ok "torch installieren"
+& $P -m pip install -q -r requirements.txt; Ok "Pakete installieren"
 # qwen-tts kann eine unpassende torchaudio-Version nachziehen -> zur Sicherheit erneut passend installieren
-& $P -m pip install -q --force-reinstall --no-deps torch torchaudio --index-url $idx
-& $P -m pip cache purge *> $null
+& $P -m pip install -q --force-reinstall --no-deps torch torchaudio --index-url $idx; Ok "torch prüfen"
 
 # 4) .env anlegen
 if (-not (Test-Path ".env")) { Copy-Item ".env.example" ".env" }
 
 # 5) Modelle vorab laden (Stimme Ryan, Whisper, Wake-Word) – dauert beim ersten Mal einige Minuten
 Write-Host "Modelle werden geladen (einmalig, mehrere GB) ..." -ForegroundColor Cyan
-& $P app\vorbereiten.py
+& $P app\vorbereiten.py; Ok "Modelle laden"
 
 # 6) Verknüpfungen: Desktop + Autostart
 $ws = New-Object -ComObject WScript.Shell
