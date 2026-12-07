@@ -1,1 +1,1 @@
-{"versionCode": 5, "version": "2.1", "file": "ladeshow.apk", "notes": "Ton und Vibration repariert, Stromblitze an der Buchse mit weichem Schein"}
+{"versionCode": 6, "version": "2.2", "file": "ladeshow.apk", "notes": "Fehler behoben: Abziehen zeigte „Wird geladen“, Animation startete ohne Kabel und ruckelte (Neustart), falsche Prozentzahl"}

@@ -60,7 +60,6 @@ class ChargeService : Service() {
             show(AnimView.MODE_DISCONNECT)
         }
         Thread { Updater.backgroundCheck(applicationContext) }.start()
-        }
     }
 
     private var fullShown = false
