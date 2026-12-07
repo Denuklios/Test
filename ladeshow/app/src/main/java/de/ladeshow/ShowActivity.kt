@@ -52,6 +52,8 @@ class ShowActivity : Activity() {
                 it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             }
         }
+        // Android baut das Fenster manchmal neu auf (Bildschirm an, Sperrbildschirm): dann nicht von vorn anfangen
+        if (b != null) { finish(); return }
         play(intent)
     }
 
@@ -68,6 +70,8 @@ class ShowActivity : Activity() {
         setBrightness(-1f)
         var style = i.getIntExtra("style", p.style)
         if (style !in 0 until AnimView.STYLES) style = (0 until AnimView.STYLES).random()
+        // Passt der Auftrag überhaupt zum echten Zustand? Sonst nichts zeigen.
+        if (!preview && ((mode == MODE_CONNECT && !charging()) || (mode == MODE_DISCONNECT && charging()))) { close(); return }
         val b = Battery.read(this)
         val line1: String; val line2: String
         when (mode) {

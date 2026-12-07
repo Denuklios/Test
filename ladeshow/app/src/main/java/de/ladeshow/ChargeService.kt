@@ -25,23 +25,41 @@ import android.provider.Settings
  */
 class ChargeService : Service() {
     private val handler = Handler(Looper.getMainLooper())
-    private var lastEvent = 0L
 
     private val power = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context, i: Intent) {
-            when (i.action) {
-                Intent.ACTION_POWER_CONNECTED -> {
-                    val lvl = Battery.read(ctx).level
-                    fullShown = Prefs(ctx).fullAt in 1..lvl; lowShown = false
-                    show(AnimView.MODE_CONNECT)
-                }
-                Intent.ACTION_POWER_DISCONNECTED -> {
-                    handler.removeCallbacks(remind); fullShown = false
-                    show(AnimView.MODE_DISCONNECT)
-                }
-                Intent.ACTION_BATTERY_CHANGED -> { battery(i); return }
-            }
-            Thread { Updater.backgroundCheck(applicationContext) }.start()
+            if (i.action == Intent.ACTION_BATTERY_CHANGED) {
+                battery(i)
+                val plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+                if (lastPlugged != null && plugged != lastPlugged) recheck()
+            } else recheck()
+        }
+    }
+
+    /** Echter Ladezustand laut Android (nicht nur das Ereignis glauben) */
+    private fun pluggedNow(): Boolean {
+        val s = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        return (s?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+    }
+
+    private var lastPlugged: Boolean? = null
+
+    /** Kurz abwarten (Wackelkontakt, doppelte Meldungen), dann nur bei echter Änderung etwas zeigen */
+    private fun recheck() { handler.removeCallbacks(evaluate); handler.postDelayed(evaluate, 600) }
+
+    private val evaluate = Runnable {
+        val now = pluggedNow()
+        val before = lastPlugged
+        lastPlugged = now
+        if (before == null || before == now) return@Runnable
+        if (now) {
+            fullShown = Prefs(this).fullAt in 1..Battery.read(this).level; lowShown = false
+            show(AnimView.MODE_CONNECT)
+        } else {
+            handler.removeCallbacks(remind); fullShown = false
+            show(AnimView.MODE_DISCONNECT)
+        }
+        Thread { Updater.backgroundCheck(applicationContext) }.start()
         }
     }
 
@@ -92,6 +110,7 @@ class ChargeService : Service() {
         val f = IntentFilter().apply { addAction(Intent.ACTION_POWER_CONNECTED); addAction(Intent.ACTION_POWER_DISCONNECTED); addAction(Intent.ACTION_BATTERY_CHANGED) }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(power, f, RECEIVER_EXPORTED) else registerReceiver(power, f)
         handler.postDelayed(updateLoop, 60_000L)
+        lastPlugged = pluggedNow()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -109,15 +128,10 @@ class ChargeService : Service() {
 
     private fun show(mode: Int) {
         val p = Prefs(this)
-        val connected = mode == AnimView.MODE_CONNECT
         if (!p.enabled || (mode == AnimView.MODE_DISCONNECT && !p.onUnplug)) return
-        // Wackelkontakt: nicht im Sekundentakt flackern
-        val now = SystemClock.elapsedRealtime()
-        if ((connected || mode == AnimView.MODE_DISCONNECT) && now - lastEvent < 700) return
-        if (connected || mode == AnimView.MODE_DISCONNECT) lastEvent = now
         // Während eines Telefonats nicht stören
-        val mode = getSystemService(AudioManager::class.java).mode
-        if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_RINGTONE) return
+        val audio = getSystemService(AudioManager::class.java).mode
+        if (audio == AudioManager.MODE_IN_CALL || audio == AudioManager.MODE_IN_COMMUNICATION || audio == AudioManager.MODE_RINGTONE) return
 
         // Ton und Vibration macht die Animation selbst (im Vordergrund erlaubt Android das sicher)
         launch(this, mode, p.style)

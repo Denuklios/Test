@@ -33,7 +33,7 @@
             android:taskAffinity="de.ladeshow.show"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
-            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|colorMode|layoutDirection|locale"
             android:theme="@style/ShowTheme" />
 
         <service
