@@ -19,7 +19,7 @@ import config
 
 REPO = "Denuklios/Test"
 FOLDER = "jarvis-qwen"
-KEEP = {"data", ".env", ".venv", "__pycache__"}
+KEEP = {"data", ".env", ".venv", ".venv-ryan", "modelle", "__pycache__"}
 
 
 def newer(remote: dict, local: dict) -> bool:
@@ -90,14 +90,34 @@ class Updater:
                     target.mkdir(parents=True, exist_ok=True)
                     continue
                 target.parent.mkdir(parents=True, exist_ok=True)
+                neu = z.read(n)
+                try:
+                    if target.exists() and target.read_bytes() == neu:
+                        continue                      # unverändert (z. B. DLLs, die gerade benutzt werden)
+                except OSError:
+                    pass
                 tmp = target.with_suffix(target.suffix + ".neu")
-                with z.open(n) as src, open(tmp, "wb") as dst:
-                    shutil.copyfileobj(src, dst)
-                os.replace(tmp, target)
+                tmp.write_bytes(neu)
+                try:
+                    os.replace(tmp, target)
+                except PermissionError:
+                    pass                              # Datei in Benutzung: wird beim nächsten Start übernommen
         if _hash(config.ROOT / "requirements.txt") != old_req:
             self.log("Neue Pakete werden installiert …", "tool")
             subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r",
                             str(config.ROOT / "requirements.txt")], check=False)
+
+
+def apply_pending() -> None:
+    """Beim Start: Dateien übernehmen, die beim Update noch in Benutzung waren (*.neu)."""
+    kandidaten = list(config.ROOT.glob("*.neu"))
+    for ordner in ("app", "ryan", "tests"):
+        kandidaten += list((config.ROOT / ordner).rglob("*.neu"))
+    for tmp in kandidaten:
+        try:
+            os.replace(tmp, tmp.with_suffix(""))
+        except OSError:
+            pass
 
 
 def _hash(p) -> str:

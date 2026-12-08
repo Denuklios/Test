@@ -177,12 +177,22 @@ class Jarvis:
             time.sleep(3)
             self.info()
         elif path == "apikey" and body:
-            config.save_env_value("ANTHROPIC_API_KEY", body.strip())
+            key = "".join(body.split())          # Leerzeichen/Zeilenumbrüche vom Kopieren entfernen
+            self.hud.call("setupMsg", "Prüfe den Schlüssel …")
+            fehler = _pruefe_schluessel(key)
+            if fehler:
+                self.hud.call("setupMsg", fehler, keep=True)
+                self.log(fehler, "err")
+                return
+            config.save_env_value("ANTHROPIC_API_KEY", key)
             self._make_brain()
-            self.hud.call("setup", self.brain is None, keep=True)
+            if not self.brain:
+                self.hud.call("setupMsg", "Schlüssel ist gültig, aber das Gehirn startet nicht – siehe Protokoll.", keep=True)
+                return
+            self.hud.call("setupMsg", "", keep=True)
+            self.hud.call("setup", False, keep=True)
             self.info()
-            if self.brain:
-                self.greet()
+            self.greet()
         elif path == "fkcode" and body:
             import re
 
@@ -372,6 +382,27 @@ class Jarvis:
         os._exit(0)
 
 
+def _pruefe_schluessel(key: str) -> str:
+    """Leer = Schlüssel funktioniert, sonst eine verständliche Fehlermeldung."""
+    if not key.startswith("sk-ant-"):
+        return "Das ist kein Claude-API-Schlüssel (er muss mit sk-ant- beginnen)."
+    try:
+        import anthropic
+
+        anthropic.Anthropic(api_key=key, max_retries=1, timeout=20).models.list(limit=1)
+        return ""
+    except Exception as e:  # noqa: BLE001
+        name = type(e).__name__
+        if "Authentication" in name:
+            return ("Anthropic lehnt diesen Schlüssel ab. Bitte in console.anthropic.com unter API Keys "
+                    "einen neuen Schlüssel erstellen (er beginnt mit sk-ant-api…) und hier einfügen.")
+        if "PermissionDenied" in name:
+            return "Der Schlüssel hat keine Berechtigung (Guthaben unter Billing aufladen?)."
+        if "Connection" in name or "Timeout" in name:
+            return "Keine Verbindung zu Anthropic – Internet prüfen und noch einmal versuchen."
+        return f"Schlüssel konnte nicht geprüft werden: {name}: {str(e)[:160]}"
+
+
 def _has_ant_login() -> bool:
     return (os.path.exists(os.path.expanduser("~/.config/anthropic")))
 
@@ -392,6 +423,9 @@ def _chime() -> None:
 
 
 def main() -> None:
+    import updater
+
+    updater.apply_pending()   # beim letzten Update noch gesperrte Dateien (z. B. Ryans DLLs) jetzt übernehmen
     j = Jarvis()   # nach Update-Neustart (--kein-fenster) verbindet sich das offene Fenster von selbst neu
     try:
         while True:

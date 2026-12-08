@@ -128,6 +128,7 @@
      Die Stimme (Qwen3 Ryan) ist kostenlos und läuft auf diesem PC.</p>
   <input id="key" placeholder="sk-ant-…" class="input" style="padding:10px;background:#000;color:#fff;border:1px solid var(--c)">
   <button id="saveKey">Speichern und starten</button>
+  <p id="setupMsg" style="color:var(--warn);min-height:1.2em"></p>
 </div></div>
 
 <script>
@@ -358,6 +359,7 @@
         b.textContent = it.when; li.append(b, it.text); ul.append(li); }
     },
     setup(show) { $("setup").style.display = show ? "flex" : "none"; },
+    setupMsg(t) { $("setupMsg").textContent = t || ""; },
   };
 
   /* ---------- Eingaben ---------- */
@@ -373,7 +375,8 @@
     const v = prompt("Einladung aus der Familienkalender-App einfügen (oder nur den Gruppen-Code):");
     if (v && v.trim()) post("fkcode", v.trim());
   };
-  $("saveKey").onclick = () => { const k = $("key").value.trim(); if (k) post("apikey", k); };
+  $("saveKey").onclick = () => { const k = $("key").value.trim(); if (k) { $("setupMsg").textContent = "Prüfe den Schlüssel …"; post("apikey", k); } };
+  $("key").addEventListener("keydown", e => { if (e.key === "Enter") $("saveKey").click(); });
   document.addEventListener("keydown", e => {
     if (e.key === "F11") { e.preventDefault(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
     if (e.key === " " && document.activeElement !== $("txt")) { e.preventDefault(); post("talk"); }

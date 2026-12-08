@@ -100,6 +100,8 @@ class Ears:
         while True:
             try:
                 with self._stream():
+                    if self.error and self.error.startswith("Mikrofon"):
+                        self.error = None          # Mikrofon geht wieder
                     self.ready.set()
                     self._loop()
             except Exception as e:  # noqa: BLE001

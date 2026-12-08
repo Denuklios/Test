@@ -1,6 +1,6 @@
 {
-  "build": 13,
-  "version": "1.5.3",
+  "build": 14,
+  "version": "1.5.4",
   "branch": "claude/wonderful-meitner-63rm82",
-  "notes": "Ryan misst einmal die beste Kernzahl (big.LITTLE wie Snapdragon 8cx)"
+  "notes": "Schlüssel wird geprüft und Fehler angezeigt; Updates hängen nicht mehr an benutzten Dateien; Mikrofon erholt sich"
 }
