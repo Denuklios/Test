@@ -1,6 +1,6 @@
 {
-  "build": 12,
-  "version": "1.5.2",
+  "build": 13,
+  "version": "1.5.3",
   "branch": "claude/wonderful-meitner-63rm82",
-  "notes": "Ryan auf älteren Snapdragon: eigene llama.cpp-Übersetzung ohne Snapdragon-X-Befehle"
+  "notes": "Ryan misst einmal die beste Kernzahl (big.LITTLE wie Snapdragon 8cx)"
 }

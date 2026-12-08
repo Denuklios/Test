@@ -41,6 +41,46 @@ def fehlertext() -> str:
     return (FEHLER[-1] if FEHLER else "unbekannt").replace("\n", " ")[:900]
 
 
+def kerne_einstellen(st, sprich) -> None:
+    """Einmal messen, ob alle Kerne oder nur die Hälfte schneller sind (big.LITTLE wie Snapdragon 8cx:
+    langsame Kerne bremsen sonst die schnellen aus). Ergebnis wird gemerkt."""
+    from qwen3_tts_gguf.inference import llama
+
+    def setzen(n: int) -> None:
+        for ctx in (st.talker_ctx, st.predictor_ctx):
+            llama.llama.llama_set_n_threads(ctx.ptr, n, n)
+
+    llama.llama.llama_set_n_threads.argtypes = [llama.ctypes.c_void_p, llama.ctypes.c_int32, llama.ctypes.c_int32]
+    llama.llama.llama_set_n_threads.restype = None
+    datei = os.path.join(ROOT, "data", "ryan_kerne.txt")
+    cpu = os.cpu_count() or 4
+    try:
+        n = int(open(datei, encoding="utf-8").read().strip())
+        if 1 <= n <= cpu:
+            setzen(n)
+            print(f"Ryan-Dienst: {n} Kerne (gemerkt)", file=sys.stderr)
+            return
+    except Exception:  # noqa: BLE001
+        pass
+    kandidaten = sorted({cpu, max(1, cpu // 2)}, reverse=True)
+    if len(kandidaten) == 1:
+        return
+    zeiten = {}
+    for n in kandidaten:
+        setzen(n)
+        t = time.time()
+        sprich(st, "Guten Tag, Sir. Alles bereit.")
+        zeiten[n] = time.time() - t
+    best = min(zeiten, key=zeiten.get)
+    setzen(best)
+    print(f"Ryan-Dienst: Kerne gemessen {zeiten} -> {best}", file=sys.stderr)
+    try:
+        os.makedirs(os.path.dirname(datei), exist_ok=True)
+        open(datei, "w", encoding="utf-8").write(str(best))
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def main() -> None:
     modell = sys.argv[1]
     sprecher = sys.argv[2] if len(sys.argv) > 2 else "Ryan"
@@ -81,6 +121,7 @@ def main() -> None:
         _proto.write(("ERR " + " || ".join(gruende or ["kein Decoder gefunden"])).replace("\n", " ")
                      .encode("utf-8", "replace")[:3000] + b"\n")
         sys.exit(1)
+    kerne_einstellen(st, sprich)
     _proto.write(b"OK\n")
     for line in sys.stdin.buffer:
         try:
