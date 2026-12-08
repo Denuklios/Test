@@ -1,0 +1,6 @@
+llama.cpp b10621 (MIT, siehe ../LICENSE-llama.cpp), für Windows ARM64 selbst übersetzt mit llvm-mingw:
+  bin-arm64        -march=armv8.2-a+dotprod+fp16  (alle Snapdragon für Windows 11)
+  bin-arm64-basis  -march=armv8-a                 (Notlösung für sehr alte ARM-Prozessoren)
+Grund: Die offizielle ARM64-Version ist für armv8.7-a (Snapdragon X) gebaut und stürzt auf älteren
+Snapdragon mit 0xC000001D (unbekannter Prozessorbefehl) ab. Optionen: GGML_NATIVE=OFF, GGML_OPENMP=OFF,
+BUILD_SHARED_LIBS=ON, statisch gegen libc++ gelinkt (nur Windows-Systembibliotheken nötig).

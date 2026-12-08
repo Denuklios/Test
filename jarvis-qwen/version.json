@@ -1,6 +1,6 @@
 {
-  "build": 11,
-  "version": "1.5.1",
+  "build": 12,
+  "version": "1.5.2",
   "branch": "claude/wonderful-meitner-63rm82",
-  "notes": "Ryan-Dienst probiert drei Decoder-Varianten und zeigt Fehler direkt an"
+  "notes": "Ryan auf älteren Snapdragon: eigene llama.cpp-Übersetzung ohne Snapdragon-X-Befehle"
 }

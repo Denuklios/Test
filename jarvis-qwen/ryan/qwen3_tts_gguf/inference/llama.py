@@ -212,6 +212,7 @@ def bind_llama_lib():
 
     # 获取库文件所在目录 (模块目录下的 bin)
     lib_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bin")
+    lib_dir = os.environ.get("RYAN_BIN") or lib_dir   # JARVIS: eigene ARM-Übersetzung wählbar
 
     # DLL 命名处理
     if sys.platform == "win32":

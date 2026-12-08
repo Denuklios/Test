@@ -211,6 +211,25 @@ def _ryan_python() -> Path:
     return v / "Scripts" / "python.exe" if (v / "Scripts").exists() else v / "bin" / "python"
 
 
+def _ist_arm64(exe: Path) -> bool:
+    """Steht im Programmkopf von python.exe ARM64 (0xAA64)?"""
+    try:
+        with open(exe, "rb") as f:
+            kopf = f.read(4096)
+        pe = int.from_bytes(kopf[0x3C:0x40], "little")
+        return int.from_bytes(kopf[pe + 4:pe + 6], "little") == 0xAA64
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _ryan_bins() -> list[str | None]:
+    """Welche llama.cpp-Übersetzungen probieren? None = die heruntergeladene Standardversion."""
+    if _ist_arm64(_ryan_python()):
+        r = config.ROOT / "ryan"
+        return [str(r / "bin-arm64"), str(r / "bin-arm64-basis")]
+    return [None]
+
+
 def ryan_schnell_vorhanden() -> bool:
     return _ryan_python().exists() and (RYAN_MODELL / "qwen3_tts_talker.q5_k.gguf").exists()
 
@@ -244,13 +263,21 @@ class GgufVoice:
             flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
             env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
             self._log = open(config.DATA / "ryan.log", "ab")   # Meldungen des Dienstes (pythonw hat keine Konsole)
-            self.proc = subprocess.Popen(
-                [str(_ryan_python()), str(config.APP / "ryan_dienst.py"), str(RYAN_MODELL), self.speaker],
-                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._log, env=env, creationflags=flags)
-            antwort = self.proc.stdout.readline().decode("utf-8", "replace").strip()
-            if antwort != "OK":
-                raise RuntimeError("Ryan-Dienst startet nicht: " + (antwort[4:] if antwort.startswith("ERR")
-                                   else "ohne Meldung (siehe data/ryan.log)"))
+            gruende = []
+            for b in _ryan_bins():   # jede Variante in einem frischen Prozess (ein Absturz verdirbt ihn)
+                if b:
+                    env["RYAN_BIN"] = b
+                self.proc = subprocess.Popen(
+                    [str(_ryan_python()), str(config.APP / "ryan_dienst.py"), str(RYAN_MODELL), self.speaker],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._log, env=env, creationflags=flags)
+                antwort = self.proc.stdout.readline().decode("utf-8", "replace").strip()
+                if antwort == "OK":
+                    break
+                gruende.append(f"[{Path(b).name if b else 'Standard'}] "
+                               + (antwort[4:] if antwort.startswith("ERR") else "ohne Meldung (siehe data/ryan.log)"))
+                self.proc.kill()
+            else:
+                raise RuntimeError("Ryan-Dienst startet nicht: " + " ### ".join(gruende))
             self.model = True
             print(f"  [Stimme geladen in {time.time() - t:.0f} s: {self.info}]")
         except Exception as e:  # noqa: BLE001
