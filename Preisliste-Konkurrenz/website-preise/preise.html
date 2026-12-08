@@ -113,7 +113,6 @@ const DATA = [
   ],
   extras:[
    L("<b>Keine Einrichtungskosten</b> bei druckfertiger Datei","<b>Intet opstartsgebyr</b> ved trykklar fil","<b>No setup fee</b> for print-ready files"),
-   L("<b>DTF-Transfer zum Selbstaufbügeln:</b> 1 m (58 cm breit) 149 kr., ab 10 m 119 kr./m","<b>DTF-transfer til selv at presse:</b> 1 m (58 cm bred) 149 kr., fra 10 m 119 kr./m","<b>DTF transfers to press yourself:</b> 1 m (58 cm wide) 149 kr., from 10 m 119 kr./m"),
   ]},
  {id:"plott",icon:"✂️",name:L("Plotten (Flex & Flock)","Folietryk (flex & flock)","Vinyl (flex & flock)"),
   sub:L("Perfekt für Namen und Nummern auf Trikots, Vereins- und Teamkleidung.","Perfekt til navne og numre på spillertrøjer, forenings- og holdtøj.","Perfect for names and numbers on jerseys, club and team wear."),
@@ -188,9 +187,12 @@ const DATA = [
    [L("CVR-Nummer, Set für 2 Türen","CVR-nummer, sæt til 2 døre","CVR number, set for 2 doors"),[179]],
    [L("Autobeschriftung Logo + Text (beide Türen)","Bilreklame logo + tekst (begge døre)","Vehicle lettering logo + text (both doors)"),[1495,"from"]],
    [L("Schaufensterbeschriftung","Vinduesfolie til butik","Shop window lettering"),[495,"from"]],
+   [L("Montage vor Ort, pro angefangene Stunde","Montering på stedet, pr. påbegyndt time","On-site fitting, per started hour"),[495]],
+   [L("Anfahrt, pro km (Hin- und Rückweg)","Kørsel, pr. km (frem og tilbage)","Travel, per km (there and back)"),[4]],
   ],
   extras:[
-   L("Montage vor Ort im Umkreis von 30 km um Vilsbæk möglich – Preis auf Anfrage","Montering på stedet inden for 30 km fra Vilsbæk – pris på forespørgsel","On-site fitting within 30 km of Vilsbæk – price on request"),
+   L("<b>Montage in unserer Werkstatt in Vilsbæk:</b> inklusive – du sparst Montage und Anfahrt","<b>Montering i vores værksted i Vilsbæk:</b> inkluderet – du sparer montering og kørsel","<b>Fitting at our workshop in Vilsbæk:</b> included – no fitting or travel charge"),
+   L("<b>Montage beim Kunden:</b> Arbeitszeit + Anfahrt ab Vilsbæk werden extra berechnet","<b>Montering hos kunden:</b> arbejdstid + kørsel fra Vilsbæk faktureres ekstra","<b>Fitting at your site:</b> labour + travel from Vilsbæk are charged extra"),
   ]},
  {id:"service",icon:"✨",name:L("Service & Extras","Service & ekstra","Service & extras"),
   sub:L("Damit dein Wunsch kein Wunsch bleiben muss.","Så dit ønske ikke behøver at forblive et ønske.","So your wish doesn't have to stay a wish."),
@@ -214,8 +216,9 @@ function price(v, from){
   if (typeof v === "string") return v;
   const t = T[lang];
   if (v === 0) return {de:"gratis",da:"gratis",en:"free"}[lang];
+  const e = v < 20 ? Math.round(v / EUR * 100) / 100 : Math.round(v / EUR * 2) / 2;
   let s = cur === "eur"
-    ? (Math.round(v / EUR * 2) / 2).toLocaleString(lang === "en" ? "en-GB" : lang, {minimumFractionDigits: (Math.round(v/EUR*2)%2 ? 2 : 0), maximumFractionDigits: 2}) + " €"
+    ? e.toLocaleString(lang === "en" ? "en-GB" : lang, {minimumFractionDigits: (Number.isInteger(e) ? 0 : 2), maximumFractionDigits: 2}) + " €"
     : v.toLocaleString(lang === "da" ? "da-DK" : "de-DE") + " kr.";
   return (from ? t.from + " " : "") + s;
 }
