@@ -203,6 +203,77 @@ class QwenVoice:
         return audio
 
 
+class EdgeVoice:
+    """Schnelle Ersatzstimme für langsame Rechner (z. B. Laptop ohne Grafikkarte).
+
+    Microsoft-Neuralstimme über das Internet: kostenlos, braucht kaum Rechenleistung.
+    """
+
+    def __init__(self) -> None:
+        self.model = True            # Mouth prüft nur "nicht None"
+        self.sr = 24000
+        self.ready = threading.Event()
+        self.error: str | None = None
+        self.name = config.get("EDGE_STIMME", "de-DE-FlorianMultilingualNeural")
+        self.rate = config.get("EDGE_TEMPO", "+5%")
+        self.info = f"Edge {self.name.split('-')[2].replace('MultilingualNeural', '').replace('Neural', '')} · Internet"
+        self.gpu = False
+        self._lock = threading.Lock()
+
+    def load(self) -> None:
+        try:
+            import edge_tts  # noqa: F401
+
+            self.synth("Sir.")
+            print(f"  [Stimme bereit: {self.info}]")
+        except Exception as e:  # noqa: BLE001
+            self.error = f"Ersatzstimme gestört: {e}"
+            self.info = "Stimme gestört"
+            self.model = None
+            print("  [" + self.error + "]")
+        self.ready.set()
+
+    def _cache_file(self, text: str) -> Path:
+        key = f"edge|{self.name}|{self.rate}|{text}"
+        return CACHE / (hashlib.sha1(key.encode("utf-8")).hexdigest()[:20] + ".npy")
+
+    def synth(self, text: str) -> np.ndarray:
+        f = self._cache_file(text)
+        if f.exists():
+            try:
+                return np.load(f)
+            except Exception:  # noqa: BLE001
+                f.unlink(missing_ok=True)
+        import asyncio
+        import io
+
+        import edge_tts
+        import soundfile as sf
+
+        async def hole() -> bytes:
+            b = bytearray()
+            async for c in edge_tts.Communicate(text, self.name, rate=self.rate).stream():
+                if c["type"] == "audio":
+                    b += c["data"]
+            return bytes(b)
+
+        with self._lock:
+            data = asyncio.run(hole())
+        audio, sr = sf.read(io.BytesIO(data), dtype="float32")
+        if audio.ndim > 1:
+            audio = audio.mean(axis=1)
+        self.sr = sr
+        audio = _trim_silence(audio, sr)
+        if len(text) <= 60:
+            np.save(f, audio)
+        return audio
+
+
+def make_voice():
+    """STIMME=qwen (Ryan, auf dem Rechner) oder edge (schnell, übers Internet). Leer = qwen."""
+    return EdgeVoice() if config.get("STIMME", "qwen").lower() == "edge" else QwenVoice()
+
+
 def _trim_silence(a: np.ndarray, sr: int, thr: float = 0.01) -> np.ndarray:
     idx = np.where(np.abs(a) > thr)[0]
     if len(idx) == 0:
@@ -234,7 +305,7 @@ class Mouth:
 
     def __init__(self, on_state: Callable[[str], None] | None = None,
                  on_level: Callable[[float], None] | None = None) -> None:
-        self.voice = QwenVoice()
+        self.voice = make_voice()
         self.on_state = on_state or (lambda s: None)
         self.on_level = on_level or (lambda v: None)
         self.texts: queue.Queue = queue.Queue()

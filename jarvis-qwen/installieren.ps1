@@ -62,7 +62,7 @@ Write-Host "Modelle werden geladen (einmalig, mehrere GB) ..." -ForegroundColor 
 # 6) Verknüpfungen: Desktop + Autostart
 $ws = New-Object -ComObject WScript.Shell
 $target = Join-Path $Root ".venv\Scripts\pythonw.exe"
-foreach ($lnk in @([Environment]::GetFolderPath("Desktop") + "\JARVIS.lnk", [Environment]::GetFolderPath("Startup") + "\JARVIS.lnk")) {
+foreach ($lnk in @((Join-Path ([Environment]::GetFolderPath("Desktop")) "JARVIS.lnk"), (Join-Path ([Environment]::GetFolderPath("Startup")) "JARVIS.lnk"))) {
   $s = $ws.CreateShortcut($lnk); $s.TargetPath = $target; $s.Arguments = "`"$Root\app\main.py`""
   $s.WorkingDirectory = $Root; $s.IconLocation = "$Root\app\jarvis.ico"; $s.Description = "J.A.R.V.I.S."; $s.Save()
 }

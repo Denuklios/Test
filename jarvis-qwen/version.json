@@ -1,6 +1,6 @@
 {
-  "build": 8,
-  "version": "1.3.4",
+  "build": 9,
+  "version": "1.4.0",
   "branch": "claude/wonderful-meitner-63rm82",
-  "notes": "Modelle laden bei wackeligem Internet weiter statt abzubrechen"
+  "notes": "Langsame Rechner bekommen automatisch eine schnelle Ersatzstimme; Verknüpfung repariert"
 }
