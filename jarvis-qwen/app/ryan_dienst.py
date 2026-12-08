@@ -2,17 +2,20 @@
 
 Läuft in einer eigenen Python-Umgebung (.venv-ryan) – auf ARM-Laptops nativ statt emuliert.
 Protokoll über stdin/stdout:
+  Start: b"OK\\n" oder b"ERR <Grund>\\n"
   rein:  eine Zeile JSON {"text": "..."}
-  raus:  4 Byte Länge (little endian, Anzahl Samples) + float32-Samples (24 kHz); Länge 0 = Fehler
-Bei "bereit" wird einmal b"OK\n" geschickt.
+  raus:  4 Byte Anzahl Samples (little endian) + float32-Samples (24 kHz)
+         bei Fehler: 0xFFFFFFFF + 4 Byte Länge + Fehlertext (UTF-8)
 """
 import json
+import logging
 import os
 import struct
 import sys
 import time
+import traceback
 
-# stdout gehört allein dem Protokoll – alle anderen Ausgaben nach stderr
+# stdout gehört allein dem Protokoll – alle anderen Ausgaben nach stderr (Logdatei)
 _proto = os.fdopen(os.dup(1), "wb", buffering=0)
 os.dup2(2, 1)
 sys.stdout = sys.stderr
@@ -20,32 +23,73 @@ sys.stdout = sys.stderr
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "ryan"))
 
+DECODER = ["qwen3_tts_decoder.fp16.onnx", "qwen3_tts_decoder.fp32.onnx", "qwen3_tts_decoder.int8.onnx"]
+FEHLER: list[str] = []
+
+
+class _Sammler(logging.Handler):
+    def emit(self, rec: logging.LogRecord) -> None:
+        if rec.levelno >= logging.ERROR:
+            msg = rec.getMessage()
+            if rec.exc_info:
+                msg += " | " + "".join(traceback.format_exception(*rec.exc_info))[-600:]
+            FEHLER.append(msg)
+            print("FEHLER:", msg, file=sys.stderr)
+
+
+def fehlertext() -> str:
+    return (FEHLER[-1] if FEHLER else "unbekannt").replace("\n", " ")[:900]
+
 
 def main() -> None:
     modell = sys.argv[1]
     sprecher = sys.argv[2] if len(sys.argv) > 2 else "Ryan"
     import numpy as np
+    from qwen3_tts_gguf import logger
     from qwen3_tts_gguf.inference import TTSConfig, TTSEngine
 
-    t = time.time()
-    eng = TTSEngine(model_dir=modell, onnx_provider="CPU", llm_use_gpu=False, verbose=False,
-                    subprocess_decoder=False)
-    st = eng.create_stream() if eng.ready else None
+    logger.addHandler(_Sammler())
+
+    def sprich(st, text: str):
+        cfg = TTSConfig(streaming=False, max_steps=min(600, 40 + 2 * len(text)))
+        r = st.custom(text=text, speaker=sprecher, language="german", config=cfg)
+        if r is None or r.audio is None or len(r.audio) == 0:
+            raise RuntimeError(fehlertext())
+        return np.asarray(r.audio, dtype=np.float32)
+
+    st = None
+    gruende = []
+    for dec in DECODER:
+        if not os.path.exists(os.path.join(modell, dec)):
+            continue
+        os.environ["RYAN_DECODER"] = dec
+        t = time.time()
+        try:
+            eng = TTSEngine(model_dir=modell, onnx_provider="CPU", llm_use_gpu=False, verbose=False,
+                            subprocess_decoder=False)
+            if not eng.ready:
+                raise RuntimeError(fehlertext())
+            st = eng.create_stream()
+            sprich(st, "Sir.")
+            print(f"Ryan-Dienst bereit mit {dec} in {time.time() - t:.1f} s", file=sys.stderr)
+            break
+        except Exception as e:  # noqa: BLE001
+            gruende.append(f"{dec}: {e}")
+            print(f"Ryan-Dienst: {dec} geht nicht: {e}\n{traceback.format_exc()}", file=sys.stderr)
+            st = None
     if st is None:
-        print("Ryan-Dienst: Modell ließ sich nicht laden", file=sys.stderr)
+        _proto.write(("ERR " + " || ".join(gruende or ["kein Decoder gefunden"])).replace("\n", " ")
+                     .encode("utf-8", "replace")[:3000] + b"\n")
         sys.exit(1)
-    print(f"Ryan-Dienst bereit in {time.time() - t:.1f} s", file=sys.stderr)
     _proto.write(b"OK\n")
     for line in sys.stdin.buffer:
         try:
-            text = json.loads(line.decode("utf-8"))["text"]
-            cfg = TTSConfig(streaming=False, max_steps=min(600, 40 + 2 * len(text)))
-            r = st.custom(text=text, speaker=sprecher, language="german", config=cfg)
-            a = np.asarray(r.audio, dtype=np.float32) if r is not None and r.audio is not None else np.zeros(0, np.float32)
+            a = sprich(st, json.loads(line.decode("utf-8"))["text"])
+            _proto.write(struct.pack("<I", len(a)) + a.tobytes())
         except Exception as e:  # noqa: BLE001
-            print(f"Ryan-Dienst Fehler: {e}", file=sys.stderr)
-            a = np.zeros(0, np.float32)
-        _proto.write(struct.pack("<I", len(a)) + a.tobytes())
+            print(f"Ryan-Dienst Fehler: {e}\n{traceback.format_exc()}", file=sys.stderr)
+            m = str(e).encode("utf-8", "replace")[:2000]
+            _proto.write(struct.pack("<II", 0xFFFFFFFF, len(m)) + m)
 
 
 if __name__ == "__main__":

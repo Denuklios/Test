@@ -31,7 +31,7 @@ class TTSEngine:
         self.paths = {
             "talker_gguf": self.model_dir / "qwen3_tts_talker.q5_k.gguf",
             "predictor_gguf": self.model_dir / "qwen3_tts_predictor.q8_0.gguf",
-            "decoder_onnx": self.model_dir / "qwen3_tts_decoder.fp16.onnx",
+            "decoder_onnx": self.model_dir / os.environ.get("RYAN_DECODER", "qwen3_tts_decoder.fp16.onnx"),  # JARVIS: wählbar
             "codec_enc_onnx": self.model_dir / "qwen3_tts_codec_encoder.fp16.onnx",
             "spk_enc_onnx": self.model_dir / "qwen3_tts_speaker_encoder.fp16.onnx",
             "tokenizer": self.model_dir / 'tokenizer.json',

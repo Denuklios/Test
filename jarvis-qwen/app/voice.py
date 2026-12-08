@@ -247,11 +247,12 @@ class GgufVoice:
             self.proc = subprocess.Popen(
                 [str(_ryan_python()), str(config.APP / "ryan_dienst.py"), str(RYAN_MODELL), self.speaker],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._log, env=env, creationflags=flags)
-            if self.proc.stdout.readline().strip() != b"OK":
-                raise RuntimeError("Ryan-Dienst startet nicht")
+            antwort = self.proc.stdout.readline().decode("utf-8", "replace").strip()
+            if antwort != "OK":
+                raise RuntimeError("Ryan-Dienst startet nicht: " + (antwort[4:] if antwort.startswith("ERR")
+                                   else "ohne Meldung (siehe data/ryan.log)"))
             self.model = True
             print(f"  [Stimme geladen in {time.time() - t:.0f} s: {self.info}]")
-            self.synth("Sir.")
         except Exception as e:  # noqa: BLE001
             self.model = None
             self.error = f"Stimme konnte nicht geladen werden: {e}"
@@ -280,9 +281,11 @@ class GgufVoice:
             if len(kopf) < 4:
                 raise RuntimeError("Ryan-Dienst beendet")
             n = struct.unpack("<I", kopf)[0]
-            data = self.proc.stdout.read(4 * n) if n else b""
-        if not n:
-            raise RuntimeError("Ryan konnte den Satz nicht sprechen")
+            if n == 0xFFFFFFFF:
+                m = struct.unpack("<I", self.proc.stdout.read(4))[0]
+                raise RuntimeError("Ryan konnte den Satz nicht sprechen: "
+                                   + self.proc.stdout.read(m).decode("utf-8", "replace"))
+            data = self.proc.stdout.read(4 * n)
         audio = _trim_silence(np.frombuffer(data, dtype=np.float32).copy(), self.sr)
         if abs(self.tempo - 1.0) > 0.01:
             audio = _time_stretch(audio, self.tempo)

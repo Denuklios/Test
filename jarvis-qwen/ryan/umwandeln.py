@@ -15,8 +15,9 @@ SCHRITTE = ["13-Export-Decoder.py", "14-Export-Embeddings.py", "15-Copy-Tokenize
             "16-Quantize-ONNX-Models.py", "21-Extract-Talker-Weights.py", "22-Prepare-Talker-Tokenizer.py",
             "23-Convert-Talker-GGUF.py", "31-Extract-Predictor-Weights.py", "32-Prepare-Predictor-Tokenizer.py",
             "33-Convert-Predictor-GGUF.py"]
-FERTIG = ["qwen3_tts_talker.q5_k.gguf", "qwen3_tts_predictor.q8_0.gguf", "qwen3_tts_decoder.fp16.onnx",
-          "tokenizer.json", "embeddings"]
+DECODER = ["qwen3_tts_decoder.fp16.onnx", "qwen3_tts_decoder.fp32.onnx", "qwen3_tts_decoder.fp32.onnx.data",
+           "qwen3_tts_decoder.int8.onnx"]   # drei Varianten: der Dienst nimmt die erste, die auf dem Rechner läuft
+FERTIG = ["qwen3_tts_talker.q5_k.gguf", "qwen3_tts_predictor.q8_0.gguf", "tokenizer.json", "embeddings"] + DECODER
 
 
 def fertig(ziel: Path) -> bool:
@@ -29,10 +30,14 @@ def main() -> int:
         print("Ryan ist schon umgewandelt.")
         return 0
     ziel.mkdir(parents=True, exist_ok=True)
+    schritte, quant = SCHRITTE, True
+    if all((ziel / f).exists() for f in FERTIG if f not in DECODER):
+        schritte, quant = ["13-Export-Decoder.py", "16-Quantize-ONNX-Models.py"], False   # nur Decoder nachholen
     env = dict(os.environ, RYAN_QUELLE=str(quelle), RYAN_ZIEL=str(ziel), PYTHONIOENCODING="utf-8",
                PYTHONUTF8="1")
-    for i, s in enumerate(SCHRITTE, 1):
-        print(f"  Ryan umwandeln: Schritt {i}/{len(SCHRITTE) + 2} ...", flush=True)
+    gesamt = len(schritte) + (2 if quant else 0)
+    for i, s in enumerate(schritte, 1):
+        print(f"  Ryan umwandeln: Schritt {i}/{gesamt} ...", flush=True)
         r = subprocess.run([sys.executable, s], cwd=HIER, env=env, capture_output=True, text=True,
                            encoding="utf-8", errors="replace")
         aus = (r.stdout or "") + (r.stderr or "")
@@ -40,8 +45,8 @@ def main() -> int:
             print(aus[-3000:])
             print(f"Umwandeln fehlgeschlagen bei {s}")
             return 1
-    for i, (name, art) in enumerate([("talker", "q5_k"), ("predictor", "q8_0")], len(SCHRITTE) + 1):
-        print(f"  Ryan umwandeln: Schritt {i}/{len(SCHRITTE) + 2} ...", flush=True)
+    for i, (name, art) in enumerate([("talker", "q5_k"), ("predictor", "q8_0")] if quant else [], len(schritte) + 1):
+        print(f"  Ryan umwandeln: Schritt {i}/{gesamt} ...", flush=True)
         src, dst = ziel / f"qwen3_tts_{name}.f16.gguf", ziel / f"qwen3_tts_{name}.{art}.gguf"
         r = subprocess.run([str(quantize), str(src), str(dst), art], capture_output=True, text=True,
                            encoding="utf-8", errors="replace", cwd=quantize.parent)

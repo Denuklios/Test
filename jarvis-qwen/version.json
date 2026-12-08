@@ -1,6 +1,6 @@
 {
-  "build": 10,
-  "version": "1.5.0",
+  "build": 11,
+  "version": "1.5.1",
   "branch": "claude/wonderful-meitner-63rm82",
-  "notes": "Ryan ohne Grafikkarte über llama.cpp: viel schneller, auf ARM-Laptops nativ; Microsoft-Stimme entfernt"
+  "notes": "Ryan-Dienst probiert drei Decoder-Varianten und zeigt Fehler direkt an"
 }

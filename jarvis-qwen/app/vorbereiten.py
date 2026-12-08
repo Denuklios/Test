@@ -64,8 +64,13 @@ v.load()
 print("Stimme:", v.info, "|", v.error or "ok")
 if v.model is None:
     print("Die Stimme ließ sich nicht starten:", v.error)
+    log = config.DATA / "ryan.log"
+    if log.exists():
+        print("--- Letzte Meldungen (data\\ryan.log) ---")
+        print("\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-25:]))
     sys.exit(1)
 for satz in ["Guten Abend, Sir. Alle Systeme sind bereit.", "Das Wetter ist heute mild, Sir."]:
+    v._cache_file(satz).unlink(missing_ok=True)   # wirklich rechnen, nicht aus dem Zwischenspeicher
     t = time.time()
     a = v.synth(satz)
     print(f"Testsatz: {time.time() - t:.1f} s Rechenzeit für {len(a) / v.sr:.1f} s Sprache")
