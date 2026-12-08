@@ -26,7 +26,7 @@ kbd { font: 11px system-ui; color: var(--muted); margin-left: auto; padding-left
 .small { font-size: 11.5px; }
 
 /* Menüleiste */
-#menubar { height: 42px; display: flex; align-items: center; gap: 2px; padding: 0 8px; background: var(--bar); color: #fff; position: relative; z-index: 20; }
+#menubar { height: 36px; display: flex; align-items: center; gap: 2px; padding: 0 8px; background: var(--bar); color: #fff; position: relative; z-index: 20; }
 .brand { font-weight: 700; margin-right: 10px; letter-spacing: .3px; font-size: 14px; display: flex; align-items: center; gap: 6px; }
 .brand::before { content: ""; width: 18px; height: 18px; border-radius: 4px; background: radial-gradient(circle, #fff 0 18%, #ff8a3d 22% 48%, #c4501a 52%); border-radius: 50%; }
 .menu { position: relative; }
@@ -54,7 +54,7 @@ kbd { font: 11px system-ui; color: var(--muted); margin-left: auto; padding-left
 #connDot.alarm { background: #e53935; box-shadow: 0 0 6px #e53935; }
 #connDot.run { background: #ffb300; box-shadow: 0 0 6px #ffb300; }
 
-main { display: flex; height: calc(100% - 42px - 28px); }
+main { display: flex; position: relative; height: calc(100% - 36px - 44px - 30px); }
 
 /* Werkzeugleiste */
 #toolbox { width: 74px; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 4px; display: flex; flex-direction: column; gap: 2px; }
@@ -269,3 +269,70 @@ button:disabled { opacity: .45; cursor: default; }
 #thick { padding: 2px 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--input); color: var(--text); font: inherit; }
 .welcome.three { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 700px) { .welcome.three { grid-template-columns: 1fr; } }
+
+/* ===== Erscheinungsbild „Werkbank“ (wie StickStudio): Graphit + Kupfer, Icon-Schiene mit Ausklapp-Panel ===== */
+:root {
+  --bg: #f3f1ee; --panel: #ffffff; --line: #e2ddd6; --text: #22262a; --muted: #77736c;
+  --accent: #c8642f; --accent-soft: #fbeee6; --bar: #1f2427; --bar-hover: #353d42; --tb: #2a3034;
+  --rail: #1f2427; --rail-hi: #353d42; --side: #faf8f5; --stage: #dcd7cf; --row-hover: #f6f3ef;
+}
+:root[data-theme="dark"] { --side: #1b1f24; --tb: #20262b; --rail: #11151a; --rail-hi: #252c35; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --side: #1b1f24; --tb: #20262b; --rail: #11151a; --rail-hi: #252c35; } }
+#menubar { background: var(--bar); border-bottom: 1px solid #000; }
+.brand { color: #f0a77a; }
+.brand::before { background: radial-gradient(circle, #fff 0 18%, #f0a77a 22% 48%, #c8642f 52%); }
+/* obere Leiste: kompakte Symbole, Namen als Tooltip */
+#tbar { height: 44px; display: flex; align-items: center; gap: 6px; padding: 4px 8px; background: var(--tb); color: #e8e4de; }
+#tbar .g { display: flex; align-items: center; gap: 2px; height: 36px; padding: 2px; background: rgba(255,255,255,.06); border-radius: 9px; }
+#tbar button { min-width: 34px; height: 32px; border: 0; background: none; border-radius: 7px; color: #e8e4de; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; }
+#tbar button b { font-size: 17px; line-height: 20px; font-weight: 400; color: #f1ede7; }
+#tbar button:hover:not(:disabled) { background: rgba(255,255,255,.12); }
+#tbar button:disabled { opacity: .35; cursor: default; }
+#tbar #modes { margin: 0; height: 36px; align-items: center; background: rgba(255,255,255,.06); border-radius: 9px; padding: 2px; }
+#tbar #modes button { height: 32px; padding: 0 12px; color: #cfcac3; font-weight: 500; }
+#tbar #modes button b { font-size: 11px; line-height: 18px; color: inherit; }
+#tbar #modes button.active { background: var(--accent); color: #fff; }
+#tbar button.go { flex-direction: row; gap: 6px; padding: 0 16px; background: var(--accent); border-radius: 18px; height: 34px; }
+#tbar button.go b { font-size: 13px; }
+#tbar button.go span { font-size: 13px; font-weight: 600; color: #fff; }
+#tbar button.go:hover { background: #b0551f !important; }
+/* linke Icon-Schiene */
+#toolbox { width: 74px; background: var(--rail); border-right: 0; padding: 6px 5px; display: flex; flex-direction: column; gap: 3px; overflow: visible; position: relative; z-index: 15; }
+#toolbox .selbox { display: flex; flex-direction: column; gap: 3px; padding: 0 0 6px; margin-bottom: 4px; border-bottom: 1px solid #3a4246; }
+#toolbox .selbox button { display: flex; flex-direction: column; align-items: center; border: 0; background: none; color: #cfcac3; padding: 5px 2px; border-radius: 8px; }
+#toolbox .selbox button b { color: #f1ede7; font-size: 17px; line-height: 20px; font-weight: 400; }
+#toolbox .selbox button span { font-size: 10px; }
+#toolbox .selbox button:hover { background: var(--rail-hi); }
+#toolbox .selbox button.active { background: var(--accent); color: #fff; }
+#toolbox details { position: relative; border: 0; margin: 0; }
+#toolbox summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 8px; background: none; color: #cfcac3; font-weight: 500; font-size: 9.5px; line-height: 1.15; text-align: center; }
+#toolbox summary::-webkit-details-marker { display: none; }
+#toolbox summary:hover { background: var(--rail-hi); }
+#toolbox details[open] > summary { background: var(--rail-hi); color: #fff; box-shadow: inset 3px 0 0 var(--accent); }
+#toolbox summary::before { font-size: 18px; color: #f1ede7; line-height: 20px; }
+#toolbox details[data-acc="draw"] > summary::before { content: '✎'; }
+#toolbox details[data-acc="import"] > summary::before { content: '⇪'; }
+#toolbox details[data-acc="help"] > summary::before { content: '◉'; }
+#toolbox .fly { display: none; }
+#toolbox details[open] > .fly { display: block; position: absolute; left: calc(100% + 10px); top: -4px; width: 236px; background: var(--panel); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.05); padding: 6px; }
+#toolbox .fly button { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: 7px; background: none; text-align: left; }
+#toolbox .fly button b { width: 22px; text-align: center; font-size: 16px; color: var(--accent); font-weight: 400; }
+#toolbox .fly button span { font-size: 13px; }
+#toolbox .fly button:hover { background: var(--accent-soft); }
+#toolbox .fly button.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); border: 0; }
+/* rechte Seite: ruhige Karten statt Balken */
+#side { background: var(--side); border-left: 1px solid var(--line); }
+.panel h3 { text-transform: uppercase; letter-spacing: .6px; font-size: 11px; font-weight: 700; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
+.panel h3 small { color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
+#layerlist, #objlist { border: 0; border-radius: 0; }
+.lay, .obj { margin: 4px 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.lay:last-child, .obj:last-child { border-bottom: 1px solid var(--line); }
+.lay.sel, .obj.sel { border-color: var(--accent); background: var(--accent-soft); }
+.lay .sw { border-radius: 50%; width: 16px; height: 16px; }
+.modepick button.active { background: var(--accent); border-color: var(--accent); }
+/* Ebenenfarben: runde Punkte */
+#palette button { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); box-shadow: 0 0 0 1px rgba(0,0,0,.2); }
+#palette button.cur { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent); }
+/* Statusleiste */
+#statusbar { height: 30px; background: var(--bar); border-top: 0; color: #c9c4bc; }
+@media (max-width: 900px) { #palette button { width: 22px; height: 22px; } }

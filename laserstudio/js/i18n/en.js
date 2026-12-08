@@ -833,5 +833,12 @@
     'Untersetzer': 'Coaster',
     'Zierring': 'Decorative ring',
     'Beispiel geladen. Taste 2 zeigt die Vorschau.': 'Example loaded. Press 2 to see the preview.',
+    'Importieren': 'Import',
+    'Neues Projekt (Strg+N)': 'New project (Ctrl+N)',
+    'Öffnen (Strg+O)': 'Open (Ctrl+O)',
+    'Projekt speichern (Strg+S)': 'Save project (Ctrl+S)',
+    'Kamerabild ein/aus (C)': 'Camera image on/off (C)',
+    'G-Code speichern (Strg+E)': 'Save G-code (Ctrl+E)',
+    'Zum Lasern wechseln (3)': 'Switch to laser (3)',
   });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2736,6 +2736,22 @@
       redraw();
     }));
   }
+  // Werkzeuggruppen: Icon-Schiene, Werkzeuge klappen als Panel daneben auf (immer nur eine Gruppe offen)
+  {
+    const groups = [...document.querySelectorAll('#toolbox details')];
+    const closeGroups = (except) => groups.forEach((g2) => { if (g2 !== except) g2.open = false; });
+    groups.forEach((d) => {
+      d.open = false;
+      const fly = document.createElement('div'); fly.className = 'fly';
+      [...d.children].filter((c) => c.tagName !== 'SUMMARY').forEach((c) => fly.appendChild(c));
+      d.appendChild(fly);
+      d.querySelector('summary').title = d.querySelector('summary').textContent;
+      d.addEventListener('toggle', () => { if (d.open) closeGroups(d); });
+      fly.addEventListener('click', (e) => { if (e.target.closest('button')) setTimeout(() => (d.open = false), 0); });
+    });
+    document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#toolbox')) closeGroups(null); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGroups(null); });
+  }
   requestAnimationFrame(() => { fit(); if (!store.get('ls.welcomed', false)) welcomeDialog(); });
   window.addEventListener('beforeunload', (e) => { if (S.grbl && S.grbl.job) { e.preventDefault(); e.returnValue = ''; } });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); redraw(); });

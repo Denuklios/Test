@@ -823,5 +823,12 @@
     'Untersetzer': 'Bordskåner',
     'Zierring': 'Pyntering',
     'Beispiel geladen. Taste 2 zeigt die Vorschau.': 'Eksemplet er indlæst. Tryk på 2 for at se forhåndsvisningen.',
+    'Importieren': 'Importér',
+    'Neues Projekt (Strg+N)': 'Nyt projekt (Ctrl+N)',
+    'Öffnen (Strg+O)': 'Åbn (Ctrl+O)',
+    'Projekt speichern (Strg+S)': 'Gem projekt (Ctrl+S)',
+    'Kamerabild ein/aus (C)': 'Kamerabillede til/fra (C)',
+    'G-Code speichern (Strg+E)': 'Gem G-kode (Ctrl+E)',
+    'Zum Lasern wechseln (3)': 'Skift til lasering (3)',
   });
 })(typeof window !== 'undefined' ? window : globalThis);

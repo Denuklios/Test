@@ -101,39 +101,59 @@
     </div>
   </div>
 
-  <span class="undoBtns">
-    <button class="tb" id="undoBtn" data-cmd="undo" title="Rückgängig (Strg+Z)" disabled>↶</button>
-    <button class="tb" id="redoBtn" data-cmd="redo" title="Wiederholen (Strg+Y)" disabled>↷</button>
-  </span>
-  <nav id="modes">
-    <button data-mode="design" class="active"><b>1</b> Entwerfen</button>
-    <button data-mode="preview"><b>2</b> Vorschau</button>
-    <button data-mode="laser"><b>3</b> Lasern</button>
-  </nav>
   <span class="spacer"></span>
   <span class="langsw" data-noi18n><button data-lang-btn="de" title="Deutsch">DE</button><button data-lang-btn="en" title="English">EN</button><button data-lang-btn="da" title="Dansk">DA</button></span>
   <button class="tb" id="machBtn" data-cmd="machineSettings" title="Maschine einstellen"></button>
   <span id="connDot" title="Laser nicht verbunden"></span>
 </header>
+<div id="tbar">
+  <div class="g">
+    <button data-cmd="new" title="Neues Projekt (Strg+N)"><b>▫</b></button>
+    <button data-cmd="open" title="Öffnen (Strg+O)"><b>⏏</b></button>
+    <button data-cmd="save" title="Projekt speichern (Strg+S)"><b>⬓</b></button>
+  </div>
+  <div class="g">
+    <button id="undoBtn" data-cmd="undo" title="Rückgängig (Strg+Z)" disabled><b>↶</b></button>
+    <button id="redoBtn" data-cmd="redo" title="Wiederholen (Strg+Y)" disabled><b>↷</b></button>
+  </div>
+  <nav id="modes">
+    <button data-mode="design" class="active"><b>1</b> Entwerfen</button>
+    <button data-mode="preview"><b>2</b> Vorschau</button>
+    <button data-mode="laser"><b>3</b> Lasern</button>
+  </nav>
+  <div class="g">
+    <button data-cmd="fit" title="Alles zeigen (F)"><b>⤢</b></button>
+    <button data-cmd="toggleCam" title="Kamerabild ein/aus (C)"><b>◉</b></button>
+    <button data-cmd="materialTest" title="Materialtest: Raster aus Leistung × Geschwindigkeit"><b>▤</b></button>
+    <button data-cmd="exportGcode" title="G-Code speichern (Strg+E)"><b>⤓</b></button>
+  </div>
+  <span class="spacer"></span>
+  <button class="go" data-mode-go="laser" title="Zum Lasern wechseln (3)"><b>▶</b><span>Lasern</span></button>
+</div>
 
 <main>
   <aside id="toolbox">
-    <div class="group">Auswahl</div>
-    <button data-tool="select" class="active" title="Auswählen und verschieben (V)"><b>⬉</b><span>Auswahl</span></button>
-    <button data-tool="node" title="Punkte bearbeiten (R)"><b>◇</b><span>Umformen</span></button>
-    <div class="group">Zeichnen</div>
-    <button data-tool="line" title="Linie / Kurve (L): Linksklick Ecke, Rechtsklick Kurve, Enter fertig"><b>✎</b><span>Linie</span></button>
-    <button data-tool="rect" title="Rechteck (Q), Umschalt = Quadrat"><b>▭</b><span>Rechteck</span></button>
-    <button data-tool="ellipse" title="Kreis / Ellipse (K), Umschalt = Kreis"><b>◯</b><span>Kreis</span></button>
-    <button data-tool="polygon" title="Vieleck (P)"><b>⬡</b><span>Vieleck</span></button>
-    <button data-tool="star" title="Stern (S)"><b>☆</b><span>Stern</span></button>
-    <button data-tool="text" title="Text (T), auch im Bogen"><b>A</b><span>Text</span></button>
-    <div class="group">Hilfen</div>
-    <button data-tool="measure" title="Messen (M)"><b>⟷</b><span>Messen</span></button>
-    <button data-cmd="importVector" title="SVG oder DXF importieren"><b>⇪</b><span>Import</span></button>
-    <button data-cmd="importImage" title="Foto oder Logo zum Gravieren"><b>▦</b><span>Bild</span></button>
-    <button data-cmd="materialTest" title="Materialtest: Raster aus Leistung × Geschwindigkeit"><b>▤</b><span>Test</span></button>
-    <button data-cmd="camera" title="Kamera über dem Laser einrichten"><b>◉</b><span>Kamera</span></button>
+    <div class="selbox">
+      <button data-tool="select" class="active" title="Auswählen und verschieben (V)"><b>⬉</b><span>Auswahl</span></button>
+      <button data-tool="node" title="Punkte bearbeiten (R)"><b>◇</b><span>Umformen</span></button>
+      <button data-tool="text" title="Text (T), auch im Bogen"><b>A</b><span>Text</span></button>
+    </div>
+    <details data-acc="draw"><summary>Zeichnen</summary>
+      <button data-tool="line" title="Linie / Kurve (L): Linksklick Ecke, Rechtsklick Kurve, Enter fertig"><b>✎</b><span>Linie</span></button>
+      <button data-tool="rect" title="Rechteck (Q), Umschalt = Quadrat"><b>▭</b><span>Rechteck</span></button>
+      <button data-tool="ellipse" title="Kreis / Ellipse (K), Umschalt = Kreis"><b>◯</b><span>Kreis</span></button>
+      <button data-tool="polygon" title="Vieleck (P)"><b>⬡</b><span>Vieleck</span></button>
+      <button data-tool="star" title="Stern (S)"><b>☆</b><span>Stern</span></button>
+    </details>
+    <details data-acc="import"><summary>Importieren</summary>
+      <button data-cmd="importVector" title="SVG oder DXF importieren"><b>⇪</b><span>Import</span></button>
+      <button data-cmd="importImage" title="Foto oder Logo zum Gravieren"><b>▦</b><span>Bild</span></button>
+    </details>
+    <details data-acc="help"><summary>Hilfen</summary>
+      <button data-tool="measure" title="Messen (M)"><b>⟷</b><span>Messen</span></button>
+      <button data-cmd="materialTest" title="Materialtest: Raster aus Leistung × Geschwindigkeit"><b>▤</b><span>Test</span></button>
+      <button data-cmd="camera" title="Kamera über dem Laser einrichten"><b>◉</b><span>Kamera</span></button>
+    </details>
   </aside>
 
   <section id="stage">
