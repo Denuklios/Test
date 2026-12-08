@@ -23,7 +23,8 @@ sys.stdout = sys.stderr
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "ryan"))
 
-DECODER = ["qwen3_tts_decoder.fp16.onnx", "qwen3_tts_decoder.fp32.onnx", "qwen3_tts_decoder.int8.onnx"]
+# fp32 zuerst: auf ARM rechnet ONNX Runtime fp16 wirklich in halber Genauigkeit -> Rauschen/Knacken
+DECODER = ["qwen3_tts_decoder.fp32.onnx", "qwen3_tts_decoder.fp16.onnx", "qwen3_tts_decoder.int8.onnx"]
 FEHLER: list[str] = []
 
 

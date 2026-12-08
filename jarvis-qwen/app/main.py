@@ -98,6 +98,14 @@ class Jarvis:
 
     def info(self) -> None:
         v = self.mouth.voice
+        if self.brain:
+            e = self.ears
+            self.brain.zustand = "; ".join([
+                f"Stimme: {v.error or v.info}",
+                f"Ohren: {(e.error or e.info) if e else 'lädt'}",
+                f"Smart-Home: {'verbunden' if self.home and self.home.ok else 'nicht verbunden'}",
+                f"Version {self.ver.get('version')}",
+            ])
         self.hud.call("info", {
             "brain": (self.brain.model + " · " + self.brain.effort) if self.brain else "Schlüssel fehlt",
             "voice": v.error and "gestört" or v.info,

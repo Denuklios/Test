@@ -494,7 +494,14 @@ class Mouth:
             self.on_state("speaking")
             self.last_play_start = time.time()
             try:
-                sd.play(audio, sr, device=self.out_device)
+                try:      # letzten Satz zum Nachhören ablegen (data/letzter_satz.wav)
+                    import soundfile as sf
+
+                    sf.write(str(config.DATA / "letzter_satz.wav"), audio, sr)
+                except Exception:  # noqa: BLE001
+                    pass
+                # großer Puffer: auf ausgelasteten Rechnern sonst Knacken und Aussetzer
+                sd.play(audio, sr, device=self.out_device, latency="high", blocksize=4096)
                 # Lautstärke an das HUD melden, solange es spielt
                 step = int(sr * 0.05)
                 t0 = time.time()

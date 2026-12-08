@@ -40,6 +40,7 @@ class Brain:
         self.history: list[dict] = []
         self.last = 0.0
         self.cancel = False
+        self.zustand = ""    # eigene Statusanzeige (Gehirn/Stimme/Ohren/Smart-Home), von main gesetzt
 
     def tools(self) -> list[dict]:
         from tools import TOOLS
@@ -59,6 +60,10 @@ class Brain:
         if self.memory.facts:
             blocks.append({"type": "text", "text": "Was du über Robert weißt:\n- " + "\n- ".join(self.memory.facts)})
         blocks[-1]["cache_control"] = {"type": "ephemeral"}
+        if self.zustand:
+            blocks.append({"type": "text", "text": "Dein eigener technischer Zustand (so steht es gerade in deiner "
+                           "Anzeige; „Ohren“ = dein Mikrofon/Spracherkennung, „Stimme“ = deine Sprachausgabe): "
+                           + self.zustand})
         return blocks
 
     def _context(self) -> str:
