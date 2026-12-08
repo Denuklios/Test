@@ -95,10 +95,6 @@
     </div>
   </div>
 
-  <span class="undoBtns">
-    <button class="tb" id="undoBtn" data-cmd="undo" title="Rückgängig (Strg+Z)" disabled>↶</button>
-    <button class="tb" id="redoBtn" data-cmd="redo" title="Wiederholen (Strg+Y)" disabled>↷</button>
-  </span>
   <nav id="modes">
     <button data-mode="design" class="active"><b>1</b> Entwerfen</button>
     <button data-mode="cam"><b>2</b> Fräsbahnen</button>
@@ -110,23 +106,64 @@
   <span id="connDot" title="Maschine nicht verbunden"></span>
 </header>
 
+<!-- Symbolleiste: nur Symbole, Namen als Tooltip -->
+<div id="tbar">
+  <div class="g">
+    <button data-cmd="new" title="Neues Projekt (Strg+N)"><b>✚</b><span>Neu</span></button>
+    <button data-cmd="open" title="Projekt öffnen (Strg+O)"><b>▤</b><span>Öffnen</span></button>
+    <button data-cmd="save" title="Projekt speichern (Strg+S)"><b>⤓</b><span>Speichern</span></button>
+    <button data-cmd="importVector" title="Zeichnung importieren – SVG, DXF (Strg+I)"><b>⇪</b><span>Import</span></button>
+  </div>
+  <div class="g">
+    <button id="undoBtn" data-cmd="undo" title="Rückgängig (Strg+Z)" disabled><b>↶</b><span>Rückgängig</span></button>
+    <button id="redoBtn" data-cmd="redo" title="Wiederholen (Strg+Y)" disabled><b>↷</b><span>Wiederholen</span></button>
+  </div>
+  <div class="g">
+    <button data-cmd="duplicate" title="Duplizieren (Strg+D)"><b>⧉</b><span>Duplizieren</span></button>
+    <button data-cmd="delete" title="Löschen (Entf)"><b>✕</b><span>Löschen</span></button>
+  </div>
+  <div class="g">
+    <button data-cmd="zoomOut" title="Verkleinern (−)"><b>−</b><span>Verkleinern</span></button>
+    <button data-cmd="fit" title="Alles zeigen (F)"><b>⤢</b><span>Alles zeigen</span></button>
+    <button data-cmd="zoomIn" title="Vergrößern (+)"><b>+</b><span>Vergrößern</span></button>
+    <button data-cmd="toggleSnap" title="Am Raster fangen ein/aus (G)"><b>#</b><span>Raster</span></button>
+    <button data-cmd="toggleCam" title="Kamerabild ein/aus (C)"><b>◉</b><span>Kamera</span></button>
+  </div>
+  <div class="g">
+    <button data-cmd="stock" title="Werkstück einrichten"><b>▭</b><span>Werkstück</span></button>
+    <button data-cmd="toolLib" title="Werkzeuge verwalten"><b>⚒</b><span>Werkzeuge</span></button>
+  </div>
+  <span class="spacer"></span>
+  <button class="go" data-cmd="exportGcode" title="G-Code speichern (Strg+E)"><b>⤓</b><span>G-Code</span></button>
+</div>
+
 <main>
   <aside id="toolbox">
-    <div class="group">Auswahl</div>
-    <button data-tool="select" class="active" title="Auswählen und verschieben (V)"><b>⬉</b><span>Auswahl</span></button>
-    <button data-tool="node" title="Punkte bearbeiten (R)"><b>◇</b><span>Umformen</span></button>
-    <div class="group">Zeichnen</div>
-    <button data-tool="line" title="Linie / Kurve (L): Linksklick Ecke, Rechtsklick Kurve, Enter fertig"><b>✎</b><span>Linie</span></button>
-    <button data-tool="rect" title="Rechteck (Q), Umschalt = Quadrat"><b>▭</b><span>Rechteck</span></button>
-    <button data-tool="ellipse" title="Kreis / Ellipse (K), Umschalt = Kreis"><b>◯</b><span>Kreis</span></button>
-    <button data-tool="polygon" title="Vieleck (P)"><b>⬡</b><span>Vieleck</span></button>
-    <button data-tool="star" title="Stern (S)"><b>☆</b><span>Stern</span></button>
-    <button data-tool="text" title="Text (T)"><b>A</b><span>Text</span></button>
-    <div class="group">Hilfen</div>
-    <button data-tool="measure" title="Messen (M)"><b>⟷</b><span>Messen</span></button>
-    <button data-cmd="importVector" title="SVG oder DXF importieren"><b>⇪</b><span>Import</span></button>
-    <button data-cmd="importRelief" title="Schwarz-Weiß-Bild als 3D-Relief: schwarz = tief, weiß = flach"><b>◩</b><span>Bild → 3D</span></button>
-    <button data-cmd="camera" title="Kamerabild von oben (Webcam über der Fräse)"><b>◉</b><span>Kamera</span></button>
+    <div class="selbox">
+      <button data-tool="select" class="active" title="Auswählen und verschieben (V)"><b>⬉</b><span>Auswahl</span></button>
+      <button data-tool="node" title="Punkte bearbeiten (R)"><b>◇</b><span>Umformen</span></button>
+    </div>
+    <details data-acc="draw"><summary>Zeichnen</summary>
+      <button data-tool="line" title="Linie / Kurve (L): Linksklick Ecke, Rechtsklick Kurve, Enter fertig"><b>✎</b><span>Linie / Kurve</span></button>
+      <button data-tool="rect" title="Rechteck (Q), Umschalt = Quadrat"><b>▭</b><span>Rechteck</span></button>
+      <button data-tool="ellipse" title="Kreis / Ellipse (K), Umschalt = Kreis"><b>○</b><span>Kreis / Ellipse</span></button>
+      <button data-tool="polygon" title="Vieleck (P)"><b>⬡</b><span>Vieleck</span></button>
+      <button data-tool="star" title="Stern (S)"><b>☆</b><span>Stern</span></button>
+    </details>
+    <details data-acc="text"><summary>Text</summary>
+      <button data-tool="text" title="Text (T)"><b>A</b><span>Text einfügen</span></button>
+    </details>
+    <details data-acc="import"><summary>Import</summary>
+      <button data-cmd="importVector" title="SVG oder DXF importieren"><b>⇪</b><span>Zeichnung (SVG, DXF)</span></button>
+      <button data-cmd="importTrace" title="Bild nachzeichnen (PNG, JPG → Umriss)"><b>✐</b><span>Bild nachzeichnen</span></button>
+      <button data-cmd="importRelief" title="Schwarz-Weiß-Bild als 3D-Relief: schwarz = tief, weiß = flach"><b>◩</b><span>Bild → 3D-Relief</span></button>
+      <button data-cmd="importStl" title="3D-Modell als Relief (STL)"><b>⬢</b><span>3D-Modell (STL)</span></button>
+    </details>
+    <details data-acc="help"><summary>Hilfen</summary>
+      <button data-tool="measure" title="Messen (M)"><b>⟷</b><span>Messen</span></button>
+      <button data-cmd="camera" title="Kamerabild von oben (Webcam über der Fräse)"><b>◉</b><span>Kamera einrichten</span></button>
+      <button data-cmd="detectWork" title="Werkstück auf dem Tisch erkennen und Nullpunkt links unten setzen"><b>⌖</b><span>Werkstück erkennen</span></button>
+    </details>
   </aside>
 
   <section id="stage">
