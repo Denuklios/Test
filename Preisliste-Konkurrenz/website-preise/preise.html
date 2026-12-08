@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090909">
+<title>Preise – Wunsch-Fabrik.dk</title>
+<meta name="description" content="Preisliste Wunsch-Fabrik.dk: Sticken, DTF-Druck, Plotten, Siebdruck, Lasergravur, Laserschnitt, Fräsen, Tassen und Folie – ab 1 Stück, aus Vilsbæk.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --purple:#8B2BE2;--purple-bright:#A855F7;--purple-soft:rgba(168,85,247,.15);
+  --bg-deep:#090909;--bg-card:#161616;--bg-card2:#1c1c1c;
+  --text-white:#F0EEF5;--text-muted:#9a96a6;--border:rgba(139,43,226,.25);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg-deep);color:var(--text-white);font-family:'Outfit',sans-serif;line-height:1.55;
+  background-image:radial-gradient(ellipse at top,rgba(139,43,226,.18),transparent 60%)}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 70px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.switch{display:flex;gap:6px;flex-wrap:wrap}
+.switch button{background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);
+  padding:6px 12px;border-radius:999px;font:500 13px 'Outfit';cursor:pointer}
+.switch button.on{background:var(--purple);color:#fff;border-color:var(--purple)}
+h1{font-family:'Cormorant Garamond',serif;font-size:clamp(38px,6vw,60px);font-weight:600;margin:26px 0 6px;
+  background:linear-gradient(90deg,#F3D9FE,#A855F7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--text-muted);max-width:720px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 8px}
+.pills a{color:var(--text-white);text-decoration:none;background:var(--purple-soft);border:1px solid var(--border);
+  padding:6px 12px;border-radius:999px;font-size:14px}
+.pills a:hover{background:var(--purple)}
+section{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:22px;margin-top:22px;scroll-margin-top:16px}
+h2{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;display:flex;align-items:center;gap:10px}
+.sub{color:var(--text-muted);font-size:14px;margin:2px 0 14px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;min-width:520px}
+th{font-weight:500;color:var(--purple-bright);text-align:right;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.06);text-align:right;white-space:nowrap}
+td:first-child{white-space:normal}
+tr:hover td{background:var(--bg-card2)}
+.p{font-weight:600}
+.small{display:block;color:var(--text-muted);font-size:12.5px;font-weight:400}
+.extras{list-style:none;margin-top:14px;display:grid;gap:6px}
+.extras li{color:var(--text-muted);font-size:14px;padding-left:20px;position:relative}
+.extras li:before{content:"✦";position:absolute;left:0;color:var(--purple-bright)}
+.extras b{color:var(--text-white);font-weight:500}
+.note{margin-top:26px;font-size:13.5px;color:var(--text-muted);border-top:1px solid var(--border);padding-top:16px}
+.cta{display:inline-block;margin-top:18px;background:var(--purple);color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:500}
+.cta:hover{background:var(--purple-bright)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="switch" id="lang">
+      <button data-l="de">Deutsch</button><button data-l="da">Dansk</button><button data-l="en">English</button>
+    </div>
+    <div class="switch" id="cur">
+      <button data-c="dkk">kr.</button><button data-c="eur">€</button>
+    </div>
+  </div>
+  <h1 data-t="title"></h1>
+  <p class="lead" data-t="lead"></p>
+  <nav class="pills" id="nav"></nav>
+  <div id="content"></div>
+  <p class="note" data-t="note"></p>
+  <a class="cta" href="mailto:hej@wunsch-fabrik.dk" data-t="cta"></a>
+</div>
+
+<script>
+const EUR = 7.46;
+// Preise in DKK inkl. 25 % moms
+const T = {
+  de:{title:"Preise",lead:"Faire Festpreise ab 1 Stück – gemacht mit Herzblut in Vilsbæk. Alle Preise pro Stück und Position, zzgl. Textil bzw. Artikel. Eigene Textilien bringst du gern selbst mit.",
+      qty:"Menge",from:"ab",pcs:"Stk.",note:"Alle Preise inkl. 25 % MwSt. (Firmen: Preis ÷ 1,25). €-Preise sind gerundete Umrechnungen. Du bekommst vor jedem Auftrag einen Entwurf und einen verbindlichen Preis – erst nach deiner Bestätigung legen wir los. Stand: Dezember 2026.",
+      cta:"✉ Angebot anfragen"},
+  da:{title:"Priser",lead:"Fair faste priser fra 1 stk. – lavet med hjerte i Vilsbæk. Alle priser pr. stk. og placering, ekskl. tekstil/vare. Du er velkommen til at medbringe dit eget tøj.",
+      qty:"Antal",from:"fra",pcs:"stk.",note:"Alle priser inkl. 25 % moms (erhverv: pris ÷ 1,25). €-priser er afrundede omregninger. Du får altid et udkast og en fast pris før hver ordre – vi går først i gang, når du har godkendt. Gældende fra december 2026.",
+      cta:"✉ Få et tilbud"},
+  en:{title:"Prices",lead:"Fair fixed prices from 1 piece – made with heart in Vilsbæk. All prices per piece and position, garment/item not included. You are welcome to bring your own textiles.",
+      qty:"Quantity",from:"from",pcs:"pcs",note:"All prices incl. 25 % VAT (businesses: price ÷ 1.25). € prices are rounded conversions. Before every order you get a draft and a binding price – we only start once you confirm. Valid from December 2026.",
+      cta:"✉ Request a quote"}
+};
+const L = (de,da,en)=>({de,da,en});
+
+// Mengenstaffeln: Spaltenköpfe
+const S4 = ["1–9","10–24","25–49","50+"];
+
+const DATA = [
+ {id:"stick",icon:"🧵",name:L("Sticken","Broderi","Embroidery"),
+  sub:L("Hochwertig und langlebig – ideal für Firmenkleidung, Vereine und persönliche Geschenke.","Eksklusivt og holdbart – perfekt til firmatøj, foreninger og personlige gaver.","Premium and long-lasting – perfect for workwear, clubs and personal gifts."),
+  cols:S4,
+  rows:[
+   [L("Name / Text (bis ca. 10 cm)","Navn / tekst (op til ca. 10 cm)","Name / text (up to approx. 10 cm)"),[59,49,42,35]],
+   [L("Brustlogo (bis 5.000 Stiche, ca. 9 cm)","Brystlogo (op til 5.000 sting, ca. 9 cm)","Chest logo (up to 5,000 stitches, approx. 9 cm)"),[59,45,39,32]],
+   [L("Mittleres Logo (bis 10.000 Stiche)","Mellem logo (op til 10.000 sting)","Medium logo (up to 10,000 stitches)"),[89,69,59,49]],
+   [L("Rückenlogo groß (bis 20.000 Stiche)","Stort ryglogo (op til 20.000 sting)","Large back logo (up to 20,000 stitches)"),[159,129,109,95]],
+  ],
+  extras:[
+   L("<b>Namen & Texte:</b> keine Einrichtungskosten","<b>Navne & tekst:</b> ingen opstartsgebyr","<b>Names & text:</b> no setup fee"),
+   L("<b>Stickprogramm für dein Logo:</b> einmalig 395 kr. (bis 10.000 Stiche), größer 595 kr.","<b>Broderiprogram til dit logo:</b> engangsbeløb 395 kr. (op til 10.000 sting), større 595 kr.","<b>Embroidery file for your logo:</b> one-off 395 kr. (up to 10,000 stitches), larger 595 kr."),
+   L("<b>Nachbestellung:</b> Programm bleibt gespeichert – keine erneuten Kosten","<b>Genbestilling:</b> programmet gemmes – ingen nye omkostninger","<b>Reorders:</b> your file is stored – no new setup cost"),
+  ]},
+ {id:"dtf",icon:"🎨",name:L("DTF-Druck","DTF-tryk","DTF printing"),
+  sub:L("Vollfarbig, auch Fotos und Verläufe – schon ab 1 Stück, fertig aufgepresst.","Fuld farve, også fotos og farveforløb – fra 1 stk., færdigpresset.","Full colour, photos and gradients – from 1 piece, pressed on."),
+  cols:S4,
+  rows:[
+   [L("Klein (bis 10 × 10 cm, z. B. Brust)","Lille (op til 10 × 10 cm, fx bryst)","Small (up to 10 × 10 cm, e.g. chest)"),[45,35,29,25]],
+   [L("Mittel (bis A4)","Mellem (op til A4)","Medium (up to A4)"),[69,55,45,39]],
+   [L("Groß (bis A3, z. B. Rücken)","Stor (op til A3, fx ryg)","Large (up to A3, e.g. back)"),[95,75,62,55]],
+  ],
+  extras:[
+   L("<b>Keine Einrichtungskosten</b> bei druckfertiger Datei","<b>Intet opstartsgebyr</b> ved trykklar fil","<b>No setup fee</b> for print-ready files"),
+   L("<b>DTF-Transfer zum Selbstaufbügeln:</b> 1 m (58 cm breit) 149 kr., ab 10 m 119 kr./m","<b>DTF-transfer til selv at presse:</b> 1 m (58 cm bred) 149 kr., fra 10 m 119 kr./m","<b>DTF transfers to press yourself:</b> 1 m (58 cm wide) 149 kr., from 10 m 119 kr./m"),
+  ]},
+ {id:"plott",icon:"✂️",name:L("Plotten (Flex & Flock)","Folietryk (flex & flock)","Vinyl (flex & flock)"),
+  sub:L("Perfekt für Namen und Nummern auf Trikots, Vereins- und Teamkleidung.","Perfekt til navne og numre på spillertrøjer, forenings- og holdtøj.","Perfect for names and numbers on jerseys, club and team wear."),
+  cols:["1–9","10+"],
+  rows:[
+   [L("Name (bis 10 cm hoch)","Navn (op til 10 cm højt)","Name (up to 10 cm high)"),[39,33]],
+   [L("Nummer (bis 20 cm hoch)","Nummer (op til 20 cm højt)","Number (up to 20 cm high)"),[35,29]],
+   [L("Paket Name + Nummer","Pakke navn + nummer","Bundle name + number"),[65,55]],
+   [L("Einfarbiges Logo (bis 10 × 10 cm)","Ensfarvet logo (op til 10 × 10 cm)","Single-colour logo (up to 10 × 10 cm)"),[39,33]],
+   [L("Einfarbiges Motiv (bis A4)","Ensfarvet motiv (op til A4)","Single-colour design (up to A4)"),[69,59]],
+  ],
+  extras:[
+   L("<b>Flock</b> (samtweich): + 10 kr. pro Position · <b>Glitzer/Reflex:</b> + 15 kr.","<b>Flock</b> (blød fløjl): + 10 kr. pr. placering · <b>Glimmer/refleks:</b> + 15 kr.","<b>Flock</b> (velvet): + 10 kr. per position · <b>Glitter/reflective:</b> + 15 kr."),
+   L("<b>Keine Einrichtungskosten</b>","<b>Intet opstartsgebyr</b>","<b>No setup fee</b>"),
+  ]},
+ {id:"sieb",icon:"🖼️",name:L("Siebdruck","Serigrafi","Screen printing"),
+  sub:L("Die günstigste Lösung für größere Mengen – brillante Farben, extrem haltbar. Ab 25 Stück.","Den billigste løsning til større oplag – klare farver, ekstremt holdbar. Fra 25 stk.","The most economical choice for larger runs – vivid colours, extremely durable. From 25 pieces."),
+  cols:["25–49","50–99","100–249","250+"],
+  rows:[
+   [L("1 Farbe","1 farve","1 colour"),[22,16,12,9]],
+   [L("2 Farben","2 farver","2 colours"),[28,21,16,12]],
+   [L("3 Farben","3 farver","3 colours"),[34,26,20,15]],
+   [L("4 Farben","4 farver","4 colours"),[40,31,24,18]],
+  ],
+  extras:[
+   L("<b>Rahmen/Sieb:</b> einmalig 295 kr. pro Farbe und Motiv – inkl. Film und Belichtung","<b>Ramme:</b> engangsbeløb 295 kr. pr. farve og motiv – inkl. film og belysning","<b>Screen:</b> one-off 295 kr. per colour and design – incl. film and exposure"),
+   L("<b>Rahmen werden gelagert:</b> Nachdruck ohne erneute Rahmenkosten","<b>Rammer opbevares:</b> genoptryk uden nye rammeomkostninger","<b>Screens are stored:</b> reprints without new screen costs"),
+   L("<b>Dunkle Textilien:</b> weißer Unterdruck zählt als zusätzliche Farbe","<b>Mørke tekstiler:</b> hvid undertryk tæller som ekstra farve","<b>Dark textiles:</b> white underbase counts as an extra colour"),
+   L("Unter 25 Stück empfehlen wir DTF – günstiger und ohne Rahmenkosten","Under 25 stk. anbefaler vi DTF – billigere og uden rammeomkostninger","Below 25 pieces we recommend DTF – cheaper and no screen costs"),
+  ]},
+ {id:"laser",icon:"🔥",name:L("Lasergravur","Lasergravering","Laser engraving"),
+  sub:L("Auf Holz, Leder, Glas, Acryl, Schiefer und beschichtetem Metall – auch auf deinen eigenen Gegenständen.","På træ, læder, glas, akryl, skifer og belagt metal – også på dine egne ting.","On wood, leather, glass, acrylic, slate and coated metal – also on your own items."),
+  cols:["1–9","10–49","50+"],
+  rows:[
+   [L("Name / Text (bis 5 × 5 cm)","Navn / tekst (op til 5 × 5 cm)","Name / text (up to 5 × 5 cm)"),[59,35,22]],
+   [L("Motiv / Logo (bis 10 × 10 cm)","Motiv / logo (op til 10 × 10 cm)","Design / logo (up to 10 × 10 cm)"),[89,49,29]],
+   [L("Großes Motiv (bis 20 × 20 cm)","Stort motiv (op til 20 × 20 cm)","Large design (up to 20 × 20 cm)"),[159,95,65]],
+  ],
+  extras:[
+   L("<b>Logo-Einrichtung bei Serien:</b> einmalig 295 kr. · Namen/Texte ohne Einrichtung","<b>Logo-opsætning ved serier:</b> engangsbeløb 295 kr. · navne/tekst uden opsætning","<b>Logo setup for series:</b> one-off 295 kr. · names/text without setup"),
+   L("<b>Glas & Rundgravur</b> (Flaschen, Becher): + 15 kr.","<b>Glas & rundgravering</b> (flasker, krus): + 15 kr.","<b>Glass & rotary engraving</b> (bottles, tumblers): + 15 kr."),
+  ]},
+ {id:"cut",icon:"⚙️",name:L("Laserschnitt & CNC-Fräsen","Laserskæring & CNC-fræsning","Laser cutting & CNC milling"),
+  sub:L("Schilder, Schriftzüge, Deko und Einzelteile aus Holz, Acryl & Co. – nach deiner Idee.","Skilte, bogstaver, pynt og enkeltdele i træ, akryl m.m. – efter din idé.","Signs, lettering, décor and parts in wood, acrylic and more – to your idea."),
+  cols:[L("Preis","Pris","Price")],
+  rows:[
+   [L("Laserschnitt, pro Maschinenminute","Laserskæring, pr. maskinminut","Laser cutting, per machine minute"),[12]],
+   [L("CNC-Fräsen, pro Stunde","CNC-fræsning, pr. time","CNC milling, per hour"),[650]],
+   [L("Holzschild mit Gravur (bis 30 × 20 cm), Festpreis","Træskilt med gravering (op til 30 × 20 cm), fast pris","Wooden sign with engraving (up to 30 × 20 cm), fixed price"),[249,"from"]],
+   [L("Gefrästes Schild / 3D-Schriftzug, Festpreis","Fræset skilt / 3D-bogstaver, fast pris","Milled sign / 3D lettering, fixed price"),[449,"from"]],
+  ],
+  extras:[
+   L("<b>Mindestauftrag:</b> 350 kr. · Material nach Verbrauch","<b>Minimumsordre:</b> 350 kr. · materiale efter forbrug","<b>Minimum order:</b> 350 kr. · material at cost"),
+   L("<b>Dateiaufbereitung:</b> 150 kr. pro angefangene halbe Stunde (entfällt bei fertiger Datei)","<b>Filklargøring:</b> 150 kr. pr. påbegyndt halve time (bortfalder ved færdig fil)","<b>File preparation:</b> 150 kr. per started half hour (free with a ready file)"),
+  ]},
+ {id:"tassen",icon:"☕",name:L("Tassen & Sublimation","Krus & sublimation","Mugs & sublimation"),
+  sub:L("Rundum bedruckt mit Foto, Name oder Logo – spülmaschinenfest.","Tryk hele vejen rundt med foto, navn eller logo – tåler opvaskemaskine.","Wrap-around print with photo, name or logo – dishwasher safe."),
+  cols:["1","2–9","10–24","25+"],
+  rows:[
+   [L("Tasse weiß 330 ml inkl. Druck","Krus hvid 330 ml inkl. tryk","White mug 330 ml incl. print"),[99,85,69,55]],
+   [L("Tasse farbig innen / Zaubertasse","Krus farvet indvendig / magisk krus","Coloured-inside / magic mug"),[129,115,95,79]],
+  ],
+  extras:[
+   L("Weitere Artikel auf Anfrage: Mauspads, Untersetzer, Puzzles, Kissenbezüge","Flere varer på forespørgsel: musemåtter, bordskånere, puslespil, pudebetræk","More items on request: mouse pads, coasters, puzzles, cushion covers"),
+  ]},
+ {id:"folie",icon:"🚐",name:L("Folie, Aufkleber & Autobeschriftung","Folie, klistermærker & bilreklame","Vinyl, stickers & vehicle lettering"),
+  sub:L("Geplottete Schriften und Logos für Auto, Schaufenster, Tür und Briefkasten.","Udskåret tekst og logoer til bil, butiksvindue, dør og postkasse.","Cut lettering and logos for vehicles, shop windows, doors and mailboxes."),
+  cols:[L("Preis","Pris","Price")],
+  rows:[
+   [L("Plott-Aufkleber / Schriftzug bis A4","Udskåret klistermærke / tekst op til A4","Cut sticker / lettering up to A4"),[79,"from"]],
+   [L("Briefkasten- / Türbeschriftung","Postkasse- / dørskilt i folie","Mailbox / door lettering"),[99,"from"]],
+   [L("CVR-Nummer, Set für 2 Türen","CVR-nummer, sæt til 2 døre","CVR number, set for 2 doors"),[179]],
+   [L("Autobeschriftung Logo + Text (beide Türen)","Bilreklame logo + tekst (begge døre)","Vehicle lettering logo + text (both doors)"),[1495,"from"]],
+   [L("Schaufensterbeschriftung","Vinduesfolie til butik","Shop window lettering"),[495,"from"]],
+  ],
+  extras:[
+   L("Montage vor Ort im Umkreis von 30 km um Vilsbæk möglich – Preis auf Anfrage","Montering på stedet inden for 30 km fra Vilsbæk – pris på forespørgsel","On-site fitting within 30 km of Vilsbæk – price on request"),
+  ]},
+ {id:"service",icon:"✨",name:L("Service & Extras","Service & ekstra","Service & extras"),
+  sub:L("Damit dein Wunsch kein Wunsch bleiben muss.","Så dit ønske ikke behøver at forblive et ønske.","So your wish doesn't have to stay a wish."),
+  cols:[L("Preis","Pris","Price")],
+  rows:[
+   [L("Entwurf & Vorschau für deinen Auftrag","Udkast & forhåndsvisning til din ordre","Draft & preview for your order"),[0]],
+   [L("Logo nachzeichnen / vektorisieren","Tegne logo om / vektorisere","Redraw / vectorise logo"),[150,"from"]],
+   [L("Eigene Textilien veredeln (Aufpreis Handling)","Tryk på eget tøj (håndteringstillæg)","Decorating your own garments (handling)"),[10]],
+   [L("Express in 48 Stunden","Ekspres inden for 48 timer","Express within 48 hours"),["+25 %"]],
+  ],
+  extras:[
+   L("<b>Mengenrabatt</b> ab 100 Stück – sprich uns an","<b>Mængderabat</b> fra 100 stk. – kontakt os","<b>Volume discount</b> from 100 pieces – just ask"),
+   L("<b>Abholung</b> in Vilsbæk kostenlos · Versand DK/DE nach Aufwand","<b>Afhentning</b> i Vilsbæk gratis · forsendelse DK/DE efter vægt","<b>Pick-up</b> in Vilsbæk free · shipping DK/DE at cost"),
+  ]},
+];
+
+let lang = localStorage.getItem("wf_lang") || "de";
+let cur  = localStorage.getItem("wf_cur")  || "dkk";
+
+function price(v, from){
+  if (typeof v === "string") return v;
+  const t = T[lang];
+  if (v === 0) return {de:"gratis",da:"gratis",en:"free"}[lang];
+  let s = cur === "eur"
+    ? (Math.round(v / EUR * 2) / 2).toLocaleString(lang === "en" ? "en-GB" : lang, {minimumFractionDigits: (Math.round(v/EUR*2)%2 ? 2 : 0), maximumFractionDigits: 2}) + " €"
+    : v.toLocaleString(lang === "da" ? "da-DK" : "de-DE") + " kr.";
+  return (from ? t.from + " " : "") + s;
+}
+const tx = x => (typeof x === "object" ? x[lang] : x);
+
+function render(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(e => e.textContent = T[lang][e.dataset.t]);
+  document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.l === lang));
+  document.querySelectorAll("#cur button").forEach(b => b.classList.toggle("on", b.dataset.c === cur));
+  document.getElementById("nav").innerHTML = DATA.map(d => `<a href="#${d.id}">${d.icon} ${d.name[lang]}</a>`).join("");
+  document.getElementById("content").innerHTML = DATA.map(d => {
+    const single = d.cols.length === 1;
+    const head = `<tr><th>${single ? "" : T[lang].qty + " (" + T[lang].pcs + ")"}</th>${d.cols.map(c => `<th>${tx(c)}</th>`).join("")}</tr>`;
+    const body = d.rows.map(([lab, vals]) => {
+      const from = vals[1] === "from";
+      const vs = from ? [vals[0]] : vals;
+      return `<tr><td>${lab[lang]}</td>${vs.map(v => `<td class="p">${price(v, from)}</td>`).join("")}</tr>`;
+    }).join("");
+    return `<section id="${d.id}"><h2>${d.icon} ${d.name[lang]}</h2><p class="sub">${d.sub[lang]}</p>
+      <div class="tbl"><table>${head}${body}</table></div>
+      <ul class="extras">${d.extras.map(e => `<li>${e[lang]}</li>`).join("")}</ul></section>`;
+  }).join("");
+}
+document.getElementById("lang").onclick = e => { if (e.target.dataset.l){ lang = e.target.dataset.l; localStorage.setItem("wf_lang", lang); render(); } };
+document.getElementById("cur").onclick  = e => { if (e.target.dataset.c){ cur = e.target.dataset.c; localStorage.setItem("wf_cur", cur); render(); } };
+render();
+</script>
+</body>
+</html>
