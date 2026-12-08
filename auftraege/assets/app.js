@@ -397,7 +397,7 @@ function orderCard(o) {
   const nextS = me.statuses[idx + 1];
   const card = h('div', { class: 'card order' + (late ? ' overdue' : ''), style: `--sc:${SCOL[o.status]}` },
     h('a', { href: `#/order/${o.id}`, style: 'text-decoration:none;color:inherit;display:block' },
-      h('div', { class: 'o-top' }, o.thumb ? h('img', { class: 'o-thumb', src: thumbUrl(o.thumb), alt: '', loading: 'lazy' }) : null, h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'o-nr' }, o.nr), h('div', { class: 'o-title' }, o.title), h('div', { class: 'o-cust' }, o.customer_name + (o.customer_company ? ' · ' + o.customer_company : ''))),
+      h('div', { class: 'o-top' }, o.thumb ? h('img', { class: 'o-thumb', src: thumbUrl(o.thumb), alt: '', loading: 'lazy' }) : null, h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'o-nr' }, o.nr), h('div', { class: 'o-title' }, o.title), h('div', { class: 'o-cust' }, whoLine(o.customer_name, o.customer_company))),
         h('div', { style: 'text-align:right' }, statusPill(o.status), h('div', { style: 'margin-top:6px' }, payPill(o.pay_status)))),
       h('div', { class: 'o-meta' }, h('span', { class: 'due' + (late ? ' late' : '') }, (late ? '⚠ ' : '') + dfmt(o.due_date)), h('span', {}, `${o.qty} ${t('pcs')}`), h('span', { class: 'muted' }, money(o.price, o.currency)),
         o.total_min ? h('span', { class: 'muted' }, '⏱ ' + hm(o.total_min)) : null,
@@ -439,7 +439,7 @@ route(/^\/order\/(\d+)$/, async (id) => {
   const dayMin = wk ? wk.day_min : 480;
   show(
     h('a', { href: '#/', class: 'muted' }, '← ' + t('nav_orders')),
-    h('div', { class: 'page-head', style: 'margin-top:8px' }, h('div', {}, h('div', { class: 'eyebrow' }, o.nr), h('h1', {}, o.title), h('div', { class: 'muted' }, h('a', { href: `#/customer/${o.customer_id}` }, o.customer_name + (o.customer_company ? ' · ' + o.customer_company : '')),
+    h('div', { class: 'page-head', style: 'margin-top:8px' }, h('div', {}, h('div', { class: 'eyebrow' }, o.nr), h('h1', {}, o.title), h('div', { class: 'muted' }, h('a', { href: `#/customer/${o.customer_id}` }, whoLine(o.customer_name, o.customer_company)),
       o.inquiry_id ? [' · ', h('a', { href: `#/inquiry/${o.inquiry_id}` }, '✉ ' + t('inq_from_site'))] : null),
       o.customer_phone ? h('div', { style: 'margin-top:8px' }, callBtn(o.customer_phone, o.customer_country)) : null),
       h('div', { class: 'row' }, o.deleted_at ? h('button', { class: 'btn', onclick: async () => { await api('order_restore', { body: { id: o.id } }); reload(); } }, t('restore')) : [
@@ -990,17 +990,17 @@ async function orderForm(o, presetCustomer, note = '') {
 
   // --- Kunde: Suche mit Vorschlaegen oder neu anlegen
   const custBox = h('div', { class: 'suggest' });
-  const custName = h('input', { type: 'text', placeholder: t('customer_ph'), autocomplete: 'off', value: cust ? cust.name + (cust.company ? ' · ' + cust.company : '') : '' });
+  const custName = h('input', { type: 'text', placeholder: t('customer_ph'), autocomplete: 'off', value: cust ? whoLine(cust.name, cust.company) : '' });
   const sug = h('div', { class: 'suggest-list hidden' });
   let ct;
-  const pickCust = (c) => { cust = c; D.customer_id = c.id; setTimeout(() => itemsChanged(true), 0); custName.value = c.name + (c.company ? ' · ' + c.company : ''); sug.classList.add('hidden'); if (isNew && c.currency && c.currency !== F.currency.value) switchCur(c.currency); };
+  const pickCust = (c) => { cust = c; D.customer_id = c.id; setTimeout(() => itemsChanged(true), 0); custName.value = whoLine(c.name, c.company); sug.classList.add('hidden'); if (isNew && c.currency && c.currency !== F.currency.value) switchCur(c.currency); };
   // Liste beim Antippen (alle Kunden), beim Tippen gefiltert – wie bei den Produkten
   const custSearch = (delay) => {
     clearTimeout(ct);
     ct = setTimeout(async () => {
       const q = cust ? '' : custName.value.trim();
       const { customers } = await api('customers', { params: { q } });
-      sug.replaceChildren(...customers.slice(0, q ? 8 : 30).map((c) => h('button', { type: 'button', onmousedown: (e) => e.preventDefault(), onclick: () => pickCust(c) }, h('b', {}, c.name), c.company || c.phone ? h('span', { class: 'muted' }, ' · ' + [c.company, c.phone].filter(Boolean).join(' · ')) : null)),
+      sug.replaceChildren(...customers.slice(0, q ? 8 : 30).map((c) => h('button', { type: 'button', onmousedown: (e) => e.preventDefault(), onclick: () => pickCust(c) }, h('b', {}, who(c.name, c.company)[0]), who(c.name, c.company)[1] || c.phone ? h('span', { class: 'muted' }, ' · ' + [who(c.name, c.company)[1], c.phone].filter(Boolean).join(' · ')) : null)),
         q && h('button', { type: 'button', onclick: async () => {
           const phone = prompt(t('new_customer_phone')) || '';
           const r = await api('customer_save', { body: { name: q, phone, currency: F.currency.value } });
@@ -1849,12 +1849,19 @@ function shopFields(p, nameInput) {
     shop_texts: Object.fromEntries(['de', 'da', 'en'].map((l) => [l, { name: f[l].name.value, desc: f[l].desc.value }])) }) };
 }
 
+// Bei Firmen steht der Firmenname vorne/oben, der Ansprechpartner danach/darunter
+function who(name, company) {
+  const n = String(name || '').trim(), c = String(company || '').trim();
+  return c && c !== n ? [c, n] : [n || c || '—', ''];
+}
+const whoLine = (name, company) => who(name, company).filter(Boolean).join(' · ');
+
 route(/^\/customers$/, async () => {
   const list = h('div', { class: 'orders' });
   const load = async (q = '') => {
     const { customers } = await api('customers', { params: { q } });
     list.replaceChildren(...(customers.length ? customers.map((c) => h('a', { class: 'card order', href: `#/customer/${c.id}`, style: '--sc:var(--p2)' },
-      h('div', { class: 'o-title' }, c.name), h('div', { class: 'o-cust' }, [c.company, c.phone, c.email].filter(Boolean).join(' · ')),
+      h('div', { class: 'o-title' }, who(c.name, c.company)[0]), who(c.name, c.company)[1] ? h('div', { class: 'o-cust' }, '👤 ' + who(c.name, c.company)[1]) : null, h('div', { class: 'o-cust' }, [c.phone, c.email].filter(Boolean).join(' · ')),
       h('div', { class: 'o-meta' }, `${c.order_count} ${t('nav_orders')} · ${c.currency}`))) : [h('div', { class: 'empty' }, t('no_customers'))]));
   };
   let tm;
@@ -1885,7 +1892,7 @@ route(/^\/customer\/(new|\d+)$/, async (id) => {
     c.vat_id ? (c.vat_valid === null || c.vat_valid === undefined ? t('vat_unchecked') : +c.vat_valid ? t('vat_ok', c.vat_checked_name ? ': ' + c.vat_checked_name : '') : t('vat_bad')) + (c.vat_checked_at ? ' · ' + t('checked_at', c.vat_checked_at.slice(0, 10)) : '') : '');
   show(
     h('a', { href: '#/customers', class: 'muted' }, '← ' + t('nav_customers')),
-    h('div', { class: 'page-head', style: 'margin-top:8px' }, h('h1', {}, isNew ? t('new_customer') : c.name),
+    h('div', { class: 'page-head', style: 'margin-top:8px' }, h('div', {}, h('h1', {}, isNew ? t('new_customer') : who(c.name, c.company)[0]), !isNew && who(c.name, c.company)[1] ? h('div', { class: 'muted' }, '👤 ' + who(c.name, c.company)[1]) : null),
       !isNew && h('div', { class: 'row' }, h('a', { class: 'btn primary', href: `#/new/customer/${c.id}` }, '+ ' + t('new_order')), h('a', { class: 'btn', href: `#/invoice/new/customer/${c.id}` }, '+ ' + t('invoice')))),
     h('div', { class: 'card grid' },
       h('div', {}, h('label', {}, t('cust_type')), bizRow),
@@ -1946,10 +1953,10 @@ function calBar(i, big) {
   const w = workerById(i.worker_id);
   const ho = i.kind === 'handover';
   const more = !ho && i.finish_date && i.finish_date > i.date ? ' →' : '';
-  return h('a', { class: 'cbar' + (big ? ' big' : '') + (ho ? ' ho' : ''), href: `#/order/${i.id}`, style: `--wc:${w ? w.color : 'var(--p2)'}`, title: `${i.nr} · ${i.title} · ${i.customer_name}`, onclick: (e) => e.stopPropagation() },
+  return h('a', { class: 'cbar' + (big ? ' big' : '') + (ho ? ' ho' : ''), href: `#/order/${i.id}`, style: `--wc:${w ? w.color : 'var(--p2)'}`, title: `${i.nr} · ${i.title} · ${i.customer_company || i.customer_name}`, onclick: (e) => e.stopPropagation() },
     h('span', { class: 'tx' },
       h('span', { class: 'l1' }, ho ? '🤝 ' : '', h('b', {}, `${i.start_time}–${i.end}`), more, ho ? ' ' + t('handover') : (big ? ' ' + i.title : '')),
-      h('span', { class: 'l2' }, ho ? (big ? `${i.title} · ${i.customer_name}` : i.customer_name) : (big ? `${i.customer_name} · ${procNames(i.process_ids, 3)}` : `${procNames(i.process_ids, 2)} · ${i.customer_name}`)),
+      h('span', { class: 'l2' }, ho ? (big ? `${i.title} · ${i.customer_company || i.customer_name}` : (i.customer_company || i.customer_name)) : (big ? `${i.customer_company || i.customer_name} · ${procNames(i.process_ids, 3)}` : `${procNames(i.process_ids, 2)} · ${i.customer_company || i.customer_name}`)),
       big && activeWorkers().length > 1 ? h('span', { class: 'l3' }, wchip(w)) : null),
     i.thumb ? h('img', { src: thumbUrl(i.thumb), alt: '', loading: 'lazy' }) : null);
 }
@@ -2133,14 +2140,14 @@ async function invoiceEditor(inv, preset = {}) {
   if (!D.due_date) D.due_date = addDays(D.issue_date, +me.company.pay_days || 0);
 
   // --- Kunde
-  const custName = h('input', { type: 'text', placeholder: t('customer_ph'), autocomplete: 'off', value: cust ? cust.name + (cust.company ? ' · ' + cust.company : '') : '', disabled: isCredit });
+  const custName = h('input', { type: 'text', placeholder: t('customer_ph'), autocomplete: 'off', value: cust ? whoLine(cust.name, cust.company) : '', disabled: isCredit });
   const sug = h('div', { class: 'suggest-list hidden' });
   const custInfo = h('div', { class: 'muted', style: 'font-size:.85rem;margin-top:4px' });
   const drawCustInfo = () => custInfo.replaceChildren(...(cust ? [me.countries[cust.country] ? me.countries[cust.country][lang === 'da' ? 1 : 0] : cust.country, cust.vat_id ? ' · ' + cust.vat_id : '', +cust.is_business ? ' · ' + t('business') : ' · ' + t('private'), ' · ', h('a', { href: `#/customer/${cust.id}` }, t('edit'))] : []));
   let ct;
   const pickCust = async (c) => {
     cust = (await api('customer', { params: { id: c.id } })).customer; D.customer_id = cust.id;
-    custName.value = cust.name + (cust.company ? ' · ' + cust.company : ''); sug.classList.add('hidden');
+    custName.value = whoLine(cust.name, cust.company); sug.classList.add('hidden');
     if (isNew && !preset.currency) { curSel.value = cust.currency; onCur(); }
     drawCustInfo(); drawScheme(); recalc();
   };
@@ -2149,7 +2156,7 @@ async function invoiceEditor(inv, preset = {}) {
     ct = setTimeout(async () => {
       const q = cust ? '' : custName.value.trim();
       const { customers } = await api('customers', { params: { q } });
-      sug.replaceChildren(...customers.slice(0, q ? 8 : 30).map((c) => h('button', { type: 'button', onmousedown: (e) => e.preventDefault(), onclick: () => pickCust(c) }, c.name + (c.company ? ' · ' + c.company : '') + (c.country && c.country !== 'DK' ? ` (${c.country})` : ''))),
+      sug.replaceChildren(...customers.slice(0, q ? 8 : 30).map((c) => h('button', { type: 'button', onmousedown: (e) => e.preventDefault(), onclick: () => pickCust(c) }, whoLine(c.name, c.company) + (c.country && c.country !== 'DK' ? ` (${c.country})` : ''))),
         h('a', { class: 'sug-new', href: '#/customer/new', onmousedown: (e) => e.preventDefault() }, '+ ' + t('new_customer')));
       sug.classList.toggle('hidden', !sug.childNodes.length);
     }, delay);
