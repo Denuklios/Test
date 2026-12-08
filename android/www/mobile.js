@@ -1,7 +1,7 @@
 /* Wunsch-Fabrik Werkstatt – Handy-App (läuft in der Android-App, spricht mit api.php über den App-Schlüssel). */
 (() => {
 'use strict';
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.3.2';
 
 // ---------- Speicher & Sprache ----------
 const store = {
@@ -56,6 +56,11 @@ const t = (k, ...a) => {
 };
 
 // ---------- Kunde ----------
+// Bei Firmen steht der Firmenname oben, der Ansprechpartner darunter
+function who(name, company) {
+  const n = String(name || '').trim(), c = String(company || '').trim();
+  return c && c !== n ? [c, n] : [n || c || '—', ''];
+}
 function telNorm(phone, country) {
   let n = String(phone || '').replace(/[^\d+]/g, '');
   if (!n) return '';
@@ -78,7 +83,7 @@ function custCard(c) {
   const maps = addr ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr + (c.country && c.country !== 'DK' ? ', ' + c.country : ', Danmark')) : '';
   return h('div', { class: 'card', style: 'margin-top:10px' },
     h('h3', { style: 'margin-bottom:6px' }, t('customer')),
-    h('div', {}, h('b', {}, c.name || '—'), c.company && c.company !== c.name ? h('div', {}, c.company) : null),
+    ((w) => h('div', {}, h('b', {}, w[0]), w[1] ? h('div', {}, '👤 ' + w[1]) : null))(who(c.name, c.company)),
     h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin-top:10px' },
       c.phone ? callBtn(c.phone, c.country) : null,
       c.email ? h('a', { class: 'btn', href: 'mailto:' + c.email }, '✉ ' + c.email) : null),
@@ -97,9 +102,9 @@ async function customersView() {
   let all = (store.get('customers') || {}).list || [];
   const draw = () => {
     const s = q.value.trim().toLowerCase();
-    const f = all.filter((c) => !s || [c.name, c.company, c.phone, c.email].join(' ').toLowerCase().includes(s));
+    const f = all.slice().sort((a, b) => who(a.name, a.company)[0].localeCompare(who(b.name, b.company)[0], 'de')).filter((c) => !s || [c.name, c.company, c.phone, c.email].join(' ').toLowerCase().includes(s));
     list.replaceChildren(...(f.length ? f.slice(0, 200).map((c) => h('a', { href: '#', class: 'card', style: 'display:block;text-decoration:none;color:inherit;margin-bottom:8px', onclick: (e) => { e.preventDefault(); push(() => customerView(c.id)); } },
-      h('b', {}, c.name), c.company && c.company !== c.name ? h('span', { class: 'muted' }, ' · ' + c.company) : null,
+      h('b', {}, who(c.name, c.company)[0]), who(c.name, c.company)[1] ? h('div', { class: 'muted', style: 'font-size:.9rem' }, '👤 ' + who(c.name, c.company)[1]) : null,
       h('div', { class: 'muted', style: 'font-size:.9rem' }, [c.phone, +c.order_count ? c.order_count + ' ' + t('a_orders') : ''].filter(Boolean).join(' · '))))
       : [h('div', { class: 'empty' }, '—')]));
   };
@@ -330,7 +335,7 @@ async function orderView(id) {
   show(
     h('div', { class: 'row', style: 'margin-bottom:8px' }, backBtn()),
     h('div', { class: 'eyebrow' }, o.nr), h('h1', { style: 'margin:2px 0 4px' }, o.title),
-    h('a', { href: '#', class: 'muted', style: 'color:inherit', onclick: (e) => { e.preventDefault(); push(() => customerView(o.customer_id)); } }, '👤 ' + [o.customer_name, o.customer_company].filter(Boolean).join(' · ') + ' ›'),
+    h('a', { href: '#', class: 'muted', style: 'color:inherit', onclick: (e) => { e.preventDefault(); push(() => customerView(o.customer_id)); } }, '👤 ' + who(o.customer_name, o.customer_company).filter(Boolean).join(' · ') + ' ›'),
     h('div', { class: 'card' }, steps,
       nextS ? h('button', { class: 'btn primary', style: 'width:100%;margin-top:8px', onclick: () => setSt(nextS) }, '→ ' + t('st_' + nextS)) : null,
       h('dl', { class: 'kv', style: 'margin-top:12px' },
@@ -465,14 +470,14 @@ async function orderForm() {
   };
   // Kunde: suchen oder neu
   const drawCust = () => {
-    if (customer) { custBox.replaceChildren(h('div', { class: 'free' }, h('b', {}, [customer.name, customer.company].filter(Boolean).join(' · ')), h('button', { class: 'btn small', onclick: () => { customer = null; drawCust(); } }, '✕'))); return; }
+    if (customer) { custBox.replaceChildren(h('div', { class: 'free' }, h('b', {}, who(customer.name, customer.company).filter(Boolean).join(' · ')), h('button', { class: 'btn small', onclick: () => { customer = null; drawCust(); } }, '✕'))); return; }
     const q = h('input', { type: 'search', placeholder: t('a_customer_pick'), autocomplete: 'off' });
     const res = h('div', { class: 'suggest-list' });
     let tm;
     q.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(async () => {
       if (q.value.trim().length < 2) { res.replaceChildren(); return; }
       try { const { customers } = await api('customers', { params: { q: q.value.trim() } });
-        res.replaceChildren(...customers.slice(0, 12).map((c) => h('button', { type: 'button', class: 'psugitem', onclick: () => { customer = c; drawCust(); } }, h('b', {}, c.name), h('span', { class: 'muted' }, ' ' + [c.company, c.phone].filter(Boolean).join(' · '))))); } catch (e) { toast(e.message); }
+        res.replaceChildren(...customers.slice(0, 12).map((c) => h('button', { type: 'button', class: 'psugitem', onclick: () => { customer = c; drawCust(); } }, h('b', {}, who(c.name, c.company)[0]), h('span', { class: 'muted' }, ' ' + [who(c.name, c.company)[1], c.phone].filter(Boolean).join(' · '))))); } catch (e) { toast(e.message); }
     }, 250); });
     custBox.replaceChildren(h('div', { class: 'suggest' }, q, res), h('button', { class: 'btn small', style: 'margin-top:6px', onclick: newCustomer }, t('a_customer_new')));
   };
