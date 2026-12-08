@@ -1735,7 +1735,8 @@ route(/^\/products(?:\?c=(-?\d+))?$/, async (cParam) => {
       drawSum();
       return;
     }
-    if (!vis.length) { list.replaceChildren(h('div', { class: 'empty' }, products.length ? t('prod_none_found') : t('prod_none'))); drawSum(); return; }
+    if (!vis.length) { list.replaceChildren(h('div', { class: 'empty' }, products.length ? t('prod_none_found') : t('prod_none'),
+      products.length && (prodQ || onlyMissing) ? h('div', { style: 'margin-top:14px' }, h('button', { type: 'button', class: 'btn primary', onclick: () => { prodQ = ''; onlyMissing = false; render(); } }, t('prod_show_all'))) : null)); drawSum(); return; }
     // Liste: bei Suche/Filter nach Kategorie gruppiert, sonst eine Gruppe
     const groups = new Map();
     vis.forEach((p) => { const k = p.category_id ? catPath(cats, p.category_id) : t('cat_none'); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); });
@@ -1811,7 +1812,7 @@ function shopBar(products) {
         h('div', { class: 'muted', style: 'font-size:.85rem' }, t('shop_count', info.count) + (info.no_price ? ' · ⚠ ' + t('shop_no_price', info.no_price) : '') + (info.translate ? '' : ' · ' + t('shop_no_deepl')))),
       h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
         h('a', { class: 'btn small', href: '../shop.html' + (pub ? '' : '?vorschau=1'), target: '_blank', rel: 'noopener' }, pub ? t('shop_view') : t('shop_preview')),
-        products.length ? h('button', { type: 'button', class: 'btn small', onclick: () => { prodQ = '🛒'; render(); } }, t('shop_list')) : null, btn));
+        products.length ? h('button', { type: 'button', class: 'btn small' + (prodQ === '🛒' ? ' primary' : ''), onclick: () => { prodQ = prodQ === '🛒' ? '' : '🛒'; render(); } }, prodQ === '🛒' ? '✕ ' + t('prod_show_all') : t('shop_list')) : null, btn));
   })();
   return box;
 }
