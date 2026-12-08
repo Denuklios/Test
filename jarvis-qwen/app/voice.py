@@ -203,75 +203,102 @@ class QwenVoice:
         return audio
 
 
-class EdgeVoice:
-    """Schnelle Ersatzstimme für langsame Rechner (z. B. Laptop ohne Grafikkarte).
+RYAN_MODELL = config.ROOT / "modelle" / "ryan-gguf"
 
-    Microsoft-Neuralstimme über das Internet: kostenlos, braucht kaum Rechenleistung.
+
+def _ryan_python() -> Path:
+    v = config.ROOT / ".venv-ryan"
+    return v / "Scripts" / "python.exe" if (v / "Scripts").exists() else v / "bin" / "python"
+
+
+def ryan_schnell_vorhanden() -> bool:
+    return _ryan_python().exists() and (RYAN_MODELL / "qwen3_tts_talker.q5_k.gguf").exists()
+
+
+class GgufVoice:
+    """Ryan über llama.cpp + ONNX Runtime (eigener Dienst-Prozess).
+
+    Gleiches Qwen3-Modell, gleiche Stimme – aber ohne PyTorch und auf ARM-Laptops nativ,
+    dadurch auf Rechnern ohne NVIDIA-Grafikkarte um ein Vielfaches schneller.
     """
 
     def __init__(self) -> None:
-        self.model = True            # Mouth prüft nur "nicht None"
+        self.model = None
         self.sr = 24000
         self.ready = threading.Event()
         self.error: str | None = None
-        self.name = config.get("EDGE_STIMME", "de-DE-FlorianMultilingualNeural")
-        self.rate = config.get("EDGE_TEMPO", "+5%")
-        self.info = f"Edge {self.name.split('-')[2].replace('MultilingualNeural', '').replace('Neural', '')} · Internet"
+        self.speaker = config.get("QWEN_SPRECHER", "Ryan")
+        self.tempo = config.get_float("QWEN_TEMPO", 1.12)
+        self.info = f"Qwen3 {self.speaker} · 0.6B schnell · Prozessor"
         self.gpu = False
+        self.proc = None
         self._lock = threading.Lock()
 
     def load(self) -> None:
-        try:
-            import edge_tts  # noqa: F401
+        import subprocess
 
+        try:
+            t = time.time()
+            import os
+
+            flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+            self._log = open(config.DATA / "ryan.log", "ab")   # Meldungen des Dienstes (pythonw hat keine Konsole)
+            self.proc = subprocess.Popen(
+                [str(_ryan_python()), str(config.APP / "ryan_dienst.py"), str(RYAN_MODELL), self.speaker],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._log, env=env, creationflags=flags)
+            if self.proc.stdout.readline().strip() != b"OK":
+                raise RuntimeError("Ryan-Dienst startet nicht")
+            self.model = True
+            print(f"  [Stimme geladen in {time.time() - t:.0f} s: {self.info}]")
             self.synth("Sir.")
-            print(f"  [Stimme bereit: {self.info}]")
         except Exception as e:  # noqa: BLE001
-            self.error = f"Ersatzstimme gestört: {e}"
-            self.info = "Stimme gestört"
             self.model = None
+            self.error = f"Stimme konnte nicht geladen werden: {e}"
+            self.info = "Stimme gestört"
             print("  [" + self.error + "]")
         self.ready.set()
 
     def _cache_file(self, text: str) -> Path:
-        key = f"edge|{self.name}|{self.rate}|{text}"
+        key = f"gguf|{self.speaker}|{self.tempo}|{text}"
         return CACHE / (hashlib.sha1(key.encode("utf-8")).hexdigest()[:20] + ".npy")
 
     def synth(self, text: str) -> np.ndarray:
+        import json
+        import struct
+
         f = self._cache_file(text)
         if f.exists():
             try:
                 return np.load(f)
             except Exception:  # noqa: BLE001
                 f.unlink(missing_ok=True)
-        import asyncio
-        import io
-
-        import edge_tts
-        import soundfile as sf
-
-        async def hole() -> bytes:
-            b = bytearray()
-            async for c in edge_tts.Communicate(text, self.name, rate=self.rate).stream():
-                if c["type"] == "audio":
-                    b += c["data"]
-            return bytes(b)
-
         with self._lock:
-            data = asyncio.run(hole())
-        audio, sr = sf.read(io.BytesIO(data), dtype="float32")
-        if audio.ndim > 1:
-            audio = audio.mean(axis=1)
-        self.sr = sr
-        audio = _trim_silence(audio, sr)
+            self.proc.stdin.write((json.dumps({"text": text}) + "\n").encode("utf-8"))
+            self.proc.stdin.flush()
+            kopf = self.proc.stdout.read(4)
+            if len(kopf) < 4:
+                raise RuntimeError("Ryan-Dienst beendet")
+            n = struct.unpack("<I", kopf)[0]
+            data = self.proc.stdout.read(4 * n) if n else b""
+        if not n:
+            raise RuntimeError("Ryan konnte den Satz nicht sprechen")
+        audio = _trim_silence(np.frombuffer(data, dtype=np.float32).copy(), self.sr)
+        if abs(self.tempo - 1.0) > 0.01:
+            audio = _time_stretch(audio, self.tempo)
         if len(text) <= 60:
             np.save(f, audio)
         return audio
 
 
 def make_voice():
-    """STIMME=qwen (Ryan, auf dem Rechner) oder edge (schnell, übers Internet). Leer = qwen."""
-    return EdgeVoice() if config.get("STIMME", "qwen").lower() == "edge" else QwenVoice()
+    """Ryan mit Grafikkarte über PyTorch; ohne NVIDIA über die schnelle llama.cpp-Variante."""
+    art = config.get("STIMME", "auto").lower()
+    if art not in ("qwen", "gguf"):
+        art = "auto"
+    if art == "gguf" or (art == "auto" and ryan_schnell_vorhanden()):
+        return GgufVoice()
+    return QwenVoice()
 
 
 def _trim_silence(a: np.ndarray, sr: int, thr: float = 0.01) -> np.ndarray:

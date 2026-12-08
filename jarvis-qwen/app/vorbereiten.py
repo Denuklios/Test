@@ -37,40 +37,38 @@ def gpu():
         return False
 
 
-# 1) Stimme: Qwen3 Ryan. Ist der Rechner dafür zu langsam, schnelle Ersatzstimme einstellen.
-def ersatzstimme():
-    config.save_env_value("STIMME", "edge")
-    e = voice.EdgeVoice()
-    holen("Ersatzstimme", lambda: e.synth("Guten Abend, Sir. Alle Systeme sind bereit."))
-    print("Stimme:", e.info, "| ok")
+# 1) Stimme Ryan (Qwen3-TTS)
+from huggingface_hub import snapshot_download  # noqa: E402
 
+name = config.get("QWEN_MODELL", "auto")
+if name == "auto":
+    name = "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice" if gpu() else "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"
+print("Lade Stimme", name, "...")
+quelle = holen("Stimme", lambda: snapshot_download(name))
 
-if config.get("STIMME", "qwen").lower() == "edge":
-    print("Stimme: schnelle Ersatzstimme ist eingestellt.")
-    ersatzstimme()
-else:
-    from huggingface_hub import snapshot_download
+# Ohne NVIDIA-Grafikkarte: Ryan für llama.cpp umwandeln (gleiche Stimme, viel schneller)
+bin_dir = config.ROOT / "ryan" / "qwen3_tts_gguf" / "inference" / "bin"
+quant = next((p for p in (bin_dir / "llama-quantize.exe", bin_dir / "llama-quantize") if p.exists()), None)
+if not gpu() and quant is not None and "0.6B-CustomVoice" in name:
+    import subprocess
 
-    name = config.get("QWEN_MODELL", "auto")
-    if name == "auto":
-        name = "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice" if gpu() else "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"
-    print("Lade Stimme", name, "...")
-    holen("Stimme", lambda: snapshot_download(name))
-
-    v = voice.QwenVoice()
-    v.load()
-    print("Stimme:", v.info, "|", v.error or "ok")
-    if v.model is None:
-        print("Die Stimme ließ sich nicht starten:", v.error)
+    print("Wandle Ryan für schnelles Sprechen ohne Grafikkarte um (einmalig, 5-20 Minuten) ...")
+    r = subprocess.run([sys.executable, str(config.ROOT / "ryan" / "umwandeln.py"), quelle,
+                        str(voice.RYAN_MODELL), str(quant)])
+    if r.returncode != 0:
+        print("Ryan ließ sich nicht umwandeln – installieren.bat bitte noch einmal starten.")
         sys.exit(1)
+
+v = voice.make_voice()
+v.load()
+print("Stimme:", v.info, "|", v.error or "ok")
+if v.model is None:
+    print("Die Stimme ließ sich nicht starten:", v.error)
+    sys.exit(1)
+for satz in ["Guten Abend, Sir. Alle Systeme sind bereit.", "Das Wetter ist heute mild, Sir."]:
     t = time.time()
-    a = v.synth("Guten Abend, Sir. Alle Systeme sind bereit.")
-    faktor = (time.time() - t) / max(0.5, len(a) / v.sr)
+    a = v.synth(satz)
     print(f"Testsatz: {time.time() - t:.1f} s Rechenzeit für {len(a) / v.sr:.1f} s Sprache")
-    if faktor > 3:
-        print("Dieser Rechner ist für Ryan zu langsam (JARVIS würde ewig zum Antworten brauchen).")
-        print("Stelle auf die schnelle Ersatzstimme um (braucht Internet, klingt trotzdem gut) ...")
-        ersatzstimme()
 
 # 2) Ohren: Whisper + Wake-Word
 import ears  # noqa: E402

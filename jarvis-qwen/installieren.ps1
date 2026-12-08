@@ -52,6 +52,36 @@ Write-Host "Lade Stimme und Spracherkennung (ca. 1 GB, 10-30 Minuten) ..." -Fore
 # qwen-tts kann eine unpassende torchaudio-Version nachziehen -> zur Sicherheit erneut passend installieren
 & $P -m pip install -q --force-reinstall --no-deps torch torchaudio --index-url $idx; Ok "torch prüfen"
 
+# 3b) Ohne NVIDIA-Grafikkarte: Ryan über llama.cpp (gleiche Stimme, um ein Vielfaches schneller).
+#     Auf ARM-Laptops läuft dieser Teil nativ (ARM64-Python), nicht emuliert.
+if (-not $gpu) {
+  Write-Host "Ryan wird für schnelles Sprechen ohne Grafikkarte vorbereitet ..." -ForegroundColor Cyan
+  & $P -m pip install -q onnx onnxscript gguf sentencepiece einops accelerate; Ok "Umwandel-Werkzeuge installieren"
+  $bin = Join-Path $Root "ryan\qwen3_tts_gguf\inference\bin"
+  if (-not (Test-Path (Join-Path $bin "llama.dll"))) {
+    $art = if ($arm) { "win-cpu-arm64" } else { "win-cpu-x64" }
+    $zip = Join-Path $env:TEMP "llama-$art.zip"
+    Invoke-WebRequest "https://github.com/ggml-org/llama.cpp/releases/download/b10621/llama-b10621-bin-$art.zip" -OutFile $zip -UseBasicParsing
+    Expand-Archive $zip -DestinationPath $bin -Force
+    Remove-Item $zip -ErrorAction SilentlyContinue
+  }
+  $ryanPy = $pyExe
+  if ($arm) {
+    $ryanPy = "$env:LOCALAPPDATA\Programs\Python\Python312-arm64\python.exe"
+    if (-not (Test-Path $ryanPy)) {
+      Write-Host "Python 3.12 (ARM64) für Ryan wird installiert ..." -ForegroundColor Yellow
+      $inst = Join-Path $env:TEMP "python-3.12.10-arm64.exe"
+      Invoke-WebRequest "https://www.python.org/ftp/python/3.12.10/python-3.12.10-arm64.exe" -OutFile $inst -UseBasicParsing
+      Start-Process $inst -ArgumentList "/quiet InstallAllUsers=0 PrependPath=0 Include_launcher=0 Include_test=0 TargetDir=`"$(Split-Path $ryanPy)`"" -Wait
+      Remove-Item $inst -ErrorAction SilentlyContinue
+      if (-not (Test-Path $ryanPy)) { Write-Host "FEHLER: Python (ARM64) konnte nicht installiert werden." -ForegroundColor Red; exit 1 }
+    }
+  }
+  if (-not (Test-Path ".venv-ryan\Scripts\python.exe")) { & $ryanPy -m venv .venv-ryan; Ok "Ryan-Umgebung anlegen" }
+  & ".venv-ryan\Scripts\python.exe" -m pip install -q --upgrade pip; Ok "pip (Ryan) aktualisieren"
+  & ".venv-ryan\Scripts\python.exe" -m pip install --progress-bar on numpy onnxruntime tokenizers gguf soundfile scipy sounddevice; Ok "Ryan-Pakete installieren"
+}
+
 # 4) .env anlegen
 if (-not (Test-Path ".env")) { Copy-Item ".env.example" ".env" }
 

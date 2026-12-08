@@ -1,6 +1,6 @@
 {
-  "build": 9,
-  "version": "1.4.0",
+  "build": 10,
+  "version": "1.5.0",
   "branch": "claude/wonderful-meitner-63rm82",
-  "notes": "Langsame Rechner bekommen automatisch eine schnelle Ersatzstimme; Verknüpfung repariert"
+  "notes": "Ryan ohne Grafikkarte über llama.cpp: viel schneller, auf ARM-Laptops nativ; Microsoft-Stimme entfernt"
 }

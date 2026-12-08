@@ -13,4 +13,3 @@ opencv-python
 psutil
 httpx
 hf_xet
-edge-tts
