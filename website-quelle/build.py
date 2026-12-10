@@ -5,6 +5,8 @@ Aufruf:  python3 website-quelle/build.py
 Schreibt: website/index.html, website/en/index.html, website/da/index.html
 """
 import html
+import json
+import subprocess
 import os
 import sys
 
@@ -69,87 +71,112 @@ def page(T):
     nav = ''.join(f'<a href="#{i}">{e(t)}</a>' for i, t in zip(nav_ids, T['nav']))
 
     # ---------- Hero ----------
-    lines = ''.join(
-        f'<button class="hl" type="button" data-i="{i}" aria-label="{e(prods[i]["name"])}"><span class="no">0{i + 1}</span><span class="w">{e(w)}</span></button>'
-        for i, w in enumerate(T['hero_lines']))
     trust = ''.join(f'<li><b>{e(a)}</b>' + (f' <span>{e(b)}</span>' if b else '') + '</li>' for a, b in T['trust'])
-    hero_vids = ''.join(
-        f'<video class="hv{" on" if i == 0 else ""}" data-i="{i}" muted playsinline preload="{"auto" if i == 0 else "metadata"}" poster="{P}media/{p["key"]}-bed.jpg" aria-label="{e(T["hero_caps"][i])}"><source src="{P}media/{p["key"]}-bed.mp4" type="video/mp4"></video>'
-        for i, p in enumerate(prods))
-    hero_tabs = ''.join(
-        f'<button type="button" class="tab{" on" if i == 0 else ""}" data-i="{i}"><img src="{P}img/{p["key"]}.png" alt="" width="22" height="22"><span>{e(p["name"])}</span><i class="bar"><i></i></i></button>'
-        for i, p in enumerate(prods))
-    ticker_items = ''.join(f'<span>{e(t)}</span>' for t in T['ticker'])
+    fallback_words = ''.join(f'<span>{e(w.upper())}</span>' for w in T['hero_lines'])
+    ticker_items = ''.join(f'<span>{e(t)}</span><i>✕</i>' for t in T['ticker'])
 
-    # ---------- Programme ----------
-    chapters = []
-    for i, p in enumerate(prods):
+    # ---------- Kapitel ----------
+    def feats_html(p):
+        return ''.join(f'<li><span class="n mono">{j + 1:02d}</span><p><b>{e(a)}</b> {e(b)}</p></li>' for j, (a, b) in enumerate(p['feats']))
+
+    def head_html(i, p):
         k = p['key']
-        feats = ''.join(f'<li><span class="n">{i + 1}.{j + 1}</span><p><b>{e(a)}</b> {e(b)}</p></li>' for j, (a, b) in enumerate(p['feats']))
-        stats = ''.join(f'<div><b>{e(v)}</b><span>{e(l)}</span></div>' for v, l in p['stats'])
+        return f"""<div class="ch-head">
+            <span class="ch-no" aria-hidden="true">0{i + 1}</span>
+            <div class="kicker mono"><img src="{P}img/{k}.png" alt="" width="22" height="22">{e(p['kicker'])}</div>
+            <h2 id="h-{k}">{e(p['name'])}</h2>
+            <p class="tag">{e(p['tag'])}</p>
+          </div>"""
+
+    def buy_html(p):
+        k = p['key']
         now, was, _ = T['prices'][k]
-        chapters.append(f'''
-  <section class="chapter c-{k}{' flip' if i % 2 else ''}" id="{p['id']}" aria-labelledby="h-{k}">
-    <div class="wrap">
-      <div class="ch-head reveal">
-        <span class="ch-no" aria-hidden="true">0{i + 1}</span>
-        <div>
-          <div class="kicker"><img src="{P}img/{k}.png" alt="" width="28" height="28">{e(p['kicker'])}</div>
-          <h2 id="h-{k}">{e(p['name'])}</h2>
-          <p class="tag">{e(p['tag'])}</p>
-        </div>
-      </div>
-      <div class="ch-body">
-        <figure class="screen reveal">
-          <div class="chrome"><i></i><i></i><i></i><span>{e(p['name'])}</span><em class="rec">REC</em></div>
-          <video muted playsinline loop preload="none" poster="{P}media/{k}-app.jpg" aria-label="{e(p['cap'])}"><source src="{P}media/{k}-app.mp4" type="video/mp4"></video>
-          <figcaption><span class="mono">{e(p['cap'])}</span><span class="stats">{stats}</span></figcaption>
-        </figure>
-        <div class="ch-text">
-          <ol class="feats reveal">{feats}</ol>
-          <p class="machines reveal">{e(p['machines'])}</p>
-          <div class="ch-buy reveal">
+        return f"""<div class="ch-buy">
             <div class="from"><strong>{e(now)}</strong>{f' <s>{e(was)}</s>' if was else ''}<span>{e(T['once'])} · {e(T['incl'])}</span></div>
-            <a class="btn" href="#{idp}" data-download="{k}">{e(T['try_free'])}</a>
-          </div>
-        </div>
+            <a class="btn solid" href="#{idp}" data-download="{k}">{e(T['try_free'])}</a>
+          </div>"""
+
+    ps, pf, pl = prods
+    hud_stick = f"""<div class="meter" data-meter="stick">
+            <div class="count mono"><b class="m-n">0</b><span>/ <i class="m-t">9.907</i> {e(T['st_unit'])}</span></div>
+            <div class="thread mono"><span class="lbl">{e(T['st_thread'])}</span><i class="sw"></i><span class="tn">–</span></div>
+            <div class="segs"></div>
+          </div>"""
+    hud_fraes = f"""<div class="meter" data-meter="fraes">
+            <div class="count mono"><b class="m-n">0</b><span>%</span></div>
+            <div class="thread mono"><span class="lbl">{e(T['mi_op'])}</span><span class="tn">{e(T['mi_tool'])}</span></div>
+            <div class="gc mono"><span>X <b class="gx">0.0</b></span><span>Y <b class="gy">0.0</b></span><span>Z <b class="gz">5.0</b></span><span>S <b>18000</b></span></div>
+          </div>"""
+    hud_laser = f"""<div class="meter" data-meter="laser">
+            <div class="count mono"><b class="m-n">0</b><span>/ <i class="m-t">200</i> {e(T['la_row'])}</span></div>
+            <div class="thread mono"><span class="lbl">{e(T['la_mode'])}</span><span class="tn">40 W · 3000 mm/min</span></div>
+            <div class="bar"><i></i></div>
+          </div>"""
+
+    def chapter(i, p, stage, hud, real):
+        k = p['key']
+        return f"""
+  <section class="chapter c-{k}" id="{p['id']}" aria-labelledby="h-{k}" data-scene="{k}">
+    <div class="pin">
+      <div class="stage">{stage}</div>
+      <div class="ch-copy">
+          {head_html(i, p)}
+          {hud}
+          <ol class="feats">{feats_html(p)}</ol>
+          <p class="real mono">{e(real)}</p>
+          {buy_html(p)}
       </div>
     </div>
-  </section>''')
+  </section>"""
+
+    chapters = (
+        chapter(0, ps, f'<canvas class="cv-stitch" role="img" aria-label="{e(T["st_real"])}"></canvas>', hud_stick, T['st_real'])
+        + chapter(1, pf, f'<canvas class="cv-mill" role="img" aria-label="{e(T["mi_real"])}" data-word="{e(T["mi_word"])}"></canvas>', hud_fraes, T['mi_real'])
+        + chapter(2, pl, f'<canvas class="cv-laser" role="img" aria-label="{e(T["la_real"])}"></canvas>', hud_laser, T['la_real'])
+    )
+
+    # ---------- Echte Aufnahmen ----------
+    reels = ''.join(f"""
+        <figure class="reel">
+          <div class="chrome mono"><i></i><i></i><i></i><span>{e(p['name'])}</span><em>● REC</em></div>
+          <video muted playsinline loop preload="none" poster="{P}media/{p['key']}-app.jpg" aria-label="{e(p['cap'])}"><source src="{P}media/{p['key']}-app.mp4" type="video/mp4"></video>
+          <figcaption><span>{e(p['cap'])}</span><span class="stats mono">{''.join(f'<b>{e(v)}</b> {e(l)}' + ('<i>/</i>' if n < len(p['stats']) - 1 else '') for n, (v, l) in enumerate(p['stats']))}</span></figcaption>
+        </figure>""" for p in prods)
 
     # ---------- Gemeinsam ----------
-    common = ''.join(f'<li class="reveal"><span class="cn">0{j + 1}</span>{icon(ic)}<h3>{e(h)}</h3><p>{e(t)}</p></li>' for j, (ic, h, t) in enumerate(T['common']))
+    common = ''.join(f'<li><span class="cn mono">0{j + 1}</span>{icon(ic)}<h3>{e(h)}</h3><p>{e(t)}</p></li>' for j, (ic, h, t) in enumerate(T['common']))
 
-    # ---------- Preise ----------
+    # ---------- Preise (Typenschilder) ----------
     tags = []
     for i, p in enumerate(prods):
         k = p['key']
         now, was, ren = T['prices'][k]
         lis = ''.join(f'<li>{e(x)}</li>' for x in T['price_feats'][k])
-        stamp = f'<span class="stamp" aria-label="{e(T["intro"])}"><span>{e(T["intro"])}</span></span>' if was else ''
-        tags.append(f'''
-      <article class="ptag reveal{' hot' if was else ''}">
-        <span class="hole" aria-hidden="true"></span>{stamp}
-        <header><img src="{P}img/{k}.png" alt="" width="40" height="40"><h3>{e(p['name'])}</h3></header>
+        stamp = f'<span class="stamp mono">{e(T["intro"])}</span>' if was else ''
+        tags.append(f"""
+      <article class="plate-p{' hot' if was else ''}" data-tilt>
+        <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>{stamp}
+        <header><span class="mono">TYP {i + 1:02d} · WF-{k.upper()}</span><h3>{e(p['name'])}</h3></header>
         <div class="amount">{e(now)}{f'<s>{e(was)}</s>' if was else ''}</div>
-        <p class="note">{e(T['once'])} · {e(T['incl'])}</p>
+        <p class="note mono">{e(T['once'])} · {e(T['incl'])}</p>
         <ul>{lis}</ul>
         <a class="btn solid" href="#" data-buy="{k}">{e(T['buy'].format(p['name']))}</a>
-        <a class="btn" href="#" data-download="{k}">{e(T['try_free'])}</a>
-        <p class="renew">{e(T['renew'].format(ren))}</p>
-      </article>''')
+        <a class="btn line" href="#" data-download="{k}">{e(T['try_free'])}</a>
+        <p class="renew mono">{e(T['renew'].format(ren))}</p>
+      </article>""")
 
-    steps = ''.join(f'<li class="reveal"><span class="sn">{j + 1}</span><h3>{e(h)}</h3><p>{e(t)}</p></li>' for j, (h, t) in enumerate(T['steps']))
+    steps = ''.join(f'<li><span class="sn">{j + 1}</span><h3>{e(h)}</h3><p>{e(t)}</p></li>' for j, (h, t) in enumerate(T['steps']))
 
     plates = ''.join(
-        f'<div class="plate reveal"><h3><img src="{P}img/{p["key"]}.png" alt="" width="24" height="24">{e(p["name"])}</h3><dl>'
+        f'<div class="spec"><h3><img src="{P}img/{p["key"]}.png" alt="" width="24" height="24">{e(p["name"])}</h3><dl>'
         + ''.join(f'<dt>{e(a)}</dt><dd>{e(b)}</dd>' for a, b in T['specs'][p['key']]) + '</dl></div>'
         for p in prods)
 
-    faq = ''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in T['faq'])
+    faq = ''.join(f'<details><summary><span>{e(q)}</span><i aria-hidden="true"></i></summary><p>{e(a)}</p></details>' for q, a in T['faq'])
     finals = ''.join(f'<a class="btn solid" href="#" data-download="{p["key"]}">{e(T["final_try"].format(p["name"]))}</a>' for p in prods)
     legal = ''.join(f'<a href="{LEGAL}{slug}{T["legal_q"]}">{e(t)}</a>' for t, slug in T['legal'])
     foot_prog = ''.join(f'<a href="#{p["id"]}">{e(p["name"])}</a>' for p in prods) + f'<a href="#{idp}">{e(T["nav"][3])}</a>'
+    cfg = json.dumps({'lang': T['lang'], 'run': T['hud_run'], 'done': T['hud_done'], 'pal': None})
 
     return f'''<!doctype html>
 <html lang="{T['lang']}">
@@ -158,7 +185,7 @@ def page(T):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(T['title'])}</title>
 <meta name="description" content="{e(T['desc'])}">
-<meta name="theme-color" content="#1f2427">
+<meta name="theme-color" content="#0b0c0d">
 <link rel="canonical" href="{T['url']}">
 {alt}
 <link rel="alternate" hreflang="x-default" href="{BASE}">
@@ -173,16 +200,20 @@ def page(T):
 <link rel="icon" href="{P}img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="{P}fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{P}fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{P}media/hero-{T['lang']}.json" as="fetch" crossorigin>
 <script>document.documentElement.classList.add('js')</script>
 {redirect}<link rel="stylesheet" href="{P}style.css">
 </head>
 <body>
 <a class="skip" href="#main">{e(T['skip'])}</a>
+<div class="loader" aria-hidden="true"><div class="ld-in mono"><p>G21 G90 ; mm</p><p>$H ; Referenzfahrt</p><p class="ok">X0 Y0 Z0 ✓</p></div><div class="ld-line"></div></div>
+<div class="cursor" aria-hidden="true"><i></i><span class="mono">X 000.0  Y 000.0</span></div>
+<div class="grain" aria-hidden="true"></div>
 
 <header class="top" id="top">
-  <div class="wrap bar">
+  <div class="bar">
     <a class="logo" href="#main" aria-label="Wunsch-Fabrik">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 1v9M16 22v9M1 16h9M22 16h9" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="#c8642f"/></svg>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 1v9M16 22v9M1 16h9M22 16h9" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="#ff6a1a"/></svg>
       <span>Wunsch-Fabrik</span>
     </a>
     <nav class="nav" aria-label="{e(T['menu'])}">{nav}</nav>
@@ -192,39 +223,44 @@ def page(T):
 </header>
 
 <main id="main">
-  <section class="hero" aria-label="{e(T['hero_eyebrow'])}">
-    <div class="grid-bg" aria-hidden="true"></div>
-    <div class="wrap hero-in">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="dot"></span>{e(T['hero_eyebrow'])}</p>
-        <h1 class="hlines">{lines}</h1>
+  <section class="hero" aria-labelledby="h-hero">
+    <canvas class="hero-gl" aria-hidden="true"></canvas>
+    <div class="hero-fallback" aria-hidden="true">{fallback_words}</div>
+    <div class="hero-ui">
+      <div class="hero-top">
+        <p class="eyebrow mono"><span class="dot"></span>{e(T['hero_eyebrow'])}</p>
+        <div class="hud mono" aria-hidden="true"><span class="hud-s">{e(T['hud_run'])}</span><b class="hud-p">000%</b><span>X <b class="hud-x">000.0</b></span><span>Y <b class="hud-y">000.0</b></span><span>{e(T['hud_power'])} <b>40 W</b></span></div>
+      </div>
+      <h1 id="h-hero" class="sr">{e(' '.join(T['hero_lines']))}</h1>
+      <div class="hero-bottom">
         <p class="lead">{e(T['hero_lead'])}</p>
         <div class="cta">
           <a class="btn solid lg" href="#{idp}">{e(T['hero_cta1'])}</a>
-          <a class="btn ghost lg" href="#stickstudio">{e(T['hero_cta2'])} <span aria-hidden="true">↓</span></a>
+          <a class="btn line lg" href="#stickstudio">{e(T['hero_cta2'])} <span aria-hidden="true">↓</span></a>
         </div>
-        <ul class="trust">{trust}</ul>
+        <ul class="trust mono">{trust}</ul>
       </div>
-      <div class="bed-wrap">
-        <div class="bed" aria-live="off">
-          <div class="ruler rx" aria-hidden="true"></div><div class="ruler ry" aria-hidden="true"></div>
-          <div class="bed-screen">{hero_vids}
-            <div class="cross" aria-hidden="true"><i></i><i></i></div>
-            <div class="readout mono" aria-hidden="true">X <b class="rx-v">000.0</b> Y <b class="ry-v">000.0</b></div>
-          </div>
-          <div class="bed-cap mono"><span class="cap-t">{e(T['hero_caps'][0])}</span><span class="real">● {e(T['hero_real'])}</span></div>
-        </div>
-        <div class="tabs" role="tablist">{hero_tabs}</div>
-      </div>
+      <p class="hint mono" aria-hidden="true"><span class="ring"></span>{e(T['hero_hint'])}</p>
     </div>
-    <div class="ticker" aria-hidden="true"><div class="tk">{ticker_items}{ticker_items}</div></div>
   </section>
-{''.join(chapters)}
 
-  <section class="common dark" aria-labelledby="h-common">
+  <div class="ticker mono" aria-hidden="true"><div class="tk">{ticker_items}{ticker_items}</div></div>
+{chapters}
+
+  <section class="proof" aria-labelledby="h-proof">
+    <div class="proof-head">
+      <p class="eyebrow mono">{e(T['proof_eyebrow'])}</p>
+      <h2 id="h-proof" class="big">{e(T['proof_title'])}</h2>
+      <p class="sub">{e(T['proof_lead'])}</p>
+    </div>
+    <div class="reels">{reels}
+    </div>
+  </section>
+
+  <section class="common" aria-labelledby="h-common">
     <div class="wrap">
-      <p class="eyebrow reveal">{e(T['common_eyebrow'])}</p>
-      <h2 id="h-common" class="big reveal">{e(T['common_title'])}</h2>
+      <p class="eyebrow mono">{e(T['common_eyebrow'])}</p>
+      <h2 id="h-common" class="big split">{e(T['common_title'])}</h2>
       <ul class="cgrid">{common}</ul>
     </div>
   </section>
@@ -232,50 +268,44 @@ def page(T):
   <section class="pricing" id="{idp}" data-section="prices" aria-labelledby="h-prices">
     <div class="wrap">
       <div class="sec-head">
-        <p class="eyebrow reveal">{e(T['prices_eyebrow'])}</p>
-        <h2 id="h-prices" class="big reveal">{e(T['prices_title'])}</h2>
-        <p class="sub reveal">{e(T['prices_lead'])}</p>
+        <p class="eyebrow mono">{e(T['prices_eyebrow'])}</p>
+        <h2 id="h-prices" class="big split">{e(T['prices_title'])}</h2>
+        <p class="sub">{e(T['prices_lead'])}</p>
       </div>
-      <div class="ptags">{''.join(tags)}
+      <div class="plates-p">{''.join(tags)}
       </div>
     </div>
   </section>
 
   <section class="steps" aria-labelledby="h-steps">
     <div class="wrap">
-      <p class="eyebrow reveal">{e(T['steps_eyebrow'])}</p>
-      <h2 id="h-steps" class="big reveal">{e(T['steps_title'])}</h2>
-      <div class="track">
-        <svg class="path" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 H1000" /></svg>
-        <ol>{steps}</ol>
-      </div>
+      <p class="eyebrow mono">{e(T['steps_eyebrow'])}</p>
+      <h2 id="h-steps" class="big split">{e(T['steps_title'])}</h2>
+      <ol class="track">{steps}</ol>
     </div>
   </section>
 
   <section class="specs" aria-labelledby="h-specs">
     <div class="wrap">
-      <p class="eyebrow reveal">{e(T['specs_eyebrow'])}</p>
-      <h2 id="h-specs" class="big reveal">{e(T['specs_title'])}</h2>
-      <div class="plates">{plates}</div>
-      <p class="sys reveal">{T['sysreq']}</p>
+      <p class="eyebrow mono">{e(T['specs_eyebrow'])}</p>
+      <h2 id="h-specs" class="big split">{e(T['specs_title'])}</h2>
+      <div class="spec-grid">{plates}</div>
+      <p class="sys">{T['sysreq']}</p>
     </div>
   </section>
 
   <section class="faq" id="{idf}" aria-labelledby="h-faq">
     <div class="wrap faq-in">
-      <div class="faq-head"><p class="eyebrow">{e(T['faq_eyebrow'])}</p><h2 id="h-faq" class="big">{e(T['faq_title'])}</h2></div>
+      <div class="faq-head"><p class="eyebrow mono">{e(T['faq_eyebrow'])}</p><h2 id="h-faq" class="big">{e(T['faq_title'])}</h2></div>
       <div class="faq-list">{faq}</div>
     </div>
   </section>
 
-  <section class="final dark" aria-labelledby="h-final">
-    <div class="final-vids" aria-hidden="true">
-      {''.join(f'<video muted playsinline loop preload="none" poster="{P}media/{p["key"]}-bed.jpg"><source src="{P}media/{p["key"]}-bed.mp4" type="video/mp4"></video>' for p in prods)}
-    </div>
+  <section class="final" aria-labelledby="h-final">
     <div class="wrap final-in">
-      <h2 id="h-final" class="huge reveal">{e(T['final_title'])}</h2>
-      <p class="reveal">{e(T['final_lead'])}</p>
-      <div class="cta reveal">{finals}</div>
+      <h2 id="h-final" class="huge split">{e(T['final_title'])}</h2>
+      <p>{e(T['final_lead'])}</p>
+      <div class="cta">{finals}</div>
     </div>
   </section>
 </main>
@@ -295,14 +325,23 @@ def page(T):
   </div>
 </footer>
 
+<script>window.WF={cfg};window.WF.base='{P}';</script>
 <script src="{P}links.js"></script>
-<script src="{P}site.js"></script>
+<script type="module" src="{P}app.js"></script>
 </body>
 </html>
 '''
 
 
 def main():
+    import heropfade
+    for T in SPRACHEN:
+        heropfade.build(T['hero_lines'], os.path.join(ROOT, 'media', f"hero-{T['lang']}.json"))
+    here = os.path.dirname(os.path.abspath(__file__))
+    if os.path.isdir(os.path.join(here, 'node_modules')):
+        subprocess.run(['npm', 'run', '--silent', 'build'], cwd=here, check=True)
+    else:
+        print('Hinweis: app.js nicht neu gebaut (vorher „npm install“ in website-quelle).')
     for T in SPRACHEN:
         d = os.path.join(ROOT, T['path'])
         os.makedirs(d, exist_ok=True)

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wunsch-Fabrik – Embroidery, CNC and Laser Software</title>
 <meta name="description" content="StickStudio, FräsStudio and LaserStudio: professional software for embroidery machines, CNC routers and laser engravers. Buy once, use forever – try it free for 14 days.">
-<meta name="theme-color" content="#1f2427">
+<meta name="theme-color" content="#0b0c0d">
 <link rel="canonical" href="https://wunsch-fabrik.dk/en/">
 <link rel="alternate" hreflang="de" href="https://wunsch-fabrik.dk/">
 <link rel="alternate" hreflang="en" href="https://wunsch-fabrik.dk/en/">
@@ -23,16 +23,20 @@
 <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../media/hero-en.json" as="fetch" crossorigin>
 <script>document.documentElement.classList.add('js')</script>
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<div class="loader" aria-hidden="true"><div class="ld-in mono"><p>G21 G90 ; mm</p><p>$H ; Referenzfahrt</p><p class="ok">X0 Y0 Z0 ✓</p></div><div class="ld-line"></div></div>
+<div class="cursor" aria-hidden="true"><i></i><span class="mono">X 000.0  Y 000.0</span></div>
+<div class="grain" aria-hidden="true"></div>
 
 <header class="top" id="top">
-  <div class="wrap bar">
+  <div class="bar">
     <a class="logo" href="#main" aria-label="Wunsch-Fabrik">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 1v9M16 22v9M1 16h9M22 16h9" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="#c8642f"/></svg>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 1v9M16 22v9M1 16h9M22 16h9" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="#ff6a1a"/></svg>
       <span>Wunsch-Fabrik</span>
     </a>
     <nav class="nav" aria-label="Menu"><a href="#stickstudio">StickStudio</a><a href="#fraesstudio">FräsStudio</a><a href="#laserstudio">LaserStudio</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
@@ -42,161 +46,172 @@
 </header>
 
 <main id="main">
-  <section class="hero" aria-label="Software for workshops, embroidery and makers">
-    <div class="grid-bg" aria-hidden="true"></div>
-    <div class="wrap hero-in">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="dot"></span>Software for workshops, embroidery and makers</p>
-        <h1 class="hlines"><button class="hl" type="button" data-i="0" aria-label="StickStudio"><span class="no">01</span><span class="w">Embroider.</span></button><button class="hl" type="button" data-i="1" aria-label="FräsStudio"><span class="no">02</span><span class="w">Carve.</span></button><button class="hl" type="button" data-i="2" aria-label="LaserStudio"><span class="no">03</span><span class="w">Laser.</span></button></h1>
+  <section class="hero" aria-labelledby="h-hero">
+    <canvas class="hero-gl" aria-hidden="true"></canvas>
+    <div class="hero-fallback" aria-hidden="true"><span>EMBROIDER.</span><span>CARVE.</span><span>LASER.</span></div>
+    <div class="hero-ui">
+      <div class="hero-top">
+        <p class="eyebrow mono"><span class="dot"></span>Software for workshops, embroidery and makers</p>
+        <div class="hud mono" aria-hidden="true"><span class="hud-s">Engraving</span><b class="hud-p">000%</b><span>X <b class="hud-x">000.0</b></span><span>Y <b class="hud-y">000.0</b></span><span>Power <b>40 W</b></span></div>
+      </div>
+      <h1 id="h-hero" class="sr">Embroider. Carve. Laser.</h1>
+      <div class="hero-bottom">
         <p class="lead">Three programs for your machines: design, check the preview, start right away. Buy once, use forever – no subscription, no forced cloud.</p>
         <div class="cta">
           <a class="btn solid lg" href="#pricing">Try free for 14 days</a>
-          <a class="btn ghost lg" href="#stickstudio">See the programs <span aria-hidden="true">↓</span></a>
+          <a class="btn line lg" href="#stickstudio">See the programs <span aria-hidden="true">↓</span></a>
         </div>
-        <ul class="trust"><li><b>Buy, don’t rent</b> <span>it’s yours</span></li><li><b>1 year of updates</b> <span>included</span></li><li><b>Windows · Mac · Linux</b></li><li><b>Deutsch · English · Dansk</b></li></ul>
+        <ul class="trust mono"><li><b>Buy, don’t rent</b> <span>it’s yours</span></li><li><b>1 year of updates</b> <span>included</span></li><li><b>Windows · Mac · Linux</b></li><li><b>Deutsch · English · Dansk</b></li></ul>
       </div>
-      <div class="bed-wrap">
-        <div class="bed" aria-live="off">
-          <div class="ruler rx" aria-hidden="true"></div><div class="ruler ry" aria-hidden="true"></div>
-          <div class="bed-screen"><video class="hv on" data-i="0" muted playsinline preload="auto" poster="../media/stick-bed.jpg" aria-label="StickStudio · stitch simulation"><source src="../media/stick-bed.mp4" type="video/mp4"></video><video class="hv" data-i="1" muted playsinline preload="metadata" poster="../media/fraes-bed.jpg" aria-label="FräsStudio · 3D preview"><source src="../media/fraes-bed.mp4" type="video/mp4"></video><video class="hv" data-i="2" muted playsinline preload="metadata" poster="../media/laser-bed.jpg" aria-label="LaserStudio · preview with run time"><source src="../media/laser-bed.mp4" type="video/mp4"></video>
-            <div class="cross" aria-hidden="true"><i></i><i></i></div>
-            <div class="readout mono" aria-hidden="true">X <b class="rx-v">000.0</b> Y <b class="ry-v">000.0</b></div>
-          </div>
-          <div class="bed-cap mono"><span class="cap-t">StickStudio · stitch simulation</span><span class="real">● Real screen recording from the program</span></div>
-        </div>
-        <div class="tabs" role="tablist"><button type="button" class="tab on" data-i="0"><img src="../img/stick.png" alt="" width="22" height="22"><span>StickStudio</span><i class="bar"><i></i></i></button><button type="button" class="tab" data-i="1"><img src="../img/fraes.png" alt="" width="22" height="22"><span>FräsStudio</span><i class="bar"><i></i></i></button><button type="button" class="tab" data-i="2"><img src="../img/laser.png" alt="" width="22" height="22"><span>LaserStudio</span><i class="bar"><i></i></i></button></div>
-      </div>
+      <p class="hint mono" aria-hidden="true"><span class="ring"></span>Move your mouse or finger across the board – the laser follows you.</p>
     </div>
-    <div class="ticker" aria-hidden="true"><div class="tk"><span>DST</span><span>PES</span><span>JEF</span><span>EXP</span><span>GRBL</span><span>Texi 1501</span><span>Twotrees TTC450</span><span>Mecpow X5</span><span>USB</span><span>Wi-Fi</span><span>G-code</span><span>SVG</span><span>DXF</span><span>STL</span><span>No subscription</span><span>Offline</span><span>14-day trial</span><span>DST</span><span>PES</span><span>JEF</span><span>EXP</span><span>GRBL</span><span>Texi 1501</span><span>Twotrees TTC450</span><span>Mecpow X5</span><span>USB</span><span>Wi-Fi</span><span>G-code</span><span>SVG</span><span>DXF</span><span>STL</span><span>No subscription</span><span>Offline</span><span>14-day trial</span></div></div>
   </section>
 
-  <section class="chapter c-stick" id="stickstudio" aria-labelledby="h-stick">
-    <div class="wrap">
-      <div class="ch-head reveal">
-        <span class="ch-no" aria-hidden="true">01</span>
-        <div>
-          <div class="kicker"><img src="../img/stick.png" alt="" width="28" height="28">Embroidery software</div>
-          <h2 id="h-stick">StickStudio</h2>
-          <p class="tag">From logo to finished stitch file – digitized quickly and cleanly.</p>
-        </div>
-      </div>
-      <div class="ch-body">
-        <figure class="screen reveal">
-          <div class="chrome"><i></i><i></i><i></i><span>StickStudio</span><em class="rec">REC</em></div>
-          <video muted playsinline loop preload="none" poster="../media/stick-app.jpg" aria-label="Stitch simulation: exactly how the machine will sew it – color by color."><source src="../media/stick-app.mp4" type="video/mp4"></video>
-          <figcaption><span class="mono">Stitch simulation: exactly how the machine will sew it – color by color.</span><span class="stats"><div><b>9,907</b><span>stitches</span></div><div><b>4</b><span>thread colors</span></div><div><b>7</b><span>trims</span></div></span></figcaption>
-        </figure>
-        <div class="ch-text">
-          <ol class="feats reveal"><li><span class="n">1.1</span><p><b>Satin, fill, running and triple stitch</b> with short stitches on tight curves</p></li><li><span class="n">1.2</span><p><b>28 ready-made embroidery fonts</b> – also on an arc, with satin stitches across the stroke</p></li><li><span class="n">1.3</span><p><b>Auto-digitizing</b> from images and logos</p></li><li><span class="n">1.4</span><p><b>Fewer trims:</b> hidden travel runs and an optimized stitch order</p></li><li><span class="n">1.5</span><p><b>Fabric assistant</b> – stabilizer, needle and stitch density matched to the material</p></li><li><span class="n">1.6</span><p><b>Garment templates</b> (T-shirt, polo, hoodie, cap) for customer previews</p></li></ol>
-          <p class="machines reveal">Formats: DST (Tajima, e.g. Texi), PES (Brother), JEF (Janome), EXP (Melco/Bernina)</p>
-          <div class="ch-buy reveal">
+  <div class="ticker mono" aria-hidden="true"><div class="tk"><span>DST</span><i>✕</i><span>PES</span><i>✕</i><span>JEF</span><i>✕</i><span>EXP</span><i>✕</i><span>GRBL</span><i>✕</i><span>Texi 1501</span><i>✕</i><span>Twotrees TTC450</span><i>✕</i><span>Mecpow X5</span><i>✕</i><span>USB</span><i>✕</i><span>Wi-Fi</span><i>✕</i><span>G-code</span><i>✕</i><span>SVG</span><i>✕</i><span>DXF</span><i>✕</i><span>STL</span><i>✕</i><span>No subscription</span><i>✕</i><span>Offline</span><i>✕</i><span>14-day trial</span><i>✕</i><span>DST</span><i>✕</i><span>PES</span><i>✕</i><span>JEF</span><i>✕</i><span>EXP</span><i>✕</i><span>GRBL</span><i>✕</i><span>Texi 1501</span><i>✕</i><span>Twotrees TTC450</span><i>✕</i><span>Mecpow X5</span><i>✕</i><span>USB</span><i>✕</i><span>Wi-Fi</span><i>✕</i><span>G-code</span><i>✕</i><span>SVG</span><i>✕</i><span>DXF</span><i>✕</i><span>STL</span><i>✕</i><span>No subscription</span><i>✕</i><span>Offline</span><i>✕</i><span>14-day trial</span><i>✕</i></div></div>
+
+  <section class="chapter c-stick" id="stickstudio" aria-labelledby="h-stick" data-scene="stick">
+    <div class="pin">
+      <div class="stage"><canvas class="cv-stitch" role="img" aria-label="Real stitch data from StickStudio – auto-digitising an emblem, 150 mm."></canvas></div>
+      <div class="ch-copy">
+          <div class="ch-head">
+            <span class="ch-no" aria-hidden="true">01</span>
+            <div class="kicker mono"><img src="../img/stick.png" alt="" width="22" height="22">Embroidery software</div>
+            <h2 id="h-stick">StickStudio</h2>
+            <p class="tag">From logo to finished stitch file – digitized quickly and cleanly.</p>
+          </div>
+          <div class="meter" data-meter="stick">
+            <div class="count mono"><b class="m-n">0</b><span>/ <i class="m-t">9.907</i> stitches</span></div>
+            <div class="thread mono"><span class="lbl">Thread</span><i class="sw"></i><span class="tn">–</span></div>
+            <div class="segs"></div>
+          </div>
+          <ol class="feats"><li><span class="n mono">01</span><p><b>Satin, fill, running and triple stitch</b> with short stitches on tight curves</p></li><li><span class="n mono">02</span><p><b>28 ready-made embroidery fonts</b> – also on an arc, with satin stitches across the stroke</p></li><li><span class="n mono">03</span><p><b>Auto-digitizing</b> from images and logos</p></li><li><span class="n mono">04</span><p><b>Fewer trims:</b> hidden travel runs and an optimized stitch order</p></li><li><span class="n mono">05</span><p><b>Fabric assistant</b> – stabilizer, needle and stitch density matched to the material</p></li><li><span class="n mono">06</span><p><b>Garment templates</b> (T-shirt, polo, hoodie, cap) for customer previews</p></li></ol>
+          <p class="real mono">Real stitch data from StickStudio – auto-digitising an emblem, 150 mm.</p>
+          <div class="ch-buy">
             <div class="from"><strong>€199</strong><span>one-time · incl. 1 year of updates</span></div>
-            <a class="btn" href="#pricing" data-download="stick">Try for free</a>
+            <a class="btn solid" href="#pricing" data-download="stick">Try for free</a>
           </div>
-        </div>
       </div>
     </div>
   </section>
-  <section class="chapter c-fraes flip" id="fraesstudio" aria-labelledby="h-fraes">
-    <div class="wrap">
-      <div class="ch-head reveal">
-        <span class="ch-no" aria-hidden="true">02</span>
-        <div>
-          <div class="kicker"><img src="../img/fraes.png" alt="" width="28" height="28">CAD + CAM + machine control</div>
-          <h2 id="h-fraes">FräsStudio</h2>
-          <p class="tag">Draw, generate toolpaths, check them in 3D and start cutting – all in one program.</p>
-        </div>
-      </div>
-      <div class="ch-body">
-        <figure class="screen reveal">
-          <div class="chrome"><i></i><i></i><i></i><span>FräsStudio</span><em class="rec">REC</em></div>
-          <video muted playsinline loop preload="none" poster="../media/fraes-app.jpg" aria-label="3D preview: V-carving, drilling and cut-out – before a single chip flies."><source src="../media/fraes-app.mp4" type="video/mp4"></video>
-          <figcaption><span class="mono">3D preview: V-carving, drilling and cut-out – before a single chip flies.</span><span class="stats"><div><b>4</b><span>operations</span></div><div><b>2</b><span>tools</span></div><div><b>3D</b><span>material removal</span></div></span></figcaption>
-        </figure>
-        <div class="ch-text">
-          <ol class="feats reveal"><li><span class="n">2.1</span><p><b>Profile, pocket, drilling and surfacing</b> with tabs, ramps and finishing passes</p></li><li><span class="n">2.2</span><p><b>V-carving</b> with true depth calculation for razor-sharp lettering</p></li><li><span class="n">2.3</span><p><b>3D reliefs</b> from images and STL models – or generated by AI from ordinary photos</p></li><li><span class="n">2.4</span><p><b>3D material-removal preview</b> with run time and warnings</p></li><li><span class="n">2.5</span><p><b>Control your machine directly</b> via USB or Wi-Fi: set zero, probe, change tools</p></li><li><span class="n">2.6</span><p><b>Overhead camera</b> – place designs precisely on the real workpiece</p></li></ol>
-          <p class="machines reveal">For GRBL routers, e.g. Twotrees TTC450 (also with 500 W and 800 W spindles)</p>
-          <div class="ch-buy reveal">
+  <section class="chapter c-fraes" id="fraesstudio" aria-labelledby="h-fraes" data-scene="fraes">
+    <div class="pin">
+      <div class="stage"><canvas class="cv-mill" role="img" aria-label="Real toolpath logic: row by row, zigzag, just like FräsStudio." data-word="WORKSHOP"></canvas></div>
+      <div class="ch-copy">
+          <div class="ch-head">
+            <span class="ch-no" aria-hidden="true">02</span>
+            <div class="kicker mono"><img src="../img/fraes.png" alt="" width="22" height="22">CAD + CAM + machine control</div>
+            <h2 id="h-fraes">FräsStudio</h2>
+            <p class="tag">Draw, generate toolpaths, check them in 3D and start cutting – all in one program.</p>
+          </div>
+          <div class="meter" data-meter="fraes">
+            <div class="count mono"><b class="m-n">0</b><span>%</span></div>
+            <div class="thread mono"><span class="lbl">Pocket · depth 7 mm</span><span class="tn">End mill Ø 6 mm</span></div>
+            <div class="gc mono"><span>X <b class="gx">0.0</b></span><span>Y <b class="gy">0.0</b></span><span>Z <b class="gz">5.0</b></span><span>S <b>18000</b></span></div>
+          </div>
+          <ol class="feats"><li><span class="n mono">01</span><p><b>Profile, pocket, drilling and surfacing</b> with tabs, ramps and finishing passes</p></li><li><span class="n mono">02</span><p><b>V-carving</b> with true depth calculation for razor-sharp lettering</p></li><li><span class="n mono">03</span><p><b>3D reliefs</b> from images and STL models – or generated by AI from ordinary photos</p></li><li><span class="n mono">04</span><p><b>3D material-removal preview</b> with run time and warnings</p></li><li><span class="n mono">05</span><p><b>Control your machine directly</b> via USB or Wi-Fi: set zero, probe, change tools</p></li><li><span class="n mono">06</span><p><b>Overhead camera</b> – place designs precisely on the real workpiece</p></li></ol>
+          <p class="real mono">Real toolpath logic: row by row, zigzag, just like FräsStudio.</p>
+          <div class="ch-buy">
             <div class="from"><strong>€129</strong><span>one-time · incl. 1 year of updates</span></div>
-            <a class="btn" href="#pricing" data-download="fraes">Try for free</a>
+            <a class="btn solid" href="#pricing" data-download="fraes">Try for free</a>
           </div>
-        </div>
       </div>
     </div>
   </section>
-  <section class="chapter c-laser" id="laserstudio" aria-labelledby="h-laser">
-    <div class="wrap">
-      <div class="ch-head reveal">
-        <span class="ch-no" aria-hidden="true">03</span>
-        <div>
-          <div class="kicker"><img src="../img/laser.png" alt="" width="28" height="28">Laser software with camera</div>
-          <h2 id="h-laser">LaserStudio</h2>
-          <p class="tag">Engrave and cut like the big-name programs – only simpler.</p>
-        </div>
-      </div>
-      <div class="ch-body">
-        <figure class="screen reveal">
-          <div class="chrome"><i></i><i></i><i></i><span>LaserStudio</span><em class="rec">REC</em></div>
-          <video muted playsinline loop preload="none" poster="../media/laser-app.jpg" aria-label="Preview with run time: engrave, score, cut out – in the real order."><source src="../media/laser-app.mp4" type="video/mp4"></video>
-          <figcaption><span class="mono">Preview with run time: engrave, score, cut out – in the real order.</span><span class="stats"><div><b>5:30</b><span>min run time</span></div><div><b>3</b><span>layers</span></div><div><b>5.17 m</b><span>burn path</span></div></span></figcaption>
-        </figure>
-        <div class="ch-text">
-          <ol class="feats reveal"><li><span class="n">3.1</span><p><b>Layers by color:</b> line, fill, offset fill and image, each with its own settings</p></li><li><span class="n">3.2</span><p><b>Photo engraving</b> with 9 dithering modes (Jarvis, Stucki, grayscale …)</p></li><li><span class="n">3.3</span><p><b>Camera alignment</b> with height compensation – no re-aligning for thicker material</p></li><li><span class="n">3.4</span><p><b>Material test and material library</b> with starting values for your laser</p></li><li><span class="n">3.5</span><p><b>Framing, tabs, kerf compensation,</b> text on an arc, serial numbers</p></li><li><span class="n">3.6</span><p><b>Preview with run time</b> – see exactly what will be burned before the laser fires</p></li></ol>
-          <p class="machines reveal">For GRBL lasers, e.g. Mecpow X5 / X5 Pro, diode lasers and CO2 lasers with a GRBL controller</p>
-          <div class="ch-buy reveal">
-            <div class="from"><strong>€59</strong> <s>€79</s><span>one-time · incl. 1 year of updates</span></div>
-            <a class="btn" href="#pricing" data-download="laser">Try for free</a>
+  <section class="chapter c-laser" id="laserstudio" aria-labelledby="h-laser" data-scene="laser">
+    <div class="pin">
+      <div class="stage"><canvas class="cv-laser" role="img" aria-label="Dithered with Jarvis error diffusion – one of the 9 raster modes in LaserStudio."></canvas></div>
+      <div class="ch-copy">
+          <div class="ch-head">
+            <span class="ch-no" aria-hidden="true">03</span>
+            <div class="kicker mono"><img src="../img/laser.png" alt="" width="22" height="22">Laser software with camera</div>
+            <h2 id="h-laser">LaserStudio</h2>
+            <p class="tag">Engrave and cut like the big-name programs – only simpler.</p>
           </div>
-        </div>
+          <div class="meter" data-meter="laser">
+            <div class="count mono"><b class="m-n">0</b><span>/ <i class="m-t">200</i> Row</span></div>
+            <div class="thread mono"><span class="lbl">Photo (raster) · Jarvis</span><span class="tn">40 W · 3000 mm/min</span></div>
+            <div class="bar"><i></i></div>
+          </div>
+          <ol class="feats"><li><span class="n mono">01</span><p><b>Layers by color:</b> line, fill, offset fill and image, each with its own settings</p></li><li><span class="n mono">02</span><p><b>Photo engraving</b> with 9 dithering modes (Jarvis, Stucki, grayscale …)</p></li><li><span class="n mono">03</span><p><b>Camera alignment</b> with height compensation – no re-aligning for thicker material</p></li><li><span class="n mono">04</span><p><b>Material test and material library</b> with starting values for your laser</p></li><li><span class="n mono">05</span><p><b>Framing, tabs, kerf compensation,</b> text on an arc, serial numbers</p></li><li><span class="n mono">06</span><p><b>Preview with run time</b> – see exactly what will be burned before the laser fires</p></li></ol>
+          <p class="real mono">Dithered with Jarvis error diffusion – one of the 9 raster modes in LaserStudio.</p>
+          <div class="ch-buy">
+            <div class="from"><strong>€59</strong> <s>€79</s><span>one-time · incl. 1 year of updates</span></div>
+            <a class="btn solid" href="#pricing" data-download="laser">Try for free</a>
+          </div>
       </div>
     </div>
   </section>
 
-  <section class="common dark" aria-labelledby="h-common">
+  <section class="proof" aria-labelledby="h-proof">
+    <div class="proof-head">
+      <p class="eyebrow mono">Straight from the programs</p>
+      <h2 id="h-proof" class="big">No mock-ups. Screen recordings.</h2>
+      <p class="sub">Everything you saw above, the programs really do. These previews run straight out of StickStudio, FräsStudio and LaserStudio.</p>
+    </div>
+    <div class="reels">
+        <figure class="reel">
+          <div class="chrome mono"><i></i><i></i><i></i><span>StickStudio</span><em>● REC</em></div>
+          <video muted playsinline loop preload="none" poster="../media/stick-app.jpg" aria-label="Stitch simulation: exactly how the machine will sew it – color by color."><source src="../media/stick-app.mp4" type="video/mp4"></video>
+          <figcaption><span>Stitch simulation: exactly how the machine will sew it – color by color.</span><span class="stats mono"><b>9,907</b> stitches<i>/</i><b>4</b> thread colors<i>/</i><b>7</b> trims</span></figcaption>
+        </figure>
+        <figure class="reel">
+          <div class="chrome mono"><i></i><i></i><i></i><span>FräsStudio</span><em>● REC</em></div>
+          <video muted playsinline loop preload="none" poster="../media/fraes-app.jpg" aria-label="3D preview: V-carving, drilling and cut-out – before a single chip flies."><source src="../media/fraes-app.mp4" type="video/mp4"></video>
+          <figcaption><span>3D preview: V-carving, drilling and cut-out – before a single chip flies.</span><span class="stats mono"><b>4</b> operations<i>/</i><b>2</b> tools<i>/</i><b>3D</b> material removal</span></figcaption>
+        </figure>
+        <figure class="reel">
+          <div class="chrome mono"><i></i><i></i><i></i><span>LaserStudio</span><em>● REC</em></div>
+          <video muted playsinline loop preload="none" poster="../media/laser-app.jpg" aria-label="Preview with run time: engrave, score, cut out – in the real order."><source src="../media/laser-app.mp4" type="video/mp4"></video>
+          <figcaption><span>Preview with run time: engrave, score, cut out – in the real order.</span><span class="stats mono"><b>5:30</b> min run time<i>/</i><b>3</b> layers<i>/</i><b>5.17 m</b> burn path</span></figcaption>
+        </figure>
+    </div>
+  </section>
+
+  <section class="common" aria-labelledby="h-common">
     <div class="wrap">
-      <p class="eyebrow reveal">What all three programs have in common</p>
-      <h2 id="h-common" class="big reveal">Built for the workshop, not for subscriptions.</h2>
-      <ul class="cgrid"><li class="reveal"><span class="cn">01</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3m-3.5 3.5 2.5 2.5M14 9l2 2"/></svg><h3>Buy once, use forever</h3><p>No subscription. Your version keeps working for good – even if you never renew updates.</p></li><li class="reveal"><span class="cn">02</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5m6-5v5M6 8h12v3a6 6 0 0 1-12 0V8zm6 9v4"/></svg><h3>Straight to the machine</h3><p>USB or Wi-Fi, no extra software needed. Or save the file and transfer it by SD card or USB stick.</p></li><li class="reveal"><span class="cn">03</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><h3>Preview before every run</h3><p>See stitches, toolpaths and laser paths in advance – with run time and warnings.</p></li><li class="reveal"><span class="cn">04</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.1 9.5 4.3 4.3 0 0 0 7 18z"/><path d="m3 3 18 18"/></svg><h3>Works offline</h3><p>Your data stays on your computer. The license only needs to go online every now and then.</p></li><li class="reveal"><span class="cn">05</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1.5"/><path d="M6 18h6m-3-4v4"/><rect x="17" y="8" width="5" height="11" rx="1.2"/></svg><h3>Two devices per license</h3><p>Workshop PC and laptop – one license covers two computers, and you can move it yourself at any time.</p></li><li class="reveal"><span class="cn">06</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><h3>Deutsch, English, Dansk</h3><p>All three programs come in English, German and Danish – switch right inside the program. Plus clear controls, built-in hints, a manual and tips for your machine.</p></li></ul>
+      <p class="eyebrow mono">What all three programs have in common</p>
+      <h2 id="h-common" class="big split">Built for the workshop, not for subscriptions.</h2>
+      <ul class="cgrid"><li><span class="cn mono">01</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3m-3.5 3.5 2.5 2.5M14 9l2 2"/></svg><h3>Buy once, use forever</h3><p>No subscription. Your version keeps working for good – even if you never renew updates.</p></li><li><span class="cn mono">02</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5m6-5v5M6 8h12v3a6 6 0 0 1-12 0V8zm6 9v4"/></svg><h3>Straight to the machine</h3><p>USB or Wi-Fi, no extra software needed. Or save the file and transfer it by SD card or USB stick.</p></li><li><span class="cn mono">03</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><h3>Preview before every run</h3><p>See stitches, toolpaths and laser paths in advance – with run time and warnings.</p></li><li><span class="cn mono">04</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.1 9.5 4.3 4.3 0 0 0 7 18z"/><path d="m3 3 18 18"/></svg><h3>Works offline</h3><p>Your data stays on your computer. The license only needs to go online every now and then.</p></li><li><span class="cn mono">05</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1.5"/><path d="M6 18h6m-3-4v4"/><rect x="17" y="8" width="5" height="11" rx="1.2"/></svg><h3>Two devices per license</h3><p>Workshop PC and laptop – one license covers two computers, and you can move it yourself at any time.</p></li><li><span class="cn mono">06</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><h3>Deutsch, English, Dansk</h3><p>All three programs come in English, German and Danish – switch right inside the program. Plus clear controls, built-in hints, a manual and tips for your machine.</p></li></ul>
     </div>
   </section>
 
   <section class="pricing" id="pricing" data-section="prices" aria-labelledby="h-prices">
     <div class="wrap">
       <div class="sec-head">
-        <p class="eyebrow reveal">Pricing</p>
-        <h2 id="h-prices" class="big reveal">One fair price. Paid once.</h2>
-        <p class="sub reveal">Buy each program on its own – only what you need. All prices are final and include VAT. Try everything free for 14 days first, with no limitations.</p>
+        <p class="eyebrow mono">Pricing</p>
+        <h2 id="h-prices" class="big split">One fair price. Paid once.</h2>
+        <p class="sub">Buy each program on its own – only what you need. All prices are final and include VAT. Try everything free for 14 days first, with no limitations.</p>
       </div>
-      <div class="ptags">
-      <article class="ptag reveal">
-        <span class="hole" aria-hidden="true"></span>
-        <header><img src="../img/stick.png" alt="" width="40" height="40"><h3>StickStudio</h3></header>
+      <div class="plates-p">
+      <article class="plate-p" data-tilt>
+        <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
+        <header><span class="mono">TYP 01 · WF-STICK</span><h3>StickStudio</h3></header>
         <div class="amount">€199</div>
-        <p class="note">one-time · incl. 1 year of updates</p>
+        <p class="note mono">one-time · incl. 1 year of updates</p>
         <ul><li>All stitch types and tools</li><li>28 embroidery fonts, text on an arc</li><li>DST, PES, JEF, EXP</li><li>Auto-digitizing</li><li>2 devices per license</li></ul>
         <a class="btn solid" href="#" data-buy="stick">Buy StickStudio</a>
-        <a class="btn" href="#" data-download="stick">Try for free</a>
-        <p class="renew">Update renewal: €49 / year (optional)</p>
+        <a class="btn line" href="#" data-download="stick">Try for free</a>
+        <p class="renew mono">Update renewal: €49 / year (optional)</p>
       </article>
-      <article class="ptag reveal">
-        <span class="hole" aria-hidden="true"></span>
-        <header><img src="../img/fraes.png" alt="" width="40" height="40"><h3>FräsStudio</h3></header>
+      <article class="plate-p" data-tilt>
+        <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
+        <header><span class="mono">TYP 02 · WF-FRAES</span><h3>FräsStudio</h3></header>
         <div class="amount">€129</div>
-        <p class="note">one-time · incl. 1 year of updates</p>
+        <p class="note mono">one-time · incl. 1 year of updates</p>
         <ul><li>2D, 2.5D, V-carving and 3D relief</li><li>AI depth from photos</li><li>3D preview with run time</li><li>Machine control via USB/Wi-Fi</li><li>2 devices per license</li></ul>
         <a class="btn solid" href="#" data-buy="fraes">Buy FräsStudio</a>
-        <a class="btn" href="#" data-download="fraes">Try for free</a>
-        <p class="renew">Update renewal: €39 / year (optional)</p>
+        <a class="btn line" href="#" data-download="fraes">Try for free</a>
+        <p class="renew mono">Update renewal: €39 / year (optional)</p>
       </article>
-      <article class="ptag reveal hot">
-        <span class="hole" aria-hidden="true"></span><span class="stamp" aria-label="Introductory price"><span>Introductory price</span></span>
-        <header><img src="../img/laser.png" alt="" width="40" height="40"><h3>LaserStudio</h3></header>
+      <article class="plate-p hot" data-tilt>
+        <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i><span class="stamp mono">Introductory price</span>
+        <header><span class="mono">TYP 03 · WF-LASER</span><h3>LaserStudio</h3></header>
         <div class="amount">€59<s>€79</s></div>
-        <p class="note">one-time · incl. 1 year of updates</p>
+        <p class="note mono">one-time · incl. 1 year of updates</p>
         <ul><li>Layers, fills, photo engraving</li><li>Camera with height compensation</li><li>Material test and material library</li><li>Laser control, framing, preview</li><li>2 devices per license</li></ul>
         <a class="btn solid" href="#" data-buy="laser">Buy LaserStudio</a>
-        <a class="btn" href="#" data-download="laser">Try for free</a>
-        <p class="renew">Update renewal: €29 / year (optional)</p>
+        <a class="btn line" href="#" data-download="laser">Try for free</a>
+        <p class="renew mono">Update renewal: €29 / year (optional)</p>
       </article>
       </div>
     </div>
@@ -204,39 +219,33 @@
 
   <section class="steps" aria-labelledby="h-steps">
     <div class="wrap">
-      <p class="eyebrow reveal">How it works</p>
-      <h2 id="h-steps" class="big reveal">Try it, buy it, get going.</h2>
-      <div class="track">
-        <svg class="path" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 H1000" /></svg>
-        <ol><li class="reveal"><span class="sn">1</span><h3>Download</h3><p>Install the program and test every feature for 14 days – no sign-up, no payment details.</p></li><li class="reveal"><span class="sn">2</span><h3>Buy</h3><p>Pay securely by card, PayPal or Apple Pay. Your license key arrives instantly by email.</p></li><li class="reveal"><span class="sn">3</span><h3>Activate</h3><p>Enter the key – done. You only need internet once; after that it runs offline for up to 30 days.</p></li><li class="reveal"><span class="sn">4</span><h3>Use it for good</h3><p>One year of updates is included. After that your version simply keeps working – renew whenever you like.</p></li></ol>
-      </div>
+      <p class="eyebrow mono">How it works</p>
+      <h2 id="h-steps" class="big split">Try it, buy it, get going.</h2>
+      <ol class="track"><li><span class="sn">1</span><h3>Download</h3><p>Install the program and test every feature for 14 days – no sign-up, no payment details.</p></li><li><span class="sn">2</span><h3>Buy</h3><p>Pay securely by card, PayPal or Apple Pay. Your license key arrives instantly by email.</p></li><li><span class="sn">3</span><h3>Activate</h3><p>Enter the key – done. You only need internet once; after that it runs offline for up to 30 days.</p></li><li><span class="sn">4</span><h3>Use it for good</h3><p>One year of updates is included. After that your version simply keeps working – renew whenever you like.</p></li></ol>
     </div>
   </section>
 
   <section class="specs" aria-labelledby="h-specs">
     <div class="wrap">
-      <p class="eyebrow reveal">Technical details</p>
-      <h2 id="h-specs" class="big reveal">Does it fit your machine?</h2>
-      <div class="plates"><div class="plate reveal"><h3><img src="../img/stick.png" alt="" width="24" height="24">StickStudio</h3><dl><dt>Formats</dt><dd>DST, PES, JEF, EXP</dd><dt>Machines</dt><dd>Tajima-compatible (e.g. Texi 1501), Brother, Janome, Melco, Bernina</dd><dt>Import</dt><dd>Images (PNG, JPG), SVG, PDF, existing embroidery files</dd><dt>Languages</dt><dd>Deutsch, English, Dansk</dd></dl></div><div class="plate reveal"><h3><img src="../img/fraes.png" alt="" width="24" height="24">FräsStudio</h3><dl><dt>Machines</dt><dd>GRBL routers (e.g. Twotrees TTC450, MKS DLC32)</dd><dt>Connection</dt><dd>USB, Wi-Fi (Telnet/WebSocket), G-code for SD card</dd><dt>Import</dt><dd>SVG, DXF, images, STL, G-code</dd><dt>Tools</dt><dd>End mills, ball nose, V-bits, tapered ball nose, drills</dd><dt>Languages</dt><dd>Deutsch, English, Dansk</dd></dl></div><div class="plate reveal"><h3><img src="../img/laser.png" alt="" width="24" height="24">LaserStudio</h3><dl><dt>Machines</dt><dd>GRBL lasers (e.g. Mecpow X5 / X5 Pro), diode and CO2 lasers with GRBL</dd><dt>Connection</dt><dd>USB, Wi-Fi (ESP32), save G-code</dd><dt>Import</dt><dd>SVG (colors → layers), DXF, images, FräsStudio projects</dd><dt>Camera</dt><dd>any USB webcam mounted above the work area</dd><dt>Languages</dt><dd>Deutsch, English, Dansk</dd></dl></div></div>
-      <p class="sys reveal"><b>System requirements:</b> Windows 10/11 (64-bit), macOS 12 or later, Linux (64-bit, AppImage). 4 GB RAM, a display of 1280 × 720 or larger. For direct machine control: a free USB port or Wi-Fi.</p>
+      <p class="eyebrow mono">Technical details</p>
+      <h2 id="h-specs" class="big split">Does it fit your machine?</h2>
+      <div class="spec-grid"><div class="spec"><h3><img src="../img/stick.png" alt="" width="24" height="24">StickStudio</h3><dl><dt>Formats</dt><dd>DST, PES, JEF, EXP</dd><dt>Machines</dt><dd>Tajima-compatible (e.g. Texi 1501), Brother, Janome, Melco, Bernina</dd><dt>Import</dt><dd>Images (PNG, JPG), SVG, PDF, existing embroidery files</dd><dt>Languages</dt><dd>Deutsch, English, Dansk</dd></dl></div><div class="spec"><h3><img src="../img/fraes.png" alt="" width="24" height="24">FräsStudio</h3><dl><dt>Machines</dt><dd>GRBL routers (e.g. Twotrees TTC450, MKS DLC32)</dd><dt>Connection</dt><dd>USB, Wi-Fi (Telnet/WebSocket), G-code for SD card</dd><dt>Import</dt><dd>SVG, DXF, images, STL, G-code</dd><dt>Tools</dt><dd>End mills, ball nose, V-bits, tapered ball nose, drills</dd><dt>Languages</dt><dd>Deutsch, English, Dansk</dd></dl></div><div class="spec"><h3><img src="../img/laser.png" alt="" width="24" height="24">LaserStudio</h3><dl><dt>Machines</dt><dd>GRBL lasers (e.g. Mecpow X5 / X5 Pro), diode and CO2 lasers with GRBL</dd><dt>Connection</dt><dd>USB, Wi-Fi (ESP32), save G-code</dd><dt>Import</dt><dd>SVG (colors → layers), DXF, images, FräsStudio projects</dd><dt>Camera</dt><dd>any USB webcam mounted above the work area</dd><dt>Languages</dt><dd>Deutsch, English, Dansk</dd></dl></div></div>
+      <p class="sys"><b>System requirements:</b> Windows 10/11 (64-bit), macOS 12 or later, Linux (64-bit, AppImage). 4 GB RAM, a display of 1280 × 720 or larger. For direct machine control: a free USB port or Wi-Fi.</p>
     </div>
   </section>
 
   <section class="faq" id="faq" aria-labelledby="h-faq">
     <div class="wrap faq-in">
-      <div class="faq-head"><p class="eyebrow">Frequently asked questions</p><h2 id="h-faq" class="big">Good to know</h2></div>
-      <div class="faq-list"><details><summary>Is this a subscription?</summary><p>No. You buy the program once and can use it permanently. One year of updates is included. After that your version keeps working as normal – new versions are available with an optional update renewal.</p></details><details><summary>What happens after one year?</summary><p>Nothing bad: your program keeps working just as before. If you want new features and improvements, you renew updates for another year – any time, even later on. We’ll remind you by email in good time.</p></details><details><summary>How many computers can I use it on?</summary><p>One license covers two computers, for example your workshop PC and your laptop. Moving to a new computer? Just deactivate the old one in the program with a single click.</p></details><details><summary>Do I need to be online all the time?</summary><p>No. Once to activate; after that the program checks the license occasionally in the background. Without internet it runs for up to 30 days. For workshops with no internet at all, we offer offline activation – just get in touch.</p></details><details><summary>Will it work with my machine?</summary><p>StickStudio exports DST, PES, JEF and EXP – formats almost every embroidery machine understands. FräsStudio and LaserStudio control machines with a GRBL controller, which covers most hobby and small-batch CNC routers and diode lasers. Simply try it free for 14 days with your own machine.</p></details><details><summary>Which languages are the programs available in?</summary><p>StickStudio, FräsStudio and LaserStudio each come in English, German and Danish (Deutsch, English, Dansk). You can switch the language right inside the program at any time.</p></details><details><summary>Can I buy the programs separately?</summary><p>Yes – each program is sold and licensed on its own. You only pay for what you actually need.</p></details><details><summary>Can I keep using files from other programs?</summary><p>Yes: SVG and DXF drawings, images and G-code open directly, and StickStudio also reads existing embroidery files. LaserStudio turns the colors of an SVG file straight into layers.</p></details><details><summary>How do I pay, and will I get an invoice?</summary><p>You pay securely through our payment provider by credit card, PayPal or Apple Pay. Your invoice showing VAT and your license key arrive instantly by email.</p></details></div>
+      <div class="faq-head"><p class="eyebrow mono">Frequently asked questions</p><h2 id="h-faq" class="big">Good to know</h2></div>
+      <div class="faq-list"><details><summary><span>Is this a subscription?</span><i aria-hidden="true"></i></summary><p>No. You buy the program once and can use it permanently. One year of updates is included. After that your version keeps working as normal – new versions are available with an optional update renewal.</p></details><details><summary><span>What happens after one year?</span><i aria-hidden="true"></i></summary><p>Nothing bad: your program keeps working just as before. If you want new features and improvements, you renew updates for another year – any time, even later on. We’ll remind you by email in good time.</p></details><details><summary><span>How many computers can I use it on?</span><i aria-hidden="true"></i></summary><p>One license covers two computers, for example your workshop PC and your laptop. Moving to a new computer? Just deactivate the old one in the program with a single click.</p></details><details><summary><span>Do I need to be online all the time?</span><i aria-hidden="true"></i></summary><p>No. Once to activate; after that the program checks the license occasionally in the background. Without internet it runs for up to 30 days. For workshops with no internet at all, we offer offline activation – just get in touch.</p></details><details><summary><span>Will it work with my machine?</span><i aria-hidden="true"></i></summary><p>StickStudio exports DST, PES, JEF and EXP – formats almost every embroidery machine understands. FräsStudio and LaserStudio control machines with a GRBL controller, which covers most hobby and small-batch CNC routers and diode lasers. Simply try it free for 14 days with your own machine.</p></details><details><summary><span>Which languages are the programs available in?</span><i aria-hidden="true"></i></summary><p>StickStudio, FräsStudio and LaserStudio each come in English, German and Danish (Deutsch, English, Dansk). You can switch the language right inside the program at any time.</p></details><details><summary><span>Can I buy the programs separately?</span><i aria-hidden="true"></i></summary><p>Yes – each program is sold and licensed on its own. You only pay for what you actually need.</p></details><details><summary><span>Can I keep using files from other programs?</span><i aria-hidden="true"></i></summary><p>Yes: SVG and DXF drawings, images and G-code open directly, and StickStudio also reads existing embroidery files. LaserStudio turns the colors of an SVG file straight into layers.</p></details><details><summary><span>How do I pay, and will I get an invoice?</span><i aria-hidden="true"></i></summary><p>You pay securely through our payment provider by credit card, PayPal or Apple Pay. Your invoice showing VAT and your license key arrive instantly by email.</p></details></div>
     </div>
   </section>
 
-  <section class="final dark" aria-labelledby="h-final">
-    <div class="final-vids" aria-hidden="true">
-      <video muted playsinline loop preload="none" poster="../media/stick-bed.jpg"><source src="../media/stick-bed.mp4" type="video/mp4"></video><video muted playsinline loop preload="none" poster="../media/fraes-bed.jpg"><source src="../media/fraes-bed.mp4" type="video/mp4"></video><video muted playsinline loop preload="none" poster="../media/laser-bed.jpg"><source src="../media/laser-bed.mp4" type="video/mp4"></video>
-    </div>
+  <section class="final" aria-labelledby="h-final">
     <div class="wrap final-in">
-      <h2 id="h-final" class="huge reveal">Ready for your next project?</h2>
-      <p class="reveal">Download your program and test every feature for 14 days – free and with no obligation.</p>
-      <div class="cta reveal"><a class="btn solid" href="#" data-download="stick">Try StickStudio</a><a class="btn solid" href="#" data-download="fraes">Try FräsStudio</a><a class="btn solid" href="#" data-download="laser">Try LaserStudio</a></div>
+      <h2 id="h-final" class="huge split">Ready for your next project?</h2>
+      <p>Download your program and test every feature for 14 days – free and with no obligation.</p>
+      <div class="cta"><a class="btn solid" href="#" data-download="stick">Try StickStudio</a><a class="btn solid" href="#" data-download="fraes">Try FräsStudio</a><a class="btn solid" href="#" data-download="laser">Try LaserStudio</a></div>
     </div>
   </section>
 </main>
@@ -256,7 +265,8 @@
   </div>
 </footer>
 
+<script>window.WF={"lang": "en", "run": "Engraving", "done": "Done. Your turn.", "pal": null};window.WF.base='../';</script>
 <script src="../links.js"></script>
-<script src="../site.js"></script>
+<script type="module" src="../app.js"></script>
 </body>
 </html>

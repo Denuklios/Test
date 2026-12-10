@@ -299,4 +299,42 @@ DA = dict(
     reduced='Videoer sat på pause (reduceret bevægelse).',
 )
 
+# ---------- Texte für die interaktiven Szenen (Version 3) ----------
+DE.update(
+    hero_hint='Maus oder Finger über die Platte – der Laser folgt dir.',
+    hud_run='Gravur läuft', hud_done='Fertig. Jetzt du.', hud_power='Leistung',
+    scroll='Scrollen',
+    st_unit='Stiche', st_thread='Garn', st_real='Echte Stichdaten aus StickStudio – Auto-Digitalisieren eines Emblems, 150 mm.',
+    mi_word='WERKSTATT', mi_tool='Schaftfräser Ø 6 mm', mi_pass='Bahn', mi_op='Tasche · Zustellung 7 mm',
+    mi_real='Echte Fräsbahn-Logik: Zeile für Zeile, Zickzack, wie in FräsStudio.',
+    la_row='Zeile', la_mode='Foto (Raster) · Jarvis', la_real='Gerastert mit Jarvis-Fehlerverteilung – einer der 9 Rastermodi in LaserStudio.',
+    proof_eyebrow='Echt aus den Programmen', proof_title='Keine Mock-ups. Bildschirmaufnahmen.',
+    proof_lead='Alles, was du oben gesehen hast, machen die Programme wirklich. Hier läuft die Vorschau direkt aus StickStudio, FräsStudio und LaserStudio.',
+    scroll_on='weiter scrollen',
+)
+EN.update(
+    hero_hint='Move your mouse or finger across the board – the laser follows you.',
+    hud_run='Engraving', hud_done='Done. Your turn.', hud_power='Power',
+    scroll='Scroll',
+    st_unit='stitches', st_thread='Thread', st_real='Real stitch data from StickStudio – auto-digitising an emblem, 150 mm.',
+    mi_word='WORKSHOP', mi_tool='End mill Ø 6 mm', mi_pass='Pass', mi_op='Pocket · depth 7 mm',
+    mi_real='Real toolpath logic: row by row, zigzag, just like FräsStudio.',
+    la_row='Row', la_mode='Photo (raster) · Jarvis', la_real='Dithered with Jarvis error diffusion – one of the 9 raster modes in LaserStudio.',
+    proof_eyebrow='Straight from the programs', proof_title='No mock-ups. Screen recordings.',
+    proof_lead='Everything you saw above, the programs really do. These previews run straight out of StickStudio, FräsStudio and LaserStudio.',
+    scroll_on='keep scrolling',
+)
+DA.update(
+    hero_hint='Før musen eller fingeren hen over pladen – laseren følger dig.',
+    hud_run='Graverer', hud_done='Færdig. Nu er det din tur.', hud_power='Effekt',
+    scroll='Scroll',
+    st_unit='sting', st_thread='Tråd', st_real='Ægte stingdata fra StickStudio – automatisk digitalisering af et emblem, 150 mm.',
+    mi_word='VÆRKSTED', mi_tool='Endefræser Ø 6 mm', mi_pass='Bane', mi_op='Lomme · dybde 7 mm',
+    mi_real='Ægte fræsebane-logik: linje for linje, zigzag, som i FräsStudio.',
+    la_row='Linje', la_mode='Foto (raster) · Jarvis', la_real='Rastreret med Jarvis-fejlfordeling – en af de 9 rastertilstande i LaserStudio.',
+    proof_eyebrow='Direkte fra programmerne', proof_title='Ingen mock-ups. Skærmoptagelser.',
+    proof_lead='Alt, hvad du så ovenfor, kan programmerne virkelig. Her kører forhåndsvisningen direkte fra StickStudio, FräsStudio og LaserStudio.',
+    scroll_on='scroll videre',
+)
+
 SPRACHEN = [DE, EN, DA]

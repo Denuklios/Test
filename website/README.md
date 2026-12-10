@@ -54,3 +54,10 @@ Neu aufnehmen: siehe `website-quelle/aufnahme/README.md`.
 
 Impressum, AGB, Datenschutz und Widerruf verlinkt die Seite auf `studio.wunsch-fabrik.dk/legal/…`
 (Englisch `?lang=en`, Dänisch `?lang=da`). Die Firmenanschrift im Fuß steht in `texte.py` (`foot_addr`).
+
+
+## Version 3 (interaktiv)
+- Szenen: `website-quelle/js/` (hero.js = Laser auf Holz, stitch.js = echte Stiche aus StickStudio, mill.js = 3D-Fräsen, laser.js = Fotogravur), gebündelt zu `app.js`.
+- Neu bauen: in `website-quelle` einmal `npm install`, danach immer `python3 website-quelle/build.py` (baut HTML, Laserbahnen und app.js).
+- Oberflächen (Holz, Stoff, Motiv) rechnet `website-quelle/aufnahme/texturen.py`; Stichdaten `media/stitches.json` stammen aus StickStudio (Auto-Digitalisieren des Emblems).
+- Bibliotheken: three.js (MIT), GSAP (kostenlose Standardlizenz), Lenis (MIT) – Lizenzhinweise in `app.js.LEGAL.txt`.
