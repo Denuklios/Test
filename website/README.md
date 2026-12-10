@@ -1,6 +1,7 @@
-# Produktseite (One-Page) für wunsch-fabrik.dk
+# Verkaufs-Website (One-Page) für wunsch-fabrik.dk
 
-Den ganzen Ordner `website/` auf den Webspace laden, fertig. Die Seite lädt nichts von fremden Servern: keine Google-Schriften, kein Tracking, also auch kein Cookie-Banner nötig.
+Den ganzen Ordner `website/` auf den Webspace laden, fertig. Die Seite lädt nichts von fremden Servern:
+Schriften liegen in `fonts/`, kein Tracking, also auch kein Cookie-Banner nötig.
 
 ## Aufbau
 
@@ -8,12 +9,22 @@ Den ganzen Ordner `website/` auf den Webspace laden, fertig. Die Seite lädt nic
 index.html      Deutsch (Startseite, https://wunsch-fabrik.dk/)
 en/index.html   English (https://wunsch-fabrik.dk/en/)
 da/index.html   Dansk   (https://wunsch-fabrik.dk/da/)
-style.css       gemeinsames Design für alle drei Sprachen
-links.js        Kauf-/Download-Links (für alle drei Sprachen) + kleine Seitenlogik
-img/            Bilder, von allen Sprachen gemeinsam genutzt
+style.css       Design „Werkbank“ (Graphit + Kupfer) wie in den Programmen
+site.js         Bewegung: Videos im Maschinenbett, Fadenkreuz mit Koordinaten, Einblenden beim Scrollen
+links.js        Kauf-/Download-Links (für alle drei Sprachen) + Jahreszahl, Sprachwahl merken
+media/          Videos aus den Programmen (MP4) + Standbilder, og.jpg (Vorschaubild für soziale Netze)
+fonts/          Anton, Inter, JetBrains Mono (alle frei lizenziert, Lizenzen liegen dabei)
+img/            Programmsymbole, favicon.svg
 ```
 
-Alle drei Sprachfassungen haben denselben Aufbau. Wer einen Text ändert (z. B. Preis oder Funktion), ändert ihn bitte in allen drei `index.html`.
+## Texte ändern
+
+Die drei `index.html` werden erzeugt – **nicht von Hand ändern**. Texte stehen in
+`website-quelle/texte.py` (DE, EN, DA nebeneinander), danach:
+
+```bash
+python3 website-quelle/build.py
+```
 
 ## Kauf- und Download-Links eintragen
 
@@ -23,20 +34,23 @@ Nur an **einer** Stelle: oben in `links.js`, im Block `LINKS`:
 
 Die Links gelten automatisch für Deutsch, Englisch und Dänisch. Solange ein Link leer ist, springt der Knopf zu den Preisen.
 
+## Videos
+
+Alle bewegten Bilder sind echte Bildschirmaufnahmen aus StickStudio, FräsStudio und LaserStudio.
+Sie spielen nur, wenn sie zu sehen sind, und bleiben stehen, wenn im System „Bewegung reduzieren“ an ist.
+Neu aufnehmen: siehe `website-quelle/aufnahme/README.md`.
+
 ## Sprachen
 
-- Oben im Kopf jeder Seite gibt es die Sprachwahl **DE | EN | DA**.
-- Jede Seite meldet den Suchmaschinen ihre Sprachfassungen (`hreflang` für de, en, da und `x-default` = Deutsch), außerdem `<html lang>`, Titel, Beschreibung und Open-Graph-Angaben je Sprache. Die Adressen darin lauten auf `https://wunsch-fabrik.dk/` – bei anderer Domain in allen drei Dateien anpassen.
-- Beim ersten Besuch der deutschen Startseite leitet ein kleines Skript je nach Browsersprache weiter: Dänisch/Norwegisch → `/da/`, Deutsch → bleibt, alles andere → `/en/`. Sobald jemand in der Sprachwahl klickt, wird die Wahl im Browser gespeichert (`localStorage`, Schlüssel `wf-lang`) und es wird nicht mehr umgeleitet. Suchmaschinen und Besucher ohne JavaScript werden nie umgeleitet.
+- Oben rechts gibt es die Sprachwahl **DE | EN | DA**.
+- Jede Seite meldet den Suchmaschinen ihre Sprachfassungen (`hreflang`), außerdem `<html lang>`, Titel,
+  Beschreibung und Open-Graph-Angaben je Sprache. Die Adressen lauten auf `https://wunsch-fabrik.dk/` –
+  bei anderer Domain in `website-quelle/build.py` (BASE) und `texte.py` (url) anpassen und neu bauen.
+- Beim ersten Besuch der deutschen Startseite leitet ein kleines Skript je nach Browsersprache weiter:
+  Dänisch/Norwegisch → `/da/`, Deutsch → bleibt, alles andere → `/en/`. Sobald jemand in der Sprachwahl klickt,
+  wird die Wahl gespeichert (`localStorage`, Schlüssel `wf-lang`). Suchmaschinen werden nie umgeleitet.
 
 ## Rechtstexte
 
-Die Rechtstexte (Impressum, AGB, Datenschutz, Widerruf) verlinkt die Seite auf den Server unter `studio.wunsch-fabrik.dk/legal/…`; die englische Seite hängt `?lang=en`, die dänische `?lang=da` an. Die Adresse im Fuß (`id="addr"`) mit deiner Firmenanschrift ergänzen (in allen drei Dateien).
-
-## Bilder
-
-`img/*.jpg` sind Bildschirmfotos der Programme, `img/*.png` die Programmsymbole. Sie lassen sich jederzeit durch eigene Fotos ersetzen (gleicher Dateiname).
-
-## Design
-
-Erscheinungsbild „Werkbank“ wie in StickStudio, FräsStudio und LaserStudio (Graphit + Kupfer), steht am Ende von `style.css`.
+Impressum, AGB, Datenschutz und Widerruf verlinkt die Seite auf `studio.wunsch-fabrik.dk/legal/…`
+(Englisch `?lang=en`, Dänisch `?lang=da`). Die Firmenanschrift im Fuß steht in `texte.py` (`foot_addr`).
