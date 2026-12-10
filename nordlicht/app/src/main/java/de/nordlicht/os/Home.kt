@@ -136,23 +136,38 @@ class HomeView(private val act: HomeActivity) : FrameLayout(act) {
     private val greeting = ctx.text("", 15f, Nord.TEXT_FAINT, Nord.light)
     private val chips = ctx.hbox().apply { gravity = Gravity.CENTER }
     private val agendaBox = ctx.vbox()
-    private val favGrid = ctx.vbox()
+    /** Mittelbereich: Termine oben, Schnellfach fest unten – oder Ring/Blasen/Bogen */
+    private val middle = FrameLayout(ctx)
+    private val panel = QuickPanel(act)
+    private var styleView: View? = null
     private val dock = ctx.hbox().apply { gravity = Gravity.CENTER }
     private val searchPill = ctx.hbox()
     val content = ctx.vbox()
     private val df = SimpleDateFormat("EEEE, d. MMMM", Locale.GERMAN)
 
+    private val chipScroll = android.widget.HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; isFillViewport = true; overScrollMode = View.OVER_SCROLL_NEVER }
+    /** alle Bausteine untereinander – Reihenfolge frei wählbar */
+    private val blocks = ctx.vbox()
+    private val frames = LinkedHashMap<String, BlockFrame>()
+    private val widgetViews = HashMap<Int, View>()
+    private val editBar = ctx.hbox().apply { gravity = Gravity.CENTER }
+    private var termineAutoHidden = false
+    var editing = false
+        private set
+
     init {
         clipChildren = false
         content.gravity = Gravity.CENTER_HORIZONTAL
+        content.clipChildren = false
         content.addView(View(ctx), lp(MATCH, dpi(64)))
-        content.addView(clock.apply { setOnClickListener { act.openClockApp() } }, lp())
-        content.addView(date.apply { gravity = Gravity.CENTER; setOnClickListener { act.openToday() } }, lp().apply { topMargin = dpi(2) })
-        content.addView(greeting.apply { gravity = Gravity.CENTER }, lp().apply { topMargin = dpi(6) })
-        content.addView(chips, lp().apply { topMargin = dpi(18) })
-        content.addView(agendaBox, lp().apply { topMargin = dpi(14); marginStart = dpi(20); marginEnd = dpi(20) })
-        content.addView(View(ctx), lp(MATCH, 0, 1f))
-        content.addView(favGrid, lp().apply { marginStart = dpi(12); marginEnd = dpi(12); bottomMargin = dpi(12) })
+        clock.setOnClickListener { act.openClockApp() }
+        date.apply { gravity = Gravity.CENTER; setOnClickListener { act.openToday() } }
+        greeting.gravity = Gravity.CENTER
+        chipScroll.addView(chips, android.widget.FrameLayout.LayoutParams(MATCH, WRAP))
+        // Apps-Bereich: bekommt den Platz, der übrig ist – die anderen Bausteine bleiben immer ganz sichtbar
+        middle.clipChildren = true
+        middle.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ -> fitMiddle(bottom - top) }
+        panel.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitMiddle(middle.height) }
 
         // Suche
         searchPill.background = Nord.glass(ctx, 100f, 1)
@@ -161,18 +176,228 @@ class HomeView(private val act: HomeActivity) : FrameLayout(act) {
         searchPill.addView(ctx.text("Nordlicht durchsuchen", 15f, Nord.TEXT_DIM, Nord.light), lp(0, WRAP, 1f).apply { marginStart = dpi(12) })
         searchPill.setOnClickListener { it.haptic(); act.openUniverse(search = true) }
         searchPill.pressable()
-        content.addView(searchPill, lp().apply { marginStart = dpi(28); marginEnd = dpi(28); bottomMargin = dpi(14) })
+
+        blocks.clipChildren = false
+        content.addView(blocks, lp(MATCH, 0, 1f))
 
         dock.background = Nord.glass(ctx, 34f, 1)
         dock.setPadding(dpi(10), dpi(12), dpi(10), dpi(12))
         content.addView(dock, lp().apply { marginStart = dpi(14); marginEnd = dpi(14); bottomMargin = dpi(28) })
+
+        // Leiste im Bearbeiten-Modus (liegt an der Stelle der App-Leiste)
+        editBar.background = Nord.darkGlass(ctx, 34f)
+        editBar.setPadding(dpi(10), dpi(10), dpi(10), dpi(10))
+        fun eb(t: String, accent: Int? = null, go: () -> Unit) = ctx.glassButton(t, accent) { it.haptic(); go() }.apply {
+            maxLines = 1; textSize = 14f; gravity = Gravity.CENTER; setPadding(dpi(6), dpi(14), dpi(6), dpi(14))
+        }
+        editBar.addView(eb("+ Widget") { WidgetPicker(act).show() }, lp(0, WRAP, 1f).apply { marginEnd = dpi(6) })
+        editBar.addView(eb("+ Baustein") { addBuiltinMenu() }, lp(0, WRAP, 1.15f).apply { marginEnd = dpi(6) })
+        editBar.addView(eb("Fertig", NordTheme.current(ctx).accent) { setEditing(false) }, lp(0, WRAP, 1f))
+        editBar.visibility = View.GONE
+        content.addView(editBar, lp().apply { marginStart = dpi(14); marginEnd = dpi(14); bottomMargin = dpi(28) })
         addView(content, flp())
+        buildBlocks()
         tick()
+    }
+
+    // ---------- Bausteine ----------
+
+    private fun viewFor(id: String): View? = when (id) {
+        "uhr" -> clock
+        "datum" -> date
+        "gruss" -> greeting
+        "infos" -> chipScroll
+        "termine" -> agendaBox
+        "apps" -> middle
+        "suche" -> searchPill
+        else -> id.drop(1).toIntOrNull()?.let { widgetView(it) }
+    }
+
+    private fun widgetView(wid: Int): View? {
+        widgetViews[wid]?.let { return it }
+        val info = try { AppWidgetManagerCompat.info(ctx, wid) } catch (_: Exception) { null } ?: return null
+        val v = try { act.widgetHost.createView(act, wid, info) } catch (_: Exception) { null } ?: return null
+        (v as? NordWidgetView)?.onLong = { blockMenu("w$wid") }
+        widgetViews[wid] = v
+        return v
+    }
+
+    /** baut die Bausteine in der gespeicherten Reihenfolge auf */
+    fun buildBlocks() {
+        val prefs = Prefs(ctx)
+        for (f in frames.values) f.removeAllViews()
+        blocks.removeAllViews(); frames.clear()
+        val order = prefs.homeBlocks
+        termineAutoHidden = false
+        for ((i, id) in order.withIndex()) {
+            val v = viewFor(id) ?: continue
+            (v.parent as? android.view.ViewGroup)?.removeView(v)
+            val f = BlockFrame(ctx, id, this)
+            f.editing = editing
+            val wid = id.startsWith("w")
+            val h = if (wid) dpi(prefs.widgetHeight(id.drop(1).toInt()).takeIf { it > 0 } ?: 160) else LayoutParams.WRAP_CONTENT
+            f.addView(v, FrameLayout.LayoutParams(MATCH, if (id == "apps" || wid) MATCH else LayoutParams.WRAP_CONTENT))
+            val side = when (id) { "termine" -> 20; "suche" -> 28; "infos" -> 12; "apps" -> 0; else -> if (wid) 14 else 0 }
+            val top = if (i == 0) 0 else when (id) { "datum" -> 2; "gruss" -> 6; "infos" -> 18; else -> 14 }
+            val l = if (id == "apps") lp(MATCH, 0, 1f) else lp(MATCH, h)
+            l.setMargins(dpi(side), dpi(top), dpi(side), if (i == order.lastIndex) dpi(14) else 0)
+            blocks.addView(f, l)
+            frames[id] = f
+            if (wid) f.post { sizeWidget(v, f) }
+        }
+        if ("apps" !in frames) { val f = BlockFrame(ctx, "apps", this); f.addView(middle); blocks.addView(f, lp(MATCH, 0, 1f)); frames["apps"] = f }
+    }
+
+    private fun sizeWidget(v: View, f: View) {
+        val hv = v as? android.appwidget.AppWidgetHostView ?: return
+        val d = resources.displayMetrics.density
+        val w = (f.width / d).toInt(); val h = (f.height / d).toInt()
+        if (w > 0 && h > 0) try { @Suppress("DEPRECATION") hv.updateAppWidgetSize(null, w, h, w, h) } catch (_: Exception) {}
+    }
+
+    fun setEditing(on: Boolean) {
+        if (editing == on) return
+        editing = on
+        for (f in frames.values) f.editing = on
+        dock.visibility = if (on) View.GONE else View.VISIBLE
+        editBar.visibility = if (on) View.VISIBLE else View.GONE
+        if (on) {
+            for (f in frames.values) f.animate().scaleX(0.96f).scaleY(0.96f).setDuration(200).start()
+            act.overlay.toast("Ziehen zum Verschieben · antippen für mehr · ✕ entfernt", 3500)
+        } else {
+            for (f in frames.values) f.animate().scaleX(1f).scaleY(1f).setDuration(200).start()
+            saveOrder()
+        }
+    }
+
+    private fun saveOrder() { Prefs(ctx).homeBlocks = (0 until blocks.childCount).mapNotNull { (blocks.getChildAt(it) as? BlockFrame)?.id }.toMutableList() }
+
+    // Ziehen zum Verschieben
+    private var dragOffset = 0f
+    private var dragVisualTop = 0f
+    private var dragFrame: BlockFrame? = null
+    /** während des Ziehens gehen alle Bewegungen direkt hierher – auch wenn der Rahmen umgehängt wird */
+    override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean {
+        val f = dragFrame ?: return super.dispatchTouchEvent(e)
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_MOVE -> dragMove(f, e.rawY)
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> dragEnd(f)
+        }
+        return true
+    }
+    fun dragStart(f: BlockFrame, rawY: Float) { dragFrame = f; dragOffset = rawY - f.top; f.translationZ = dp(12f); f.animate().scaleX(1.02f).scaleY(1.02f).setDuration(120).start() }
+    fun dragMove(f: BlockFrame, rawY: Float) {
+        dragVisualTop = rawY - dragOffset
+        f.translationY = dragVisualTop - f.top
+        if (f.isLayoutRequested || blocks.isLayoutRequested) return
+        val i = blocks.indexOfChild(f)
+        val center = dragVisualTop + f.height / 2f
+        val prev = blocks.getChildAt(i - 1); val next = blocks.getChildAt(i + 1)
+        val target = when {
+            next != null && center > next.top + next.height / 2f -> i + 1
+            prev != null && center < prev.top + prev.height / 2f -> i - 1
+            else -> return
+        }
+        f.haptic()
+        blocks.removeViewAt(i); blocks.addView(f, target)
+        f.addOnLayoutChangeListener(object : OnLayoutChangeListener {
+            override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
+                v.removeOnLayoutChangeListener(this); v.translationY = dragVisualTop - t
+            }
+        })
+        fixMargins()
+    }
+    fun dragEnd(f: BlockFrame) {
+        dragFrame = null; f.dragging = false; f.invalidate()
+        f.translationZ = 0f
+        f.animate().translationY(0f).scaleX(0.96f).scaleY(0.96f).setDuration(160).start()
+        saveOrder()
+    }
+
+    /** nach dem Verschieben: Abstände passend zur neuen Reihenfolge */
+    private fun fixMargins() {
+        for (i in 0 until blocks.childCount) {
+            val f = blocks.getChildAt(i) as? BlockFrame ?: continue
+            val l = f.layoutParams as LinearLayout.LayoutParams
+            l.topMargin = if (i == 0) 0 else dpi(if (f.id == "datum") 2 else if (f.id == "gruss") 6 else 14)
+            l.bottomMargin = if (i == blocks.childCount - 1) dpi(14) else 0
+        }
+    }
+
+    fun removeBlock(id: String) {
+        val p = Prefs(ctx)
+        if (id.startsWith("w")) {
+            val wid = id.drop(1).toInt()
+            try { act.widgetHost.deleteAppWidgetId(wid) } catch (_: Exception) {}
+            widgetViews.remove(wid); p.setWidgetHeight(wid, 0)
+        } else p.homeHidden = (p.homeHidden + id).distinct().toMutableList()
+        saveOrder()
+        p.homeBlocks = p.homeBlocks.filter { it != id }.toMutableList()
+        val f = frames[id]
+        if (f != null) f.animate().alpha(0f).scaleX(0.8f).scaleY(0.8f).setDuration(160).withEndAction { buildBlocks() }.start() else buildBlocks()
+    }
+
+    /** ausgeblendete Bausteine wieder holen */
+    private fun addBuiltinMenu() {
+        val p = Prefs(ctx)
+        val hid = p.homeHidden
+        if (hid.isEmpty()) { act.overlay.toast("Alle Bausteine sind schon da – „+ Widget“ für mehr"); return }
+        act.overlay.menu("Baustein hinzufügen", hid.map { id ->
+            (HomeBlocks.NAMES[id] ?: id) to {
+                p.homeHidden = p.homeHidden.filter { it != id }.toMutableList()
+                val o = p.homeBlocks.filter { it != id }.toMutableList(); o.add(0, id); p.homeBlocks = o
+                buildBlocks()
+            }
+        })
+    }
+
+    /** neues Widget einsetzen – direkt über den Apps */
+    fun placeWidget(wid: Int, heightDp: Int) {
+        val p = Prefs(ctx)
+        p.setWidgetHeight(wid, heightDp)
+        val o = p.homeBlocks.filter { it != "w$wid" }.toMutableList()
+        o.add(o.indexOf("apps").coerceAtLeast(0), "w$wid")
+        p.homeBlocks = o
+        buildBlocks()
+        if (!editing) setEditing(true)
+    }
+
+    fun blockMenu(id: String) {
+        val items = ArrayList<Pair<String, () -> Unit>>()
+        if (!editing) items += "Startbildschirm anpassen" to { setEditing(true) }
+        if (id.startsWith("w")) {
+            val wid = id.drop(1).toInt()
+            val cur = Prefs(ctx).widgetHeight(wid).takeIf { it > 0 } ?: 160
+            items += "Höhe ändern" to {
+                act.overlay.menu("Höhe", listOf(100 to "Flach", 160 to "Mittel", 230 to "Groß", 320 to "Sehr groß", 420 to "Riesig").map { (h, n) ->
+                    (if (h == cur) "● $n" else n) to { Prefs(ctx).setWidgetHeight(wid, h); buildBlocks() }
+                })
+            }
+            val info = try { AppWidgetManagerCompat.info(ctx, wid) } catch (_: Exception) { null }
+            if (info?.configure != null) items += "Widget einstellen" to { act.configureWidget(wid) }
+            items += "Entfernen" to { removeBlock(id) }
+        } else {
+            if (id == "uhr") items += "Uhrstil" to {
+                act.overlay.menu("Uhr", listOf("duenn" to "Hauchdünn", "kraeftig" to "Kräftig", "analog" to "Zeiger").map { (s, n) ->
+                    n to { Prefs(ctx).clockStyle = s; act.themeChanged() }
+                })
+            }
+            if (id == "apps") items += "Anordnung der Apps" to {
+                act.overlay.menu("Anordnung", HomeStyles.ALL.map { (s, n) ->
+                    (if (Prefs(ctx).homeStyle == s) "● $n" else n) to { Prefs(ctx).homeStyle = s; act.themeChanged() }
+                })
+            }
+            if (id != "apps") items += "Ausblenden" to { removeBlock(id) }
+        }
+        items += "Widget hinzufügen" to { WidgetPicker(act).show() }
+        if (editing) items += "Fertig" to { setEditing(false) }
+        act.overlay.menu(HomeBlocks.name(ctx, id), items)
     }
 
     fun applyInsets(top: Int, bottom: Int) {
         (content.getChildAt(0).layoutParams as LinearLayout.LayoutParams).height = top + dpi(36)
         (dock.layoutParams as LinearLayout.LayoutParams).bottomMargin = bottom + dpi(18)
+        (editBar.layoutParams as LinearLayout.LayoutParams).bottomMargin = bottom + dpi(18)
         content.requestLayout()
     }
 
@@ -208,19 +433,21 @@ class HomeView(private val act: HomeActivity) : FrameLayout(act) {
             cell.setOnLongClickListener { it.haptic(); act.appMenu(a); true }
             dock.addView(cell, lp(0, WRAP, 1f))
         }
-        favGrid.removeAllViews()
+        // Mittelbereich je nach Anordnung
+        val style = prefs.homeStyle
+        middle.removeAllViews(); styleView = null
         val favs = prefs.favorites.mapNotNull { act.apps.byKey(it) }
-        val cols = prefs.columns
-        var row: LinearLayout? = null
-        favs.forEachIndexed { i, a ->
-            if (i % cols == 0) { row = ctx.hbox(); favGrid.addView(row, lp().apply { topMargin = dpi(14) }) }
-            val cell = AppCell(ctx, a, act.apps, t, 54, showLabels)
-            cell.setOnClickListener { it.haptic(); act.launch(a, cell.bounds()) }
-            cell.setOnLongClickListener { it.haptic(); act.appMenu(a); true }
-            row!!.addView(cell, lp(0, WRAP, 1f))
+        when (style) {
+            "ring" -> styleView = RingView(act).apply { set(favs.ifEmpty { act.apps.frequent(8).ifEmpty { act.apps.visible().take(8) } }, t) }
+            "blasen" -> styleView = BubbleView(act).apply { set((favs + act.apps.visible().sortedBy { it.label.lowercase() }).distinctBy { it.key }, t) }
+            "bogen" -> styleView = ArcListView(act).apply { set(favs, act.apps.visible(), t) }
         }
-        val rest = favs.size % cols
-        if (rest != 0) repeat(cols - rest) { row?.addView(View(ctx), lp(0, 1, 1f)) }
+        if (styleView != null) {
+            middle.addView(styleView, FrameLayout.LayoutParams(MATCH, MATCH).apply { setMargins(dpi(8), 0, dpi(8), dpi(8)) })
+        } else {
+            middle.addView(panel, FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM).apply { marginStart = dpi(12); marginEnd = dpi(12); bottomMargin = dpi(12) })
+            panel.rebuild()
+        }
     }
 
     /** Wetter, Schicht und Termine aus dem Zwischenspeicher anzeigen */
@@ -247,6 +474,9 @@ class HomeView(private val act: HomeActivity) : FrameLayout(act) {
             chips.addView(chip, lp(WRAP, WRAP))
         }
         agendaBox.removeAllViews()
+        termineAutoHidden = false
+        frames["termine"]?.visibility = View.VISIBLE
+        post { fitMiddle(middle.height) }
         if (!prefs.showAgenda) return
         val next = items.filter { it.shift == null }.take(2)
         if (next.isEmpty()) return
@@ -262,6 +492,14 @@ class HomeView(private val act: HomeActivity) : FrameLayout(act) {
             card.addView(r, lp().apply { if (i > 0) topMargin = dpi(10) })
         }
         agendaBox.addView(card, lp())
+    }
+
+    /** Termine nur zeigen, wenn die Apps darunter noch genug Platz haben */
+    private fun fitMiddle(h: Int) {
+        if (h <= 0 || editing || termineAutoHidden) return
+        val need = if (styleView == null) panel.measuredHeight + dpi(12) else dpi(230)
+        val f = frames["termine"] ?: return
+        if (h < need && f.visibility == View.VISIBLE && agendaBox.childCount > 0) { termineAutoHidden = true; post { f.visibility = View.GONE } }
     }
 
     private fun chip() = ctx.hbox().apply {

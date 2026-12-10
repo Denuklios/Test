@@ -56,14 +56,10 @@ class Control(private val act: HomeActivity) : FrameLayout(act) {
     var isOpen = false
         private set
 
-    private val scroll = object : ScrollView(ctx) {
-        private var y0 = 0f
-        override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
-            if (e.actionMasked == MotionEvent.ACTION_DOWN) y0 = e.y
-            if (e.actionMasked == MotionEvent.ACTION_MOVE && !canScrollVertically(1) && y0 - e.y > dp(70f)) { act.closeControl(); return true }
-            return super.onInterceptTouchEvent(e)
-        }
-    }
+    private val scroll = ScrollView(ctx)
+    /** nach oben wegschieben schließt – überall, auch auf Kacheln und Reglern */
+    private val swipe = SwipeClose(this, SwipeClose.Dir.UP) { act.closeControl() }
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean = swipe.dispatch(e) { super.dispatchTouchEvent(it) }
 
     init {
         torchId = try { camera.cameraIdList.firstOrNull { camera.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true } } catch (_: Exception) { null }
@@ -94,7 +90,7 @@ class Control(private val act: HomeActivity) : FrameLayout(act) {
         val wrap = ctx.vbox()
         wrap.addView(body, lp().apply { setMargins(dpi(10), 0, dpi(10), 0) })
         wrap.addView(View(ctx).apply { background = Nord.pill(ctx, 0x66FFFFFF) }, LinearLayout.LayoutParams(dpi(44), dpi(5)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dpi(12) })
-        wrap.addView(View(ctx), lp(MATCH, dpi(200)))
+        wrap.addView(View(ctx), lp(MATCH, dpi(24)))
         scroll.isVerticalScrollBarEnabled = false
         scroll.overScrollMode = OVER_SCROLL_NEVER
         scroll.addView(wrap)

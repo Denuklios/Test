@@ -57,13 +57,14 @@
    ],
    "accent": "#FFFFD27A",
    "accent2": "#FFFF6A6A",
-   "info": "Verschneite Tannen, Lichterkette und Stern",
+   "info": "Verschneite Tannen, Lichterkette, Kugeln mit Schneehaube – und Glöckchen beim Einschalten",
    "image": "weihnachten.jpg",
    "rays": false,
-   "version": 3,
+   "version": 4,
    "icons": {
     "frame": "weihnachten-symbol.png",
-    "glyph": "#FFFFFFFF"
+    "glyph": "#FFFFFFFF",
+    "frameSquare": "weihnachten-symbol-eckig.png"
    }
   },
   {

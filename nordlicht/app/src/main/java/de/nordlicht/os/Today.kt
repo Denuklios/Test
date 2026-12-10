@@ -25,14 +25,10 @@ class Today(private val act: HomeActivity) : FrameLayout(act) {
     var isOpen = false
         private set
 
-    private val scroll = object : ScrollView(ctx) {
-        private var x0 = 0f; private var y0 = 0f
-        override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
-            if (e.actionMasked == MotionEvent.ACTION_DOWN) { x0 = e.x; y0 = e.y }
-            if (e.actionMasked == MotionEvent.ACTION_MOVE && x0 - e.x > dp(80f) && Math.abs(e.y - y0) < dp(60f)) { act.closeToday(); return true }
-            return super.onInterceptTouchEvent(e)
-        }
-    }
+    private val scroll = ScrollView(ctx)
+    /** nach links wegwischen schließt */
+    private val swipe = SwipeClose(this, SwipeClose.Dir.LEFT) { act.closeToday() }
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean = swipe.dispatch(e) { super.dispatchTouchEvent(it) }
 
     init {
         scroll.isVerticalScrollBarEnabled = false

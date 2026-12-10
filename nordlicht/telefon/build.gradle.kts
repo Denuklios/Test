@@ -4,7 +4,7 @@ plugins {
 }
 
 // Gemeinsame Nordlicht-Bausteine (Himmel, Glas, Dialoge, Statusleiste, Updater) aus dem Startbildschirm
-val shared = listOf("Theme.kt", "Ui.kt", "Overlay.kt", "AuroraView.kt", "StatusBar.kt", "NordActivity.kt", "Search.kt", "Updater.kt")
+val shared = listOf("Theme.kt", "Ui.kt", "Overlay.kt", "SwipeClose.kt", "AuroraView.kt", "StatusBar.kt", "NordActivity.kt", "Search.kt", "Updater.kt")
 val sharedDir = layout.buildDirectory.dir("generated/nordlicht-shared")
 val copyShared by tasks.registering(Sync::class) {
     from("../app/src/main/java/de/nordlicht/os") { include(shared) }

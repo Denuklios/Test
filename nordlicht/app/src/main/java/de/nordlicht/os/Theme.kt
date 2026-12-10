@@ -156,8 +156,10 @@ object Themes {
     }
 
     /** Thema speichern (Bild als Bytes, falls vorhanden) */
-    fun save(ctx: Context, j: org.json.JSONObject, image: ByteArray?, frame: ByteArray? = null) {
+    fun save(ctx: Context, j: org.json.JSONObject, image: ByteArray?, frame: ByteArray? = null, frameSquare: ByteArray? = null) {
         val id = j.getString("id")
+        val sq = java.io.File(dir(ctx), "$id-symbol-eckig.png")
+        if (frameSquare != null) sq.writeBytes(frameSquare) else if (frame != null) sq.delete()
         val ic = java.io.File(dir(ctx), "$id-symbol.png")
         if (frame != null) ic.writeBytes(frame) else if (j.optJSONObject("icons")?.let { it.optString("frame").isNotEmpty() || it.optBoolean("hasFrame") } != true) ic.delete()
         val img = java.io.File(dir(ctx), "$id.jpg")
@@ -172,7 +174,7 @@ object Themes {
         val a = try { org.json.JSONArray(listFile(ctx).readText()) } catch (_: Exception) { org.json.JSONArray() }
         val out = org.json.JSONArray()
         for (i in 0 until a.length()) if (a.getJSONObject(i).optString("id") != id) out.put(a.getJSONObject(i))
-        listFile(ctx).writeText(out.toString()); java.io.File(dir(ctx), "$id.jpg").delete(); java.io.File(dir(ctx), "$id-symbol.png").delete(); cache = null
+        listFile(ctx).writeText(out.toString()); java.io.File(dir(ctx), "$id.jpg").delete(); java.io.File(dir(ctx), "$id-symbol.png").delete(); java.io.File(dir(ctx), "$id-symbol-eckig.png").delete(); cache = null
     }
 
     private fun get(u: String): ByteArray {
@@ -193,7 +195,8 @@ object Themes {
     fun download(ctx: Context, j: org.json.JSONObject) {
         val img = j.optString("image").takeIf { it.isNotEmpty() }?.let { get(URL + it) }
         val frame = j.optJSONObject("icons")?.optString("frame")?.takeIf { it.isNotEmpty() }?.let { try { get(URL + it) } catch (_: Exception) { null } }
-        save(ctx, j, img, frame)
+        val square = j.optJSONObject("icons")?.optString("frameSquare")?.takeIf { it.isNotEmpty() }?.let { try { get(URL + it) } catch (_: Exception) { null } }
+        save(ctx, j, img, frame, square)
     }
 
     /** Neuere Fassungen bereits geladener Themen still nachziehen */

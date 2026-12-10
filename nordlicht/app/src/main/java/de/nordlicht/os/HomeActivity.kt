@@ -42,7 +42,7 @@ class HomeActivity : Activity() {
     lateinit var overlay: Overlay
     private lateinit var root: Root
     private lateinit var aurora: AuroraView
-    private lateinit var home: HomeView
+    internal lateinit var home: HomeView
     private lateinit var today: Today
     internal lateinit var universe: Universe
     private lateinit var control: Control
@@ -55,10 +55,13 @@ class HomeActivity : Activity() {
     private var lastTheme = ""
     private var unlocked = false
     private var settingsPage: SettingsPage? = null
+    lateinit var widgetHost: NordWidgetHost
+    private var pendingWidget = -1
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         window.setDecorFitsSystemWindows(false)
+        widgetHost = NordWidgetHost(this)
         apps = Apps(this)
         apps.onNeedCompanion = { offerCompanion() }
         apps.reload()
@@ -126,6 +129,16 @@ class HomeActivity : Activity() {
         if (unlocked) { unlocked = false; if (Prefs(this).unlockAnimation) unlockWave() }
     }
 
+    override fun onStart() {
+        super.onStart()
+        try { widgetHost.startListening() } catch (_: Exception) {}
+    }
+
+    override fun onStop() {
+        super.onStop()
+        try { widgetHost.stopListening() } catch (_: Exception) {}
+    }
+
     override fun onPause() {
         super.onPause()
         aurora.stopAnim()
@@ -141,12 +154,14 @@ class HomeActivity : Activity() {
         super.onNewIntent(intent)
         if (activeSetup == null) overlay.closeAll()
         closeUniverse(); closeControl(); closeToday()
+        if (activeSetup == null) home.setEditing(false)
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         when {
             overlay.back() -> { if (!overlay.isOpen) { settingsPage = null; activeSetup = null } }
+            home.editing -> home.setEditing(false)
             universe.isOpen -> closeUniverse()
             control.isOpen -> closeControl()
             today.isOpen -> closeToday()
@@ -247,7 +262,7 @@ class HomeActivity : Activity() {
 
     private fun themeKey(): String {
         val p = Prefs(this)
-        return NordTheme.current(this).id + p.iconStyle + p.clockStyle + p.columns + p.showLabels + p.animations + p.stars
+        return NordTheme.current(this).id + p.iconShape + p.homeStyle + p.panelRows + p.iconStyle + p.clockStyle + p.columns + p.showLabels + p.animations + p.stars
     }
 
     fun themeChanged() {
@@ -351,6 +366,7 @@ class HomeActivity : Activity() {
 
     fun playBoot() {
         val v = BootView(this, NordTheme.current(this)) {}
+        if (Prefs(this).bootSound) BootSound.play(this, NordTheme.current(this))
         overlayHost.addView(v, flp())
         home.alpha = 0f
         val bv = v
@@ -361,7 +377,7 @@ class HomeActivity : Activity() {
             home.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(600).setInterpolator(android.view.animation.DecelerateInterpolator(2f)).start()
             unlockWave()
             if (!Prefs(this).setupDone) main.postDelayed({ Setup(this).show() }, 700)
-        }, 3400)
+        }, 4100)
     }
 
     /** Lichtwelle: das Nordlicht leuchtet kurz auf, die Startseite schwebt herein */
@@ -588,7 +604,61 @@ class HomeActivity : Activity() {
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
         super.onActivityResult(req, res, data)
         if (req == 11 && !isDefaultHome()) startSafe(Intent(Settings.ACTION_HOME_SETTINGS))
+        if (req == REQ_WIDGET_BIND || req == REQ_WIDGET_CONFIG) {
+            val id = data?.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, -1)?.takeIf { it >= 0 } ?: pendingWidget
+            if (id < 0) return
+            if (res != RESULT_OK) {
+                try { widgetHost.deleteAppWidgetId(id) } catch (_: Exception) {}
+                pendingWidget = -1
+                overlay.toast("Widget nicht hinzugefügt")
+            } else if (req == REQ_WIDGET_BIND) afterBind(id)
+            else { pendingWidget = -1; place(id) }
+        }
         activeSetup?.refresh(); settingsPage?.render()
+    }
+
+    // ---------- Widgets ----------
+
+    /** Widget einer App auf den Startbildschirm holen (einmal fragt Android um Erlaubnis) */
+    fun addWidget(info: android.appwidget.AppWidgetProviderInfo) {
+        val id = try { widgetHost.allocateAppWidgetId() } catch (_: Exception) { overlay.toast("Widgets gehen hier nicht"); return }
+        pendingWidget = id
+        val awm = android.appwidget.AppWidgetManager.getInstance(this)
+        val ok = try { awm.bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null) } catch (_: Exception) { false }
+        if (ok) afterBind(id)
+        else {
+            val i = Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND)
+                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile)
+            try { @Suppress("DEPRECATION") startActivityForResult(i, REQ_WIDGET_BIND) }
+            catch (_: Exception) { widgetHost.deleteAppWidgetId(id); pendingWidget = -1; overlay.toast("Android erlaubt das Widget nicht") }
+        }
+    }
+
+    private fun afterBind(id: Int) {
+        val info = android.appwidget.AppWidgetManager.getInstance(this).getAppWidgetInfo(id)
+        pendingWidget = id
+        val optional = info != null && (info.widgetFeatures and android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL) != 0
+        if (info?.configure != null && !optional) {
+            try { widgetHost.startAppWidgetConfigureActivityForResult(this, id, 0, REQ_WIDGET_CONFIG, null); return }
+            catch (_: Exception) {}
+        }
+        pendingWidget = -1
+        place(id)
+    }
+
+    private fun place(id: Int) {
+        val info = android.appwidget.AppWidgetManager.getInstance(this).getAppWidgetInfo(id)
+        val d = resources.displayMetrics.density
+        val h = if (info == null) 160 else ((maxOf(info.minHeight, info.minResizeHeight) / d).toInt() + 24).coerceIn(90, 340)
+        home.placeWidget(id, h)
+    }
+
+    /** Einstellungen eines Widgets nochmal öffnen */
+    fun configureWidget(id: Int) {
+        try { widgetHost.startAppWidgetConfigureActivityForResult(this, id, 0, REQ_WIDGET_CONFIG_AGAIN, null) }
+        catch (_: Exception) { overlay.toast("Lässt sich nicht einstellen") }
     }
 
     /** Nordlicht als Bild für Start- und Sperrbildschirm (Systemfarben folgen) */
@@ -630,7 +700,7 @@ class HomeActivity : Activity() {
             }
         })
 
-        private fun onHome() = !universe.isOpen && !control.isOpen && !today.isOpen && !this@HomeActivity.overlay.isOpen
+        private fun onHome() = !home.editing && !universe.isOpen && !control.isOpen && !today.isOpen && !this@HomeActivity.overlay.isOpen
 
         override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
             if (!onHome()) return false
@@ -666,7 +736,9 @@ class HomeActivity : Activity() {
         }
     }
 
-    private fun homeMenu() = overlay.menu("Nordlicht", listOf(
+    internal fun homeMenu() = overlay.menu("Nordlicht", listOf(
+        "Startbildschirm anpassen" to { home.setEditing(true) },
+        "Widget hinzufügen" to { WidgetPicker(this).show() },
         "Thema wechseln" to {
             overlay.menu("Thema", (listOf("auto" to "Automatisch") + (NordTheme.ALL + Themes.installed(this)).map { it.id to it.name } + listOf("laden" to "Themen-Laden …")).map { (id, n) ->
                 if (id == "laden") return@map n to { ThemeStore(this) {}.show() }
@@ -678,12 +750,25 @@ class HomeActivity : Activity() {
                 n to { Prefs(this).clockStyle = id; themeChanged() }
             })
         },
+        "Anordnung" to {
+            overlay.menu("Anordnung", HomeStyles.ALL.map { (id, n) ->
+                (if (Prefs(this).homeStyle == id) "● $n" else n) to { Prefs(this).homeStyle = id; themeChanged() }
+            })
+        },
         "Symbolstil" to {
             overlay.menu("Symbole", listOf("glas" to "Glaskugel", "einheitlich" to "Einheitlich", "pur" to "Rund pur").map { (id, n) ->
                 n to { Prefs(this).iconStyle = id; themeChanged() }
+            } + listOf("rund" to "Themen-Symbole rund", "eckig" to "Themen-Symbole eckig").map { (id, n) ->
+                (if (Prefs(this).iconShape == id) "● $n" else n) to { Prefs(this).iconShape = id; themeChanged() }
             })
         },
         "Nordlicht fürs ganze Handy" to { applySystemWallpaper() },
         "Systemsteuerung" to { openSettings() },
     ))
+
+    companion object {
+        const val REQ_WIDGET_BIND = 7101
+        const val REQ_WIDGET_CONFIG = 7102
+        const val REQ_WIDGET_CONFIG_AGAIN = 7103
+    }
 }

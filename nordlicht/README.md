@@ -51,6 +51,16 @@ Systemsteuerung → Erscheinungsbild → „Themen-Laden“. Die Liste kommt aus
 `server/themen/` legen, mit `[hochladen]` committen – sie erscheinen sofort im Laden; `version` erhöhen
 aktualisiert ein schon geladenes Thema.
 
+## Startbildschirm anpassen (ab 3.3)
+- Lange auf freie Fläche tippen → „Startbildschirm anpassen“ (oder Systemsteuerung → Erscheinungsbild).
+- Uhr, Datum, Begrüßung, Wetter & Schicht, Termine, Apps und Suche frei untereinander ziehen, mit ✕ ausblenden,
+  über „+ Baustein“ zurückholen. „+ Widget“ holt echte Android-Widgets (Höhe wählbar, lange tippen für Menü).
+- Apps-Bereich: Schnellfach (fester Bereich mit Seiten, + / Bearbeiten), Ring (dreht sich), Blasen (Mitte groß),
+  Bogen (Liste mit Buchstaben-Bogen).
+- Überall wegwischen: App-Liste nach unten/am Ende weiter, Zentrale nach oben, Heute nach links, Menüs und Seiten nach unten.
+- Themen-Symbole rund oder eckig mit abgerundeten Ecken. Weihnachten: Kugeln mit Schneehaube, Schlittenglöckchen zur
+  Startanimation (still bei lautlos).
+
 ## Eigenes Aussehen
 
 - **Lebender Himmel**: wehende Nordlicht-Strahlen und funkelnde Sterne (ca. 30 Bilder/s, nur solange sichtbar)

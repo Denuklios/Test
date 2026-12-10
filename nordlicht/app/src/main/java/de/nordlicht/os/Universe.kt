@@ -35,36 +35,9 @@ class Universe(private val act: HomeActivity) : FrameLayout(act) {
     val scroll = object : ScrollView(ctx) {
         // Am Anfang nach unten ziehen oder am Ende weiter wischen schließt die App-Liste.
         // Gilt nur, wenn die Liste beim Aufsetzen schon ganz oben bzw. ganz unten war.
-        private var y0 = 0f
-        private var atTop = false
-        private var atEnd = false
-        private var pulling = 0
-        private var cancelled = false
-        override fun dispatchTouchEvent(e: MotionEvent): Boolean {
-            when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { y0 = e.rawY; atTop = !canScrollVertically(-1); atEnd = !canScrollVertically(1); pulling = 0; cancelled = false }
-                MotionEvent.ACTION_MOVE -> {
-                    val dy = e.rawY - y0
-                    if (pulling == 0 && atTop && dy > dp(12f)) pulling = 1
-                    if (pulling == 0 && atEnd && dy < -dp(12f)) pulling = -1
-                    if (pulling != 0 && !cancelled) { cancelled = true; super.dispatchTouchEvent(MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }) }
-                    if (pulling != 0) {
-                        val d = if (pulling == 1) dy.coerceAtLeast(0f) else dy.coerceAtMost(0f)
-                        translationY = d * 0.45f; alpha = 1f - (kotlin.math.abs(d) / dp(400f)).coerceAtMost(0.5f)
-                        if (kotlin.math.abs(d) > dp(110f)) {
-                            pulling = 0; translationY = 0f; alpha = 1f; haptic(); act.closeUniverse()
-                            return true
-                        }
-                        return true
-                    }
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (pulling != 0) {
-                    pulling = 0; animate().translationY(0f).alpha(1f).setDuration(180).start()
-                    return true
-                }
-            }
-            return super.dispatchTouchEvent(e)
-        }
+        private val down = SwipeClose(this, SwipeClose.Dir.DOWN) { translationY = 0f; alpha = 1f; act.closeUniverse() }
+        private val up = SwipeClose(this, SwipeClose.Dir.UP) { translationY = 0f; alpha = 1f; act.closeUniverse() }
+        override fun dispatchTouchEvent(e: MotionEvent): Boolean = down.dispatch(e) { a -> up.dispatch(a) { super.dispatchTouchEvent(it) } }
     }
     private val index = LetterIndex(ctx)
     private var mode = "alle"

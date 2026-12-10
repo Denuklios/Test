@@ -53,10 +53,50 @@ class Prefs(ctx: Context) {
         get() = sp.getString("iconStyle", "glas")!!
         set(v) = sp.edit().putString("iconStyle", v).apply()
 
+    /** Form der Themen-Symbole: „rund“ oder „eckig“ (abgerundete Ecken) */
+    var iconShape: String
+        get() = sp.getString("iconShape", "rund")!!
+        set(v) = sp.edit().putString("iconShape", v).apply()
+
     /** „duenn“, „kraeftig“, „analog“ */
     var clockStyle: String
         get() = sp.getString("clockStyle", "duenn")!!
         set(v) = sp.edit().putString("clockStyle", v).apply()
+
+    /** Anordnung auf dem Startbildschirm: fach, ring, blasen, bogen */
+    var homeStyle: String
+        get() = sp.getString("homeStyle", "fach")!!
+        set(v) = sp.edit().putString("homeStyle", v).apply()
+
+    /** Reihenfolge der Bausteine auf dem Startbildschirm (w123 = Android-Widget Nr. 123) */
+    var homeBlocks: MutableList<String>
+        get() {
+            val l = list("homeBlocks")
+            if (l.isEmpty()) return HomeBlocks.DEFAULT.toMutableList()
+            if ("apps" !in l) l.add("apps")
+            val hid = homeHidden
+            for (id in HomeBlocks.DEFAULT) if (id !in l && id !in hid) l.add(l.indexOf("apps"), id)
+            return l
+        }
+        set(v) = putList("homeBlocks", v)
+
+    /** ausgeblendete Bausteine (Uhr, Datum …) */
+    var homeHidden: MutableList<String>
+        get() = list("homeHidden")
+        set(v) = putList("homeHidden", v)
+
+    /** Höhe der Widgets in dp */
+    fun widgetHeight(id: Int): Int = try { JSONObject(sp.getString("widgetHeights", "{}")!!).optInt(id.toString(), 0) } catch (_: Exception) { 0 }
+    fun setWidgetHeight(id: Int, dp: Int) {
+        val j = try { JSONObject(sp.getString("widgetHeights", "{}")!!) } catch (_: Exception) { JSONObject() }
+        if (dp <= 0) j.remove(id.toString()) else j.put(id.toString(), dp)
+        sp.edit().putString("widgetHeights", j.toString()).apply()
+    }
+
+    /** Zeilen im Schnellfach */
+    var panelRows: Int
+        get() = sp.getInt("panelRows", 2)
+        set(v) = sp.edit().putInt("panelRows", v).apply()
 
     var columns: Int
         get() = sp.getInt("columns", 4)
@@ -69,6 +109,11 @@ class Prefs(ctx: Context) {
     var animations: Boolean
         get() = sp.getBoolean("animations", true)
         set(v) = sp.edit().putBoolean("animations", v).apply()
+
+    /** Klang zur Startanimation (Weihnachten: Schlittenglöckchen) */
+    var bootSound: Boolean
+        get() = sp.getBoolean("bootSound", true)
+        set(v) = sp.edit().putBoolean("bootSound", v).apply()
 
     var bootAnimation: Boolean
         get() = sp.getBoolean("bootAnimation", true)

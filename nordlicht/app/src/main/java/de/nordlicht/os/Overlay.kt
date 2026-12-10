@@ -26,6 +26,7 @@ class Overlay(private val host: FrameLayout) {
     fun back(): Boolean {
         val v = stack.removeLastOrNull() ?: return false
         hideKeyboard(v)
+        @Suppress("UNCHECKED_CAST") (v.tag as? (() -> Unit))?.let { v.tag = null; it() }
         v.animate().alpha(0f).setDuration(160).withEndAction { host.removeView(v) }.start()
         return true
     }
@@ -33,7 +34,10 @@ class Overlay(private val host: FrameLayout) {
     fun closeAll() { while (back()) Unit }
 
     private fun scrim(content: View, bottom: Boolean): FrameLayout {
-        val s = FrameLayout(ctx).apply {
+        val s = object : FrameLayout(ctx) {
+            val swipe = SwipeClose(this, SwipeClose.Dir.DOWN, content) { if (stack.lastOrNull() === this) back() }
+            override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean = swipe.dispatch(e) { super.dispatchTouchEvent(it) }
+        }.apply {
             setBackgroundColor(0x99000000.toInt())
             isClickable = true
             setOnClickListener { back() }
@@ -108,7 +112,10 @@ class Overlay(private val host: FrameLayout) {
 
     /** Ganzseitiges Fenster (Einstellungen, Einrichtung) */
     fun page(content: View, onClose: (() -> Unit)? = null): FrameLayout {
-        val s = object : FrameLayout(ctx) {}.apply {
+        val s = object : FrameLayout(ctx) {
+            val swipe = SwipeClose(this, SwipeClose.Dir.DOWN) { if (stack.lastOrNull() === this) back() }
+            override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean = swipe.dispatch(e) { super.dispatchTouchEvent(it) }
+        }.apply {
             background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(0xF2040712.toInt(), 0xF7060A18.toInt()))
             isClickable = true

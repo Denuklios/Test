@@ -1,0 +1,55 @@
+package de.nordlicht.os
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.view.View
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w400dp-h880dp-xhdpi")
+class HomeStylesTest {
+    private fun idle() = repeat(8) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(250)) }
+    private fun shot(v: View, name: String) {
+        idle(); repeat(6) { Thread.sleep(500); idle() }
+        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b))
+        repeat(6) { Thread.sleep(500); idle() }; v.draw(Canvas(b))
+        val dir = File(System.getProperty("user.dir"), "build/screens").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun styles() {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        Prefs(ctx).apply {
+            setupDone = true; bootAnimation = false; animations = false; theme = "nordlicht"; dock = mutableListOf("nord:telefon", "nord:nachrichten", "nord:kamera")
+            favorites = mutableListOf("nord:uhr", "nord:rechner", "nord:notizen", "nord:kontakte", "nord:musik", "nord:kalender", "nord:wetter", "nord:galerie", "nord:netz")
+        }
+        val c = Robolectric.buildActivity(HomeActivity::class.java).setup()
+        val a = c.get(); val root = a.window.decorView
+        for ((id, _) in HomeStyles.ALL) { Prefs(ctx).homeStyle = id; a.themeChanged(); shot(root, "home-$id") }
+        Prefs(ctx).homeStyle = "fach"; Prefs(ctx).panelRows = 1; a.themeChanged(); shot(root, "home-fach-1zeile")
+        Prefs(ctx).panelRows = 2; a.themeChanged()
+        AppPicker(a) {}.show(); shot(root, "home-picker")
+        a.overlay.closeAll(); a.home.setEditing(true); shot(root, "home-bearbeiten")
+        Prefs(ctx).homeBlocks = mutableListOf("suche", "uhr", "infos", "termine", "apps"); a.home.buildBlocks(); shot(root, "home-umgestellt")
+        a.home.setEditing(false); shot(root, "home-umgestellt-fertig")
+        // Weihnachten: Kugeln mit Schneehaube, rund und eckig
+        val dir = File(System.getProperty("user.dir"), "../server/themen")
+        val j = org.json.JSONObject(File(dir, "themen.json").readText()).getJSONArray("themen").let { arr -> (0 until arr.length()).map { arr.getJSONObject(it) }.first { it.getString("id") == "weihnachten" } }
+        val ic = j.getJSONObject("icons")
+        Themes.save(ctx, j, File(dir, j.getString("image")).readBytes(), File(dir, ic.getString("frame")).readBytes(), File(dir, ic.getString("frameSquare")).readBytes())
+        Prefs(ctx).homeBlocks = HomeBlocks.DEFAULT.toMutableList(); a.home.buildBlocks()
+        Prefs(ctx).theme = "weihnachten"; Prefs(ctx).iconShape = "rund"; a.themeChanged(); shot(root, "xmas-rund")
+        Prefs(ctx).iconShape = "eckig"; a.themeChanged(); shot(root, "xmas-eckig")
+        val pcm = BootSound.sleighBells(3.4f)
+        org.junit.Assert.assertTrue(pcm.size > 100000 && pcm.any { it > 10000 })
+    }
+}

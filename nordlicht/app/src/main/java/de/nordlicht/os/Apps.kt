@@ -200,7 +200,7 @@ class Apps(private val ctx: Context) {
 
     fun icon(app: AppEntry, sizePx: Int, theme: NordTheme): Bitmap {
         val style = prefs.iconStyle
-        val ck = app.key + "|" + sizePx + "|" + style + "|" + theme.id + theme.iconVersion
+        val ck = app.key + "|" + sizePx + "|" + style + "|" + theme.id + theme.iconVersion + prefs.iconShape
         iconCache[ck]?.let { return it }
         // Thema mit eigenen Symbolen: Unterlage aus dem Thema, Zeichen in Themenfarbe (außer „Rund pur“)
         if (theme.iconFrame != null && style != "pur") themedFrame(theme, sizePx)?.let { frame ->
@@ -221,16 +221,36 @@ class Apps(private val ctx: Context) {
     }
 
     private val frameCache = HashMap<String, Bitmap>()
+    private val squareIcons get() = prefs.iconShape == "eckig"
+
+    /** Umriss der Themen-Symbole: Kreis oder Quadrat mit weich gerundeten Ecken */
+    private fun shapePath(s: Int, inset: Float): android.graphics.Path = android.graphics.Path().apply {
+        val r = android.graphics.RectF(inset, inset, s - inset, s - inset)
+        if (squareIcons) addRoundRect(r, r.width() * 0.24f, r.width() * 0.24f, android.graphics.Path.Direction.CW)
+        else addOval(r, android.graphics.Path.Direction.CW)
+    }
+
     private fun themedFrame(theme: NordTheme, s: Int): Bitmap? {
-        val k = theme.iconFrame + "|" + s + "|" + theme.iconVersion
+        val sq = squareIcons
+        val k = theme.iconFrame + "|" + s + "|" + theme.iconVersion + "|" + sq
         frameCache[k]?.let { return it }
-        val src = try { android.graphics.BitmapFactory.decodeFile(theme.iconFrame) } catch (_: Exception) { null } ?: return null
+        val own = theme.iconFrame!!.replace("-symbol.png", "-symbol-eckig.png").takeIf { sq && java.io.File(it).exists() }
+        val src = try { android.graphics.BitmapFactory.decodeFile(own ?: theme.iconFrame) } catch (_: Exception) { null } ?: return null
         val out = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
         val c = Canvas(out); val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         // weicher Schatten unter der Unterlage
         p.color = 0x66000000; p.maskFilter = android.graphics.BlurMaskFilter(s * 0.05f, android.graphics.BlurMaskFilter.Blur.NORMAL)
-        c.drawCircle(s / 2f, s / 2f + s * 0.025f, s * 0.44f, p); p.maskFilter = null
-        c.drawBitmap(src, null, android.graphics.RectF(s * 0.03f, s * 0.03f, s * 0.97f, s * 0.97f), p)
+        c.save(); c.translate(0f, s * 0.025f); c.drawPath(shapePath(s, s * 0.06f), p); c.restore(); p.maskFilter = null
+        if (!sq || own != null) c.drawBitmap(src, null, android.graphics.RectF(s * 0.03f, s * 0.03f, s * 0.97f, s * 0.97f), p)
+        else {
+            // eckig aus der runden Unterlage: Mitte vergrößert in die abgerundete Form legen
+            c.save(); c.clipPath(shapePath(s, s * 0.06f))
+            val m = s * 0.12f
+            c.drawBitmap(src, null, android.graphics.RectF(-m, -m, s + m, s + m), p)
+            c.restore()
+            p.style = Paint.Style.STROKE; p.strokeWidth = s * 0.012f; p.color = 0x40FFFFFF
+            c.drawPath(shapePath(s, s * 0.066f), p); p.style = Paint.Style.FILL
+        }
         src.recycle(); frameCache[k] = out; return out
     }
 
@@ -271,7 +291,7 @@ class Apps(private val ctx: Context) {
         }
         // Schatten des Motivs
         val sh = g.extractAlpha(); val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99000000.toInt(); maskFilter = android.graphics.BlurMaskFilter(s * 0.03f, android.graphics.BlurMaskFilter.Blur.NORMAL) }
-        c.save(); c.clipPath(android.graphics.Path().apply { addCircle(r, r, r * 0.8f, android.graphics.Path.Direction.CW) })
+        c.save(); c.clipPath(shapePath(s, r * 0.2f))
         c.drawBitmap(sh, 0f, s * 0.012f, sp); c.drawBitmap(g, 0f, 0f, gp); c.restore()
         sh.recycle(); g.recycle()
         return bmp
