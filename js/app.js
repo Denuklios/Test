@@ -3036,7 +3036,7 @@
     const dark = (() => { const h = String(st.fabric || '#ffffff'); const v = [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)); return 0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2] < 100; })();
     modal('Fadenmalerei (Foto realistisch)',
       '<p>Das Foto wird mit vielen kurzen Laufstich-Strichen in mehreren Garnfarben nachgemalt. Die Striche folgen der Richtung von Fell, Haaren und Kanten, jede Farbe liegt als eigene Schicht. Am schönsten: Tierporträts mit klarem Licht, auf dunklem Stoff (der Stoff bleibt in den Schatten sichtbar). Stofffarbe unter Einstellungen → Maschine.</p>' +
-      field('Stil', '<select id="tpStyle"><option value="fur">Fell (lange, dichte Striche)</option><option value="sketch">Locker (kurze Stiche)</option><option value="hatch">Skizzenstich (Schraffur wie Bleistift, 1–2 Garne)</option><option value="hatchc">Skizzenstich farbig (bunte Schraffur, freie Linien)</option></select>') +
+      field('Stil', '<select id="tpStyle"><option value="design">Fell-Design (flache Farbflächen, dichte Fellreihen, Zackenkanten)</option><option value="fur">Fell (lange, dichte Striche)</option><option value="sketch">Locker (kurze Stiche)</option><option value="hatch">Skizzenstich (Schraffur wie Bleistift, 1–2 Garne)</option><option value="hatchc">Skizzenstich farbig (bunte Schraffur, freie Linien)</option></select>') +
       field('Garnfarben', '<select id="tpN"><option>1</option><option>2</option><option>4</option><option>6</option><option>8</option><option>10</option><option selected>12</option><option>14</option><option>16</option></select>') +
       field('Strichabstand (mm, kleiner = dichter)', '<input id="tpS" type="number" value="0.38" min="0.2" max="2" step="0.02">') +
       field('Längster Strich (mm)', '<input id="tpL" type="number" value="12" min="3" max="40" step="1">') +
@@ -3057,6 +3057,7 @@
           ? HW.threadpaint.sketch(img, { x: b.x, y: b.y, w: b.w, h: b.h }, { colors: val('tpStyle') === 'hatchc' ? Math.max(3, parseInt(val('tpN'), 10) || 10) : Math.min(2, parseInt(val('tpN'), 10) || 2), spacing: num('tpS') || 1, len: num('tpSt') || 2, details: $('#tpDet').checked, removeBg: $('#tpBg').checked, fabric: fabHex })
           : HW.threadpaint.paint(img, { x: b.x, y: b.y, w: b.w, h: b.h }, {
           colors: parseInt(val('tpN'), 10) || 12, spacing: num('tpS') || 0.38, maxLen: num('tpL') || 12, len: num('tpSt') || 2.6,
+          ...(val('tpStyle') === 'design' ? { flatten: 1.6, merge: 2, feather: 3, featherBg: 3.5, blend: 1, minStitches: 40, detailThr: 26, detailKinds: ['light'] } : {}),
           double: $('#tpD').checked, flow: num('tpF') || 2.5, details: $('#tpDet').checked, removeBg: $('#tpBg').checked, skipFabric: $('#tpFab').checked, fabric: /^#[0-9a-f]{6}$/i.test(st.fabric || '') ? st.fabric : '#ffffff',
         });
         if (!layers.length) return modal('Fadenmalerei', '<p>Im Bild wurde nichts zum Sticken gefunden.</p>');
@@ -3070,9 +3071,12 @@
       } }]);
     $('#tpStyle').onchange = () => {
       const v = val('tpStyle'), sk = v === 'sketch', ha = /^hatch/.test(v);
-      $('#tpS').value = ha ? '1' : sk ? '0.45' : '0.38'; $('#tpSt').value = ha ? '2' : sk ? '1.5' : '2.6'; $('#tpD').checked = false;
-      $('#tpN').value = v === 'hatchc' ? '10' : ha ? '2' : '12';
+      const de = v === 'design';
+      $('#tpS').value = ha ? '1' : sk ? '0.45' : de ? '0.28' : '0.38'; $('#tpSt').value = ha ? '2' : sk ? '1.5' : de ? '3.2' : '2.6'; $('#tpD').checked = false;
+      $('#tpL').value = de ? '30' : '12'; $('#tpF').value = de ? '4' : '2.5';
+      $('#tpN').value = v === 'hatchc' ? '10' : ha ? '2' : de ? '10' : '12';
     };
+    $('#tpStyle').onchange();
   }
 
   // PhotoStitch: Vorlagenbild in Zickzack-Reihen, deren Breite der Dunkelheit folgt

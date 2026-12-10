@@ -162,9 +162,13 @@
             if (!free(nx, ny, sepAt(nx, ny) * 0.55)) break;
             if (sAt(nx, ny) < 0.35) {
               // Flammenkante: ein Stück weiter in die Nachbarfläche (nicht in den Hintergrund)
-              if (over === null) over = rnd() * (o.feather ?? 1.4) * res;
               const u = Math.round(nx), v = Math.round(ny);
-              if (over <= 0 || u < 0 || v < 0 || u >= W || v >= H || label[v * W + u] < 0) break;
+              if (u < 0 || v < 0 || u >= W || v >= H) break;
+              const intoBg = label[v * W + u] < 0;
+              if (intoBg && !o.featherBg) break;
+              // Fellspitzen: unterschiedlich lange Zacken (viele kurze, einige lange)
+              if (over === null) over = rnd() ** (o.featherBg ? 0.7 : 1) * (intoBg ? o.featherBg : (o.feather ?? 1.4)) * res;
+              if (over <= 0) break;
               over -= step;
             }
             x = nx; y = ny; prev = { x: dx, y: dy }; L += step; line.push({ x, y });
@@ -280,7 +284,7 @@
       // nur Punkte mit mindestens ca. 1 mm Abstand zum Hintergrund
       const inner = new Uint8Array(W * H); { const rr = Math.max(1, Math.round(res * 1)); const fb = blur(Float32Array.from(fg), W, H, rr); for (let i = 0; i < W * H; i++) inner[i] = fb[i] > 0.97 ? 1 : 0; }
       const darkest = C.map((c, i) => i).filter((i) => !(o.skipFabric && fab && i === 0)).sort((a, b) => (C[a][0] + C[a][1] + C[a][2]) - (C[b][0] + C[b][1] + C[b][2]));
-      for (const kind of ['dark', 'light']) {
+      for (const kind of o.detailKinds || ['dark', 'light']) {
         const ci = kind === 'dark' ? darkest[0] : darkest[darkest.length - 1];
         if (ci === undefined) continue;
         const want = (i) => alpha(i) >= 128 && inner[i] && (kind === 'dark' ? lb[i] - ls[i] > thr : ls[i] - lb[i] > thr * 1.6);
