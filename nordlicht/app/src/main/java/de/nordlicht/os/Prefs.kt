@@ -111,6 +111,16 @@ class Prefs(ctx: Context) {
         set(v) = sp.edit().putBoolean("animations", v).apply()
 
     /** Klang zur Startanimation (Weihnachten: Schlittenglöckchen) */
+    /** Symbolpaket (Paketname, leer = keins) */
+    var iconPack: String
+        get() = sp.getString("iconPack", "")!!
+        set(v) = sp.edit().putString("iconPack", v).apply()
+
+    /** Vorschläge nach Tageszeit oben in „Alle Apps“ */
+    var suggestions: Boolean
+        get() = sp.getBoolean("suggestions", true)
+        set(v) = sp.edit().putBoolean("suggestions", v).apply()
+
     /** Jarvis hört auf seinen Namen */
     var jarvisWake: Boolean
         get() = sp.getBoolean("jarvisWake", true)

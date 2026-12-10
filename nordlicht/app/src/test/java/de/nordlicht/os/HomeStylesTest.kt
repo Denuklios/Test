@@ -65,6 +65,18 @@ class HomeStylesTest {
         File(File(System.getProperty("user.dir"), "build/screens"), "xmas-fremd.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val pcm = BootSound.sleighBells(3.4f)
         org.junit.Assert.assertTrue(pcm.size > 100000 && pcm.any { it > 10000 })
+        // Ordner, Vorschläge
+        val fk = Folders.create(ctx, "Werkzeuge", listOf("nord:rechner", "nord:notizen", "nord:uhr"))
+        Prefs(ctx).homeStyle = "fach"
+        Prefs(ctx).favorites = mutableListOf(fk, "nord:kontakte", "nord:musik", "nord:kalender", "nord:wetter", "nord:galerie", "nord:netz")
+        a.appsChanged(); a.themeChanged(); shot(root, "ordner-start")
+        a.openFolder(fk); shot(root, "ordner-offen")
+        a.overlay.closeAll(); idle()
+        repeat(3) { Suggest.count(ctx, "nord:kamera") }
+        org.junit.Assert.assertEquals("nord:kamera", Suggest.top(ctx, a.apps.visible(), 3).first().key)
+        val bk = Backup.export(ctx); Prefs(ctx).greetingName = "X"; org.junit.Assert.assertTrue(Backup.restore(ctx, bk)); org.junit.Assert.assertEquals("Robert", Prefs(ctx).greetingName)
+        a.openSettingsForTest(); shot(root, "einstellungen-extras")
+        a.overlay.closeAll(); idle()
         // Jarvis
         Prefs(ctx).theme = "nordlicht"; a.themeChanged()
         a.home.performClickOnGreetingForTest()

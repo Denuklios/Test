@@ -24,6 +24,8 @@ import android.provider.Settings
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
+import android.view.Gravity
+import android.widget.LinearLayout
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.widget.FrameLayout
@@ -406,6 +408,8 @@ class HomeActivity : Activity() {
     /** Systemsteuerung als geschlossen merken (die Seite selbst schließt overlay.closeAll) */
     fun closeSettings() { settingsPage = null; activeSetup = null; closeUniverse(); closeControl(); closeToday() }
 
+    internal fun openSettingsForTest() { openSettings(); settingsPage?.showExtras() }
+
     fun openSettings() {
         val s = SettingsPage(this)
         settingsPage = s
@@ -455,15 +459,108 @@ class HomeActivity : Activity() {
     // ---------- Apps ----------
 
     fun launch(app: AppEntry, src: Rect?) {
+        if (Folders.isFolder(app.key)) { openFolder(app.key); return }
         apps.launch(app, src)
         main.postDelayed({ closeUniverse() }, 400)
     }
 
+    // ---------- Ordner ----------
+
+    fun openFolder(key: String) {
+        val t = NordTheme.current(this)
+        val kids = Folders.apps(this, key).mapNotNull { apps.byKey(it) }
+        val grid = vboxOf()
+        var row: LinearLayout? = null
+        kids.forEachIndexed { i, a ->
+            if (i % 4 == 0) { row = (this as Context).hbox(); grid.addView(row, lp().apply { topMargin = Nord.dpi(this@HomeActivity, 10) }) }
+            val cell = AppCell(this, a, apps, t, 52, true)
+            cell.setOnClickListener { it.haptic(); overlay.back(); launch(a, cell.bounds()) }
+            cell.setOnLongClickListener { it.haptic(); overlay.back(); appMenu(a); true }
+            row!!.addView(cell, lp(0, WRAP, 1f))
+        }
+        if (kids.size % 4 != 0) repeat(4 - kids.size % 4) { row?.addView(View(this), lp(0, 1, 1f)) }
+        if (kids.isEmpty()) grid.addView(text("Noch leer – füge Apps hinzu.", 14f, Nord.TEXT_FAINT), lp())
+        val btns = (this as Context).hbox().apply { gravity = Gravity.END }
+        btns.addView(glassButton("Auflösen") { overlay.back(); dissolveFolder(key) }, lp(WRAP, WRAP).apply { marginEnd = Nord.dpi(this@HomeActivity, 10) })
+        btns.addView(glassButton("+ Apps", t.accent) { overlay.back(); pickFolderApps(key) }, lp(WRAP, WRAP))
+        grid.addView(btns, lp().apply { topMargin = Nord.dpi(this@HomeActivity, 20) })
+        overlay.sheet(Folders.name(this, key) + "  ✎", grid) { overlay.back(); renameFolder(key) }
+    }
+
+    private fun renameFolder(key: String) = overlay.input("Name des Ordners", "z. B. Arbeit", Folders.name(this, key)) { s ->
+        Folders.set(this, key, s.trim().ifEmpty { "Ordner" }, Folders.apps(this, key)); home.rebuildApps(); openFolder(key)
+    }
+
+    /** Ordner weg, die Apps kommen zurück auf die Startseite */
+    private fun dissolveFolder(key: String) {
+        val p = Prefs(this)
+        val kids = Folders.apps(this, key)
+        for (which in listOf("favorites", "dock")) {
+            val l = if (which == "dock") p.dock else p.favorites
+            val i = l.indexOf(key)
+            if (i >= 0) { l.removeAt(i); if (which == "favorites") l.addAll(i, kids.filter { it !in l }) else if (l.size < 5) l.addAll(i, kids.take(5 - l.size)); if (which == "dock") p.dock = l else p.favorites = l }
+        }
+        Folders.remove(this, key); home.rebuildApps()
+    }
+
+    private fun pickFolderApps(key: String) {
+        val chosen = Folders.apps(this, key).toMutableSet()
+        val list = apps.visible().sortedBy { it.label.lowercase() }
+        overlay.menu("Apps im Ordner", list.map { a -> ((if (a.key in chosen) "✓  " else "     ") + a.label) to {
+            if (!chosen.remove(a.key)) chosen += a.key
+            val order = Folders.apps(this, key).filter { it in chosen } + chosen.filter { it !in Folders.apps(this, key) }
+            Folders.set(this, key, Folders.name(this, key), order)
+            val p = Prefs(this); p.favorites = p.favorites.apply { removeAll(chosen - key) }
+            home.rebuildApps(); pickFolderApps(key)
+        } } + listOf("Fertig" to { openFolder(key) }))
+    }
+
+    /** App in einen (neuen) Ordner legen */
+    private fun toFolder(a: AppEntry) {
+        val p = Prefs(this)
+        fun put(key: String) {
+            Folders.set(this, key, Folders.name(this, key), (Folders.apps(this, key) + a.key).distinct())
+            p.favorites = p.favorites.apply { remove(a.key) }; p.dock = p.dock.apply { remove(a.key) }
+            home.rebuildApps(); overlay.toast("In „${Folders.name(this, key)}“ gelegt")
+        }
+        val items = ArrayList<Pair<String, () -> Unit>>()
+        items += "+ Neuer Ordner" to {
+            overlay.input("Name des Ordners", "z. B. Arbeit, Spiele …", "") { s ->
+                val key = Folders.create(this, s.trim().ifEmpty { "Ordner" }, listOf(a.key))
+                val f = p.favorites; val i = f.indexOf(a.key)
+                if (i >= 0) f[i] = key else f.add(key)
+                p.favorites = f; p.dock = p.dock.apply { remove(a.key) }
+                home.rebuildApps(); openFolder(key)
+            }
+        }
+        for (k in Folders.keys(this)) items += Folders.name(this, k) to { put(k) }
+        overlay.menu("In einen Ordner", items)
+    }
+
+    private fun folderMenu(a: AppEntry) {
+        val p = Prefs(this)
+        val items = ArrayList<Pair<String, () -> Unit>>()
+        items += "Öffnen" to { openFolder(a.key) }
+        items += "Umbenennen" to { renameFolder(a.key) }
+        items += "Apps auswählen" to { pickFolderApps(a.key) }
+        if (a.key in p.favorites) { items += "Nach vorne" to { move(p, "favorites", a.key, -1) }; items += "Nach hinten" to { move(p, "favorites", a.key, 1) } }
+        if (a.key !in p.dock) items += "In die Leiste" to { val d = p.dock; if (d.size >= 5) overlay.toast("Leiste ist voll") else { d.add(a.key); p.dock = d; p.favorites = p.favorites.apply { remove(a.key) }; home.rebuildApps() } }
+        else items += "Aus der Leiste nehmen" to { p.dock = p.dock.apply { remove(a.key) }; p.favorites = p.favorites.apply { add(a.key) }; home.rebuildApps() }
+        items += "Ordner auflösen" to { dissolveFolder(a.key) }
+        overlay.menu(a.label, items)
+    }
+
     fun appMenu(a: AppEntry) {
+        if (Folders.isFolder(a.key)) { folderMenu(a); return }
         val p = Prefs(this)
         val inDock = a.key in p.dock
         val inFav = a.key in p.favorites
         val items = ArrayList<Pair<String, () -> Unit>>()
+        // Mitteilungen der App (wie Niagara) und ihre Kurzbefehle (wie Pixel/Nova)
+        for (n in Notifs.items(a.pkg).take(3)) items += ("✉  " + listOf(n.title, n.text).filter { it.isNotBlank() }.joinToString(" – ").take(70)) to {
+            try { n.open?.send() ?: apps.launch(a) } catch (_: Exception) { apps.launch(a) }
+        }
+        for (s in Shortcuts.of(this, a)) items += ("⚡  " + Shortcuts.label(s)) to { Shortcuts.start(this, s) }
         if (!inDock) items += "In die Leiste" to {
             val d = p.dock
             if (d.size >= 5) overlay.toast("Leiste ist voll – erst eine App herausnehmen")
@@ -482,6 +579,7 @@ class HomeActivity : Activity() {
         items += "Umbenennen" to {
             overlay.input("Neuer Name", a.originalLabel, a.label) { s -> p.rename(a.key, if (s == a.originalLabel) null else s); appsChanged() }
         }
+        items += "In einen Ordner …" to { toFolder(a) }
         if (a.key in p.hidden) items += "Wieder einblenden" to { p.hidden = p.hidden.apply { remove(a.key) }; appsChanged() }
         else items += "Im Universum ausblenden" to { p.hidden = p.hidden.apply { add(a.key) }; appsChanged(); overlay.toast("Ausgeblendet – die Suche findet sie trotzdem") }
         if (a.builtin == null) {
@@ -668,6 +766,7 @@ class HomeActivity : Activity() {
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
         super.onActivityResult(req, res, data)
         if (req == 11 && !isDefaultHome()) startSafe(Intent(Settings.ACTION_HOME_SETTINGS))
+        if ((req == REQ_BACKUP_SAVE || req == REQ_BACKUP_LOAD) && res == RESULT_OK) data?.data?.let { backupResult(req, it) }
         if (req == REQ_WIDGET_BIND || req == REQ_WIDGET_CONFIG) {
             val id = data?.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, -1)?.takeIf { it >= 0 } ?: pendingWidget
             if (id < 0) return
@@ -745,6 +844,61 @@ class HomeActivity : Activity() {
 
     // ---------- Gesten ----------
 
+    /** frei belegbar wie bei Nova – Standard: hoch = alle Apps, runter = Zentrale, rechts = Heute */
+    val GESTURE_DEFAULTS = mapOf("oben" to "universum", "unten" to "zentrale", "rechts" to "heute", "links" to "nichts", "doppel" to "welle")
+
+    private fun swipe(dx: Float, dy: Float) = gesture(if (abs(dy) > abs(dx)) (if (dy < 0) "oben" else "unten") else if (dx > 0) "rechts" else "links")
+
+    fun gesture(g: String) = doAction(Gestures.get(this, g, GESTURE_DEFAULTS[g] ?: "nichts"))
+
+    fun doAction(a: String) {
+        when (a) {
+            "welle" -> unlockWave()
+            "jarvis" -> openJarvis()
+            "suche" -> openUniverse(search = true)
+            "universum" -> openUniverse()
+            "zentrale" -> openControl()
+            "heute" -> openToday()
+            "mitteilungen" -> expandSystemNotifications()
+            "kamera" -> openBuiltin("kamera")
+            "licht" -> toggleTorch()
+        }
+    }
+
+    private var torchOn = false
+    fun toggleTorch() {
+        try {
+            val cm = getSystemService(android.hardware.camera2.CameraManager::class.java)
+            val id = cm.cameraIdList.firstOrNull { cm.getCameraCharacteristics(it).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true } ?: return
+            torchOn = !torchOn; cm.setTorchMode(id, torchOn)
+            overlay.toast(if (torchOn) "Licht an" else "Licht aus", 1200)
+        } catch (_: Exception) { overlay.toast("Lampe ist gerade belegt") }
+    }
+
+    // ---------- Sicherung ----------
+
+    fun backupSave() = try {
+        startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
+            .putExtra(Intent.EXTRA_TITLE, "nordlicht-sicherung-" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.GERMAN).format(java.util.Date()) + ".json"), REQ_BACKUP_SAVE)
+    } catch (_: Exception) { overlay.toast("Kein Dateimanager gefunden") }
+
+    fun backupLoad() = try {
+        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQ_BACKUP_LOAD)
+    } catch (_: Exception) { overlay.toast("Kein Dateimanager gefunden") }
+
+    private fun backupResult(req: Int, uri: Uri) {
+        try {
+            if (req == REQ_BACKUP_SAVE) {
+                contentResolver.openOutputStream(uri)?.use { it.write(Backup.export(this).toByteArray()) }
+                overlay.toast("Gesichert ✓")
+            } else {
+                val txt = contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
+                if (Backup.restore(this, txt)) { overlay.toast("Eingespielt ✓"); IconPacks.reset(); appsChanged(); themeChanged() }
+                else overlay.toast("Das ist keine Nordlicht-Sicherung")
+            }
+        } catch (_: Exception) { overlay.toast("Ging nicht – bitte nochmal versuchen") }
+    }
+
     /** Wurzel-Ebene: erkennt Wischen nach oben/unten/rechts und langes Tippen auf freier Fläche */
     @SuppressLint("ViewConstructor")
     inner class Root(ctx: Context) : FrameLayout(ctx) {
@@ -759,8 +913,7 @@ class HomeActivity : Activity() {
             }
             override fun onDoubleTap(e: MotionEvent): Boolean {
                 if (!onHome()) return false
-                // doppelt tippen: Lichtwelle und Uhrstil wechseln
-                unlockWave(); return true
+                gesture("doppel"); return true
             }
         })
 
@@ -775,8 +928,7 @@ class HomeActivity : Activity() {
                     val th = dpF(40f)
                     if (!decided && (abs(dx) > th || abs(dy) > th)) {
                         decided = true
-                        if (abs(dy) > abs(dx)) { if (dy < 0) openUniverse() else openControl() }
-                        else if (dx > 0) openToday()
+                        swipe(dx, dy)
                         return true
                     }
                 }
@@ -792,7 +944,7 @@ class HomeActivity : Activity() {
                 val th = dpF(40f)
                 if (abs(dx) > th || abs(dy) > th) {
                     decided = true
-                    if (abs(dy) > abs(dx)) { if (dy < 0) openUniverse() else openControl() } else if (dx > 0) openToday()
+                    swipe(dx, dy)
                 }
             }
             gd.onTouchEvent(e)
@@ -834,5 +986,7 @@ class HomeActivity : Activity() {
         const val REQ_WIDGET_BIND = 7101
         const val REQ_WIDGET_CONFIG = 7102
         const val REQ_WIDGET_CONFIG_AGAIN = 7103
+        const val REQ_BACKUP_SAVE = 7201
+        const val REQ_BACKUP_LOAD = 7202
     }
 }

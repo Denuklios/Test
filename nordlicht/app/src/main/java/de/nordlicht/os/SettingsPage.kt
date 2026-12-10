@@ -100,6 +100,33 @@ class SettingsPage(private val act: HomeActivity) {
         home.addView(switch("Nächste Termine anzeigen", prefs.showAgenda) { prefs.showAgenda = it; act.refreshData(false) }, lp())
         home.addView(switch("Auch Termine aus dem Handy-Kalender", prefs.useDeviceCalendar) { prefs.useDeviceCalendar = it; act.refreshData(true) }, lp())
 
+        // ---- Das Beste der beliebten Startbildschirme ----
+        val plus = section("Extras")
+        extras = plus
+        plus.addView(permRow("Mitteilungspunkte an den Symbolen", Notifs.enabled(ctx)) {
+            act.startSafe(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }, lp())
+        plus.addView(ctx.text("Zeigt an jeder App, wie viele Mitteilungen warten – lange tippen zeigt sie an.", 12f, Nord.TEXT_FAINT).apply { setPadding(0, dpi(4), 0, 0) }, lp())
+        val packs = IconPacks.installed(ctx)
+        plus.addView(row("Symbolpaket", packs.firstOrNull { it.first == prefs.iconPack }?.second ?: "keins") {
+            val items = ArrayList<Pair<String, () -> Unit>>()
+            items += (if (prefs.iconPack.isEmpty()) "● Keins (Nordlicht-Symbole)" else "Keins (Nordlicht-Symbole)") to { prefs.iconPack = ""; act.appsChanged(); act.themeChanged(); render() }
+            for ((pkg, name) in packs) items += (if (prefs.iconPack == pkg) "● $name" else name) to { prefs.iconPack = pkg; IconPacks.reset(); act.appsChanged(); act.themeChanged(); render() }
+            items += "Symbolpakete im Play Store suchen …" to { act.startSafe(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://search?q=icon%20pack&c=apps")), Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/search?q=icon%20pack&c=apps"))) }
+            act.overlay.menu("Symbolpaket", items)
+        }, lp())
+        plus.addView(switch("Vorschläge oben in „Alle Apps“", prefs.suggestions) { prefs.suggestions = it }, lp())
+        plus.addView(label("Gesten auf dem Startbildschirm").apply { setPadding(0, dpi(18), 0, dpi(2)) }, lp())
+        for ((g, name) in listOf("doppel" to "Doppelt tippen", "oben" to "Nach oben wischen", "unten" to "Nach unten wischen", "links" to "Nach links wischen", "rechts" to "Nach rechts wischen")) {
+            val cur = Gestures.get(ctx, g, act.GESTURE_DEFAULTS[g] ?: "nichts")
+            plus.addView(row(name, Gestures.ACTIONS.firstOrNull { it.first == cur }?.second ?: "Nichts") {
+                act.overlay.menu(name, Gestures.ACTIONS.map { (id, n) -> (if (id == cur) "● $n" else n) to { Gestures.set(ctx, g, id); render() } })
+            }, lp())
+        }
+        plus.addView(label("Sicherung").apply { setPadding(0, dpi(18), 0, dpi(2)) }, lp())
+        plus.addView(row("Einstellungen sichern", "Startseite, Ordner, Leiste, Thema, Gesten … als Datei") { act.backupSave() }, lp())
+        plus.addView(row("Sicherung einspielen", "z. B. nach einem neuen Handy") { act.backupLoad() }, lp())
+
         // ---- Familienkalender ----
         val fam = section("Familienkalender")
         val status = when {
@@ -159,6 +186,10 @@ class SettingsPage(private val act: HomeActivity) {
 
         scroll.post { scroll.scrollTo(0, y) }
     }
+
+    private var extras: View? = null
+    /** springt zu den Extras (Ordner-Tipps, Gesten, Sicherung) */
+    fun showExtras() { scroll.postDelayed({ extras?.let { scroll.scrollTo(0, it.top - dpi(60)) } }, 50) }
 
     private fun section(title: String): LinearLayout {
         col.addView(ctx.text(title.uppercase(), 12f, NordTheme.current(ctx).accent, Nord.medium).apply { letterSpacing = 0.14f }, lp().apply { topMargin = dpi(28); bottomMargin = dpi(10) })

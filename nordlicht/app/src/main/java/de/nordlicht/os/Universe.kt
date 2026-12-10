@@ -129,6 +129,11 @@ class Universe(private val act: HomeActivity) : FrameLayout(act) {
         index.visibility = if (q.isBlank() && mode == "alle") VISIBLE else GONE
         if (q.isNotBlank()) { renderSearch(q, t); return }
         val apps = act.apps.visible()
+        // Vorschläge nach Tageszeit (wie beim Pixel)
+        if (mode != "oft" && Prefs(ctx).suggestions) {
+            val s = Suggest.top(ctx, apps, Prefs(ctx).columns + 1)
+            if (s.isNotEmpty()) { list.addView(header("VORSCHLÄGE", null), lp()); grid(s, t) }
+        }
         when (mode) {
             "gruppen" -> for (cat in listOf("Nordlicht") + Apps.CATEGORIES) {
                 val inCat = if (cat == "Nordlicht") apps.filter { it.builtin != null } else apps.filter { it.category == cat && it.builtin == null }

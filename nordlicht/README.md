@@ -101,3 +101,12 @@ Er antwortet mit Stimme und versteht z. B.:
 - „Öffne WhatsApp“, „Ruf Mama an“, „Merk dir Milch kaufen“, „Was habe ich notiert?“
 - „Wie spät ist es?“, „Was ist 7 mal 8?“, „Überblick“ – alles andere sucht er im Netz.
 Einstellungen → Erscheinungsbild: „Jarvis liest mir morgens den Überblick vor“ (einmal am Tag zwischen 5 und 11 Uhr).
+
+## Das Beste der beliebten Startbildschirme (ab 3.8)
+- **Ordner** (alle Launcher): lange auf eine App tippen → „In einen Ordner …“. Ordner antippen = öffnen, Name antippen = umbenennen.
+- **Mitteilungspunkte** (Nova/Pixel): Einstellungen → Extras → erlauben. Lange tippen zeigt die Mitteilungen der App (wie Niagara).
+- **Kurzbefehle** (Pixel/Nova): lange auf eine App tippen → ⚡-Einträge, z. B. „Neuer Chat“.
+- **Symbolpakete** (Nova): beliebiges Paket aus dem Play Store, Einstellungen → Extras → Symbolpaket.
+- **Vorschläge** (Pixel): oben in „Alle Apps“ die Apps, die du um diese Uhrzeit meist öffnest.
+- **Gesten** (Nova): Doppeltippen und Wischen in alle Richtungen frei belegen (Jarvis, Licht, Kamera, Suche …).
+- **Sicherung** (Nova): alle Einstellungen als Datei sichern und wieder einspielen.

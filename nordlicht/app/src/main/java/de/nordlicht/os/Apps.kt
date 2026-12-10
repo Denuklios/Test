@@ -140,10 +140,11 @@ class Apps(private val ctx: Context) {
 
     fun visible(): List<AppEntry> { val h = prefs.hidden.toSet(); return all.filter { it.key !in h && it.key !in replaced } }
     fun isHidden(a: AppEntry) = a.key in replaced || a.key in prefs.hidden
-    fun byKey(key: String) = all.firstOrNull { it.key == key }
+    fun byKey(key: String) = if (Folders.isFolder(key)) (if (key in Folders.keys(ctx)) Folders.entry(ctx, key) else null) else all.firstOrNull { it.key == key }
 
     fun launch(app: AppEntry, src: Rect? = null) {
         prefs.countLaunch(app.key)
+        Suggest.count(ctx, app.key)
         app.builtin?.let { b ->
             if (b.ext != null) {
                 if (!TelefonApp.isInstalled(ctx)) { onNeedCompanion?.invoke(); return }
@@ -199,7 +200,19 @@ class Apps(private val ctx: Context) {
     // ---------- Symbole ----------
 
     fun icon(app: AppEntry, sizePx: Int, theme: NordTheme): Bitmap {
+        if (Folders.isFolder(app.key)) return Folders.icon(this, ctx, app.key, sizePx, theme)
         val style = prefs.iconStyle
+        // Symbolpaket aus dem Play Store (wie bei Nova): fertige Symbole, unverändert
+        val pack = prefs.iconPack
+        if (pack.isNotEmpty() && app.info != null) {
+            val pk = app.key + "|" + sizePx + "|pack:" + pack
+            iconCache[pk]?.let { return it }
+            IconPacks.drawable(ctx, pack, app.info.componentName)?.let { d ->
+                val b = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+                d.setBounds(0, 0, sizePx, sizePx); d.draw(Canvas(b))
+                iconCache[pk] = b; return b
+            }
+        }
         val ck = app.key + "|" + sizePx + "|" + style + "|" + theme.id + theme.iconVersion + prefs.iconShape
         iconCache[ck]?.let { return it }
         // Thema mit eigenen Symbolen: Unterlage aus dem Thema, Zeichen in Themenfarbe (außer „Rund pur“)

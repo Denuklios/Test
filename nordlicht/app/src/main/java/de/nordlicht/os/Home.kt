@@ -87,6 +87,13 @@ class AppCell(ctx: Context, val app: AppEntry, apps: Apps, theme: NordTheme, siz
             shape = android.graphics.drawable.GradientDrawable.OVAL; setStroke(Nord.dpi(ctx, 2), 0xFFFFB020.toInt())
         }
         IconLoader.load(apps, app, s, theme, icon)
+        // Mitteilungspunkt (wie Nova/Pixel)
+        if (app.info != null) {
+            val d = BadgeDrawable(app.pkg, theme.accent)
+            icon.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> d.setBounds(0, 0, v.width, v.height) }
+            icon.overlay.add(d)
+            Notifs.listen(this) { icon.invalidate() }
+        }
         pressable()
     }
     fun bounds(): Rect { val l = IntArray(2); icon.getLocationOnScreen(l); return Rect(l[0], l[1], l[0] + icon.width, l[1] + icon.height) }

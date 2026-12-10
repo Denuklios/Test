@@ -264,7 +264,7 @@ class RingView(private val act: HomeActivity) : View(act) {
     private val slop = ViewConfiguration.get(act).scaledTouchSlop
     private var longPress: Runnable? = null
 
-    fun set(list: List<AppEntry>, t: NordTheme) { apps = list; theme = t; icons.clear(); invalidate() }
+    fun set(list: List<AppEntry>, t: NordTheme) { apps = list; theme = t; icons.clear(); Notifs.listen(this) { invalidate() }; invalidate() }
 
     private fun split(): Pair<List<AppEntry>, List<AppEntry>> = if (apps.size <= 8) apps to emptyList() else apps.take(8) to apps.drop(8).take(16)
 
@@ -312,6 +312,7 @@ class RingView(private val act: HomeActivity) : View(act) {
                 val b = icons.get(a, s, theme)
                 if (b != null) c.drawBitmap(b, x - s / 2f, y - s / 2f, null)
                 else { p.color = 0x30FFFFFF; c.drawCircle(x, y, s / 2.2f, p) }
+                if (a.info != null) Notifs.drawDot(c, x + s * 0.36f, y - s * 0.36f, s * 0.13f, Notifs.count(a.pkg), theme.accent)
                 if (names) label(c, a.label, x, y + s / 2f + dp(12f), s * 1.5f, dp(11.5f))
             }
         }
@@ -398,7 +399,7 @@ class BubbleView(private val act: HomeActivity) : View(act) {
     })
 
     fun set(list: List<AppEntry>, t: NordTheme) {
-        apps = list; theme = t; icons.clear()
+        apps = list; theme = t; icons.clear(); Notifs.listen(this) { invalidate() }
         // Wabenmuster in einer Spirale um die Mitte: die ersten Apps (Schnellwahl) liegen innen
         pos.clear()
         val step = dp(if (Prefs(context).showLabels) 92f else 74f)
@@ -449,6 +450,7 @@ class BubbleView(private val act: HomeActivity) : View(act) {
             p.color = 0xFFFFFFFF.toInt()   // volle Deckkraft, sonst wirken die Symbole blass
             if (b != null) c.drawBitmap(b, null, RectF(tmp[0] - s / 2, tmp[1] - s / 2, tmp[0] + s / 2, tmp[1] + s / 2), p)
             else { p.color = 0x30FFFFFF; c.drawCircle(tmp[0], tmp[1], s / 2.3f, p) }
+            if (apps[i].info != null && s > dp(30f)) Notifs.drawDot(c, tmp[0] + s * 0.36f, tmp[1] - s * 0.36f, s * 0.13f, Notifs.count(apps[i].pkg), theme.accent)
         }
         // Namen unter den Blasen, die groß genug sind
         if (Prefs(context).showLabels) for (i in apps.indices) {
@@ -499,6 +501,7 @@ class ArcListView(private val act: HomeActivity) : View(act) {
     })
 
     fun set(favs: List<AppEntry>, all: List<AppEntry>, t: NordTheme) {
+        Notifs.listen(this) { invalidate() }
         theme = t; icons.clear()
         val r = ArrayList<Any>(); letterAt.clear()
         if (favs.isNotEmpty()) { r.add('★'); letterAt['★'] = 0; r.addAll(favs) }
@@ -544,6 +547,7 @@ class ArcListView(private val act: HomeActivity) : View(act) {
                     val b = icons.get(it, icon, theme)
                     p.color = Nord.alpha(0xFFFFFFFF.toInt(), (190 + 65 * center).toInt())
                     if (b != null) c.drawBitmap(b, null, RectF(x, ry - s / 2, x + s, ry + s / 2), p)
+                    if (it.info != null) Notifs.drawDot(c, x + s * 0.86f, ry - s * 0.36f, s * 0.13f, Notifs.count(it.pkg), theme.accent)
                     p.color = Nord.alpha(Nord.TEXT, (150 + 105 * center).toInt()); p.textSize = dp(16f) * sc; p.typeface = if (center > 0.8f) Nord.regular else Nord.light
                     p.textAlign = Paint.Align.LEFT; p.setShadowLayer(dp(4f), 0f, dp(1f), 0xAA000000.toInt())
                     c.drawText(ellipsize(it.label, width - x - s - dp(60f)), x + s + dp(14f), ry + p.textSize / 3f, p); p.clearShadowLayer()

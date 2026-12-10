@@ -54,6 +54,10 @@
         <intent>
             <action android:name="android.intent.action.WEB_SEARCH" />
         </intent>
+        <intent><action android:name="org.adw.launcher.THEMES" /></intent>
+        <intent><action android:name="com.novalauncher.THEME" /></intent>
+        <intent><action android:name="com.gau.go.launcherex.theme" /></intent>
+        <intent><action android:name="com.dlto.atom.launcher.THEME" /></intent>
     </queries>
 
     <application
@@ -87,6 +91,10 @@
             </intent-filter>
         </activity>
 
+        <service android:name=".NordNotificationListener" android:exported="true" android:label="Nordlicht OS – Mitteilungspunkte"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+        </service>
         <service android:name=".JarvisListenService" android:exported="false" android:foregroundServiceType="microphone" />
 
         <service

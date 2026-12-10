@@ -78,6 +78,14 @@ class Overlay(private val host: FrameLayout) {
         scrim(c, true)
     }
 
+    /** Karte mit eigenem Inhalt (z. B. ein geöffneter Ordner) */
+    fun sheet(title: String?, body: View, onTitle: (() -> Unit)? = null) {
+        val c = card(title)
+        if (onTitle != null && title != null) c.getChildAt(0).setOnClickListener { onTitle() }
+        c.addView(body, lp().apply { topMargin = Nord.dpi(ctx, 14) })
+        scrim(c, false)
+    }
+
     fun confirm(title: String, msg: String, ok: String = "OK", cancel: String? = "Abbrechen", onOk: () -> Unit) {
         val c = card(title, msg)
         val row = ctx.hbox().apply { gravity = Gravity.END }
