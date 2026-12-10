@@ -174,7 +174,7 @@ def page(T):
 
     faq = ''.join(f'<details><summary><span>{e(q)}</span><i aria-hidden="true"></i></summary><p>{e(a)}</p></details>' for q, a in T['faq'])
     finals = ''.join(f'<a class="btn solid" href="#" data-download="{p["key"]}">{e(T["final_try"].format(p["name"]))}</a>' for p in prods)
-    legal = ''.join(f'<a href="{LEGAL}{slug}{T["legal_q"]}">{e(t)}</a>' for t, slug in T['legal'])
+    legal = ''.join(f'<a href="{slug}.html">{e(t)}</a>' for t, slug in T['legal'])
     foot_prog = ''.join(f'<a href="#{p["id"]}">{e(p["name"])}</a>' for p in prods) + f'<a href="#{idp}">{e(T["nav"][3])}</a>'
     cfg = json.dumps({'lang': T['lang'], 'run': T['hud_run'], 'done': T['hud_done'], 'pal': None})
 
@@ -333,6 +333,41 @@ def page(T):
 '''
 
 
+def legal_page(T, slug):
+    from recht import SEITEN, STAND
+    P = '../' if T['path'] else ''
+    title, parts = SEITEN[slug][T['lang']]
+    body = ''.join(f'<h2>{h}</h2>' + ''.join(f'<p>{x}</p>' for x in ps) for h, ps in parts)
+    links = ''.join(f'<a href="{sl}.html"' + (' aria-current="page"' if sl == slug else '') + f'>{e(t)}</a>' for t, sl in T['legal'])
+    langs = ''.join(f'<a href="{(P + p) if l != T["lang"] else ""}{slug}.html" lang="{l}"' + (' aria-current="page"' if l == T['lang'] else '') + f'>{l.upper()}</a>' for l, p in LANGS)
+    return f"""<!doctype html>
+<html lang="{T['lang']}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(title)} – Wunsch-Fabrik</title>
+<meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#0b0c0d">
+<link rel="icon" href="{P}img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{P}style.css">
+</head>
+<body class="legal-page">
+<header class="top solid"><div class="bar">
+  <a class="logo" href="./"><span class="dots" aria-hidden="true"><i class="d1"></i><i class="d2"></i><i class="d3"></i></span><span>Wunsch-Fabrik</span></a>
+  <div class="lang">{langs}</div>
+  <a class="btn sm line" href="./">← {e({'de': 'Zur Startseite', 'en': 'Home', 'da': 'Forside'}[T['lang']])}</a>
+</div></header>
+<main class="legal wrap">
+  <nav class="legal-nav mono">{links}</nav>
+  <h1>{e(title)}</h1>
+  {body}
+  <p class="stand mono">{STAND[T['lang']]}</p>
+</main>
+</body>
+</html>
+"""
+
+
 def main():
     import heropfade
     for T in SPRACHEN:
@@ -347,6 +382,9 @@ def main():
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, 'index.html'), 'w', encoding='utf-8') as f:
             f.write(page(T))
+        for _, slug in T['legal']:
+            with open(os.path.join(d, slug + '.html'), 'w', encoding='utf-8') as f:
+                f.write(legal_page(T, slug))
         print('geschrieben:', os.path.normpath(os.path.join(d, 'index.html')))
 
 
