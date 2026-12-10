@@ -200,8 +200,14 @@ class Apps(private val ctx: Context) {
 
     fun icon(app: AppEntry, sizePx: Int, theme: NordTheme): Bitmap {
         val style = prefs.iconStyle
-        val ck = app.key + "|" + sizePx + "|" + style + "|" + theme.id
+        val ck = app.key + "|" + sizePx + "|" + style + "|" + theme.id + theme.iconVersion
         iconCache[ck]?.let { return it }
+        // Thema mit eigenen Symbolen: Unterlage aus dem Thema, Zeichen in Themenfarbe (außer „Rund pur“)
+        if (theme.iconFrame != null && style != "pur") themedFrame(theme, sizePx)?.let { frame ->
+            val bmp = app.builtin?.let { b -> renderThemedBuiltin(b, frame, sizePx, theme) }
+                ?: renderThemedApp(try { app.info!!.getIcon(ctx.resources.displayMetrics.densityDpi) } catch (_: Exception) { null } ?: ctx.packageManager.defaultActivityIcon, frame, sizePx, theme)
+            iconCache[ck] = bmp; return bmp
+        }
         app.builtin?.let { b -> return renderBuiltin(b, sizePx, style, theme).also { iconCache[ck] = it } }
         val d = try { app.info!!.getIcon(ctx.resources.displayMetrics.densityDpi) } catch (_: Exception) { null }
             ?: ctx.packageManager.defaultActivityIcon
@@ -211,6 +217,63 @@ class Apps(private val ctx: Context) {
             else -> renderGlass(d, sizePx, theme)
         }
         iconCache[ck] = bmp
+        return bmp
+    }
+
+    private val frameCache = HashMap<String, Bitmap>()
+    private fun themedFrame(theme: NordTheme, s: Int): Bitmap? {
+        val k = theme.iconFrame + "|" + s + "|" + theme.iconVersion
+        frameCache[k]?.let { return it }
+        val src = try { android.graphics.BitmapFactory.decodeFile(theme.iconFrame) } catch (_: Exception) { null } ?: return null
+        val out = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out); val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        // weicher Schatten unter der Unterlage
+        p.color = 0x66000000; p.maskFilter = android.graphics.BlurMaskFilter(s * 0.05f, android.graphics.BlurMaskFilter.Blur.NORMAL)
+        c.drawCircle(s / 2f, s / 2f + s * 0.025f, s * 0.44f, p); p.maskFilter = null
+        c.drawBitmap(src, null, android.graphics.RectF(s * 0.03f, s * 0.03f, s * 0.97f, s * 0.97f), p)
+        src.recycle(); frameCache[k] = out; return out
+    }
+
+    private fun glyphPaint(theme: NordTheme, s: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = theme.iconGlyph
+        val dark = Nord.luminance(theme.iconGlyph) < 0.4f
+        setShadowLayer(s * 0.035f, 0f, s * 0.012f, if (dark) 0x66FFFFFF else 0xAA000000.toInt())
+    }
+
+    private fun renderThemedBuiltin(b: Builtin, frame: Bitmap, s: Int, theme: NordTheme): Bitmap {
+        val bmp = frame.copy(Bitmap.Config.ARGB_8888, true)
+        val r = s / 2f
+        drawGlyph(Canvas(bmp), b.glyph, r, r, r * 0.42f, glyphPaint(theme, s))
+        return bmp
+    }
+
+    /** Fremde App auf der Themen-Unterlage: ihr Motiv (Monochrom/Vordergrund) in der Zeichenfarbe des Themas */
+    private fun renderThemedApp(d: Drawable, frame: Bitmap, s: Int, theme: NordTheme): Bitmap {
+        val bmp = frame.copy(Bitmap.Config.ARGB_8888, true)
+        val c = Canvas(bmp); val r = s / 2f
+        val g = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val gc = Canvas(g)
+        val mono = if (android.os.Build.VERSION.SDK_INT >= 33 && d is AdaptiveIconDrawable) d.monochrome else null
+        val glyph: Drawable? = mono ?: (d as? AdaptiveIconDrawable)?.foreground
+        if (glyph != null) { val pad = (s * 0.3f).toInt(); glyph.setBounds(-pad, -pad, s + pad, s + pad); glyph.draw(gc) }
+        else { val m = (s * 0.27f).toInt(); d.setBounds(m, m, s - m, s - m); d.draw(gc) }
+        val gp = Paint(Paint.ANTI_ALIAS_FLAG)
+        if (mono != null) gp.colorFilter = PorterDuffColorFilter(theme.iconGlyph, PorterDuff.Mode.SRC_IN)
+        else {
+            // Helligkeit des Motivs behalten, in Zeichenfarbe einfärben
+            val cm = ColorMatrix().apply { setSaturation(0f) }
+            val k = 1.25f
+            cm.postConcat(ColorMatrix(floatArrayOf(
+                android.graphics.Color.red(theme.iconGlyph) / 255f * k, 0f, 0f, 0f, 0f,
+                0f, android.graphics.Color.green(theme.iconGlyph) / 255f * k, 0f, 0f, 0f,
+                0f, 0f, android.graphics.Color.blue(theme.iconGlyph) / 255f * k, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f)))
+            gp.colorFilter = ColorMatrixColorFilter(cm)
+        }
+        // Schatten des Motivs
+        val sh = g.extractAlpha(); val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99000000.toInt(); maskFilter = android.graphics.BlurMaskFilter(s * 0.03f, android.graphics.BlurMaskFilter.Blur.NORMAL) }
+        c.save(); c.clipPath(android.graphics.Path().apply { addCircle(r, r, r * 0.8f, android.graphics.Path.Direction.CW) })
+        c.drawBitmap(sh, 0f, s * 0.012f, sp); c.drawBitmap(g, 0f, 0f, gp); c.restore()
+        sh.recycle(); g.recycle()
         return bmp
     }
 

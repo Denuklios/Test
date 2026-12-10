@@ -16,7 +16,11 @@
    "info": "Schwarz mit dem gestickten WF-Logo in Lila – wie wunsch-fabrik.dk",
    "image": "wunschfabrik.jpg",
    "rays": false,
-   "version": 2
+   "version": 3,
+   "icons": {
+    "frame": "wunschfabrik-symbol.png",
+    "glyph": "#FFF3E8FF"
+   }
   },
   {
    "id": "julekontor",
@@ -34,7 +38,11 @@
    "info": "Wie julekontor.dk – Logo, Girlande und der rote Julekontor-Wagen im Schnee",
    "image": "julekontor.jpg",
    "rays": false,
-   "version": 2
+   "version": 3,
+   "icons": {
+    "frame": "julekontor-symbol.png",
+    "glyph": "#FFF0D48A"
+   }
   },
   {
    "id": "weihnachten",
@@ -52,7 +60,11 @@
    "info": "Verschneite Tannen, Lichterkette und Stern",
    "image": "weihnachten.jpg",
    "rays": false,
-   "version": 2
+   "version": 3,
+   "icons": {
+    "frame": "weihnachten-symbol.png",
+    "glyph": "#FFFFFFFF"
+   }
   },
   {
    "id": "leuchtturm",
@@ -70,7 +82,11 @@
    "info": "Dänische Küste in der Abenddämmerung",
    "image": "leuchtturm.jpg",
    "rays": false,
-   "version": 2
+   "version": 3,
+   "icons": {
+    "frame": "leuchtturm-symbol.png",
+    "glyph": "#FFF7EEDC"
+   }
   },
   {
    "id": "winterwald",
@@ -88,7 +104,11 @@
    "info": "Blaue Stunde im verschneiten Wald",
    "image": "winterwald.jpg",
    "rays": false,
-   "version": 2
+   "version": 3,
+   "icons": {
+    "frame": "winterwald-symbol.png",
+    "glyph": "#FFFFFFFF"
+   }
   },
   {
    "id": "galaxie",
@@ -106,7 +126,11 @@
    "info": "Bunter Nebel mit tausend Sternen",
    "image": "galaxie.jpg",
    "rays": false,
-   "version": 2
+   "version": 3,
+   "icons": {
+    "frame": "galaxie-symbol.png",
+    "glyph": "#FFFFFFFF"
+   }
   },
   {
    "id": "rosenquarz",

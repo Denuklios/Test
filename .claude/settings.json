@@ -11,7 +11,19 @@
       "mcp__claude-code-remote__get_session",
       "mcp__claude-code-remote__list_sessions",
       "mcp__claude-code-remote__list_computer_folders",
-      "mcp__claude-code-remote__add_repo"
+      "mcp__claude-code-remote__add_repo",
+      "Edit",
+      "Write",
+      "Read",
+      "Glob",
+      "Grep",
+      "mcp__Canva",
+      "mcp__Adobe",
+      "mcp__claude-code-remote",
+      "mcp__claude-artifacts",
+      "Skill",
+      "ToolSearch",
+      "Agent"
     ]
   }
 }

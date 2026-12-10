@@ -20,22 +20,28 @@ data class NordTheme(
     /** Lichtbänder zeichnen */
     val rays: Boolean = true,
     val info: String = "",
+    /** eigene Symbol-Unterlage (Datei, rund freigestellt) und Farbe der Zeichen darauf */
+    val iconFrame: String? = null,
+    val iconGlyph: Int = 0xFFFFFFFF.toInt(),
+    val iconVersion: Int = 0,
 ) {
     fun json(): org.json.JSONObject = org.json.JSONObject().put("id", id).put("name", name).put("skyTop", hex(skyTop)).put("skyBottom", hex(skyBottom))
         .put("lights", org.json.JSONArray(lights.map { hex(it) })).put("accent", hex(accent)).put("accent2", hex(accent2))
         .put("rays", rays).put("info", info).put("hasImage", image != null)
+        .put("icons", org.json.JSONObject().put("glyph", hex(iconGlyph)).put("hasFrame", iconFrame != null))
 
     companion object {
         fun hex(c: Int) = String.format("#%08X", c)
         private fun col(s: String?, def: Int) = try { Color.parseColor(s) } catch (_: Exception) { def }
 
         /** Thema aus JSON (vom Server oder vom Startbildschirm) */
-        fun fromJson(j: org.json.JSONObject, image: String? = null): NordTheme {
+        fun fromJson(j: org.json.JSONObject, image: String? = null, iconFrame: String? = null): NordTheme {
             val base = ALL[0]
             val l = j.optJSONArray("lights")
             return NordTheme(j.getString("id"), j.optString("name", j.getString("id")), col(j.optString("skyTop"), base.skyTop), col(j.optString("skyBottom"), base.skyBottom),
                 if (l != null && l.length() > 0) IntArray(l.length()) { col(l.optString(it), base.lights[it % base.lights.size]) } else base.lights,
-                col(j.optString("accent"), base.accent), col(j.optString("accent2"), base.accent2), image, j.optBoolean("rays", true), j.optString("info"))
+                col(j.optString("accent"), base.accent), col(j.optString("accent2"), base.accent2), image, j.optBoolean("rays", true), j.optString("info"),
+                iconFrame, col(j.optJSONObject("icons")?.optString("glyph"), 0xFFFFFFFF.toInt()), j.optInt("version", 1))
         }
 
         val ALL = listOf(
@@ -95,6 +101,7 @@ object Nord {
     fun dpi(ctx: Context, v: Int) = (v * ctx.resources.displayMetrics.density + 0.5f).toInt()
 
     fun alpha(c: Int, a: Int) = Color.argb(a, Color.red(c), Color.green(c), Color.blue(c))
+    fun luminance(c: Int) = (0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c)) / 255f
 
     fun mix(a: Int, b: Int, t: Float): Int {
         val u = t.coerceIn(0f, 1f)
@@ -142,14 +149,17 @@ object Themes {
         val l = try {
             val a = org.json.JSONArray(listFile(ctx).readText())
             (0 until a.length()).map { val j = a.getJSONObject(it); val img = java.io.File(dir(ctx), j.getString("id") + ".jpg")
-                NordTheme.fromJson(j, if (img.exists()) img.absolutePath else null) }
+                val ic = java.io.File(dir(ctx), j.getString("id") + "-symbol.png")
+                NordTheme.fromJson(j, if (img.exists()) img.absolutePath else null, if (ic.exists()) ic.absolutePath else null) }
         } catch (_: Exception) { emptyList() }
         cache = l; return l
     }
 
     /** Thema speichern (Bild als Bytes, falls vorhanden) */
-    fun save(ctx: Context, j: org.json.JSONObject, image: ByteArray?) {
+    fun save(ctx: Context, j: org.json.JSONObject, image: ByteArray?, frame: ByteArray? = null) {
         val id = j.getString("id")
+        val ic = java.io.File(dir(ctx), "$id-symbol.png")
+        if (frame != null) ic.writeBytes(frame) else if (j.optJSONObject("icons")?.let { it.optString("frame").isNotEmpty() || it.optBoolean("hasFrame") } != true) ic.delete()
         val img = java.io.File(dir(ctx), "$id.jpg")
         if (image != null) img.writeBytes(image) else if (!j.optBoolean("hasImage") && j.optString("image").isEmpty()) img.delete()
         val a = try { org.json.JSONArray(listFile(ctx).readText()) } catch (_: Exception) { org.json.JSONArray() }
@@ -162,7 +172,7 @@ object Themes {
         val a = try { org.json.JSONArray(listFile(ctx).readText()) } catch (_: Exception) { org.json.JSONArray() }
         val out = org.json.JSONArray()
         for (i in 0 until a.length()) if (a.getJSONObject(i).optString("id") != id) out.put(a.getJSONObject(i))
-        listFile(ctx).writeText(out.toString()); java.io.File(dir(ctx), "$id.jpg").delete(); cache = null
+        listFile(ctx).writeText(out.toString()); java.io.File(dir(ctx), "$id.jpg").delete(); java.io.File(dir(ctx), "$id-symbol.png").delete(); cache = null
     }
 
     private fun get(u: String): ByteArray {
@@ -182,7 +192,8 @@ object Themes {
     /** Herunterladen und installieren (nicht im Haupt-Thread) */
     fun download(ctx: Context, j: org.json.JSONObject) {
         val img = j.optString("image").takeIf { it.isNotEmpty() }?.let { get(URL + it) }
-        save(ctx, j, img)
+        val frame = j.optJSONObject("icons")?.optString("frame")?.takeIf { it.isNotEmpty() }?.let { try { get(URL + it) } catch (_: Exception) { null } }
+        save(ctx, j, img, frame)
     }
 
     /** Neuere Fassungen bereits geladener Themen still nachziehen */
