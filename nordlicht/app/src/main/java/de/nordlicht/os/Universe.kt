@@ -132,8 +132,8 @@ class Universe(private val act: HomeActivity) : FrameLayout(act) {
         if (q.isNotBlank()) { renderSearch(q, t); return }
         val apps = act.apps.visible()
         when (mode) {
-            "gruppen" -> for (cat in Apps.CATEGORIES) {
-                val inCat = apps.filter { it.category == cat }
+            "gruppen" -> for (cat in listOf("Nordlicht") + Apps.CATEGORIES) {
+                val inCat = if (cat == "Nordlicht") apps.filter { it.builtin != null } else apps.filter { it.category == cat && it.builtin == null }
                 if (inCat.isEmpty()) continue
                 list.addView(header(cat, inCat.size), lp())
                 grid(inCat, t)
@@ -221,7 +221,7 @@ class Universe(private val act: HomeActivity) : FrameLayout(act) {
             firstAction = firstAction ?: { act.launch(apps[0], null) }
         }
         // versteckte Apps finden sich trotzdem
-        val hiddenHits = act.apps.all.filter { it.key in Prefs(ctx).hidden && Search.score(it.label, q) > 0 }.take(4)
+        val hiddenHits = act.apps.all.filter { act.apps.isHidden(it) && Search.score(it.label, q) > 0 }.take(4)
         if (hiddenHits.isNotEmpty()) { list.addView(header("Ausgeblendet", hiddenHits.size), lp()); grid(hiddenHits, t) }
         // Kontakte
         val contacts = contacts(q)

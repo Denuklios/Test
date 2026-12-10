@@ -179,5 +179,6 @@ class UpdateReceiver : BroadcastReceiver() {
 class SystemReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, i: Intent) {
         Updater.schedule(ctx)
+        try { de.nordlicht.os.apps.Alarms.schedule(ctx) } catch (_: Exception) {}
     }
 }

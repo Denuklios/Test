@@ -304,6 +304,99 @@ fun drawGlyph(c: Canvas, name: String, cx: Float, cy: Float, r: Float, paint: Pa
             fill(); c.drawRect(cx - r * 0.18f, cy - r * 0.9f, cx + r * 0.18f, cy - r * 0.7f, p)
             c.drawRect(cx - r * 0.25f, cy + r * 0.05f, cx + r * 0.25f, cy + r * 0.65f, p)
         }
+        "kamera" -> {
+            stroke(); c.drawRoundRect(cx - r * 0.85f, cy - r * 0.45f, cx + r * 0.85f, cy + r * 0.7f, r * 0.18f, r * 0.18f, p)
+            c.drawCircle(cx, cy + r * 0.12f, r * 0.32f, p)
+            c.drawLine(cx - r * 0.35f, cy - r * 0.62f, cx + r * 0.35f, cy - r * 0.62f, p)
+        }
+        "bild", "galerie" -> {
+            stroke(); c.drawRoundRect(cx - r * 0.8f, cy - r * 0.65f, cx + r * 0.8f, cy + r * 0.65f, r * 0.15f, r * 0.15f, p)
+            fill(); c.drawCircle(cx + r * 0.35f, cy - r * 0.25f, r * 0.14f, p)
+            path.moveTo(cx - r * 0.7f, cy + r * 0.55f); path.lineTo(cx - r * 0.2f, cy - r * 0.05f); path.lineTo(cx + r * 0.15f, cy + r * 0.3f)
+            path.lineTo(cx + r * 0.35f, cy + r * 0.12f); path.lineTo(cx + r * 0.7f, cy + r * 0.55f); path.close(); c.drawPath(path, p)
+        }
+        "play" -> { fill(); path.moveTo(cx - r * 0.35f, cy - r * 0.6f); path.lineTo(cx + r * 0.6f, cy); path.lineTo(cx - r * 0.35f, cy + r * 0.6f); path.close(); c.drawPath(path, p) }
+        "pause" -> { fill(); c.drawRoundRect(cx - r * 0.5f, cy - r * 0.6f, cx - r * 0.15f, cy + r * 0.6f, r * 0.08f, r * 0.08f, p); c.drawRoundRect(cx + r * 0.15f, cy - r * 0.6f, cx + r * 0.5f, cy + r * 0.6f, r * 0.08f, r * 0.08f, p) }
+        "vor", "zurueck" -> {
+            c.save(); if (name == "zurueck") c.scale(-1f, 1f, cx, cy)
+            fill(); path.moveTo(cx - r * 0.6f, cy - r * 0.5f); path.lineTo(cx + r * 0.2f, cy); path.lineTo(cx - r * 0.6f, cy + r * 0.5f); path.close(); c.drawPath(path, p)
+            c.drawRoundRect(cx + r * 0.3f, cy - r * 0.5f, cx + r * 0.5f, cy + r * 0.5f, r * 0.05f, r * 0.05f, p); c.restore()
+        }
+        "mischen" -> {
+            stroke()
+            c.drawLine(cx - r * 0.7f, cy - r * 0.4f, cx + r * 0.6f, cy + r * 0.4f, p); c.drawLine(cx - r * 0.7f, cy + r * 0.4f, cx + r * 0.6f, cy - r * 0.4f, p)
+            c.drawLine(cx + r * 0.35f, cy - r * 0.55f, cx + r * 0.65f, cy - r * 0.4f, p); c.drawLine(cx + r * 0.35f, cy + r * 0.55f, cx + r * 0.65f, cy + r * 0.4f, p)
+        }
+        "musik" -> {
+            fill(); c.drawCircle(cx - r * 0.4f, cy + r * 0.5f, r * 0.25f, p); c.drawCircle(cx + r * 0.45f, cy + r * 0.35f, r * 0.25f, p)
+            stroke(); c.drawLine(cx - r * 0.17f, cy + r * 0.5f, cx - r * 0.17f, cy - r * 0.55f, p); c.drawLine(cx + r * 0.68f, cy + r * 0.35f, cx + r * 0.68f, cy - r * 0.7f, p)
+            c.drawLine(cx - r * 0.17f, cy - r * 0.55f, cx + r * 0.68f, cy - r * 0.7f, p)
+        }
+        "teilen" -> {
+            fill(); c.drawCircle(cx + r * 0.5f, cy - r * 0.55f, r * 0.2f, p); c.drawCircle(cx - r * 0.5f, cy, r * 0.2f, p); c.drawCircle(cx + r * 0.5f, cy + r * 0.55f, r * 0.2f, p)
+            stroke(); c.drawLine(cx - r * 0.5f, cy, cx + r * 0.5f, cy - r * 0.55f, p); c.drawLine(cx - r * 0.5f, cy, cx + r * 0.5f, cy + r * 0.55f, p)
+        }
+        "muell" -> {
+            stroke(); c.drawLine(cx - r * 0.7f, cy - r * 0.55f, cx + r * 0.7f, cy - r * 0.55f, p)
+            c.drawLine(cx - r * 0.2f, cy - r * 0.8f, cx + r * 0.2f, cy - r * 0.8f, p)
+            path.moveTo(cx - r * 0.5f, cy - r * 0.4f); path.lineTo(cx - r * 0.4f, cy + r * 0.8f); path.lineTo(cx + r * 0.4f, cy + r * 0.8f); path.lineTo(cx + r * 0.5f, cy - r * 0.4f)
+            c.drawPath(path, p)
+        }
+        "telefon" -> {
+            fill()
+            path.moveTo(cx - r * 0.7f, cy - r * 0.55f); path.quadTo(cx - r * 0.75f, cy - r * 0.8f, cx - r * 0.45f, cy - r * 0.85f)
+            path.lineTo(cx - r * 0.25f, cy - r * 0.85f); path.lineTo(cx - r * 0.1f, cy - r * 0.4f); path.lineTo(cx - r * 0.3f, cy - r * 0.2f)
+            path.quadTo(cx - r * 0.05f, cy + r * 0.3f, cx + r * 0.25f, cy + r * 0.35f); path.lineTo(cx + r * 0.45f, cy + r * 0.15f)
+            path.lineTo(cx + r * 0.85f, cy + r * 0.3f); path.lineTo(cx + r * 0.85f, cy + r * 0.5f); path.quadTo(cx + r * 0.8f, cy + r * 0.8f, cx + r * 0.55f, cy + r * 0.8f)
+            path.quadTo(cx - r * 0.6f, cy + r * 0.6f, cx - r * 0.7f, cy - r * 0.55f); path.close(); c.drawPath(path, p)
+        }
+        "nachricht" -> {
+            stroke(); c.drawRoundRect(cx - r * 0.8f, cy - r * 0.65f, cx + r * 0.8f, cy + r * 0.4f, r * 0.3f, r * 0.3f, p)
+            path.moveTo(cx - r * 0.35f, cy + r * 0.4f); path.lineTo(cx - r * 0.45f, cy + r * 0.8f); path.lineTo(cx, cy + r * 0.4f); c.drawPath(path, p)
+        }
+        "person", "kontakte" -> {
+            fill(); c.drawCircle(cx, cy - r * 0.35f, r * 0.35f, p)
+            c.drawArc(cx - r * 0.7f, cy + r * 0.1f, cx + r * 0.7f, cy + r * 1.3f, 180f, 180f, true, p)
+        }
+        "uhr" -> {
+            stroke(); c.drawCircle(cx, cy, r * 0.8f, p)
+            c.drawLine(cx, cy, cx, cy - r * 0.45f, p); c.drawLine(cx, cy, cx + r * 0.35f, cy + r * 0.15f, p)
+        }
+        "rechner" -> {
+            stroke(); c.drawRoundRect(cx - r * 0.6f, cy - r * 0.85f, cx + r * 0.6f, cy + r * 0.85f, r * 0.15f, r * 0.15f, p)
+            c.drawLine(cx - r * 0.35f, cy - r * 0.45f, cx + r * 0.35f, cy - r * 0.45f, p)
+            fill(); for (i in 0..1) for (j in 0..1) c.drawCircle(cx - r * 0.22f + i * r * 0.44f, cy + r * 0.05f + j * r * 0.4f, sw * 0.9f, p)
+        }
+        "welt" -> {
+            stroke(); c.drawCircle(cx, cy, r * 0.8f, p); c.drawOval(cx - r * 0.35f, cy - r * 0.8f, cx + r * 0.35f, cy + r * 0.8f, p)
+            c.drawLine(cx - r * 0.8f, cy, cx + r * 0.8f, cy, p)
+        }
+        "herz" -> {
+            fill()
+            path.moveTo(cx, cy + r * 0.75f); path.cubicTo(cx - r * 1.1f, cy, cx - r * 0.6f, cy - r * 0.95f, cx, cy - r * 0.4f)
+            path.cubicTo(cx + r * 0.6f, cy - r * 0.95f, cx + r * 1.1f, cy, cx, cy + r * 0.75f); c.drawPath(path, p)
+        }
+        "tropfen" -> {
+            fill(); path.moveTo(cx, cy - r * 0.85f); path.cubicTo(cx + r * 0.2f, cy - r * 0.4f, cx + r * 0.6f, cy, cx + r * 0.6f, cy + r * 0.3f)
+            path.cubicTo(cx + r * 0.6f, cy + r * 0.7f, cx - r * 0.6f, cy + r * 0.7f, cx - r * 0.6f, cy + r * 0.3f)
+            path.cubicTo(cx - r * 0.6f, cy, cx - r * 0.2f, cy - r * 0.4f, cx, cy - r * 0.85f); c.drawPath(path, p)
+        }
+        "wind" -> {
+            stroke()
+            path.moveTo(cx - r * 0.8f, cy - r * 0.25f); path.lineTo(cx + r * 0.3f, cy - r * 0.25f); path.quadTo(cx + r * 0.7f, cy - r * 0.25f, cx + r * 0.6f, cy - r * 0.6f)
+            path.moveTo(cx - r * 0.8f, cy + r * 0.2f); path.lineTo(cx + r * 0.5f, cy + r * 0.2f); path.quadTo(cx + r * 0.85f, cy + r * 0.2f, cx + r * 0.7f, cy + r * 0.6f)
+            c.drawPath(path, p)
+        }
+        "lesezeichen" -> {
+            stroke(); path.moveTo(cx - r * 0.45f, cy - r * 0.8f); path.lineTo(cx + r * 0.45f, cy - r * 0.8f); path.lineTo(cx + r * 0.45f, cy + r * 0.8f)
+            path.lineTo(cx, cy + r * 0.4f); path.lineTo(cx - r * 0.45f, cy + r * 0.8f); path.close(); c.drawPath(path, p)
+        }
+        "kopieren" -> {
+            stroke(); c.drawRoundRect(cx - r * 0.3f, cy - r * 0.3f, cx + r * 0.7f, cy + r * 0.8f, r * 0.12f, r * 0.12f, p)
+            c.drawRoundRect(cx - r * 0.7f, cy - r * 0.8f, cx + r * 0.3f, cy + r * 0.3f, r * 0.12f, r * 0.12f, p)
+        }
+        "punkte" -> { fill(); for (i in -1..1) c.drawCircle(cx, cy + i * r * 0.55f, sw, p) }
+        "laden" -> { stroke(); c.drawLine(cx, cy - r * 0.8f, cx, cy + r * 0.3f, p); c.drawLine(cx - r * 0.4f, cy - r * 0.1f, cx, cy + r * 0.3f, p); c.drawLine(cx + r * 0.4f, cy - r * 0.1f, cx, cy + r * 0.3f, p); c.drawLine(cx - r * 0.7f, cy + r * 0.75f, cx + r * 0.7f, cy + r * 0.75f, p) }
         else -> { fill(); c.drawCircle(cx, cy, r * 0.3f, p) }
     }
 }

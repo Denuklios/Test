@@ -30,11 +30,63 @@ class AppEntry(
     val label: String,
     val originalLabel: String,
     val category: String,
-    val info: LauncherActivityInfo,
+    val info: LauncherActivityInfo?,
     val work: Boolean,
+    val builtin: Builtin? = null,
 ) {
-    val pkg: String get() = info.componentName.packageName
+    val pkg: String get() = info?.componentName?.packageName ?: "de.nordlicht.os"
+    val system: Boolean get() = info != null && (info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
 }
+
+/** Eine eingebaute Nordlicht-App */
+class Builtin(val id: String, val label: String, val glyph: String, val cls: Class<*>, val category: String, val colorA: Int, val colorB: Int)
+
+object Builtins {
+    val ALL = listOf(
+        Builtin("kamera", "Kamera", "kamera", de.nordlicht.os.apps.CameraActivity::class.java, "Fotos & Video", 0xFFFF7AA8.toInt(), 0xFF7A5CFF.toInt()),
+        Builtin("galerie", "Galerie", "bild", de.nordlicht.os.apps.GalleryActivity::class.java, "Fotos & Video", 0xFFFFC36A.toInt(), 0xFFFF6A8E.toInt()),
+        Builtin("uhr", "Uhr", "uhr", de.nordlicht.os.apps.ClockActivity::class.java, "Werkzeuge", 0xFF6EC8FF.toInt(), 0xFF3A4BFF.toInt()),
+        Builtin("rechner", "Rechner", "rechner", de.nordlicht.os.apps.CalcActivity::class.java, "Werkzeuge", 0xFFB58CFF.toInt(), 0xFF4B3AFF.toInt()),
+        Builtin("notizen", "Notizen", "notiz", de.nordlicht.os.apps.NotesActivity::class.java, "Arbeit", 0xFFFFE27A.toInt(), 0xFFFF9F5A.toInt()),
+        Builtin("kontakte", "Kontakte", "person", de.nordlicht.os.apps.ContactsActivity::class.java, "Kommunikation", 0xFF6EF2C6.toInt(), 0xFF2A8CFF.toInt()),
+        Builtin("netz", "Netz", "welt", de.nordlicht.os.apps.BrowserActivity::class.java, "Werkzeuge", 0xFF5AE0FF.toInt(), 0xFF2A5CFF.toInt()),
+        Builtin("musik", "Musik", "musik", de.nordlicht.os.apps.MusicActivity::class.java, "Musik & Hören", 0xFFFF6AD5.toInt(), 0xFF6A3AFF.toInt()),
+        Builtin("kalender", "Kalender", "kalender", de.nordlicht.os.apps.CalendarActivity::class.java, "Arbeit", 0xFF6EF2A0.toInt(), 0xFF1A9C8C.toInt()),
+        Builtin("wetter", "Wetter", "sonne", de.nordlicht.os.apps.WeatherActivity::class.java, "Werkzeuge", 0xFFFFD36A.toInt(), 0xFF4AA8FF.toInt()),
+    )
+    fun key(b: Builtin) = "nord:" + b.id
+    fun byId(id: String) = ALL.firstOrNull { it.id == id }
+
+    /** System-Apps, die Nordlicht ersetzt → id der Nordlicht-App (oder null) */
+    private val BY_PKG = listOf(
+        "kamera" to Regex("com\\.nothing\\.camera|com\\.google\\.android\\.GoogleCamera|com\\.android\\.camera2?|org\\.codeaurora\\.snapcam"),
+        "galerie" to Regex("com\\.google\\.android\\.apps\\.photos(go)?|com\\.nothing\\.gallery|com\\.android\\.gallery3d"),
+        "uhr" to Regex("com\\.(google\\.)?android\\.deskclock|com\\.nothing\\.(desk)?clock"),
+        "rechner" to Regex("com\\.google\\.android\\.calculator|com\\.android\\.calculator2|com\\.nothing\\.calculator"),
+        "kontakte" to Regex("com\\.(google\\.)?android\\.contacts"),
+        "netz" to Regex("com\\.android\\.chrome|com\\.android\\.browser"),
+        "musik" to Regex("com\\.android\\.music"),
+        "wetter" to Regex("com\\.nothing\\.weather"),
+        "kalender" to Regex("com\\.(google\\.)?android\\.calendar"),
+        "notizen" to Regex("com\\.nothing\\.notes"),
+    )
+
+    fun replacementFor(ctx: Context, a: AppEntry): String? {
+        if (a.builtin != null || !a.system) return null
+        BY_PKG.firstOrNull { it.second.matches(a.pkg) }?.let { return it.first }
+        val pm = ctx.packageManager
+        val intents = listOf(
+            "kamera" to Intent("android.media.action.STILL_IMAGE_CAMERA"),
+            "galerie" to Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY),
+            "kontakte" to Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CONTACTS),
+            "kalender" to Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR),
+            "rechner" to Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALCULATOR),
+            "uhr" to Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS),
+        )
+        return intents.firstOrNull { (_, i) -> try { i.setPackage(a.pkg); pm.queryIntentActivities(i, 0).isNotEmpty() } catch (_: Exception) { false } }?.first
+    }
+}
+
 
 /** Liest die Apps des Handys und zeichnet sie im Nordlicht-Stil. */
 class Apps(private val ctx: Context) {
@@ -42,6 +94,11 @@ class Apps(private val ctx: Context) {
     private val prefs = Prefs(ctx)
     private val iconCache = HashMap<String, Bitmap>()
     var all: List<AppEntry> = emptyList()
+        private set
+    /** von Nordlicht ersetzte System-Apps */
+    var replaced: Set<String> = emptySet()
+        private set
+    var replacedBy: Map<String, String> = emptyMap()
         private set
 
     fun reload() {
@@ -60,23 +117,41 @@ class Apps(private val ctx: Context) {
                 out += AppEntry(key, label, orig, categoryOf(a.applicationInfo), a, work)
             }
         }
+        for (b in Builtins.ALL) out += AppEntry(Builtins.key(b), ren.optString(Builtins.key(b), "").ifEmpty { b.label }, b.label, b.category, null, false, b)
+        val rep = HashMap<String, String>()
+        if (prefs.replaceSystem) for (a in out) Builtins.replacementFor(ctx, a)?.let { rep[a.key] = Builtins.key(Builtins.byId(it)!!) }
+        replacedBy = rep; replaced = rep.keys
+        // Leiste und Favoriten: Originale gegen Nordlicht-Apps tauschen
+        if (rep.isNotEmpty()) {
+            fun swap(l: MutableList<String>) = l.map { rep[it] ?: it }.distinct().toMutableList()
+            val d = prefs.dock; val sd = swap(d); if (sd != d) prefs.dock = sd
+            val f = prefs.favorites; val sf = swap(f); if (sf != f) prefs.favorites = sf
+        }
         all = out.sortedWith(compareBy(java.text.Collator.getInstance(java.util.Locale.GERMAN)) { it.label })
         iconCache.clear()
     }
 
-    fun visible(): List<AppEntry> { val h = prefs.hidden.toSet(); return all.filter { it.key !in h } }
+    fun visible(): List<AppEntry> { val h = prefs.hidden.toSet(); return all.filter { it.key !in h && it.key !in replaced } }
+    fun isHidden(a: AppEntry) = a.key in replaced || a.key in prefs.hidden
     fun byKey(key: String) = all.firstOrNull { it.key == key }
 
     fun launch(app: AppEntry, src: Rect? = null) {
         prefs.countLaunch(app.key)
-        try { la.startMainActivity(app.info.componentName, app.info.user, src, null) }
+        app.builtin?.let { b ->
+            try { ctx.startActivity(Intent(ctx, b.cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), src?.let { r -> android.app.ActivityOptions.makeClipRevealAnimation(android.view.View(ctx), r.left, r.top, r.width(), r.height()).toBundle() }) }
+            catch (_: Exception) { try { ctx.startActivity(Intent(ctx, b.cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {} }
+            return
+        }
+        val info = app.info ?: return
+        try { la.startMainActivity(info.componentName, info.user, src, null) }
         catch (_: Exception) {
             ctx.packageManager.getLaunchIntentForPackage(app.pkg)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
     }
 
     fun openInfo(app: AppEntry) {
-        try { la.startAppDetailsActivity(app.info.componentName, app.info.user, null, null) } catch (_: Exception) {}
+        val info = app.info ?: return
+        try { la.startAppDetailsActivity(info.componentName, info.user, null, null) } catch (_: Exception) {}
     }
 
     fun uninstall(app: AppEntry) {
@@ -102,9 +177,9 @@ class Apps(private val ctx: Context) {
         val list = listOfNotNull(
             resolve(Intent(Intent.ACTION_DIAL)),
             resolve(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:"))),
-            resolve(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))),
-            resolve(Intent("android.media.action.STILL_IMAGE_CAMERA")),
-            all.firstOrNull { it.pkg.contains("whatsapp") }?.key,
+            "nord:netz",
+            "nord:kamera",
+            all.firstOrNull { it.pkg.contains("whatsapp") }?.key ?: "nord:galerie",
         ).distinct()
         return list.take(5)
     }
@@ -115,7 +190,8 @@ class Apps(private val ctx: Context) {
         val style = prefs.iconStyle
         val ck = app.key + "|" + sizePx + "|" + style + "|" + theme.id
         iconCache[ck]?.let { return it }
-        val d = try { app.info.getIcon(ctx.resources.displayMetrics.densityDpi) } catch (_: Exception) { null }
+        app.builtin?.let { b -> return renderBuiltin(b, sizePx, style, theme).also { iconCache[ck] = it } }
+        val d = try { app.info!!.getIcon(ctx.resources.displayMetrics.densityDpi) } catch (_: Exception) { null }
             ?: ctx.packageManager.defaultActivityIcon
         val bmp = when (style) {
             "einheitlich" -> renderUniform(d, sizePx, theme)
@@ -123,6 +199,32 @@ class Apps(private val ctx: Context) {
             else -> renderGlass(d, sizePx, theme)
         }
         iconCache[ck] = bmp
+        return bmp
+    }
+
+    /** Eigene Symbole der Nordlicht-Apps: Glyphe auf Nordlicht-Verlauf */
+    private fun renderBuiltin(b: Builtin, s: Int, style: String, theme: NordTheme): Bitmap {
+        val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val r = s / 2f
+        val a = if (style == "einheitlich") theme.accent else b.colorA
+        val bb = if (style == "einheitlich") theme.accent2 else b.colorB
+        if (style == "pur") {
+            p.shader = LinearGradient(0f, 0f, s.toFloat(), s.toFloat(), a, bb, Shader.TileMode.CLAMP)
+            c.drawRoundRect(s * 0.06f, s * 0.06f, s * 0.94f, s * 0.94f, s * 0.26f, s * 0.26f, p)
+        } else {
+            p.shader = RadialGradient(r * 0.7f, r * 0.55f, r * 1.4f, intArrayOf(Nord.mix(a, 0xFFFFFFFF.toInt(), 0.15f), bb, Nord.mix(bb, 0xFF05060F.toInt(), 0.55f)), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+            c.drawCircle(r, r, r * 0.92f, p)
+            // Glanzlicht
+            p.shader = LinearGradient(0f, 0f, 0f, s * 0.5f, 0x66FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
+            c.drawOval(r * 0.35f, r * 0.14f, r * 1.65f, r * 0.95f, p)
+            p.shader = null; p.style = Paint.Style.STROKE; p.strokeWidth = s * 0.015f; p.color = 0x55FFFFFF
+            c.drawCircle(r, r, r * 0.92f, p); p.style = Paint.Style.FILL
+        }
+        p.shader = null; p.color = 0xFFFFFFFF.toInt()
+        p.setShadowLayer(s * 0.03f, 0f, s * 0.01f, 0x55000000)
+        drawGlyph(c, b.glyph, r, r, r * 0.46f, p)
         return bmp
     }
 

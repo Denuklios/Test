@@ -73,7 +73,7 @@ class Today(private val act: HomeActivity) : FrameLayout(act) {
             Triple("glocke", "Wecker") { act.openClockApp() },
             Triple("update", "Timer") { act.overlay.input("Timer", "Minuten", "10") { s -> s.trim().toIntOrNull()?.let { act.startTimer(it) } } },
             Triple("notiz", "Notiz") { addNote() },
-            Triple("kalender", "Kalender") { Agenda.open(ctx, Agenda.Item("", 0, 0, false, "familie", 0)) },
+            Triple("kalender", "Kalender") { act.openBuiltin("kalender") },
         )) {
             val b = ctx.vbox().apply {
                 gravity = Gravity.CENTER; background = Nord.glass(ctx, 22f, 0); setPadding(0, dpi(14), 0, dpi(12))
@@ -109,7 +109,7 @@ class Today(private val act: HomeActivity) : FrameLayout(act) {
                 days.addView(dc, lp(0, WRAP, 1f))
             }
             card.addView(days, lp())
-            card.setOnClickListener { act.overlay.input("Wetter-Ort", "leer = Standort des Handys", Prefs(ctx).weatherPlace) { s -> Prefs(ctx).weatherPlace = s.trim(); act.refreshData(true) } }
+            card.setOnClickListener { act.openBuiltin("wetter") }
             col.addView(card, cardLp())
         } ?: col.addView(card().apply {
             addView(ctx.text("Wetter einrichten", 16f, Nord.TEXT), lp())

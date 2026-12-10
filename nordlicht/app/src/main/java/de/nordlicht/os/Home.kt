@@ -234,7 +234,7 @@ class HomeView(private val act: HomeActivity) : FrameLayout(act) {
             val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
             chip.addView(WeatherGlyph(ctx).apply { code = w.code; night = h < 7 || h >= 19 }, lp(dpi(24), dpi(24)))
             chip.addView(ctx.text("${Math.round(w.temp)}°  " + Weather.describe(w.code).first, 14f, Nord.TEXT, Nord.regular), lp(WRAP, WRAP).apply { marginStart = dpi(8) })
-            chip.setOnClickListener { act.openToday() }
+            chip.setOnClickListener { act.openBuiltin("wetter") }
             chips.addView(chip, lp(WRAP, WRAP).apply { marginEnd = dpi(8) })
         }
         val items = Agenda.cached()

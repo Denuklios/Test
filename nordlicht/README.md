@@ -19,6 +19,21 @@ Download: https://www.wunsch-fabrik.dk/kalender/nordlicht/ – danach aktualisie
 | **Anpassen** | lange auf eine freie Stelle: Thema, Uhr, Symbolstil, Systemsteuerung |
 | **Lichtwelle** | doppelt tippen |
 
+## Eingebaute Nordlicht-Apps (ab 2.0)
+Alle im gleichen Look, ohne Android-Oberfläche:
+- **Uhr**: Wecker (mit Wochentagen, Schlummern, Wischen zum Ausschalten, auch bei gesperrtem Handy), Timer, Stoppuhr mit Runden, Weltzeit
+- **Rechner** mit Verlauf · **Notizen** (auch „Teilen → Notizen“ aus anderen Apps)
+- **Kamera** (Camera2: Blitz, 1×/2×/5×, Frontkamera) – auch für „Foto aufnehmen“ aus WhatsApp & Co.
+- **Galerie** (Alle/Alben/Videos, Zoomen, Wischen, Teilen, Löschen, als Hintergrund)
+- **Kontakte** (Suche, Favoriten, Anrufen, Nachricht, neu anlegen, löschen)
+- **Netz** – eigener Browser mit Adressleiste unten, Lesezeichen, Verlauf, Downloads
+- **Musik** mit Wiedergabe im Hintergrund · **Kalender** (Monat mit Schichten aus dem Familienkalender) · **Wetter**
+
+Andere Apps landen ebenfalls hier: Wecker/Timer stellen, Foto aufnehmen, Bilder ansehen und Links öffnen.
+Die Android-Originale (Google Kamera, Fotos, Uhr, Chrome …) blendet Nordlicht im Universum aus. Die Suche findet sie trotzdem.
+Unter Systemsteuerung → Nordlicht-Apps lässt sich „Netz“ als Standard-Browser festlegen.
+Telefon und SMS folgen als eigene App, weil Android diese Rechte bei selbst installierten Apps besonders streng prüft.
+
 ## Eigenes Aussehen
 
 - **Lebender Himmel**: wehende Nordlicht-Strahlen und funkelnde Sterne (ca. 30 Bilder/s, nur solange sichtbar)

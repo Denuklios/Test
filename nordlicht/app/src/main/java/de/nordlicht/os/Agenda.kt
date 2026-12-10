@@ -73,7 +73,7 @@ object Agenda {
         return list
     }
 
-    private fun device(ctx: Context, from: Long, to: Long): List<Item> {
+    fun device(ctx: Context, from: Long, to: Long): List<Item> {
         val out = ArrayList<Item>()
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
             ContentUris.appendId(it, from); ContentUris.appendId(it, to)

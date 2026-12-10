@@ -111,6 +111,11 @@ class Prefs(ctx: Context) {
         get() = list("notes")
         set(v) = putList("notes", v)
 
+    /** Nordlicht-Apps ersetzen die Android-Originale im Universum */
+    var replaceSystem: Boolean
+        get() = sp.getBoolean("replaceSystem", true)
+        set(v) = sp.edit().putBoolean("replaceSystem", v).apply()
+
     var useDeviceCalendar: Boolean
         get() = sp.getBoolean("useDeviceCalendar", true)
         set(v) = sp.edit().putBoolean("useDeviceCalendar", v).apply()

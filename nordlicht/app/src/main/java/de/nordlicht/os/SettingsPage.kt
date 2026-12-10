@@ -89,6 +89,13 @@ class SettingsPage(private val act: HomeActivity) {
         fam.addView(ctx.text(status, 14f, Nord.TEXT_DIM), lp())
         fam.addView(ctx.glassButton("Jetzt abgleichen") { act.refreshData(true); act.overlay.toast("Wird abgeglichen …") }, lp(WRAP, WRAP).apply { topMargin = dpi(12) })
 
+        // ---- Nordlicht-Apps ----
+        val own = section("Nordlicht-Apps")
+        own.addView(ctx.text("Kamera, Galerie, Uhr, Rechner, Notizen, Kontakte, Netz, Musik, Kalender und Wetter sind eingebaut. Andere Apps öffnen beim Fotografieren, Wecker-Stellen oder bei Links ebenfalls Nordlicht.", 13f, Nord.TEXT_DIM).apply { setLineSpacing(0f, 1.2f) }, lp())
+        own.addView(switch("Android-Originale ausblenden", prefs.replaceSystem) { prefs.replaceSystem = it; act.appsChanged() }, lp())
+        own.addView(ctx.glassButton(if (act.isBrowserRole()) "Netz ist Standard-Browser ✓" else "Netz als Standard-Browser", t.accent) { act.requestBrowserRole() }, lp(WRAP, WRAP).apply { topMargin = dpi(10) })
+        own.addView(ctx.glassButton("Weitere Standard-Apps wählen") { act.startSafe(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }, lp(WRAP, WRAP).apply { topMargin = dpi(10) })
+
         // ---- Apps ----
         val apps = section("Apps")
         val hidden = prefs.hidden.mapNotNull { act.apps.byKey(it) }

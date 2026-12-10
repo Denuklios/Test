@@ -400,8 +400,10 @@ class HomeActivity : Activity() {
         }
         if (a.key in p.hidden) items += "Wieder einblenden" to { p.hidden = p.hidden.apply { remove(a.key) }; appsChanged() }
         else items += "Im Universum ausblenden" to { p.hidden = p.hidden.apply { add(a.key) }; appsChanged(); overlay.toast("Ausgeblendet – die Suche findet sie trotzdem") }
-        items += "App-Info" to { apps.openInfo(a) }
-        items += "Deinstallieren" to { apps.uninstall(a) }
+        if (a.builtin == null) {
+            items += "App-Info" to { apps.openInfo(a) }
+            items += "Deinstallieren" to { apps.uninstall(a) }
+        }
         val head = hboxHeader(a)
         overlay.menu(null, items, head)
     }
@@ -479,10 +481,11 @@ class HomeActivity : Activity() {
     }
 
     fun startTimer(min: Int) {
-        startSafe(Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, min * 60).putExtra(AlarmClock.EXTRA_SKIP_UI, false))
+        startSafe(Intent(this, de.nordlicht.os.apps.ClockActivity::class.java).setAction(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, min * 60).putExtra(AlarmClock.EXTRA_SKIP_UI, false))
     }
 
-    fun openClockApp() = startSafe(Intent(AlarmClock.ACTION_SHOW_ALARMS))
+    fun openClockApp() = startSafe(Intent(this, de.nordlicht.os.apps.ClockActivity::class.java).setAction(AlarmClock.ACTION_SHOW_ALARMS))
+    fun openBuiltin(id: String) { Builtins.byId(id)?.let { b -> apps.all.firstOrNull { it.builtin == b }?.let { apps.launch(it) } } }
 
     // ---------- Android-Brücken ----------
 
@@ -549,6 +552,19 @@ class HomeActivity : Activity() {
             }
         } catch (_: Exception) {}
         startSafe(Intent(Settings.ACTION_HOME_SETTINGS))
+    }
+
+    fun isBrowserRole() = try { getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_BROWSER) } catch (_: Exception) { false }
+
+    /** „Netz“ als Standard-Browser – dann öffnen alle Links ohne Nachfrage in Nordlicht */
+    fun requestBrowserRole() {
+        try {
+            val rm = getSystemService(RoleManager::class.java)
+            if (rm.isRoleAvailable(RoleManager.ROLE_BROWSER) && !rm.isRoleHeld(RoleManager.ROLE_BROWSER)) {
+                startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_BROWSER), 12); return
+            }
+        } catch (_: Exception) {}
+        startSafe(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
     }
 
     @Deprecated("Deprecated in Java")

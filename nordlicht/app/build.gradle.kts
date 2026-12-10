@@ -19,8 +19,8 @@ android {
         applicationId = "de.nordlicht.os"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
         buildConfigField("String", "FK_URL", "\"${secret.getProperty("FK_URL", "")}\"")
         buildConfigField("String", "FK_CODE", "\"${secret.getProperty("FK_CODE", "")}\"")
         buildConfigField("String", "FK_ME", "\"${secret.getProperty("FK_ME", "")}\"")
