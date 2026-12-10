@@ -6,9 +6,9 @@ Schriften liegen in `fonts/`, kein Tracking, also auch kein Cookie-Banner nötig
 ## Aufbau
 
 ```
-index.html      Deutsch (Startseite, https://wunsch-fabrik.dk/)
-en/index.html   English (https://wunsch-fabrik.dk/en/)
-da/index.html   Dansk   (https://wunsch-fabrik.dk/da/)
+index.html      Deutsch (Startseite, https://www.wunsch-fabrik.dk/software/)
+en/index.html   English (https://www.wunsch-fabrik.dk/software/en/)
+da/index.html   Dansk   (https://www.wunsch-fabrik.dk/software/da/)
 style.css       Design „Werkbank“ (Graphit + Kupfer) wie in den Programmen
 site.js         Bewegung: Videos im Maschinenbett, Fadenkreuz mit Koordinaten, Einblenden beim Scrollen
 links.js        Kauf-/Download-Links (für alle drei Sprachen) + Jahreszahl, Sprachwahl merken
@@ -44,7 +44,7 @@ Neu aufnehmen: siehe `website-quelle/aufnahme/README.md`.
 
 - Oben rechts gibt es die Sprachwahl **DE | EN | DA**.
 - Jede Seite meldet den Suchmaschinen ihre Sprachfassungen (`hreflang`), außerdem `<html lang>`, Titel,
-  Beschreibung und Open-Graph-Angaben je Sprache. Die Adressen lauten auf `https://wunsch-fabrik.dk/` –
+  Beschreibung und Open-Graph-Angaben je Sprache. Die Adressen lauten auf `https://www.wunsch-fabrik.dk/software/` –
   bei anderer Domain in `website-quelle/build.py` (BASE) und `texte.py` (url) anpassen und neu bauen.
 - Beim ersten Besuch der deutschen Startseite leitet ein kleines Skript je nach Browsersprache weiter:
   Dänisch/Norwegisch → `/da/`, Deutsch → bleibt, alles andere → `/en/`. Sobald jemand in der Sprachwahl klickt,

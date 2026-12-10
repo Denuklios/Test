@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from texte import SPRACHEN  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'website')
-BASE = 'https://wunsch-fabrik.dk/'
+BASE = 'https://www.wunsch-fabrik.dk/software/'
 LEGAL = 'https://studio.wunsch-fabrik.dk/legal/'
 LANGS = [('de', ''), ('en', 'en/'), ('da', 'da/')]
 OG = {'de': 'de_DE', 'en': 'en_GB', 'da': 'da_DK'}

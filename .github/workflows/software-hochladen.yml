@@ -1,0 +1,60 @@
+# Lädt die Verkaufs-Website (StickStudio, FräsStudio, LaserStudio) per SFTP nach www.wunsch-fabrik.dk/software/.
+# Läuft bei einem Push mit „[hochladen]“ in der Beschreibung auf diesen Zweig oder von Hand.
+# Gleiche Zugangsdaten wie die übrigen Uploads: FTP_SERVER, FTP_USERNAME, FTP_PASSWORD, optional FTP_DIR.
+# Lädt nur in den Unterordner software/ – der Shop im Hauptordner bleibt unangetastet, gelöscht wird nichts.
+name: Software-Website hochladen
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/stoic-tesla-r3kqac']
+
+concurrency:
+  group: webspace-upload
+  cancel-in-progress: false
+
+jobs:
+  hochladen:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[hochladen]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paket zusammenstellen
+        run: |
+          set -e
+          mkdir -p _upload
+          rsync -a --exclude 'README.md' website/ _upload/
+          test -f _upload/index.html && test -f _upload/app.js && test -f _upload/media/stitches.json
+          echo "Dateien: $(find _upload -type f | wc -l), Größe: $(du -sh _upload | cut -f1)"
+      - name: Per SFTP hochladen
+        env:
+          SFTP_HOST: ${{ secrets.FTP_SERVER }}
+          SFTP_USER: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SFTP_DIR: ${{ secrets.FTP_DIR }}
+        run: |
+          set -e
+          if [ -z "$SFTP_HOST" ] || [ -z "$SFTP_USER" ] || [ -z "$LFTP_PASSWORD" ]; then
+            echo "::error::FTP_SERVER, FTP_USERNAME und FTP_PASSWORD fehlen unter Settings → Secrets and variables → Actions."; exit 1
+          fi
+          sudo apt-get -qq update && sudo apt-get -qq install -y lftp >/dev/null
+          CONN="set sftp:auto-confirm yes; set net:max-retries 3; set net:timeout 30; open -u '$SFTP_USER' --env-password 'sftp://$SFTP_HOST'"
+          FOUND=""
+          if [ -n "$SFTP_DIR" ]; then CANDS="$SFTP_DIR"; else
+            LIST=$(lftp -e "$CONN; cls -1 webroots/ webroots/by-route/; bye" 2>/dev/null | sed 's#/*$##; s#@$##' || true)
+            CANDS="$LIST httpd.www ."
+          fi
+          for c in $CANDS; do
+            if lftp -e "$CONN; cls -1 '$c/db_config.php'; bye" 2>/dev/null | grep -q 'db_config.php'; then FOUND="$c"; break; fi
+          done
+          [ -n "$FOUND" ] || { echo "::error::Website-Ordner nicht gefunden. FTP_DIR als Secret eintragen."; exit 1; }
+          echo "Ziel: $FOUND/software"
+          lftp -e "$CONN; mkdir -p -f '$FOUND/software'; mirror --reverse --no-perms --parallel=4 --verbose=1 ./_upload/ '$FOUND/software'; bye"
+      - name: Online prüfen
+        run: |
+          sleep 5
+          for p in "" "en/" "da/" "app.js" "media/stitches.json"; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "https://www.wunsch-fabrik.dk/software/$p?t=$(date +%s)")
+            echo "$code /software/$p"; [ "$code" = "200" ] || exit 1
+          done

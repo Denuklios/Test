@@ -3,7 +3,7 @@
 # website/index.html (DE), website/en/index.html und website/da/index.html neu.
 
 DE = dict(
-    lang='de', locale='de_DE', path='', url='https://wunsch-fabrik.dk/',
+    lang='de', locale='de_DE', path='', url='https://www.wunsch-fabrik.dk/software/',
     title='Wunsch-Fabrik – Software zum Sticken, Fräsen und Lasern',
     desc='StickStudio, FräsStudio und LaserStudio: professionelle Software für Stickmaschinen, CNC-Fräsen und Lasergravierer. Einmal kaufen, dauerhaft nutzen – 14 Tage kostenlos testen.',
     og_desc='StickStudio, FräsStudio und LaserStudio: Software für Stickmaschinen, CNC-Fräsen und Lasergravierer. Einmal kaufen, dauerhaft nutzen – 14 Tage kostenlos testen.',
@@ -102,7 +102,7 @@ DE = dict(
 )
 
 EN = dict(
-    lang='en', locale='en_GB', path='en/', url='https://wunsch-fabrik.dk/en/',
+    lang='en', locale='en_GB', path='en/', url='https://www.wunsch-fabrik.dk/software/en/',
     title='Wunsch-Fabrik – Embroidery, CNC and Laser Software',
     desc='StickStudio, FräsStudio and LaserStudio: professional software for embroidery machines, CNC routers and laser engravers. Buy once, use forever – try it free for 14 days.',
     og_desc='StickStudio, FräsStudio and LaserStudio: software for embroidery machines, CNC routers and laser engravers. Buy once, use forever – try it free for 14 days.',
@@ -201,7 +201,7 @@ EN = dict(
 )
 
 DA = dict(
-    lang='da', locale='da_DK', path='da/', url='https://wunsch-fabrik.dk/da/',
+    lang='da', locale='da_DK', path='da/', url='https://www.wunsch-fabrik.dk/software/da/',
     title='Wunsch-Fabrik – software til broderi, CNC-fræsning og laser',
     desc='StickStudio, FräsStudio og LaserStudio: professionel software til broderimaskiner, CNC-fræsere og lasergravører. Køb én gang, og brug det for altid – gratis prøveperiode i 14 dage.',
     og_desc='StickStudio, FräsStudio og LaserStudio: software til broderimaskiner, CNC-fræsere og lasergravører. Køb én gang, og brug det for altid – gratis prøveperiode i 14 dage.',
