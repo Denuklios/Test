@@ -307,7 +307,7 @@ p { margin: 0; }
   .hero-bottom .cta { margin-top: 14px; }
   .chapter { height: 360vh; }
   .pin, .c-fraes .pin { grid-template-columns: 1fr; grid-template-rows: 54% 46%; }
-  .c-fraes .stage { order: 0; }
+  .c-fraes .stage { order: 0; padding: 64px 0 0; }
   .stage .cv-stitch { width: min(88vw, 44svh); height: auto; }
   .ch-head .tag { display: none; }
   .kicker { font-size: 11px; }
