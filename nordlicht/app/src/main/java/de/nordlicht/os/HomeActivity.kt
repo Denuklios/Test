@@ -238,7 +238,7 @@ class HomeActivity : Activity() {
     /** bei jedem Öffnen nach Updates schauen (still), auf Wunsch mit Rückmeldung */
     fun checkUpdates(manual: Boolean) {
         if (manual) overlay.toast("Suche nach Updates …")
-        Thread { Themes.refresh(this) }.start()
+        Thread { if (Themes.refresh(this)) main.post { themeChanged() } }.start()
         TelefonApp.installOrUpdate(this, false)
         Updater.checkAndInstall(this) { r ->
             main.post {

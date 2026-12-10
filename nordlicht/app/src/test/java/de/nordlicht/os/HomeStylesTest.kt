@@ -49,6 +49,20 @@ class HomeStylesTest {
         Prefs(ctx).homeBlocks = HomeBlocks.DEFAULT.toMutableList(); a.home.buildBlocks()
         Prefs(ctx).theme = "weihnachten"; Prefs(ctx).iconShape = "rund"; a.themeChanged(); shot(root, "xmas-rund")
         Prefs(ctx).iconShape = "eckig"; a.themeChanged(); shot(root, "xmas-eckig")
+        // fremde Apps auf Kugeln: eckiges Vollbild-Symbol (wie Shifter) und adaptives Symbol
+        Prefs(ctx).iconShape = "rund"; a.themeChanged(); idle()
+        val th = NordTheme.current(ctx)
+        val tf = Apps::class.java.getDeclaredMethod("themedFrame", NordTheme::class.java, Int::class.javaPrimitiveType, String::class.java).apply { isAccessible = true }
+        val ra = Apps::class.java.getDeclaredMethod("renderThemedApp", android.graphics.drawable.Drawable::class.java, Bitmap::class.java, Int::class.javaPrimitiveType, NordTheme::class.java).apply { isAccessible = true }
+        val sq = android.graphics.drawable.ShapeDrawable(android.graphics.drawable.shapes.RectShape()).apply { paint.color = 0xFFFFFFFF.toInt() }
+        val fg = android.graphics.drawable.ShapeDrawable(android.graphics.drawable.shapes.OvalShape()).apply { paint.color = 0xFFFFFFFF.toInt(); intrinsicWidth = 108; intrinsicHeight = 108 }
+        val ad = android.graphics.drawable.AdaptiveIconDrawable(android.graphics.drawable.ColorDrawable(0xFF3366FF.toInt()), android.graphics.drawable.InsetDrawable(fg, 0.3f))
+        val sheet = Bitmap.createBitmap(330, 165, Bitmap.Config.ARGB_8888); val sc = Canvas(sheet); sc.drawColor(0xFF203060.toInt())
+        for ((i, d) in listOf(sq, ad).withIndex()) {
+            val fr = tf.invoke(a.apps, th, 160, "app$i") as Bitmap
+            sc.drawBitmap(ra.invoke(a.apps, d, fr, 160, th) as Bitmap, i * 165f, 2f, null)
+        }
+        File(File(System.getProperty("user.dir"), "build/screens"), "xmas-fremd.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val pcm = BootSound.sleighBells(3.4f)
         org.junit.Assert.assertTrue(pcm.size > 100000 && pcm.any { it > 10000 })
     }

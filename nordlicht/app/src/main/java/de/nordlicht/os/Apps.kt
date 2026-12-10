@@ -231,7 +231,9 @@ class Apps(private val ctx: Context) {
     }
 
     /** Kugeln mit Schneehaube: Zeichen etwas tiefer, mitten auf die Kugel */
-    private fun glyphShift(theme: NordTheme, s: Int) = if (theme.iconFrames.size > 1 && !squareIcons) s * 0.08f else 0f
+    /** Weihnachtskugeln: die Kugel sitzt unter Krone und Schnee – Zeichen kleiner und auf die Kugelmitte */
+    private fun bauble(theme: NordTheme) = theme.iconFrames.size > 1 && !squareIcons
+    private fun glyphShift(theme: NordTheme, s: Int) = if (bauble(theme)) s * 0.094f else 0f
 
     private fun themedFrame(theme: NordTheme, s: Int, appKey: String = ""): Bitmap? {
         val sq = squareIcons
@@ -270,7 +272,7 @@ class Apps(private val ctx: Context) {
         val bmp = frame.copy(Bitmap.Config.ARGB_8888, true)
         val r = s / 2f
         val gy = glyphShift(theme, s)
-        drawGlyph(Canvas(bmp), b.glyph, r, r + gy, r * (if (gy > 0) 0.38f else 0.42f), glyphPaint(theme, s))
+        drawGlyph(Canvas(bmp), b.glyph, r, r + gy, r * (if (bauble(theme)) 0.30f else 0.42f), glyphPaint(theme, s))
         return bmp
     }
 
@@ -298,7 +300,12 @@ class Apps(private val ctx: Context) {
         }
         // Schatten des Motivs
         val sh = g.extractAlpha(); val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99000000.toInt(); maskFilter = android.graphics.BlurMaskFilter(s * 0.03f, android.graphics.BlurMaskFilter.Blur.NORMAL) }
-        c.save(); c.translate(0f, glyphShift(theme, s)); c.clipPath(shapePath(s, r * 0.2f))
+        c.save()
+        if (bauble(theme)) {
+            val cy = r + glyphShift(theme, s); val k = 0.52f
+            c.clipPath(android.graphics.Path().apply { addCircle(r, cy, s * 0.25f, android.graphics.Path.Direction.CW) })
+            c.translate(r, cy); c.scale(k, k); c.translate(-r, -r)
+        } else c.clipPath(shapePath(s, r * 0.2f))
         c.drawBitmap(sh, 0f, s * 0.012f, sp); c.drawBitmap(g, 0f, 0f, gp); c.restore()
         sh.recycle(); g.recycle()
         return bmp

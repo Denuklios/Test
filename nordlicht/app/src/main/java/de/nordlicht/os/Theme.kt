@@ -208,11 +208,17 @@ object Themes {
     }
 
     /** Neuere Fassungen bereits geladener Themen still nachziehen */
-    fun refresh(ctx: Context) {
+    fun refresh(ctx: Context): Boolean {
+        var changed = false
         try {
             val have = installed(ctx).associateBy { it.id }
             for (j in store()) { val h = have[j.optString("id")] ?: continue
-                if (j.optInt("version", 1) != (try { org.json.JSONArray(listFile(ctx).readText()).let { a -> (0 until a.length()).map { a.getJSONObject(it) }.first { it.optString("id") == h.id }.optInt("version", 1) } } catch (_: Exception) { 1 })) download(ctx, j) }
+                // bunte Symbol-Varianten fehlen noch (z. B. vom älteren Nordlicht übersprungen) → nachladen
+                val va = j.optJSONObject("icons")?.optJSONArray("variants")?.length() ?: 0
+                val old = try { org.json.JSONArray(listFile(ctx).readText()).let { a -> (0 until a.length()).map { a.getJSONObject(it) }.first { it.optString("id") == h.id }.optInt("version", 1) } } catch (_: Exception) { 1 }
+                if ((va > 0 && h.iconFrames.size < va) || j.optInt("version", 1) != old) { download(ctx, j); changed = true }
+            }
         } catch (_: Exception) {}
+        return changed
     }
 }
