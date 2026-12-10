@@ -137,11 +137,18 @@ def page(T):
 
     # ---------- Echte Aufnahmen ----------
     reels = ''.join(f"""
+      <div class="reel-row r-{p['key']}">
         <figure class="reel">
           <div class="chrome mono"><i></i><i></i><i></i><span>{e(p['name'])}</span><em>● REC</em></div>
           <video muted playsinline loop preload="none" poster="{P}media/{p['key']}-app.jpg" aria-label="{e(p['cap'])}"><source src="{P}media/{p['key']}-app.mp4" type="video/mp4"></video>
-          <figcaption><span>{e(p['cap'])}</span><span class="stats mono">{''.join(f'<b>{e(v)}</b> {e(l)}' + ('<i>/</i>' if n < len(p['stats']) - 1 else '') for n, (v, l) in enumerate(p['stats']))}</span></figcaption>
-        </figure>""" for p in prods)
+        </figure>
+        <div class="reel-txt">
+          <span class="rn mono">0{n + 1}</span>
+          <h3>{e(p['name'])}</h3>
+          <p>{e(p['cap'])}</p>
+          <ul class="rstats mono">{''.join(f'<li><b>{e(v)}</b> {e(l)}</li>' for v, l in p['stats'])}</ul>
+        </div>
+      </div>""" for n, p in enumerate(prods))
 
     # ---------- Gemeinsam ----------
     common = ''.join(f'<li><span class="cn mono">0{j + 1}</span>{icon(ic)}<h3>{e(h)}</h3><p>{e(t)}</p></li>' for j, (ic, h, t) in enumerate(T['common']))

@@ -175,12 +175,6 @@ if (proof) {
     if (en.isIntersecting && !reduced) { if (v.preload === 'none') v.preload = 'auto'; v.play().catch(() => {}); } else v.pause();
   }), { threshold: .35 });
   vids.forEach((v) => io.observe(v));
-  // versetzt untereinander: beim Scrollen gleiten die Fenster leicht gegeneinander (kein Festhalten)
-  if (!reduced && matchMedia('(min-width: 900px)').matches) {
-    $$('.reel', reels).forEach((el, i) => gsap.fromTo(el, { y: 30 + i * 20 }, {
-      y: -(10 + i * 20), ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true },
-    }));
-  }
 }
 
 /* ---------- Überschriften: Wort für Wort ---------- */
@@ -191,7 +185,7 @@ $$('.split').forEach((h) => {
   gsap.from($$('.w > span', h), { yPercent: 110, rotate: 4, duration: 1, ease: 'power4.out', stagger: .06, scrollTrigger: { trigger: h, start: 'top 85%' } });
 });
 if (!reduced) {
-  $$('.cgrid li, .track li, .spec, .faq details, .proof-head > *, .sec-head .sub, .final p, .final .cta').forEach((el) => {
+  $$('.cgrid li, .track li, .spec, .faq details, .proof-head > *, .reel-row, .sec-head .sub, .final p, .final .cta').forEach((el) => {
     gsap.from(el, { y: 40, opacity: 0, duration: .9, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%' } });
   });
   $$('.plate-p').forEach((el, i) => gsap.from(el, { y: 70, opacity: 0, duration: 1, ease: 'power3.out', delay: matchMedia('(min-width: 901px)').matches ? i * .12 : 0, clearProps: 'transform,opacity', scrollTrigger: { trigger: el, start: 'top 88%' } }));

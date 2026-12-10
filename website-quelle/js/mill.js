@@ -13,7 +13,7 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(32, 1, .1, 50);
@@ -21,7 +21,7 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
   scene.add(new THREE.HemisphereLight(0xfff3e6, 0x2a2420, 1.1));
   const sun = new THREE.DirectionalLight(0xffffff, 2.6);
   sun.position.set(-1.6, 2.2, 2.4); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -1.6, right: 1.6, top: 1.2, bottom: -1.2, near: .5, far: 8 });
   sun.shadow.bias = -.0004; sun.shadow.normalBias = .01;
   scene.add(sun);
@@ -31,19 +31,19 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
   const hC = document.createElement('canvas'); hC.width = MW; hC.height = MH;
   const hX = hC.getContext('2d'); hX.fillStyle = '#fff'; hX.fillRect(0, 0, MW, MH);
   const hImg = hX.getImageData(0, 0, MW, MH);
-  const cC = document.createElement('canvas'); cC.width = MW * 2; cC.height = MH * 2;
+  const cC = document.createElement('canvas'); cC.width = MW; cC.height = MH;
   const cX = cC.getContext('2d');
   const hTex = new THREE.CanvasTexture(hC); hTex.colorSpace = THREE.NoColorSpace;
   const cTex = new THREE.CanvasTexture(cC); cTex.colorSpace = THREE.SRGBColorSpace;
   cTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-  const topGeo = new THREE.PlaneGeometry(BW, BH, small ? 320 : 480, small ? 160 : 240);
+  const topGeo = new THREE.PlaneGeometry(BW, BH, small ? 240 : 400, small ? 120 : 200);
   const topMat = new THREE.MeshStandardMaterial({
     map: cTex, displacementMap: hTex, displacementScale: DEPTH, displacementBias: -DEPTH,
     roughness: .72, metalness: 0, flatShading: true,
   });
   const top = new THREE.Mesh(topGeo, topMat);
-  top.position.z = 0; top.castShadow = true; top.receiveShadow = true;
+  top.position.z = 0; top.castShadow = false; top.receiveShadow = true;  // eigener Schattenwurf der Fläche kostet viel, bringt kaum etwas
   top.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, displacementMap: hTex, displacementScale: DEPTH, displacementBias: -DEPTH });
   const blk = new THREE.Group(); blk.add(top);
   // Seitenwände
@@ -210,7 +210,7 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
   let mxp = 0, myp = 0, wake = 0;
   root.addEventListener('pointermove', (e) => { const r = root.getBoundingClientRect(); mxp = (e.clientX - r.left) / r.width - .5; myp = (e.clientY - r.top) / r.height - .5; wake = performance.now(); if (visible) loop(); }, { passive: true });
 
-  let raf = 0;
+  let raf = 0, frameN = 0;
   function loop() {
     cancelAnimationFrame(raf);
     if (!visible) return;
@@ -219,7 +219,8 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
     const prev = shown;
     shown += (prog - shown) * Math.min(1, dt * 8);
     if (Math.abs(prog - shown) < 1e-4) shown = prog;
-    want = shown; carve(shown);
+    // Texturen nur jedes zweite Bild hochladen (oder am Ziel) – spart viel GPU-Zeit
+    want = shown; if ((++frameN & 1) === 0 || shown === prog) carve(shown);
     const moving = Math.abs(shown - prev) > 1e-5 && shown > 0 && shown < 1;
     const tp = path.length ? toolAt(shown) : { x: MW / 2, y: MH / 2 };
     const wx = (tp.x / MW - .5) * BW, wz = (tp.y / MH - .5) * BH;

@@ -5,7 +5,7 @@ export function initLaser({ canvas, motifUrl, woodUrl, onProgress }) {
   const full = document.createElement('canvas'), fx = full.getContext('2d');
   const plate = document.createElement('canvas'), plx = plate.getContext('2d');
   let motif = null, wood = null, DW = 0, DH = 0, size = { w: 0, h: 0 }, ox = 0, oy = 0, scale = 1;
-  let rows = 0, target = 0, px = 0, py = 0, pw = 0, ph = 0;
+  let rows = 0, target = 0, shown = 0, px = 0, py = 0, pw = 0, ph = 0;
 
   const load = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
   const ready = Promise.all([load(motifUrl), load(woodUrl)]).then(([m, w]) => { motif = m; wood = w; if (m) layout(); });
@@ -69,7 +69,10 @@ export function initLaser({ canvas, motifUrl, woodUrl, onProgress }) {
   let headX = 0, headY = 0, fumes = [];
   function paint() {
     if (!motif || !DW) return;
-    const pos = target * rows;
+    // weich nachziehen statt springen
+    shown += (target - shown) * .22;
+    if (Math.abs(target - shown) < .0008) shown = target;
+    const pos = shown * rows;
     const done = Math.floor(pos);
     cx.clearRect(0, 0, size.w, size.h);
     cx.drawImage(plate, 0, 0);
@@ -78,9 +81,9 @@ export function initLaser({ canvas, motifUrl, woodUrl, onProgress }) {
     const y = Math.min(rows - 1, done), frac = pos - done;
     const dir = y % 2 ? -1 : 1;
     const xe = Math.round(frac * DW);
-    if (target > 0 && target < 1) blit(y, y + 1, dir > 0 ? 0 : DW - xe, dir > 0 ? xe : DW);
+    if (shown > 0 && shown < 1) blit(y, y + 1, dir > 0 ? 0 : DW - xe, dir > 0 ? xe : DW);
     cx.restore();
-    if (target > 0 && target < 1) {
+    if (shown > 0 && shown < 1) {
       headX = ox + (dir > 0 ? xe : DW - xe) * scale; headY = oy + (y + .5) * scale;
       // Portal (Schiene) quer über die Platte
       cx.fillStyle = 'rgba(20,22,24,.78)'; cx.fillRect(px - 30, headY - 26, pw + 60, 16);
@@ -104,8 +107,8 @@ export function initLaser({ canvas, motifUrl, woodUrl, onProgress }) {
       g.addColorStop(0, `rgba(210,205,200,${f.a})`); g.addColorStop(1, 'rgba(210,205,200,0)');
       cx.fillStyle = g; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, Math.PI * 2); cx.fill();
     }
-    onProgress && onProgress(target, Math.min(rows, Math.max(0, done + 1)), rows);
-    if (fumes.length) { cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); }
+    onProgress && onProgress(shown, Math.min(rows, Math.max(0, done + 1)), rows);
+    if (fumes.length || shown !== target) { cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); }
   }
 
   let raf = 0;

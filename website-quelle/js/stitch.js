@@ -43,38 +43,64 @@ export function initStitch({ canvas, dataUrl, fabricUrl, onProgress }) {
     scale = inner / Math.max(data.w, data.h);
     ox = (size - data.w * scale) / 2; oy = (size - data.h * scale) / 2;
     cols = data.pal.map((p) => ({ base: p[0], hi: shade(p[0], .45), lo: shade(p[0], -.45), name: p[1] }));
-    drawn = 0;
+    drawn = 0; snaps.clear();
     wx.clearRect(0, 0, size, size);
     paint();
   }
 
+  // Stiche a..b zeichnen – in Bündeln (ein Pfad je Farbe und Lage), sonst wären es 4 Striche je Stich
   function stitchRange(a, b) {
     const p = data.p;
     const w = Math.max(1.2, 4.2 * scale);           // Garnstärke ~0,4 mm
-    wx.lineCap = 'round';
-    for (let i = Math.max(1, a); i < b; i++) {
-      const f = p[i * 3 + 2];
-      if (f & 4) continue;                          // Sprung: kein Faden sichtbar
-      const x0 = ox + p[i * 3 - 3] * scale, y0 = oy + p[i * 3 - 2] * scale;
-      const x1 = ox + p[i * 3] * scale, y1 = oy + p[i * 3 + 1] * scale;
-      const c = cols[f & 3];
-      wx.lineWidth = w + 1.1; wx.strokeStyle = 'rgba(0,0,0,.28)';
-      wx.beginPath(); wx.moveTo(x0 + .6, y0 + .9); wx.lineTo(x1 + .6, y1 + .9); wx.stroke();
-      wx.lineWidth = w; wx.strokeStyle = c.lo;
-      wx.beginPath(); wx.moveTo(x0, y0); wx.lineTo(x1, y1); wx.stroke();
-      wx.lineWidth = w * .62; wx.strokeStyle = c.base;
-      wx.beginPath(); wx.moveTo(x0 - .2, y0 - .25); wx.lineTo(x1 - .2, y1 - .25); wx.stroke();
-      wx.lineWidth = w * .2; wx.strokeStyle = c.hi;
-      wx.beginPath(); wx.moveTo(x0 - .45, y0 - .55); wx.lineTo(x1 - .45, y1 - .55); wx.stroke();
+    wx.lineCap = 'round'; wx.lineJoin = 'round';
+    const layers = [[w + 1.1, null, .6, .9], [w, 'lo', 0, 0], [w * .62, 'base', -.2, -.25], [w * .2, 'hi', -.45, -.55]];
+    let i = Math.max(1, a);
+    while (i < b) {
+      const c = p[i * 3 + 2] & 3, end = Math.min(b, i + 60);
+      let j = i;
+      while (j < end && (p[j * 3 + 2] & 3) === c) j++;
+      for (const [lw, key, dx, dy] of layers) {
+        wx.lineWidth = lw; wx.strokeStyle = key ? cols[c][key] : 'rgba(0,0,0,.28)';
+        wx.beginPath();
+        for (let k = i; k < j; k++) {
+          if (p[k * 3 + 2] & 4) continue;             // Sprung: kein Faden sichtbar
+          wx.moveTo(ox + p[k * 3 - 3] * scale + dx, oy + p[k * 3 - 2] * scale + dy);
+          wx.lineTo(ox + p[k * 3] * scale + dx, oy + p[k * 3 + 1] * scale + dy);
+        }
+        wx.stroke();
+      }
+      i = j;
+    }
+  }
+
+  // Zwischenstände, damit Zurückscrollen nicht alles neu sticken muss
+  const CK = 2500, snaps = new Map();
+  function goTo(n) {
+    if (n < drawn) {
+      let k = Math.floor(n / CK) * CK;
+      while (k > 0 && !snaps.has(k)) k -= CK;
+      wx.clearRect(0, 0, size, size);
+      if (k > 0) wx.drawImage(snaps.get(k), 0, 0);
+      drawn = k;
+    }
+    while (drawn < n) {
+      const next = Math.min(n, (Math.floor(drawn / CK) + 1) * CK);
+      stitchRange(drawn, next); drawn = next;
+      if (drawn % CK === 0 && !snaps.has(drawn)) {
+        const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d').drawImage(work, 0, 0); snaps.set(drawn, c);
+      }
     }
   }
 
   let bg = null, bgFab = false, ringCache = null;
   function paint() {
     if (!data) return;
-    const n = Math.round(target * S);
-    if (n < drawn) { wx.clearRect(0, 0, size, size); drawn = 0; }
-    if (n > drawn) { stitchRange(drawn, n); drawn = n; }
+    // weich nachziehen: höchstens ~700 Stiche je Bild, damit nichts ruckelt
+    const want = Math.round(target * S);
+    let n = want;
+    if (want > drawn) n = Math.min(want, drawn + Math.max(120, Math.ceil((want - drawn) * .25)), drawn + 700);
+    goTo(n);
+    if (n !== want) { cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); }
     // Stoff im Rahmen
     cx.clearRect(0, 0, size, size);
     const R = size * .39, c = size / 2;
