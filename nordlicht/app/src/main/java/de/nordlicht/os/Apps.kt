@@ -39,10 +39,12 @@ class AppEntry(
 }
 
 /** Eine eingebaute Nordlicht-App */
-class Builtin(val id: String, val label: String, val glyph: String, val cls: Class<*>, val category: String, val colorA: Int, val colorB: Int)
+class Builtin(val id: String, val label: String, val glyph: String, val cls: Class<*>?, val category: String, val colorA: Int, val colorB: Int, val ext: String? = null)
 
 object Builtins {
     val ALL = listOf(
+        Builtin("telefon", "Telefon", "telefon", null, "Kommunikation", 0xFF6EF2C6.toInt(), 0xFF1A6CFF.toInt(), "de.nordlicht.telefon.PhoneActivity"),
+        Builtin("nachrichten", "Nachrichten", "nachricht", null, "Kommunikation", 0xFFFFB36A.toInt(), 0xFF7A5CFF.toInt(), "de.nordlicht.telefon.MessagesActivity"),
         Builtin("kamera", "Kamera", "kamera", de.nordlicht.os.apps.CameraActivity::class.java, "Fotos & Video", 0xFFFF7AA8.toInt(), 0xFF7A5CFF.toInt()),
         Builtin("galerie", "Galerie", "bild", de.nordlicht.os.apps.GalleryActivity::class.java, "Fotos & Video", 0xFFFFC36A.toInt(), 0xFFFF6A8E.toInt()),
         Builtin("uhr", "Uhr", "uhr", de.nordlicht.os.apps.ClockActivity::class.java, "Werkzeuge", 0xFF6EC8FF.toInt(), 0xFF3A4BFF.toInt()),
@@ -69,11 +71,14 @@ object Builtins {
         "wetter" to Regex("com\\.nothing\\.weather"),
         "kalender" to Regex("com\\.(google\\.)?android\\.calendar"),
         "notizen" to Regex("com\\.nothing\\.notes"),
+        "telefon" to Regex("com\\.(google\\.)?android\\.dialer|com\\.nothing\\.dialer|com\\.android\\.phone"),
+        "nachrichten" to Regex("com\\.google\\.android\\.apps\\.messaging|com\\.android\\.mms|com\\.android\\.messaging|com\\.nothing\\.messaging"),
     )
 
     fun replacementFor(ctx: Context, a: AppEntry): String? {
         if (a.builtin != null || !a.system) return null
-        BY_PKG.firstOrNull { it.second.matches(a.pkg) }?.let { return it.first }
+        val phone = TelefonApp.isInstalled(ctx)
+        BY_PKG.firstOrNull { it.second.matches(a.pkg) }?.let { return if (!phone && (it.first == "telefon" || it.first == "nachrichten")) null else it.first }
         val pm = ctx.packageManager
         val intents = listOf(
             "kamera" to Intent("android.media.action.STILL_IMAGE_CAMERA"),
@@ -82,7 +87,7 @@ object Builtins {
             "kalender" to Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR),
             "rechner" to Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALCULATOR),
             "uhr" to Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS),
-        )
+        ) + if (phone) listOf("telefon" to Intent(Intent.ACTION_DIAL), "nachrichten" to Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING)) else emptyList()
         return intents.firstOrNull { (_, i) -> try { i.setPackage(a.pkg); pm.queryIntentActivities(i, 0).isNotEmpty() } catch (_: Exception) { false } }?.first
     }
 }
@@ -100,6 +105,8 @@ class Apps(private val ctx: Context) {
         private set
     var replacedBy: Map<String, String> = emptyMap()
         private set
+    /** Telefon-App fehlt noch → Startbildschirm bietet die Installation an */
+    var onNeedCompanion: (() -> Unit)? = null
 
     fun reload() {
         val ren = prefs.renames()
@@ -109,7 +116,7 @@ class Apps(private val ctx: Context) {
         for (u in users) {
             val acts = try { la.getActivityList(null, u) } catch (_: Exception) { emptyList() }
             for (a in acts) {
-                if (a.componentName.packageName == ctx.packageName) continue
+                if (a.componentName.packageName == ctx.packageName || a.componentName.packageName == TelefonApp.PKG) continue
                 val work = u != me
                 val key = keyOf(a.componentName, work)
                 val orig = a.label?.toString() ?: a.componentName.packageName
@@ -138,8 +145,13 @@ class Apps(private val ctx: Context) {
     fun launch(app: AppEntry, src: Rect? = null) {
         prefs.countLaunch(app.key)
         app.builtin?.let { b ->
-            try { ctx.startActivity(Intent(ctx, b.cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), src?.let { r -> android.app.ActivityOptions.makeClipRevealAnimation(android.view.View(ctx), r.left, r.top, r.width(), r.height()).toBundle() }) }
-            catch (_: Exception) { try { ctx.startActivity(Intent(ctx, b.cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {} }
+            if (b.ext != null) {
+                if (!TelefonApp.isInstalled(ctx)) { onNeedCompanion?.invoke(); return }
+                try { ctx.startActivity(Intent().setClassName(TelefonApp.PKG, b.ext).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                return
+            }
+            try { ctx.startActivity(Intent(ctx, b.cls!!).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), src?.let { r -> android.app.ActivityOptions.makeClipRevealAnimation(android.view.View(ctx), r.left, r.top, r.width(), r.height()).toBundle() }) }
+            catch (_: Exception) { try { ctx.startActivity(Intent(ctx, b.cls!!).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {} }
             return
         }
         val info = app.info ?: return
@@ -175,8 +187,8 @@ class Apps(private val ctx: Context) {
             return all.firstOrNull { it.pkg == pkg && !it.work }?.key
         }
         val list = listOfNotNull(
-            resolve(Intent(Intent.ACTION_DIAL)),
-            resolve(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:"))),
+            "nord:telefon",
+            "nord:nachrichten",
             "nord:netz",
             "nord:kamera",
             all.firstOrNull { it.pkg.contains("whatsapp") }?.key ?: "nord:galerie",

@@ -34,6 +34,7 @@
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <queries>
+        <package android:name="de.nordlicht.telefon" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -79,6 +80,8 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <provider android:name=".ThemeProvider" android:authorities="de.nordlicht.os.thema" android:exported="true" />
 
         <!-- ===== Eigene Nordlicht-Apps ===== -->
         <activity android:name=".apps.ClockActivity" android:exported="true" android:label="Uhr"

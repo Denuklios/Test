@@ -26,8 +26,10 @@ import kotlin.concurrent.thread
  * Öffnen des Startbildschirms und einmal am Tag im Hintergrund.
  */
 object Updater {
-    const val BASE = "https://www.wunsch-fabrik.dk/kalender/nordlicht/"
+    /** Server-Ordner der jeweiligen App (Startbildschirm oder Telefon) */
+    const val BASE = BuildConfig.UPDATE_URL
     const val PAGE = BASE
+    const val NAME = BuildConfig.APP_NAME
     private const val CH = "nordlicht_update"
 
     data class Info(val code: Long, val name: String, val url: String, val notes: String)
@@ -55,7 +57,7 @@ object Updater {
             val j = JSONObject(c.inputStream.bufferedReader().readText()); c.disconnect()
             val code = j.optLong("versionCode", 0)
             if (code <= currentCode(ctx)) { setStatus(ctx, null); return null }
-            Info(code, j.optString("version"), BASE + j.optString("file", "nordlicht.apk") + "?v=$code", j.optString("notes"))
+            Info(code, j.optString("version"), BASE + j.optString("file") + "?v=$code", j.optString("notes"))
         } catch (e: Exception) { setStatus(ctx, "Update-Prüfung fehlgeschlagen: ${e.message ?: e}"); null }
     }
 
@@ -74,7 +76,7 @@ object Updater {
                 val info = check(ctx)
                 if (info == null) {
                     val st = status(ctx)
-                    onResult?.invoke(if (st == null) Result(Kind.AKTUELL, "Nordlicht OS ist aktuell (${currentName(ctx)})") else Result(Kind.FEHLER, st))
+                    onResult?.invoke(if (st == null) Result(Kind.AKTUELL, "$NAME ist aktuell (${currentName(ctx)})") else Result(Kind.FEHLER, st))
                     return@thread
                 }
                 if (!canInstall(ctx)) {
@@ -141,7 +143,7 @@ class UpdateJob : JobService() {
                 val tap = PendingIntent.getActivity(this, 11,
                     Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName")),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                Updater.notify(this, 8, "Neue Version von Nordlicht OS", "Einmal „Installation erlauben“ einschalten – danach geht es automatisch", tap)
+                Updater.notify(this, 8, "Neue Version von ${Updater.NAME}", "Einmal „Installation erlauben“ einschalten – danach geht es automatisch", tap)
             }
             jobFinished(p, false)
         }
@@ -160,7 +162,7 @@ class UpdateReceiver : BroadcastReceiver() {
                 confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 try { ctx.startActivity(confirm) } catch (_: Exception) {}
                 val tap = PendingIntent.getActivity(ctx, 10, confirm, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                Updater.notify(ctx, 7, "Nordlicht OS – Update bereit", "Tippen, um das Update zu installieren", tap)
+                Updater.notify(ctx, 7, "${Updater.NAME} – Update bereit", "Tippen, um das Update zu installieren", tap)
             }
             PackageInstaller.STATUS_SUCCESS -> {
                 Updater.setStatus(ctx, null)
@@ -172,13 +174,5 @@ class UpdateReceiver : BroadcastReceiver() {
                 Updater.notify(ctx, 6, "Update nicht installiert", "$msg – Systemsteuerung von Nordlicht öffnen: „Über Browser installieren“.", null)
             }
         }
-    }
-}
-
-/** Nach Neustart oder Update: Hintergrundprüfung wieder einplanen */
-class SystemReceiver : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, i: Intent) {
-        Updater.schedule(ctx)
-        try { de.nordlicht.os.apps.Alarms.schedule(ctx) } catch (_: Exception) {}
     }
 }

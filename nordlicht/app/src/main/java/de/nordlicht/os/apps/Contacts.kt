@@ -204,10 +204,10 @@ class ContactsActivity : NordActivity() {
 
     private fun call(n: String) {
         // eigene Telefon-App (Nordlicht Telefon), sonst Wählfeld
-        startSafe(Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(n))).setPackage("de.nordlicht.telefon"),
+        startSafe(Intent("de.nordlicht.telefon.ANRUFEN", Uri.parse("tel:" + Uri.encode(n))).setPackage("de.nordlicht.telefon"),
             Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(n))))
     }
-    private fun sms(n: String) = startSafe(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(n))))
+    private fun sms(n: String) = startSafe(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(n))).setPackage("de.nordlicht.telefon"), Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(n))))
     private fun copy(s: String) {
         getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Nummer", s))
         overlay.toast("Kopiert")

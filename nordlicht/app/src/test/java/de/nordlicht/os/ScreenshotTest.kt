@@ -44,6 +44,13 @@ class ScreenshotTest {
         a.overlay.closeAll(); repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400)) }
         Prefs(ctx).theme = "nordlicht"; Prefs(ctx).animations = true; a.themeChanged(); shot(root, "1b-nordlicht-strahlen")
         Prefs(ctx).theme = "glut"; Prefs(ctx).clockStyle = "analog"; a.themeChanged(); shot(root, "7-glut-analog")
+        // Thema mit Foto aus dem Themen-Laden
+        val tj = org.json.JSONObject(java.io.File(System.getProperty("user.dir"), "../server/themen/themen.json").readText()).getJSONArray("themen")
+        for (i in 0 until tj.length()) { val j = tj.getJSONObject(i); if (j.optString("image").isNotEmpty() || j.optString("id") == "rosenquarz")
+            Themes.save(ctx, j, j.optString("image").takeIf { it.isNotEmpty() }?.let { java.io.File(System.getProperty("user.dir"), "../server/themen/" + it).readBytes() }) }
+        Prefs(ctx).theme = "bergsee"; Prefs(ctx).clockStyle = "digital"; a.themeChanged(); shot(root, "9-thema-bergsee")
+        a.openSettings(); shot(root, "9b-systemsteuerung-themen")
+        a.overlay.closeAll(); repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400)) }
         val bv = BootView(a, NordTheme.byId("nordlicht")) {}
         bv.measure(View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY))
         bv.layout(0, 0, root.width, root.height)

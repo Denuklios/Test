@@ -1,0 +1,136 @@
+{
+ "themen": [
+  {
+   "id": "rosenquarz",
+   "name": "Rosenquarz",
+   "skyTop": "#FF120810",
+   "skyBottom": "#FF3A1530",
+   "lights": [
+    "#FFFF8FB8",
+    "#FFFFC2D6",
+    "#FFB98CFF",
+    "#FFFF6FA0"
+   ],
+   "accent": "#FFFFA6C9",
+   "accent2": "#FFC9A6FF",
+   "info": "Sanftes Rosa mit Flieder",
+   "version": 1
+  },
+  {
+   "id": "kupfer",
+   "name": "Kupfer",
+   "skyTop": "#FF0C0704",
+   "skyBottom": "#FF2B160A",
+   "lights": [
+    "#FFE08A4A",
+    "#FFFFB070",
+    "#FFB8562A",
+    "#FFFFD29A"
+   ],
+   "accent": "#FFF0A266",
+   "accent2": "#FFFFD08A",
+   "info": "Warmes Metall, ruhig",
+   "version": 1
+  },
+  {
+   "id": "arktis",
+   "name": "Arktis",
+   "skyTop": "#FF06121C",
+   "skyBottom": "#FF1C4766",
+   "lights": [
+    "#FFE6FBFF",
+    "#FF8EE9FF",
+    "#FFBFD9FF",
+    "#FF5CD3F0"
+   ],
+   "accent": "#FFA8F0FF",
+   "accent2": "#FFD6E6FF",
+   "info": "Eisblau und Weiß",
+   "version": 1
+  },
+  {
+   "id": "vulkan",
+   "name": "Vulkan",
+   "skyTop": "#FF080202",
+   "skyBottom": "#FF220605",
+   "lights": [
+    "#FFFF3B1F",
+    "#FFFF8A00",
+    "#FFFF1F5A",
+    "#FFFFD000"
+   ],
+   "accent": "#FFFF6A3D",
+   "accent2": "#FFFFC23D",
+   "info": "Feuerrot auf Schwarz",
+   "version": 1
+  },
+  {
+   "id": "lavendel",
+   "name": "Lavendel",
+   "skyTop": "#FF0B0816",
+   "skyBottom": "#FF2A2150",
+   "lights": [
+    "#FFB49CFF",
+    "#FFD9C8FF",
+    "#FF7C6CFF",
+    "#FFF0A8FF"
+   ],
+   "accent": "#FFC7B5FF",
+   "accent2": "#FFF2B8FF",
+   "info": "Violett, beruhigend",
+   "version": 1
+  },
+  {
+   "id": "smaragd",
+   "name": "Smaragd",
+   "skyTop": "#FF010B08",
+   "skyBottom": "#FF07302A",
+   "lights": [
+    "#FF00E59B",
+    "#FF00C2B2",
+    "#FF6CFFB9",
+    "#FF1AFFD5"
+   ],
+   "accent": "#FF3DF5B5",
+   "accent2": "#FF7FFFE0",
+   "info": "Tiefes Grün",
+   "version": 1
+  },
+  {
+   "id": "bergsee",
+   "name": "Bergsee",
+   "skyTop": "#FF0E1434",
+   "skyBottom": "#FF2A1E3A",
+   "lights": [
+    "#FFFFB08A",
+    "#FFFF8FA8",
+    "#FFB0A8FF",
+    "#FFFFD6A0"
+   ],
+   "accent": "#FFFFB89A",
+   "accent2": "#FFC6B8FF",
+   "info": "Foto: Berge in der Dämmerung",
+   "image": "bergsee.jpg",
+   "rays": false,
+   "version": 1
+  },
+  {
+   "id": "sternennacht",
+   "name": "Sternennacht",
+   "skyTop": "#FF02030C",
+   "skyBottom": "#FF12163A",
+   "lights": [
+    "#FF9C8CFF",
+    "#FFC8D6FF",
+    "#FF6C7CFF",
+    "#FFE0C8FF"
+   ],
+   "accent": "#FFB8C6FF",
+   "accent2": "#FFE0B8FF",
+   "info": "Foto: Milchstraße über Hügeln",
+   "image": "sternennacht.jpg",
+   "rays": false,
+   "version": 1
+  }
+ ]
+}

@@ -44,7 +44,8 @@ class SettingsPage(private val act: HomeActivity) {
         // ---- Aussehen ----
         val look = section("Erscheinungsbild")
         look.addView(label("Thema"), lp())
-        look.addView(chips(listOf("auto" to "Automatisch") + NordTheme.ALL.map { it.id to it.name }, prefs.theme) { prefs.theme = it; act.themeChanged() }, lp())
+        look.addView(chips(listOf("auto" to "Automatisch") + (NordTheme.ALL + Themes.installed(ctx)).map { it.id to it.name }, prefs.theme) { prefs.theme = it; act.themeChanged() }, lp())
+        look.addView(ctx.glassButton("Themen-Laden – neue Themen holen", t.accent) { ThemeStore(act) { render() }.show() }, lp(WRAP, WRAP).apply { topMargin = dpi(12) })
         look.addView(ctx.text("Automatisch: morgens Glut, tagsüber Polartag, abends Tiefsee, nachts Nordlicht", 12f, Nord.TEXT_FAINT), lp().apply { topMargin = dpi(6) })
         look.addView(label("Symbole"), lp().apply { topMargin = dpi(16) })
         look.addView(chips(listOf("glas" to "Glaskugel", "einheitlich" to "Einheitlich", "pur" to "Rund pur"), prefs.iconStyle) { prefs.iconStyle = it; act.themeChanged() }, lp())
@@ -92,6 +93,9 @@ class SettingsPage(private val act: HomeActivity) {
         // ---- Nordlicht-Apps ----
         val own = section("Nordlicht-Apps")
         own.addView(ctx.text("Kamera, Galerie, Uhr, Rechner, Notizen, Kontakte, Netz, Musik, Kalender und Wetter sind eingebaut. Andere Apps öffnen beim Fotografieren, Wecker-Stellen oder bei Links ebenfalls Nordlicht.", 13f, Nord.TEXT_DIM).apply { setLineSpacing(0f, 1.2f) }, lp())
+        own.addView(ctx.glassButton(if (TelefonApp.isInstalled(ctx)) "Telefon & Nachrichten installiert ✓" else "Telefon & Nachrichten installieren", t.accent) {
+            if (TelefonApp.isInstalled(ctx)) act.startSafe(Intent().setClassName(TelefonApp.PKG, "de.nordlicht.telefon.PhoneActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) else act.offerCompanion()
+        }, lp(WRAP, WRAP).apply { topMargin = dpi(10); bottomMargin = dpi(6) })
         own.addView(switch("Android-Originale ausblenden", prefs.replaceSystem) { prefs.replaceSystem = it; act.appsChanged() }, lp())
         own.addView(ctx.glassButton(if (act.isBrowserRole()) "Netz ist Standard-Browser ✓" else "Netz als Standard-Browser", t.accent) { act.requestBrowserRole() }, lp(WRAP, WRAP).apply { topMargin = dpi(10) })
         own.addView(ctx.glassButton("Weitere Standard-Apps wählen") { act.startSafe(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }, lp(WRAP, WRAP).apply { topMargin = dpi(10) })
@@ -259,5 +263,92 @@ class Setup(private val act: HomeActivity) {
         for (i in steps.indices) dots.addView(View(ctx).apply { background = Nord.pill(ctx, if (i == step) t.accent else 0x33FFFFFF) },
             lp(if (i == step) d * 22 else d * 8, d * 8).apply { marginEnd = d * 6 })
         box.addView(dots, lp().apply { topMargin = d * 30 })
+    }
+}
+
+/** Themen-Laden: Themen vom Server ansehen, laden, anwenden, entfernen */
+class ThemeStore(private val act: HomeActivity, private val changed: () -> Unit) {
+    private val ctx: Context = act
+    private val col = ctx.vbox()
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private fun dpi(v: Int) = Nord.dpi(ctx, v)
+
+    fun show() {
+        val sv = ScrollView(ctx).apply { isVerticalScrollBarEnabled = false; clipToPadding = false }
+        sv.setPadding(dpi(16), act.insetTop + dpi(16), dpi(16), act.insetBottom + dpi(30))
+        sv.addView(col)
+        val head = ctx.hbox()
+        head.addView(ctx.text("Themen-Laden", 32f, Nord.TEXT, Nord.thin), lp(0, WRAP, 1f))
+        head.addView(GlyphView(ctx, "x", Nord.TEXT_DIM).apply { setOnClickListener { act.overlay.back() } }, lp(dpi(40), dpi(40)))
+        col.addView(head, lp())
+        col.addView(ctx.text("Wird geladen …", 14f, Nord.TEXT_DIM), lp().apply { topMargin = dpi(8) })
+        act.overlay.page(sv)
+        Thread {
+            val list = try { Themes.store() } catch (e: Exception) { null }
+            main.post { render(list) }
+        }.start()
+    }
+
+    private fun render(list: List<org.json.JSONObject>?) {
+        while (col.childCount > 1) col.removeViewAt(1)
+        val cur = Prefs(ctx).theme
+        val installed = Themes.installed(ctx).map { it.id }.toSet()
+        if (list == null) {
+            col.addView(ctx.text("Der Themen-Laden ist gerade nicht erreichbar. Bereits geladene Themen findest du unter Erscheinungsbild.", 14f, Nord.TEXT_DIM).apply { setLineSpacing(0f, 1.2f) }, lp().apply { topMargin = dpi(10) })
+        } else col.addView(ctx.text("${list.size} Themen · Neue kommen laufend dazu", 13f, Nord.TEXT_DIM), lp().apply { topMargin = dpi(6); bottomMargin = dpi(10) })
+        val all = (list ?: emptyList()).map { it.getString("id") to it } +
+            Themes.installed(ctx).filter { t -> list?.none { it.optString("id") == t.id } ?: true }.map { it.id to it.json() }
+        var row: LinearLayout? = null
+        all.forEachIndexed { i, (id, j) ->
+            if (i % 2 == 0) { row = ctx.hbox(); col.addView(row, lp().apply { bottomMargin = dpi(12) }) }
+            row!!.addView(tile(id, j, id in installed, id == cur), lp(0, WRAP, 1f).apply { if (i % 2 == 0) marginEnd = dpi(12) })
+        }
+        if (all.size % 2 == 1) row!!.addView(View(ctx), lp(0, 1, 1f))
+    }
+
+    private fun tile(id: String, j: org.json.JSONObject, have: Boolean, active: Boolean): View {
+        val v = ctx.vbox().apply { background = Nord.glass(ctx, 22f, if (active) 2 else 1); setPadding(dpi(8), dpi(8), dpi(8), dpi(12)) }
+        val local = Themes.installed(ctx).firstOrNull { it.id == id }
+        val prev = android.widget.ImageView(ctx).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; clipToOutline = true; background = Nord.glass(ctx, 16f, 0) }
+        v.addView(prev, lp(MATCH, dpi(190)))
+        val th = local ?: NordTheme.fromJson(j)
+        Thread {
+            val w = dpi(160); val h = dpi(190)
+            var t2 = th
+            if (local == null && j.optString("image").isNotEmpty()) {
+                val bytes = Themes.preview(j)
+                if (bytes != null) { val f = java.io.File(ctx.cacheDir, "vorschau-$id.jpg"); f.writeBytes(bytes); t2 = NordTheme.fromJson(j, f.absolutePath) }
+            }
+            val bmp = AuroraView.renderBitmap(ctx, t2, w, h)
+            main.post { prev.setImageBitmap(bmp) }
+        }.start()
+        v.addView(ctx.text(j.optString("name", id), 16f, Nord.TEXT, Nord.regular).oneLine(), lp().apply { topMargin = dpi(8); marginStart = dpi(4) })
+        if (j.optString("info").isNotEmpty()) v.addView(ctx.text(j.optString("info"), 12f, Nord.TEXT_DIM, Nord.light).apply { maxLines = 2 }, lp().apply { marginStart = dpi(4) })
+        val state = ctx.text(if (active) "Aktiv ✓" else if (have) "Anwenden" else "Laden", 13f, if (active) th.accent else Nord.TEXT, Nord.medium)
+        v.addView(state, lp().apply { topMargin = dpi(6); marginStart = dpi(4) })
+        v.setOnClickListener {
+            if (active) return@setOnClickListener
+            v.haptic()
+            if (have) { apply(id); return@setOnClickListener }
+            state.text = "Wird geladen …"
+            Thread {
+                val ok = try { Themes.download(ctx, j); true } catch (_: Exception) { false }
+                main.post { if (ok) apply(id) else { state.text = "Fehlgeschlagen – nochmal tippen"; act.overlay.toast("Laden ging nicht") } }
+            }.start()
+        }
+        if (have) v.setOnLongClickListener {
+            act.overlay.confirm("Thema entfernen?", j.optString("name", id), "Entfernen") {
+                if (Prefs(ctx).theme == id) Prefs(ctx).theme = "nordlicht"
+                Themes.remove(ctx, id); act.themeChanged(); changed(); act.overlay.back(); show()
+            }; true
+        }
+        return v
+    }
+
+    private fun apply(id: String) {
+        Prefs(ctx).theme = id
+        act.themeChanged(); changed()
+        act.overlay.toast("Thema angewendet")
+        act.overlay.back(); show()
     }
 }

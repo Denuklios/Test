@@ -45,6 +45,22 @@ class AuroraView(ctx: Context) : View(ctx) {
     private val start = SystemClock.uptimeMillis()
     private var lastFrame = 0L
 
+    private val imgPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private var bgPath: String? = null
+    private var bgBmp: android.graphics.Bitmap? = null
+    private fun bg(path: String, w: Int, h: Int): android.graphics.Bitmap? {
+        if (path == bgPath) return bgBmp
+        bgPath = path
+        bgBmp = try {
+            val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(path, o)
+            var sample = 1
+            while (o.outWidth / (sample * 2) >= maxOf(w, 720) && o.outHeight / (sample * 2) >= maxOf(h, 1280)) sample *= 2
+            android.graphics.BitmapFactory.decodeFile(path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+        } catch (_: Exception) { null }
+        return bgBmp
+    }
+
     fun startAnim() { running = true; invalidate() }
     fun stopAnim() { running = false }
 
@@ -66,8 +82,17 @@ class AuroraView(ctx: Context) : View(ctx) {
         if (skyShader == null) skyShader = LinearGradient(0f, 0f, 0f, h, theme.skyTop, theme.skyBottom, Shader.TileMode.CLAMP)
         skyPaint.shader = skyShader
         c.drawRect(0f, 0f, w, h, skyPaint)
+        val photo = theme.image?.let { bg(it, w.toInt(), h.toInt()) }
+        if (photo != null) {
+            // Bild füllend (mittig zugeschnitten), leicht abgedunkelt, damit Schrift lesbar bleibt
+            val sc = maxOf(w / photo.width, h / photo.height)
+            val dw = photo.width * sc; val dh = photo.height * sc
+            c.drawBitmap(photo, null, android.graphics.RectF((w - dw) / 2, (h - dh) / 2, (w + dw) / 2, (h + dh) / 2), imgPaint)
+            dimPaint.color = 0x59000000; c.drawRect(0f, 0f, w, h, dimPaint)
+        }
+        if (!theme.rays) { if (dim > 0f) { dimPaint.color = Nord.alpha(0xFF000000.toInt(), (dim * 150).toInt()); c.drawRect(0f, 0f, w, h, dimPaint) }; return }
 
-        if (showStars) {
+        if (showStars && photo == null) {
             for (s in stars) {
                 val tw = 0.45f + 0.55f * (0.5f + 0.5f * sin(t * (0.6f + s[2] * 1.8f) + s[2] * 20f))
                 starPaint.color = Nord.alpha(0xFFFFFFFF.toInt(), (tw * 200 * (0.4f + s[2] * 0.6f)).toInt())

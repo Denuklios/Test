@@ -15,8 +15,29 @@ data class NordTheme(
     val lights: IntArray,
     val accent: Int,
     val accent2: Int,
+    /** eigenes Hintergrundbild (Datei), über dem das Nordlicht leuchtet */
+    val image: String? = null,
+    /** Lichtbänder zeichnen */
+    val rays: Boolean = true,
+    val info: String = "",
 ) {
+    fun json(): org.json.JSONObject = org.json.JSONObject().put("id", id).put("name", name).put("skyTop", hex(skyTop)).put("skyBottom", hex(skyBottom))
+        .put("lights", org.json.JSONArray(lights.map { hex(it) })).put("accent", hex(accent)).put("accent2", hex(accent2))
+        .put("rays", rays).put("info", info).put("hasImage", image != null)
+
     companion object {
+        fun hex(c: Int) = String.format("#%08X", c)
+        private fun col(s: String?, def: Int) = try { Color.parseColor(s) } catch (_: Exception) { def }
+
+        /** Thema aus JSON (vom Server oder vom Startbildschirm) */
+        fun fromJson(j: org.json.JSONObject, image: String? = null): NordTheme {
+            val base = ALL[0]
+            val l = j.optJSONArray("lights")
+            return NordTheme(j.getString("id"), j.optString("name", j.getString("id")), col(j.optString("skyTop"), base.skyTop), col(j.optString("skyBottom"), base.skyBottom),
+                if (l != null && l.length() > 0) IntArray(l.length()) { col(l.optString(it), base.lights[it % base.lights.size]) } else base.lights,
+                col(j.optString("accent"), base.accent), col(j.optString("accent2"), base.accent2), image, j.optBoolean("rays", true), j.optString("info"))
+        }
+
         val ALL = listOf(
             NordTheme("nordlicht", "Nordlicht", 0xFF03050E.toInt(), 0xFF0B1430.toInt(),
                 intArrayOf(0xFF2EF2A6.toInt(), 0xFF27C4F5.toInt(), 0xFF9F7BFF.toInt(), 0xFF17E3C4.toInt()),
@@ -48,9 +69,12 @@ data class NordTheme(
             else -> byId("nordlicht")
         }
 
+        /** eingebaut oder aus dem Themen-Laden */
+        fun find(ctx: Context, id: String): NordTheme = ALL.firstOrNull { it.id == id } ?: Themes.installed(ctx).firstOrNull { it.id == id } ?: ALL[0]
+
         fun current(ctx: Context): NordTheme {
             val id = Prefs(ctx).theme
-            return if (id == "auto") forHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) else byId(id)
+            return if (id == "auto") forHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) else find(ctx, id)
         }
     }
 }
@@ -101,4 +125,72 @@ object Nord {
 
     fun pill(ctx: Context, color: Int, radiusDp: Float = 100f): GradientDrawable =
         GradientDrawable().apply { setColor(color); cornerRadius = dp(ctx, radiusDp) }
+}
+
+/**
+ * Themen-Laden: neue Themen liegen auf dem Server unter kalender/nordlicht/themen/
+ * (themen.json + Bilder) und lassen sich auf dem Handy herunterladen und auswählen.
+ */
+object Themes {
+    const val URL = "https://www.wunsch-fabrik.dk/kalender/nordlicht/themen/"
+    private fun dir(ctx: Context) = java.io.File(ctx.filesDir, "themen").apply { mkdirs() }
+    private fun listFile(ctx: Context) = java.io.File(dir(ctx), "installiert.json")
+    @Volatile private var cache: List<NordTheme>? = null
+
+    fun installed(ctx: Context): List<NordTheme> {
+        cache?.let { return it }
+        val l = try {
+            val a = org.json.JSONArray(listFile(ctx).readText())
+            (0 until a.length()).map { val j = a.getJSONObject(it); val img = java.io.File(dir(ctx), j.getString("id") + ".jpg")
+                NordTheme.fromJson(j, if (img.exists()) img.absolutePath else null) }
+        } catch (_: Exception) { emptyList() }
+        cache = l; return l
+    }
+
+    /** Thema speichern (Bild als Bytes, falls vorhanden) */
+    fun save(ctx: Context, j: org.json.JSONObject, image: ByteArray?) {
+        val id = j.getString("id")
+        val img = java.io.File(dir(ctx), "$id.jpg")
+        if (image != null) img.writeBytes(image) else if (!j.optBoolean("hasImage") && j.optString("image").isEmpty()) img.delete()
+        val a = try { org.json.JSONArray(listFile(ctx).readText()) } catch (_: Exception) { org.json.JSONArray() }
+        val out = org.json.JSONArray()
+        for (i in 0 until a.length()) if (a.getJSONObject(i).optString("id") != id) out.put(a.getJSONObject(i))
+        out.put(j); listFile(ctx).writeText(out.toString()); cache = null
+    }
+
+    fun remove(ctx: Context, id: String) {
+        val a = try { org.json.JSONArray(listFile(ctx).readText()) } catch (_: Exception) { org.json.JSONArray() }
+        val out = org.json.JSONArray()
+        for (i in 0 until a.length()) if (a.getJSONObject(i).optString("id") != id) out.put(a.getJSONObject(i))
+        listFile(ctx).writeText(out.toString()); java.io.File(dir(ctx), "$id.jpg").delete(); cache = null
+    }
+
+    private fun get(u: String): ByteArray {
+        val c = (java.net.URL(u).openConnection() as java.net.HttpURLConnection).apply { connectTimeout = 15000; readTimeout = 30000; useCaches = false }
+        try { if (c.responseCode != 200) throw IllegalStateException("HTTP ${c.responseCode}"); return c.inputStream.readBytes() } finally { c.disconnect() }
+    }
+
+    /** Liste vom Server (nicht im Haupt-Thread) */
+    fun store(): List<org.json.JSONObject> {
+        val a = org.json.JSONObject(String(get(URL + "themen.json?t=" + System.currentTimeMillis()))).getJSONArray("themen")
+        return (0 until a.length()).map { a.getJSONObject(it) }
+    }
+
+    /** Vorschaubild vom Server (klein) */
+    fun preview(j: org.json.JSONObject): ByteArray? = j.optString("image").takeIf { it.isNotEmpty() }?.let { try { get(URL + it) } catch (_: Exception) { null } }
+
+    /** Herunterladen und installieren (nicht im Haupt-Thread) */
+    fun download(ctx: Context, j: org.json.JSONObject) {
+        val img = j.optString("image").takeIf { it.isNotEmpty() }?.let { get(URL + it) }
+        save(ctx, j, img)
+    }
+
+    /** Neuere Fassungen bereits geladener Themen still nachziehen */
+    fun refresh(ctx: Context) {
+        try {
+            val have = installed(ctx).associateBy { it.id }
+            for (j in store()) { val h = have[j.optString("id")] ?: continue
+                if (j.optInt("version", 1) != (try { org.json.JSONArray(listFile(ctx).readText()).let { a -> (0 until a.length()).map { a.getJSONObject(it) }.first { it.optString("id") == h.id }.optInt("version", 1) } } catch (_: Exception) { 1 })) download(ctx, j) }
+        } catch (_: Exception) {}
+    }
 }

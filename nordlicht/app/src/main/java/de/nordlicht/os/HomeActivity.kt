@@ -60,6 +60,7 @@ class HomeActivity : Activity() {
         super.onCreate(b)
         window.setDecorFitsSystemWindows(false)
         apps = Apps(this)
+        apps.onNeedCompanion = { offerCompanion() }
         apps.reload()
         val prefs = Prefs(this)
         if (!prefs.dockInitialized) {
@@ -222,6 +223,8 @@ class HomeActivity : Activity() {
     /** bei jedem Öffnen nach Updates schauen (still), auf Wunsch mit Rückmeldung */
     fun checkUpdates(manual: Boolean) {
         if (manual) overlay.toast("Suche nach Updates …")
+        Thread { Themes.refresh(this) }.start()
+        TelefonApp.installOrUpdate(this, false)
         Updater.checkAndInstall(this) { r ->
             main.post {
                 if (manual) {
@@ -554,6 +557,17 @@ class HomeActivity : Activity() {
         startSafe(Intent(Settings.ACTION_HOME_SETTINGS))
     }
 
+    /** Telefon & Nachrichten (eigene App) einrichten */
+    fun offerCompanion() {
+        overlay.confirm("Telefon & Nachrichten", "Nordlicht Telefon wird jetzt einmal installiert – mit großem Anrufer-Foto, Ansage des Anrufers und eigener SMS-App. Android fragt dabei einmal nach.", "Installieren", "Später") {
+            if (!packageManager.canRequestPackageInstalls()) { askInstallPermission(); return@confirm }
+            overlay.toast("Wird geladen …")
+            TelefonApp.installOrUpdate(this, true) { err -> main.post {
+                if (err != null) overlay.confirm("Hat nicht geklappt", err, "Über Browser installieren", "OK") { startSafe(Intent(Intent.ACTION_VIEW, Uri.parse(TelefonApp.BASE))) }
+            } }
+        }
+    }
+
     fun isBrowserRole() = try { getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_BROWSER) } catch (_: Exception) { false }
 
     /** „Netz“ als Standard-Browser – dann öffnen alle Links ohne Nachfrage in Nordlicht */
@@ -651,7 +665,8 @@ class HomeActivity : Activity() {
 
     private fun homeMenu() = overlay.menu("Nordlicht", listOf(
         "Thema wechseln" to {
-            overlay.menu("Thema", (listOf("auto" to "Automatisch") + NordTheme.ALL.map { it.id to it.name }).map { (id, n) ->
+            overlay.menu("Thema", (listOf("auto" to "Automatisch") + (NordTheme.ALL + Themes.installed(this)).map { it.id to it.name } + listOf("laden" to "Themen-Laden …")).map { (id, n) ->
+                if (id == "laden") return@map n to { ThemeStore(this) {}.show() }
                 (if (Prefs(this).theme == id) "● $n" else n) to { Prefs(this).theme = id; themeChanged() }
             })
         },

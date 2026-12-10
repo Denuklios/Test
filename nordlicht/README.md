@@ -34,6 +34,23 @@ Die Android-Originale (Google Kamera, Fotos, Uhr, Chrome …) blendet Nordlicht 
 Unter Systemsteuerung → Nordlicht-Apps lässt sich „Netz“ als Standard-Browser festlegen.
 Telefon und SMS folgen als eigene App, weil Android diese Rechte bei selbst installierten Apps besonders streng prüft.
 
+## Telefon & Nachrichten (ab 3.0, eigene App „Nordlicht Telefon“)
+Android lässt Anrufe und SMS nur von einer App erledigen, die als Standard-Telefon/-SMS-App gilt. Deshalb ist das
+eine zweite App (`telefon/`, Paket `de.nordlicht.telefon`), die Nordlicht OS beim ersten Antippen von Telefon
+oder Nachrichten selbst installiert und danach mit aktualisiert (Server-Ordner `kalender/nordlicht/telefon/`).
+- Telefon: Verlauf, Tastenfeld mit T9-Vorschlägen und Wahlwiederholung, Favoriten und Kontakte.
+- Anrufbildschirm: Fotos des Anrufers groß über das ganze Display (mehrere wechseln sich ab).
+  Kontakt lange drücken → „Fotos für den Anrufer“; dort gibt es eine Anruf-Vorschau mit Ansage.
+- Ansage: beim Klingeln wird „Anruf von …“ vorgelesen (Klingelton wird dafür kurz leiser). In den Einstellungen abschaltbar.
+- Nachrichten: Unterhaltungen, Blasen, MMS-Bilder empfangen, Antworten direkt aus der Benachrichtigung, optional vorlesen.
+- Nicht möglich: RCS-Chat (nur Google Messages), MMS mit Bildern senden.
+
+## Themen-Laden (ab 3.0)
+Systemsteuerung → Erscheinungsbild → „Themen-Laden“. Die Liste kommt aus `server/themen/themen.json`
+(Farben, optional ein Foto als Hintergrund mit `"image"` und `"rays": false`). Neue Themen: Eintrag + Bild in
+`server/themen/` legen, mit `[hochladen]` committen – sie erscheinen sofort im Laden; `version` erhöhen
+aktualisiert ein schon geladenes Thema.
+
 ## Eigenes Aussehen
 
 - **Lebender Himmel**: wehende Nordlicht-Strahlen und funkelnde Sterne (ca. 30 Bilder/s, nur solange sichtbar)

@@ -6,3 +6,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "NordlichtOS"
 include(":app")
+include(":telefon")
