@@ -1,7 +1,8 @@
 // Fräsen: ein Holzblock in 3D, der Fräser räumt beim Scrollen Bahn für Bahn die Tasche aus.
 import * as THREE from 'three';
 
-const MW = 640, MH = 320;         // Auflösung der Höhenkarte
+const MW = 640, MH = 320;         // Raster der Werkzeugbahn
+const HW = 400, HH = 200;          // Höhenkarte (= Netzauflösung)
 const BW = 2.2, BH = 1.1, BD = .22; // Blockmaße (Welt)
 const DEPTH = .03;                 // Frästiefe
 
@@ -27,28 +28,28 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
   scene.add(sun);
   const rim = new THREE.DirectionalLight(0xffb27a, .8); rim.position.set(2, -1, 1.2); scene.add(rim);
 
-  // Höhen- und Farbkarte (werden beim Fräsen Pixel für Pixel geändert)
-  const hC = document.createElement('canvas'); hC.width = MW; hC.height = MH;
-  const hX = hC.getContext('2d'); hX.fillStyle = '#fff'; hX.fillRect(0, 0, MW, MH);
-  const hImg = hX.getImageData(0, 0, MW, MH);
-  const cC = document.createElement('canvas'); cC.width = MW; cC.height = MH;
-  const sC = document.createElement('canvas'); sC.width = MW; sC.height = MH; const sX = sC.getContext('2d');
-  const dC = document.createElement('canvas'); dC.width = MW; dC.height = MH; const dX = dC.getContext('2d');
-  const iC = document.createElement('canvas'); iC.width = MW; iC.height = MH; const iX = iC.getContext('2d');
-  const pkC = document.createElement('canvas'); pkC.width = MW; pkC.height = MH; const pkX = pkC.getContext('2d');
-  const floorC = document.createElement('canvas'); floorC.width = MW; floorC.height = MH; const flX = floorC.getContext('2d');
+  // Farbkarte in hoher Auflösung (scharfe Kanten), Höhenkarte klein und weichgezeichnet (glatte Wände)
+  const W2 = small ? 1024 : 1536, H2 = W2 / 2, K = W2 / MW;
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+  const [hC, hX] = mk(HW, HH); hX.fillStyle = '#fff'; hX.fillRect(0, 0, HW, HH);
+  const [hR, hRX] = mk(HW, HH);
+  const [cC] = mk(W2, H2);
+  const [kC, kX] = mk(W2, H2);      // gefräste Fläche (Alpha-Maske)
+  const [sC, sX] = mk(W2, H2);
+  const [pkC, pkX] = mk(W2, H2);
+  const [mHC, mHX] = mk(W2, H2);    // Wort + Rahmen in voller Auflösung
+  const [floorC, flX] = mk(W2, H2);
   function makeFloor() {
-    flX.fillStyle = '#a8764a'; flX.fillRect(0, 0, MW, MH);
-    if (base) { flX.save(); flX.globalAlpha = .35; flX.filter = 'blur(3px)'; flX.drawImage(base, 0, 0, MW, MH); flX.restore(); }
+    flX.fillStyle = '#a8764a'; flX.fillRect(0, 0, W2, H2);
+    if (base) { flX.save(); flX.globalAlpha = .35; flX.filter = `blur(${3 * K}px)`; flX.drawImage(base, 0, 0, W2, H2); flX.restore(); }
     flX.fillStyle = 'rgba(110,62,25,.13)';
-    for (let y = 0; y < MH; y += 4) flX.fillRect(0, y, MW, 1.4);   // Fräsrillen der Zickzack-Bahn
+    for (let y = 0; y < H2; y += 4 * K) flX.fillRect(0, y, W2, 1.4 * K);   // Fräsrillen der Zickzack-Bahn
   }
-  const cX = cC.getContext('2d');
-  const hTex = new THREE.CanvasTexture(hC); hTex.colorSpace = THREE.NoColorSpace;
+  const hTex = new THREE.CanvasTexture(hC); hTex.colorSpace = THREE.NoColorSpace; hTex.image = hR;
   const cTex = new THREE.CanvasTexture(cC); cTex.colorSpace = THREE.SRGBColorSpace;
   cTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-  const topGeo = new THREE.PlaneGeometry(BW, BH, small ? 240 : 400, small ? 120 : 200);
+  const topGeo = new THREE.PlaneGeometry(BW, BH, HW, HH);
   const topMat = new THREE.MeshStandardMaterial({
     map: cTex, displacementMap: hTex, displacementScale: DEPTH, displacementBias: -DEPTH,
     roughness: .72, metalness: 0, flatShading: true,
@@ -111,18 +112,20 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
   // ---- Werkzeugbahn aus dem Wort ----
   const mC = document.createElement('canvas'); mC.width = MW; mC.height = MH;
   const mX = mC.getContext('2d');
-  let order = null, path = [], pathLen = 0, total = 0;
+  let ready = false, path = [], pathLen = 0;
+  function drawWord(x, W, H, col) {
+    x.fillStyle = col; x.strokeStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle';
+    let fs = H * .62; x.font = `${fs}px Anton, Impact, sans-serif`;
+    while (x.measureText(word).width > W * .84 && fs > 20) { fs -= 2; x.font = `${fs}px Anton, Impact, sans-serif`; }
+    x.fillText(word, W / 2, H * .53);
+    x.lineWidth = H * .035; x.strokeRect(W * .035, H * .07, W * .93, H * .86);   // Rahmen-Nut
+  }
   function makeJob() {
-    mX.fillStyle = '#000'; mX.fillRect(0, 0, MW, MH);
-    mX.fillStyle = '#fff'; mX.textAlign = 'center'; mX.textBaseline = 'middle';
-    let fs = MH * .62; mX.font = `${fs}px Anton, Impact, sans-serif`;
-    while (mX.measureText(word).width > MW * .84 && fs > 20) { fs -= 4; mX.font = `${fs}px Anton, Impact, sans-serif`; }
-    mX.fillText(word, MW / 2, MH * .53);
-    // Rahmen-Nut
-    mX.strokeStyle = '#fff'; mX.lineWidth = MH * .035; mX.strokeRect(MW * .035, MH * .07, MW * .93, MH * .86);
+    mX.fillStyle = '#000'; mX.fillRect(0, 0, MW, MH); drawWord(mX, MW, MH, '#fff');
+    mHX.clearRect(0, 0, W2, H2); drawWord(mHX, W2, H2, '#fff');
     const m = mX.getImageData(0, 0, MW, MH).data;
     // Zeilenweise Taschenbahn (Zickzack), jede Zeile = 4 Pixel Zustellung
-    const step = 4, list = [];
+    const step = 4;
     path = []; pathLen = 0;
     let dir = 1;
     for (let y = 0; y < MH; y += step) {
@@ -138,71 +141,68 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
       const row = dir > 0 ? spans : spans.map(([a, b]) => [b, a]).reverse();
       for (const [a, b] of row) {
         const len = Math.abs(b - a) + 1;
-        path.push({ y: y + step / 2, a, b, t0: pathLen, len });
-        // Pixel dieser Spanne in Bahnreihenfolge
-        const lo = Math.min(a, b), hi = Math.max(a, b);
-        for (let x = lo; x <= hi; x++) {
-          for (let k = 0; k < step && y + k < MH; k++) {
-            const p = (y + k) * MW + x;
-            if (m[p * 4] > 127) list.push(p, pathLen + (dir > 0 ? x - lo : hi - x));
-          }
-        }
+        path.push({ y: y + step / 2, top: y, a, b, t0: pathLen, len });
         pathLen += len;
       }
       dir = -dir;
     }
-    // nach Zeitpunkt sortieren
-    const n = list.length / 2, idx = new Uint32Array(n);
-    for (let i = 0; i < n; i++) idx[i] = i;
-    idx.sort((i, j) => list[i * 2 + 1] - list[j * 2 + 1]);
-    order = new Uint32Array(n); const times = new Float32Array(n);
-    for (let i = 0; i < n; i++) { order[i] = list[idx[i] * 2]; times[i] = list[idx[i] * 2 + 1]; }
-    order.times = times;
-    total = n;
+    ready = true;
   }
 
   let base = null;
   makeFloor();
   function paintBase(im) {
     base = im; makeFloor();
-    cX.drawImage(im, 0, 0, cC.width, cC.height);
-    cTex.needsUpdate = true;
-    carved = 0; carve(want);
+    carved = -1; carve(want);
   }
 
-  let carved = 0, want = 0;
+  let carved = -1, want = 0;
   function carve(p) {
-    if (!order) return;
+    if (!ready) return;
     const tNow = p * pathLen;
-    let n = carved;
-    const T = order.times;
-    if (T.length && tNow >= T[T.length - 1]) n = total;
-    else { while (n < total && T[n] <= tNow) n++; while (n > 0 && T[n - 1] > tNow) n--; }
-    if (n === carved) return;
-    const d = hImg.data;
-    const lo = Math.min(n, carved), hi = Math.max(n, carved), v = n > carved ? 0 : 255;
-    for (let i = lo; i < hi; i++) { const q = order[i] * 4; d[q] = d[q + 1] = d[q + 2] = v; }
-    hX.putImageData(hImg, 0, 0);
-    // Farbkarte: Taschengrund dunkler, mit Fräsrillen
-    // Tasche (weiß) = Umkehrung der Höhenkarte
-    iX.globalCompositeOperation = 'source-over'; iX.fillStyle = '#fff'; iX.fillRect(0, 0, MW, MH);
-    iX.globalCompositeOperation = 'difference'; iX.drawImage(hC, 0, 0);
-    // Oberfläche: Holz × Höhenkarte (Tasche schwarz)
-    cX.save(); cX.globalCompositeOperation = 'source-over';
-    if (base) cX.drawImage(base, 0, 0, cC.width, cC.height);
-    cX.globalCompositeOperation = 'multiply'; cX.drawImage(hC, 0, 0); cX.restore();
-    // Taschengrund: frisch gefrästes, helleres Holz mit Fräsrillen × Tasche, dazuaddieren
-    pkX.globalCompositeOperation = 'source-over'; pkX.drawImage(floorC, 0, 0);
-    pkX.globalCompositeOperation = 'multiply'; pkX.drawImage(iC, 0, 0);
-    cX.save(); cX.globalCompositeOperation = 'lighter'; cX.drawImage(pkC, 0, 0); cX.restore();
-    // Schatten der Taschenwände (Licht von links vorn): Taschengrund, dessen Nachbar zum Licht hin noch Oberfläche ist
-    sX.globalCompositeOperation = 'source-over'; sX.drawImage(iC, 0, 0);
-    sX.globalCompositeOperation = 'multiply'; sX.drawImage(hC, 11, -7); sX.drawImage(hC, 6, -4);
-    dX.globalCompositeOperation = 'source-over'; dX.fillStyle = '#fff'; dX.fillRect(0, 0, MW, MH);
-    dX.globalCompositeOperation = 'difference'; dX.globalAlpha = .62; dX.drawImage(sC, 0, 0); dX.globalAlpha = 1;
-    cX.save(); cX.globalCompositeOperation = 'multiply'; cX.drawImage(dC, 0, 0); cX.restore();
+    let key, row = 0, cut = 0, d = 1;
+    if (tNow >= pathLen) key = 'all';
+    else {
+      let lo = 0, hi = path.length - 1;
+      while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (path[mid].t0 <= tNow) lo = mid; else hi = mid - 1; }
+      const s = path[lo]; if (!s) return;
+      const f = Math.min(1, Math.max(0, (tNow - s.t0) / s.len));
+      row = s.top; cut = s.a + (s.b - s.a) * f; d = s.b >= s.a ? 1 : -1;
+      key = row * 10000 + Math.round(cut * 2) * d;
+    }
+    if (key === carved) return;
+    carved = key;
+    // gefräste Fläche = Wortmaske ∩ (fertige Zeilen ∪ aktuelle Zeile bis zum Fräser)
+    kX.clearRect(0, 0, W2, H2);
+    kX.save();
+    if (key !== 'all') {
+      kX.beginPath(); kX.rect(0, 0, W2, row * K);
+      if (d > 0) kX.rect(0, row * K, (cut + .5) * K, 4 * K); else kX.rect((cut - .5) * K, row * K, W2, 4 * K);
+      kX.clip();
+    }
+    kX.drawImage(mHC, 0, 0); kX.restore();
+    // Farbkarte: Holz, darüber der dunklere Taschengrund mit Fräsrillen
+    const cX = cC.getContext('2d');
+    cX.globalCompositeOperation = 'source-over';
+    if (base) cX.drawImage(base, 0, 0, W2, H2); else { cX.fillStyle = '#e2c49c'; cX.fillRect(0, 0, W2, H2); }
+    pkX.globalCompositeOperation = 'source-over'; pkX.clearRect(0, 0, W2, H2); pkX.drawImage(kC, 0, 0);
+    pkX.globalCompositeOperation = 'source-in'; pkX.drawImage(floorC, 0, 0);
+    cX.drawImage(pkC, 0, 0);
+    // Schatten an der Wand zum Licht hin, Lichtkante an der gegenüberliegenden Wand
+    const edge = (dx, dy, col, blur) => {
+      sX.globalCompositeOperation = 'source-over'; sX.clearRect(0, 0, W2, H2); sX.drawImage(kC, 0, 0);
+      sX.globalCompositeOperation = 'destination-out'; sX.drawImage(kC, dx * K, dy * K);
+      sX.globalCompositeOperation = 'source-in'; sX.fillStyle = col; sX.fillRect(0, 0, W2, H2);
+      cX.save(); cX.filter = `blur(${blur * K}px)`; cX.drawImage(sC, 0, 0); cX.restore();
+    };
+    edge(5, -3.5, 'rgba(45,22,6,.62)', .8);
+    edge(-1.6, 1.1, 'rgba(255,236,205,.55)', .3);
+    // Höhenkarte: weiß = Oberfläche, schwarz = Tasche; weichgezeichnet für glatte, schräge Wände
+    hX.globalCompositeOperation = 'source-over'; hX.fillStyle = '#fff'; hX.fillRect(0, 0, HW, HH);
+    hX.globalCompositeOperation = 'destination-out'; hX.drawImage(kC, 0, 0, HW, HH);
+    hX.globalCompositeOperation = 'destination-over'; hX.fillStyle = '#000'; hX.fillRect(0, 0, HW, HH);
+    hRX.filter = 'blur(.9px)'; hRX.drawImage(hC, 0, 0); hRX.filter = 'none';
     cTex.needsUpdate = true; hTex.needsUpdate = true;
-    carved = n;
   }
 
   function toolAt(p) {
@@ -229,7 +229,7 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
   const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) { last = performance.now(); loop(); } });
   io.observe(root);
 
-  const start = () => { makeJob(); carved = 0; carve(want); };
+  const start = () => { makeJob(); carved = -1; carve(want); };
   (document.fonts ? document.fonts.load('80px Anton').then(start, start) : Promise.resolve().then(start));
 
   let mxp = 0, myp = 0, wake = 0;
