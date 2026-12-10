@@ -23,7 +23,7 @@ import kotlin.random.Random
 class AuroraView(ctx: Context) : View(ctx) {
 
     var theme: NordTheme = NordTheme.current(ctx)
-        set(v) { field = v; skyShader = null; invalidate() }
+        set(v) { field = v; skyShader = null; bgPath = null; bgBmp = null; invalidate() }
     var animate = true
     var showStars = true
     /** 0…1 – lässt das Licht kurz aufleuchten (Entsperren, Start) */

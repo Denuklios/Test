@@ -345,10 +345,12 @@ class ThemeStore(private val act: HomeActivity, private val changed: () -> Unit)
         return v
     }
 
+    /** Thema setzen und sofort zeigen: alles schließen, Startbildschirm im neuen Thema */
     private fun apply(id: String) {
         Prefs(ctx).theme = id
+        act.overlay.closeAll()
+        act.closeSettings()
         act.themeChanged(); changed()
-        act.overlay.toast("Thema angewendet")
-        act.overlay.back(); show()
+        main.postDelayed({ act.overlay.toast("Thema „" + NordTheme.current(ctx).name + "“ angewendet") }, 250)
     }
 }

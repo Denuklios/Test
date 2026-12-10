@@ -44,7 +44,7 @@ class HomeActivity : Activity() {
     private lateinit var aurora: AuroraView
     private lateinit var home: HomeView
     private lateinit var today: Today
-    private lateinit var universe: Universe
+    internal lateinit var universe: Universe
     private lateinit var control: Control
     private lateinit var status: StatusBar
     private lateinit var overlayHost: FrameLayout
@@ -325,6 +325,9 @@ class HomeActivity : Activity() {
             duration = 260; addUpdateListener { aurora.dim = it.animatedValue as Float }; start()
         }
     }
+
+    /** Systemsteuerung als geschlossen merken (die Seite selbst schließt overlay.closeAll) */
+    fun closeSettings() { settingsPage = null; activeSetup = null; closeUniverse(); closeControl(); closeToday() }
 
     fun openSettings() {
         val s = SettingsPage(this)
