@@ -35,7 +35,7 @@ export function initStitch({ canvas, dataUrl, fabricUrl, onProgress }) {
   function layout() {
     const r = canvas.getBoundingClientRect();
     const dpr = Math.min(devicePixelRatio || 1, 2);
-    size = Math.round(Math.min(r.width, r.height) * dpr) || 600;
+    size = Math.min(1600, Math.round((r.width || 600) * dpr));
     canvas.width = canvas.height = size;
     work.width = work.height = size;
     if (!data) return;

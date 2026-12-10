@@ -213,7 +213,7 @@ def page(T):
 <header class="top" id="top">
   <div class="bar">
     <a class="logo" href="#main" aria-label="Wunsch-Fabrik">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 1v9M16 22v9M1 16h9M22 16h9" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="#ff6a1a"/></svg>
+      <span class="dots" aria-hidden="true"><i class="d1"></i><i class="d2"></i><i class="d3"></i></span>
       <span>Wunsch-Fabrik</span>
     </a>
     <nav class="nav" aria-label="{e(T['menu'])}">{nav}</nav>
@@ -314,7 +314,7 @@ def page(T):
   <div class="wrap">
     <div class="fgrid">
       <div>
-        <a class="logo" href="#main"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 1v9M16 22v9M1 16h9M22 16h9" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="#c8642f"/></svg><span>Wunsch-Fabrik</span></a>
+        <a class="logo" href="#main"><span class="dots" aria-hidden="true"><i class="d1"></i><i class="d2"></i><i class="d3"></i></span><span>Wunsch-Fabrik</span></a>
         <p>{e(T['foot_tag'])}</p>
         <p id="addr" class="mono">{e(T['foot_addr'])}</p>
       </div>

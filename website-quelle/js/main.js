@@ -192,7 +192,7 @@ if (!reduced) {
   $$('.cgrid li, .track li, .spec, .faq details, .proof-head > *, .sec-head .sub, .final p, .final .cta').forEach((el) => {
     gsap.from(el, { y: 40, opacity: 0, duration: .9, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%' } });
   });
-  gsap.from('.plate-p', { y: 80, rotateX: -25, opacity: 0, duration: 1.1, ease: 'power3.out', stagger: .12, scrollTrigger: { trigger: '.plates-p', start: 'top 80%' } });
+  $$('.plate-p').forEach((el, i) => gsap.from(el, { y: 70, opacity: 0, duration: 1, ease: 'power3.out', delay: matchMedia('(min-width: 901px)').matches ? i * .12 : 0, clearProps: 'transform,opacity', scrollTrigger: { trigger: el, start: 'top 88%' } }));
 }
 
 /* ---------- Typenschilder kippen mit der Maus ---------- */

@@ -100,16 +100,22 @@ def build(lines, out):
             'o': [[v for p in c for v in (round(p[0], 1), round(p[1], 1))] for c in pcs],
             'h': hatch(pcs, top, bot, HATCH),
         })
-    # Fadenkreuz-Logo rechts (dicke Linien)
-    import math
-    cx, cy, r = 1570, 470, 210
-    ring = [v for i in range(0, 121) for v in (round(cx + r * math.cos(i / 120 * 2 * math.pi), 1), round(cy + r * math.sin(i / 120 * 2 * math.pi), 1))]
-    cross = [[cx, cy - r - 120, cx, cy - r + 70], [cx, cy + r - 70, cx, cy + r + 120],
-             [cx - r - 120, cy, cx - r + 70, cy], [cx + r - 70, cy, cx + r + 120, cy]]
-    dot = [(cx + 46 * math.cos(i / 30 * 2 * math.pi), cy + 46 * math.sin(i / 30 * 2 * math.pi)) for i in range(31)]
-    res.append({'o': [], 'h': hatch([dot], cy - 47, cy + 47, HATCH)})
+    # Logo rechts: drei Balken (StickStudio, FräsStudio, LaserStudio), voll ausgebrannt
+    bw, bh, gap, cx, cy = 92, 430, 34, 1570, 480
+    x0 = cx - (3 * bw + 2 * gap) / 2
+    for i in range(3):
+        x = x0 + i * (bw + gap)
+        r = 22
+        import math
+        poly = []
+        for (ccx, ccy, a0) in ((x + bw - r, cy - bh / 2 + r, -90), (x + bw - r, cy + bh / 2 - r, 0), (x + r, cy + bh / 2 - r, 90), (x + r, cy - bh / 2 + r, 180)):
+            for k in range(7):
+                t = math.radians(a0 + k * 15)
+                poly.append((ccx + r * math.cos(t), ccy + r * math.sin(t)))
+        poly.append(poly[0])
+        res.append({'o': [[v for p in poly for v in (round(p[0], 1), round(p[1], 1))]], 'h': hatch([poly], cy - bh / 2 - 1, cy + bh / 2 + 1, HATCH)})
     with open(out, 'w') as f:
-        json.dump({'w': W, 'h': H, 'l': res, 'k': [ring] + cross}, f, separators=(',', ':'))
+        json.dump({'w': W, 'h': H, 'l': res}, f, separators=(',', ':'))
 
 
 if __name__ == '__main__':

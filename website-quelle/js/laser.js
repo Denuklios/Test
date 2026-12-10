@@ -34,7 +34,7 @@ export function initLaser({ canvas, motifUrl, woodUrl, onProgress }) {
   function layout() {
     const r = canvas.getBoundingClientRect();
     const dpr = Math.min(devicePixelRatio || 1, 2);
-    size = { w: Math.round(r.width * dpr) || 800, h: Math.round(r.height * dpr) || 600 };
+    size = { w: Math.min(2400, Math.round(r.width * dpr) || 800), h: Math.min(1800, Math.round(r.height * dpr) || 600) };
     canvas.width = work.width = size.w; canvas.height = work.height = size.h;
     if (!dots) return;
     cell = Math.min(size.w * .84 / DW, size.h * .76 / DH);
@@ -62,7 +62,7 @@ export function initLaser({ canvas, motifUrl, woodUrl, onProgress }) {
     const px = (size.w - pw) / 2, py = (size.h - ph) / 2;
     cx.save();
     cx.shadowColor = 'rgba(0,0,0,.6)'; cx.shadowBlur = 40; cx.shadowOffsetY = 18;
-    if (wood) cx.drawImage(wood, 0, 0, wood.width, wood.width * ph / pw, px, py, pw, ph); else { cx.fillStyle = '#d8b88c'; cx.fillRect(px, py, pw, ph); }
+    if (wood) { const sh = Math.min(wood.height, wood.width * ph / pw), sw = sh * pw / ph; cx.drawImage(wood, 0, 0, sw, sh, px, py, pw, ph); } else { cx.fillStyle = '#d8b88c'; cx.fillRect(px, py, pw, ph); }
     cx.restore();
     cx.drawImage(work, 0, 0);
     // laufende Zeile
