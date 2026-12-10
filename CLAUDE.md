@@ -11,6 +11,8 @@ Muster (wie Familienkalender `kalender-app/` und SchichtWecker `schichtwecker/`)
   PackageInstaller installieren (REQUEST_INSTALL_PACKAGES, `setRequireUserAction(NOT_REQUIRED)`), beim
   ersten Mal „Installation erlauben“-Knopf. Fehler immer sichtbar anzeigen + Knopf „Über Browser installieren“,
   Versionsnummer antippen = sofort nach Update suchen. Vorlage: `schichtwecker/app/src/main/java/de/schichtwecker/Updater.kt`
+- Am Ende JEDER Antwort zu einer App immer den Download-Link mitgeben
+  (z. B. https://www.wunsch-fabrik.dk/kalender/<app>/), auch wenn Robert nicht danach fragt.
 - Immer mit demselben festen Schlüssel signieren und versionCode bei jeder Ausgabe erhöhen
 - `release.sh` im App-Ordner baut APK + version.json; jede neue Version mit `[hochladen]` committen
 
