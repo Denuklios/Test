@@ -39,7 +39,7 @@ jobs:
             echo "::error::FTP_SERVER, FTP_USERNAME und FTP_PASSWORD fehlen unter Settings → Secrets and variables → Actions."; exit 1
           fi
           sudo apt-get -qq update && sudo apt-get -qq install -y lftp >/dev/null
-          CONN="set sftp:auto-confirm yes; set net:max-retries 3; set net:timeout 30; open -u '$SFTP_USER' --env-password 'sftp://$SFTP_HOST'"
+          CONN="set sftp:auto-confirm yes; set net:max-retries 3; set net:timeout 30; set net:reconnect-interval-base 5; open -u '$SFTP_USER' --env-password 'sftp://$SFTP_HOST'"
           FOUND=""
           if [ -n "$SFTP_DIR" ]; then CANDS="$SFTP_DIR"; else
             LIST=$(lftp -e "$CONN; cls -1 webroots/ webroots/by-route/; bye" 2>/dev/null | sed 's#/*$##; s#@$##' || true)
@@ -50,7 +50,7 @@ jobs:
           done
           [ -n "$FOUND" ] || { echo "::error::Website-Ordner nicht gefunden. FTP_DIR als Secret eintragen."; exit 1; }
           echo "Ziel: $FOUND/software"
-          lftp -e "$CONN; mkdir -p -f '$FOUND/software'; mirror --reverse --no-perms --parallel=4 --verbose=1 ./_upload/ '$FOUND/software'; bye"
+          timeout 600 lftp -e "$CONN; mkdir -p -f '$FOUND/software'; mirror --reverse --no-perms --parallel=4 --verbose=1 ./_upload/ '$FOUND/software'; bye"
       - name: Online prüfen
         run: |
           sleep 5

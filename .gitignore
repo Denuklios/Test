@@ -2,3 +2,6 @@ data/
 node_modules/
 dist/
 __pycache__/
+
+# Lizenzserver: lokale Test-Zugangsdaten
+website/lizenz/config.php

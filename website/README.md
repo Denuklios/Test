@@ -61,3 +61,12 @@ Impressum, AGB, Datenschutz und Widerruf verlinkt die Seite auf `studio.wunsch-f
 - Neu bauen: in `website-quelle` einmal `npm install`, danach immer `python3 website-quelle/build.py` (baut HTML, Laserbahnen und app.js).
 - Oberflächen (Holz, Stoff, Motiv) rechnet `website-quelle/aufnahme/texturen.py`; Stichdaten `media/stitches.json` stammen aus StickStudio (Auto-Digitalisieren des Emblems).
 - Bibliotheken: three.js (MIT), GSAP (kostenlose Standardlizenz), Lenis (MIT) – Lizenzhinweise in `app.js.LEGAL.txt`.
+
+## Lizenzserver (`lizenz/`, live unter /software/lizenz/)
+- PHP, nutzt die Datenbank des Shops (`db.php`/`db_config.php` im Hauptordner), Tabellen `lic_*`.
+- Programme: `licenseServer` = `https://www.wunsch-fabrik.dk/software/lizenz` → `/api/license/activate|check|deactivate`.
+- Verwaltung: `/software/lizenz/` (Admin-Login des Shops, Rolle „admin“): Lizenzen anlegen + per E-Mail schicken,
+  sperren, Geräte freigeben, +1 Jahr Updates, Offline-Codes.
+- Signaturschlüssel (Ed25519) wird beim ersten Aufruf auf dem Server erzeugt und liegt nur in der Datenbank.
+  Öffentlicher Schlüssel: `/software/lizenz/pubkey.php` → in `desktop/license-public.pem` der Programme.
+- Lemon Squeezy (optional): Webhook `/software/lizenz/webhook.php`, Geheimnis + Varianten in der Verwaltung.

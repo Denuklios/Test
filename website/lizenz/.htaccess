@@ -1,0 +1,10 @@
+# Lizenzserver: die Programme rufen {licenseServer}/api/license/activate|check|deactivate auf
+Options -Indexes
+DirectoryIndex admin.php
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^api/license/(activate|check|deactivate|ping)/?$ api.php?a=$1 [L,QSA]
+</IfModule>
+<FilesMatch "^(lib|config)\.php$">
+  Require all denied
+</FilesMatch>

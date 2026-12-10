@@ -1,0 +1,371 @@
+<?php
+/**
+ * Lizenzserver für StickStudio, FräsStudio und LaserStudio – gemeinsame Funktionen.
+ *
+ * - Schlüssel wie „LSR-7K2QX-M9D4T-HB3WN-R8P6C“ (Crockford-Base32, Prüfzeichen am Ende), wie desktop/license.js
+ * - Aktivierung je Gerät (Standard 2), das Programm meldet sich alle 7 Tage, Freigabe gilt offline 30 Tage
+ * - Freigabe = base64url(JSON) + "." + base64url(Ed25519-Signatur) – identisch zum früheren Node-Server
+ * - Datenbank: die des Shops (db.php / db_config.php im Website-Hauptordner), Tabellen lic_*
+ * - Der private Signaturschlüssel wird beim ersten Aufruf auf dem Server erzeugt und liegt nur in der
+ *   Datenbank (Tabelle lic_settings) – nie im Git.
+ */
+
+date_default_timezone_set('Europe/Copenhagen');
+
+const LIC_PRODUCTS = [
+    'stick' => ['code' => 'STK', 'name' => 'StickStudio'],
+    'fraes' => ['code' => 'FRS', 'name' => 'FräsStudio'],
+    'laser' => ['code' => 'LSR', 'name' => 'LaserStudio'],
+];
+const LIC_DAY = 86400000;          // Millisekunden (die Programme rechnen mit Date.now())
+const LIC_CHECK_DAYS = 7;          // so oft fragt das Programm nach
+const LIC_OFFLINE_DAYS = 30;       // so lange gilt eine Freigabe ohne Internet
+const LIC_UPDATE_DAYS = 365;       // Updates inklusive ab Kauf bzw. je Verlängerung
+const LIC_ALPHA = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const LIC_LANGS = ['de', 'en', 'da'];
+const LIC_SHOP = 'https://www.wunsch-fabrik.dk/software/';
+
+/** Datenbank des Shops finden (software/lizenz/ liegt zwei Ebenen unter dem Hauptordner). */
+function lic_require_shop_db() {
+    $dir = __DIR__;
+    for ($i = 0; $i < 4; $i++) {
+        $dir = dirname($dir);
+        if (is_file($dir . '/db.php') && is_file($dir . '/db_config.php')) {
+            require_once $dir . '/db.php';
+            return true;
+        }
+    }
+    // Für Tests ohne Shop: eigene Zugangsdaten in lizenz/config.php (nicht im Git)
+    if (is_file(__DIR__ . '/config.php')) {
+        require_once __DIR__ . '/config.php';
+        return true;
+    }
+    return false;
+}
+
+function lic_now() { return (int)floor(microtime(true) * 1000); }
+
+function lic_db() {
+    static $db = null;
+    if ($db) return $db;
+    if (!lic_require_shop_db()) return null;
+    if (function_exists('wf_db_connect')) {
+        $db = wf_db_connect();
+    } else {
+        $db = @new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+        if ($db->connect_errno) return $db = null;
+        $db->set_charset('utf8mb4');
+    }
+    if ($db) lic_tables($db);
+    return $db;
+}
+
+function lic_tables($db) {
+    $db->query("CREATE TABLE IF NOT EXISTS lic_licenses (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        lkey VARCHAR(32) NOT NULL UNIQUE,
+        product VARCHAR(16) NOT NULL,
+        name VARCHAR(200) NOT NULL DEFAULT '',
+        email VARCHAR(200) NOT NULL DEFAULT '',
+        max_devices INT NOT NULL DEFAULT 2,
+        revoked BIGINT NOT NULL DEFAULT 0,
+        order_id VARCHAR(100) NOT NULL DEFAULT '',
+        note TEXT,
+        lang VARCHAR(4) NOT NULL DEFAULT '',
+        created BIGINT NOT NULL,
+        updates_until BIGINT NOT NULL DEFAULT 0,
+        upd_reminded BIGINT NOT NULL DEFAULT 0,
+        INDEX idx_email (email),
+        INDEX idx_order (order_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->query("CREATE TABLE IF NOT EXISTS lic_devices (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        license_id INT NOT NULL,
+        machine VARCHAR(128) NOT NULL,
+        label VARCHAR(100) NOT NULL DEFAULT '',
+        version VARCHAR(30) NOT NULL DEFAULT '',
+        ip VARCHAR(64) NOT NULL DEFAULT '',
+        first BIGINT NOT NULL,
+        last BIGINT NOT NULL,
+        UNIQUE KEY uq_dev (license_id, machine)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->query("CREATE TABLE IF NOT EXISTS lic_settings (
+        k VARCHAR(64) PRIMARY KEY,
+        v TEXT NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->query("CREATE TABLE IF NOT EXISTS lic_log (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        at BIGINT NOT NULL,
+        what VARCHAR(40) NOT NULL,
+        info VARCHAR(255) NOT NULL DEFAULT '',
+        INDEX idx_at (at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+
+function lic_q($sql, $types = '', ...$args) {
+    $db = lic_db();
+    $st = $db->prepare($sql);
+    if (!$st) throw new Exception('SQL: ' . $db->error);
+    if ($types !== '') $st->bind_param($types, ...$args);
+    $st->execute();
+    $r = $st->get_result();
+    $out = $r ? $r->fetch_all(MYSQLI_ASSOC) : ['affected' => $st->affected_rows, 'id' => $st->insert_id];
+    $st->close();
+    return $out;
+}
+function lic_one($sql, $types = '', ...$args) {
+    $r = lic_q($sql, $types, ...$args);
+    return $r[0] ?? null;
+}
+
+function lic_setting($k, $default = '') {
+    $r = lic_one('SELECT v FROM lic_settings WHERE k = ?', 's', $k);
+    return $r ? $r['v'] : $default;
+}
+function lic_set_setting($k, $v) {
+    lic_q('INSERT INTO lic_settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)', 'ss', $k, (string)$v);
+}
+
+function lic_log($what, $info = '') {
+    lic_q('INSERT INTO lic_log (at, what, info) VALUES (?, ?, ?)', 'iss', lic_now(), $what, mb_substr((string)$info, 0, 255));
+}
+
+/* ─── Schlüssel ─────────────────────────────────────────────────────── */
+
+function lic_checksum($body) {
+    $s = 0;
+    $n = strlen($body);
+    for ($i = 0; $i < $n; $i++) {
+        $pos = strpos(LIC_ALPHA, $body[$i]);
+        // wie JavaScript indexOf: nicht enthaltene Zeichen (z. B. das L in „LSR“) zählen als -1
+        $s = ($s * 31 + ($pos === false ? -1 : $pos) + 7 * ($i + 1)) % 32;
+    }
+    return LIC_ALPHA[$s];
+}
+
+function lic_make_key($product) {
+    $code = LIC_PRODUCTS[$product]['code'];
+    $bytes = random_bytes(19);
+    $body = '';
+    for ($i = 0; $i < 19; $i++) $body .= LIC_ALPHA[ord($bytes[$i]) % 32];
+    $full = $body . lic_checksum($code . $body);
+    return $code . '-' . substr($full, 0, 5) . '-' . substr($full, 5, 5) . '-' . substr($full, 10, 5) . '-' . substr($full, 15, 5);
+}
+
+/** Eingabe säubern (Leerzeichen, Kleinbuchstaben, O→0, I/L→1) und prüfen. Liefert den Schlüssel oder null. */
+function lic_norm_key($input) {
+    $s = mb_strtoupper((string)$input);
+    $s = preg_replace('/[\s_–—]+/u', '-', $s);
+    $s = trim($s, '-');
+    if (!preg_match('/^([A-Z]{3})-?([0-9A-Z]{5})-?([0-9A-Z]{5})-?([0-9A-Z]{5})-?([0-9A-Z]{5})$/', $s, $m)) return null;
+    for ($i = 2; $i <= 5; $i++) $m[$i] = strtr($m[$i], ['O' => '0', 'I' => '1', 'L' => '1']);
+    $body = $m[2] . $m[3] . $m[4] . $m[5];
+    for ($i = 0; $i < 20; $i++) if (strpos(LIC_ALPHA, $body[$i]) === false) return null;
+    if (lic_checksum($m[1] . substr($body, 0, 19)) !== $body[19]) return null;
+    return "$m[1]-$m[2]-$m[3]-$m[4]-$m[5]";
+}
+
+/* ─── Signatur (Ed25519) ────────────────────────────────────────────── */
+
+function lic_b64u($bin) { return rtrim(strtr(base64_encode($bin), '+/', '-_'), '='); }
+function lic_b64u_dec($s) { return base64_decode(strtr($s, '-_', '+/') . str_repeat('=', (4 - strlen($s) % 4) % 4)); }
+
+/** Schlüsselpaar holen, beim allerersten Aufruf erzeugen. */
+function lic_keypair() {
+    static $kp = null;
+    if ($kp) return $kp;
+    $sec = lic_setting('signing_secret');
+    if ($sec === '') {
+        $pair = sodium_crypto_sign_keypair();
+        $sec = base64_encode(sodium_crypto_sign_secretkey($pair));
+        lic_set_setting('signing_secret', $sec);
+        lic_log('schluessel-neu', 'Neuer Signaturschlüssel erzeugt');
+        // falls zwei Aufrufe gleichzeitig kamen: der gespeicherte gilt
+        $sec = lic_setting('signing_secret');
+    }
+    $secret = base64_decode($sec);
+    return $kp = ['secret' => $secret, 'public' => sodium_crypto_sign_publickey_from_secretkey($secret)];
+}
+
+/** Öffentlicher Schlüssel im PEM-Format (SPKI), wie ihn desktop/license-public.pem erwartet. */
+function lic_public_pem() {
+    $der = hex2bin('302a300506032b6570032100') . lic_keypair()['public'];
+    return "-----BEGIN PUBLIC KEY-----\n" . chunk_split(base64_encode($der), 64, "\n") . "-----END PUBLIC KEY-----\n";
+}
+
+function lic_sign_token(array $payload) {
+    $body = lic_b64u(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    return $body . '.' . lic_b64u(sodium_crypto_sign_detached($body, lic_keypair()['secret']));
+}
+
+function lic_verify_token($token) {
+    $p = explode('.', (string)$token);
+    if (count($p) !== 2) return null;
+    $sig = lic_b64u_dec($p[1]);
+    if (strlen($sig) !== SODIUM_CRYPTO_SIGN_BYTES) return null;
+    if (!sodium_crypto_sign_verify_detached($sig, $p[0], lic_keypair()['public'])) return null;
+    return json_decode(lic_b64u_dec($p[0]), true);
+}
+
+function lic_grant($lic, $machine, $days = 0) {
+    $t = lic_now();
+    return lic_sign_token([
+        'v' => 1,
+        'p' => $lic['product'],
+        'k' => substr(hash('sha256', $lic['lkey']), 0, 16),
+        'm' => $machine,
+        'n' => $lic['name'] !== '' ? $lic['name'] : $lic['email'],
+        'u' => (int)$lic['updates_until'],
+        'iat' => $t,
+        'chk' => $t + LIC_CHECK_DAYS * LIC_DAY,
+        'exp' => $t + ($days ?: LIC_OFFLINE_DAYS) * LIC_DAY,
+    ]);
+}
+
+/* ─── Meldungen an die Programme ────────────────────────────────────── */
+
+function lic_msg($lang, $id, ...$a) {
+    $M = [
+        'de' => [
+            'key' => 'Der Lizenzschlüssel ist ungültig (Tippfehler?).', 'machine' => 'Gerätekennung fehlt.',
+            'unknown' => 'Diesen Lizenzschlüssel gibt es nicht.', 'product' => 'Dieser Schlüssel gilt für %s.',
+            'revoked' => 'Diese Lizenz wurde gesperrt. Bitte wende dich an den Verkäufer.',
+            'devices' => 'Die Lizenz ist schon auf %d Gerät(en) aktiviert (erlaubt: %d). Auf einem alten Gerät unter „Lizenz“ → „Dieses Gerät freigeben“ abmelden oder den Verkäufer fragen.',
+            'server' => 'Der Lizenzserver hat gerade ein Problem. Bitte später noch einmal versuchen.',
+        ],
+        'en' => [
+            'key' => 'The license key is invalid (typo?).', 'machine' => 'Device ID missing.',
+            'unknown' => 'This license key does not exist.', 'product' => 'This key is for %s.',
+            'revoked' => 'This license has been revoked. Please contact the seller.',
+            'devices' => 'The license is already activated on %d device(s) (allowed: %d). Sign out an old device under “License” → “Release this device” or ask the seller.',
+            'server' => 'The license server has a problem right now. Please try again later.',
+        ],
+        'da' => [
+            'key' => 'Licensnøglen er ugyldig (tastefejl?).', 'machine' => 'Enheds-id mangler.',
+            'unknown' => 'Denne licensnøgle findes ikke.', 'product' => 'Denne nøgle gælder for %s.',
+            'revoked' => 'Denne licens er blevet spærret. Kontakt venligst sælgeren.',
+            'devices' => 'Licensen er allerede aktiveret på %d enhed(er) (tilladt: %d). Log en gammel enhed af under „Licens“ → „Frigiv denne enhed“, eller spørg sælgeren.',
+            'server' => 'Licensserveren har et problem lige nu. Prøv venligst igen senere.',
+        ],
+    ];
+    $L = $M[$lang] ?? $M['de'];
+    return $a ? vsprintf($L[$id], $a) : $L[$id];
+}
+
+/* ─── Lizenzen ──────────────────────────────────────────────────────── */
+
+function lic_by_key($key) { return lic_one('SELECT * FROM lic_licenses WHERE lkey = ?', 's', $key); }
+function lic_by_id($id) { return lic_one('SELECT * FROM lic_licenses WHERE id = ?', 'i', (int)$id); }
+function lic_devices($id) { return lic_q('SELECT * FROM lic_devices WHERE license_id = ? ORDER BY last DESC', 'i', (int)$id); }
+
+function lic_fail($code, $error, $message) {
+    return ['ok' => false, 'code' => $code, 'error' => $error, 'message' => $message];
+}
+
+/** Aktivieren oder regelmäßig prüfen. $b: {key, machine, product, label, version, lang} */
+function lic_activate($b, $ip = '') {
+    $lang = $b['lang'] ?? 'de';
+    $key = lic_norm_key($b['key'] ?? '');
+    if (!$key) return lic_fail(400, 'key', lic_msg($lang, 'key'));
+    $machine = substr((string)($b['machine'] ?? ''), 0, 128);
+    if (!preg_match('/^[0-9a-f]{32,64}$/', $machine)) return lic_fail(400, 'machine', lic_msg($lang, 'machine'));
+    $lic = lic_by_key($key);
+    if (!$lic) return lic_fail(404, 'unknown', lic_msg($lang, 'unknown'));
+    if (!empty($b['product']) && $lic['product'] !== $b['product']) {
+        return lic_fail(400, 'product', lic_msg($lang, 'product', LIC_PRODUCTS[$lic['product']]['name'] ?? $lic['product']));
+    }
+    if ((int)$lic['revoked']) return lic_fail(403, 'revoked', lic_msg($lang, 'revoked'));
+    $have = lic_devices($lic['id']);
+    $mine = null;
+    foreach ($have as $d) if ($d['machine'] === $machine) $mine = $d;
+    if (!$mine && count($have) >= (int)$lic['max_devices']) {
+        return lic_fail(409, 'devices', lic_msg($lang, 'devices', count($have), (int)$lic['max_devices']));
+    }
+    $t = lic_now();
+    $label = mb_substr((string)($b['label'] ?? ''), 0, 100);
+    $version = mb_substr((string)($b['version'] ?? ''), 0, 30);
+    if ($mine) {
+        lic_q('UPDATE lic_devices SET last = ?, label = ?, version = ?, ip = ? WHERE id = ?', 'isssi',
+            $t, $label !== '' ? $label : $mine['label'], $version, $ip, $mine['id']);
+    } else {
+        lic_q('INSERT INTO lic_devices (license_id, machine, label, version, ip, first, last) VALUES (?, ?, ?, ?, ?, ?, ?)', 'issssii',
+            $lic['id'], $machine, $label, $version, $ip, $t, $t);
+        lic_log('aktiviert', "$key · $label");
+    }
+    return [
+        'ok' => true, 'token' => lic_grant($lic, $machine),
+        'name' => $lic['name'] !== '' ? $lic['name'] : $lic['email'], 'product' => $lic['product'],
+        'devices' => count($have) + ($mine ? 0 : 1), 'max' => (int)$lic['max_devices'],
+        'updatesUntil' => (int)$lic['updates_until'],
+    ];
+}
+
+function lic_deactivate($b) {
+    $key = lic_norm_key($b['key'] ?? '');
+    $lic = $key ? lic_by_key($key) : null;
+    if (!$lic) return lic_fail(404, 'unknown', lic_msg($b['lang'] ?? 'de', 'unknown'));
+    $r = lic_q('DELETE FROM lic_devices WHERE license_id = ? AND machine = ?', 'is', $lic['id'], (string)($b['machine'] ?? ''));
+    if (($r['affected'] ?? 0) > 0) lic_log('freigegeben', $key);
+    return ['ok' => true];
+}
+
+function lic_create($product, $name = '', $email = '', $max = 2, $note = '', $order = '', $lang = '', $updateDays = LIC_UPDATE_DAYS) {
+    if (!isset(LIC_PRODUCTS[$product])) throw new Exception('Unbekanntes Programm');
+    do { $key = lic_make_key($product); } while (lic_by_key($key));
+    $t = lic_now();
+    $max = max(1, min(50, (int)$max ?: 2));
+    $lang = in_array($lang, LIC_LANGS, true) ? $lang : '';
+    $upd = $t + max(0, (int)$updateDays) * LIC_DAY;
+    lic_q('INSERT INTO lic_licenses (lkey, product, name, email, max_devices, note, order_id, created, updates_until, lang) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'ssssissiis', $key, $product, mb_substr(trim($name), 0, 200), mb_strtolower(mb_substr(trim($email), 0, 200)), $max,
+        mb_substr($note, 0, 2000), mb_substr($order, 0, 100), $t, $upd, $lang);
+    lic_log('neu', "$key · " . ($email ?: $name));
+    return lic_by_key($key);
+}
+
+/** Offline-Freischaltung für einen Rechner ohne Internet (Gerätecode aus dem Programm). */
+function lic_offline_grant($id, $machine, $days = 365) {
+    $lic = lic_by_id($id);
+    if (!$lic) throw new Exception('Lizenz nicht gefunden');
+    $machine = preg_replace('/[^0-9a-f]/', '', strtolower(trim((string)$machine)));
+    if (!preg_match('/^[0-9a-f]{32,64}$/', $machine)) throw new Exception('Gerätecode ungültig');
+    $t = lic_now();
+    $a = lic_one('SELECT * FROM lic_devices WHERE license_id = ? AND machine = ?', 'is', $lic['id'], $machine);
+    if ($a) lic_q('UPDATE lic_devices SET last = ? WHERE id = ?', 'ii', $t, $a['id']);
+    else lic_q('INSERT INTO lic_devices (license_id, machine, label, first, last) VALUES (?, ?, ?, ?, ?)', 'issii', $lic['id'], $machine, 'Offline-Freischaltung', $t, $t);
+    lic_log('offline', $lic['lkey']);
+    return lic_grant($lic, $machine, max(1, min(3650, (int)$days)));
+}
+
+/* ─── E-Mail an den Käufer ──────────────────────────────────────────── */
+
+function lic_mail_key($lic) {
+    if (!filter_var($lic['email'], FILTER_VALIDATE_EMAIL)) return false;
+    $lang = $lic['lang'] ?: 'de';
+    $prog = LIC_PRODUCTS[$lic['product']]['name'];
+    $upd = date('d.m.Y', (int)floor($lic['updates_until'] / 1000));
+    $hi = $lic['name'] !== '' ? $lic['name'] : '';
+    $base = LIC_SHOP . ($lang === 'de' ? '' : $lang . '/');
+    $T = [
+        'de' => ["Dein Lizenzschlüssel für $prog",
+            "Hallo" . ($hi ? " $hi" : '') . ",\n\nvielen Dank für deinen Kauf von $prog!\n\nDein Lizenzschlüssel:\n\n    {$lic['lkey']}\n\nSo geht's:\n1. $prog herunterladen und installieren: $base\n2. Programm starten → „Lizenz“ → Schlüssel eingeben → „Aktivieren“.\n\nDie Lizenz gilt dauerhaft auf {$lic['max_devices']} Geräten. Updates sind bis $upd inklusive.\nEin Gerät gibst du im Programm unter „Lizenz“ → „Dieses Gerät freigeben“ wieder frei.\n\nFragen? Einfach auf diese E-Mail antworten.\n\nViele Grüße\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Danmark · CVR 46733428\n"],
+        'en' => ["Your license key for $prog",
+            "Hello" . ($hi ? " $hi" : '') . ",\n\nthank you for buying $prog!\n\nYour license key:\n\n    {$lic['lkey']}\n\nHow to start:\n1. Download and install $prog: $base\n2. Start the program → “License” → enter the key → “Activate”.\n\nThe license is perpetual on {$lic['max_devices']} devices. Updates are included until $upd.\nYou can release a device in the program under “License” → “Release this device”.\n\nQuestions? Just reply to this email.\n\nBest regards\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Denmark · CVR 46733428\n"],
+        'da' => ["Din licensnøgle til $prog",
+            "Hej" . ($hi ? " $hi" : '') . ",\n\ntak for dit køb af $prog!\n\nDin licensnøgle:\n\n    {$lic['lkey']}\n\nSådan kommer du i gang:\n1. Hent og installer $prog: $base\n2. Start programmet → „Licens“ → indtast nøglen → „Aktivér“.\n\nLicensen gælder permanent på {$lic['max_devices']} enheder. Opdateringer er inkluderet til $upd.\nDu frigiver en enhed i programmet under „Licens“ → „Frigiv denne enhed“.\n\nSpørgsmål? Svar blot på denne e-mail.\n\nVenlig hilsen\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Danmark · CVR 46733428\n"],
+    ];
+    [$subject, $body] = $T[$lang] ?? $T['de'];
+    $headers = "From: Wunsch-Fabrik.dk <hej@wunsch-fabrik.dk>\r\nReply-To: hej@wunsch-fabrik.dk\r\n"
+        . "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n";
+    $ok = @mail($lic['email'], '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers, '-f hej@wunsch-fabrik.dk');
+    lic_log($ok ? 'mail' : 'mail-fehler', $lic['lkey'] . ' → ' . $lic['email']);
+    return $ok;
+}
+
+function lic_json($data, $code = 200) {
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
