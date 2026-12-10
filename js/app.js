@@ -566,7 +566,7 @@
       return makeTemp('fill', { points: draft.outline, holes: draft.holes });
     }
     if (t === 'manual') return makeTemp('manual', { stitches: withMouse(draft.pts).map((p) => ({ x: p.x, y: p.y, j: p.j || 0 })) });
-    if (t === 'rect' || t === 'ellipse') return draft.shape ? makeTemp('fill', { points: draft.shape }) : null;
+    if (t === 'rect' || t === 'ellipse' || t === 'eye' || t === 'nose') return draft.shape ? makeTemp('fill', { points: draft.shape }) : null;
     return makeTemp(t, { points: withMouse(draft.pts) });
   }
   function makeTemp(type, data) { const o = makeObj(type, data); nextId--; return o; }
@@ -1146,6 +1146,8 @@
       fill: 'Umriss: Links = Ecke, Rechts = Kurve, Enter schließt. Dann Löcher (Enter überspringt), dann Stichwinkel mit 2 Klicks (Enter = Vorgabe).',
       rect: 'Ziehen, um ein Rechteck zu erstellen.',
       ellipse: 'Ziehen, um einen Kreis/eine Ellipse zu erstellen (Shift = Kreis).',
+      eye: 'Auge: Rahmen genau über das Auge im Bild ziehen (Shift = rund). Es entsteht ein fertiges Auge – Iris in der Bildfarbe, Pupille, dunkler Satinrand, Glanzpunkt.',
+      nose: 'Nase: Rahmen über die Nase im Bild ziehen. Es entsteht eine fertige Nase – Fläche in der Bildfarbe, Nasenlöcher, Kontur, Lichtpunkt, Mundlinie.',
       text: 'Auf die Arbeitsfläche klicken, um Text einzufügen.',
       knife: 'Messer: zwei Punkte klicken – die Linie teilt die ausgewählten Flächen (oder alle Flächen, die sie kreuzt).',
       angle: 'Stichwinkel: zwei Punkte quer über eine Satinsäule oder einen Buchstaben klicken – dort laufen die Stiche dann genau in dieser Richtung. Mehrere Linien formen den Bogen. Rückgängig mit Strg+Z.',
@@ -1246,6 +1248,72 @@
     } else draft = null;
     setHint();
     changed();
+  }
+
+  // Auge / Nase: fertige Detailteile über einer Fadenmalerei (Farben aus dem Vorlagenbild)
+  function bgPixels(x0, y0, x1, y1) {
+    const b = st.bg; if (!b || !b._img) return [];
+    if (!b._cv) { const c = document.createElement('canvas'); c.width = b._img.naturalWidth || b._img.width; c.height = b._img.naturalHeight || b._img.height; c.getContext('2d').drawImage(b._img, 0, 0); b._cv = c; b._cd = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; }
+    const W = b._cv.width, H = b._cv.height, sx = W / b.w, sy = H / b.h, out = [];
+    const u0 = Math.max(0, Math.floor((x0 - b.x) * sx)), u1 = Math.min(W - 1, Math.ceil((x1 - b.x) * sx)), v0 = Math.max(0, Math.floor((y0 - b.y) * sy)), v1 = Math.min(H - 1, Math.ceil((y1 - b.y) * sy));
+    const st2 = Math.max(1, Math.floor(Math.sqrt(((u1 - u0 + 1) * (v1 - v0 + 1)) / 4000)));
+    for (let v = v0; v <= v1; v += st2) for (let u = u0; u <= u1; u += st2) { const i = (v * W + u) * 4; if (b._cd[i + 3] > 128) out.push({ x: b.x + u / sx, y: b.y + v / sy, c: [b._cd[i], b._cd[i + 1], b._cd[i + 2]] }); }
+    return out;
+  }
+  function eyeNose(kind, x0, y0, x1, y1) {
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2;
+    if (rx < 0.8 || ry < 0.8) return [];
+    const lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+    const hex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+    const mean = (arr, def) => arr.length ? [0, 1, 2].map((k) => arr.reduce((t, q) => t + q.c[k], 0) / arr.length) : def;
+    const inEl = (q, f) => ((q.x - cx) / (rx * f)) ** 2 + ((q.y - cy) / (ry * f)) ** 2 < 1;
+    const px = bgPixels(x0, y0, x1, y1).filter((q) => inEl(q, 1));
+    const sorted = px.slice().sort((a, b) => lum(a.c) - lum(b.c));
+    const darkC = mean(sorted.slice(0, Math.max(1, Math.floor(sorted.length * 0.12))), [20, 18, 18]);
+    const dark = lum(darkC) > 70 ? [25, 22, 22] : darkC;
+    const ell = (ex, ey, ax, ay, n = 16) => Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2; return { x: ex + Math.cos(t) * ax, y: ey + Math.sin(t) * ay, c: true }; });
+    const gid = 'en' + Date.now();
+    const col = (c, name) => addPaletteColor(hex(c), name);
+    const fill = (pts, c, name, extra = {}) => makeObj('fill', { points: pts, holes: [], color: col(c, name), grp: gid, params: { ...st.defaults.fill, spacing: 0.35, underlay: 'none', ...extra } });
+    const satin = (pts, c, name, w, closed) => makeObj('colC', { points: pts, color: col(c, name), grp: gid, params: { ...S.DEFAULTS.satin, ...st.defaults.colC, width: w, closed, underlay: 'none', spacing: 0.28 } });
+    const made = [];
+    if (kind === 'eye') {
+      // Iris: mittlere Helligkeiten im Ring zwischen Pupille und Rand (ohne Pupille, ohne Spiegelungen)
+      const ring = sorted.filter((q) => !inEl(q, 0.45));
+      const irisC = mean(ring.slice(Math.floor(ring.length * 0.35), Math.floor(ring.length * 0.9)), [150, 100, 40]);
+      const bw = Math.max(0.5, Math.min(1.6, Math.min(rx, ry) * 0.2));
+      const irisL = lum(irisC) - lum(dark) < 45 ? irisC.map((v) => Math.min(255, v * 1.5 + 45)) : irisC;
+      made.push(fill(ell(cx, cy, rx - bw * 0.3, ry - bw * 0.3), irisL, 'Auge Iris', { angle: 90 }));
+      made.push(fill(ell(cx + rx * 0.04, cy + ry * 0.04, Math.max(0.5, rx * 0.4), Math.max(0.5, ry * 0.42)), dark, 'Auge Pupille', { angle: 0 }));
+      made.push(satin(ell(cx, cy, rx, ry, 20), dark, 'Auge Rand', bw, true));
+      const hr = Math.max(0.55, Math.min(rx, ry) * 0.3);
+      made.push(fill(ell(cx - rx * 0.28, cy - ry * 0.28, hr, hr * 0.9, 10), [250, 250, 248], 'Glanzpunkt', { angle: 45, spacing: 0.3 }));
+      made.push(fill(ell(cx + rx * 0.3, cy + ry * 0.3, hr * 0.45, hr * 0.4, 8), [250, 250, 248], 'Glanzpunkt', { angle: 45, spacing: 0.3 }));
+    } else {
+      const inner = px.filter((q) => inEl(q, 0.6));
+      const isorted = inner.slice().sort((a, b) => lum(a.c) - lum(b.c));
+      const baseC = mean(isorted.slice(Math.floor(isorted.length * 0.25), Math.floor(isorted.length * 0.85)), [90, 60, 55]);
+      const nostC = lum(baseC) < 80 ? [12, 10, 10] : baseC.map((v) => v * 0.3);
+      // Nasenform: oben breit und leicht gewölbt, unten zur Mitte spitz zulaufend
+      const w = rx, h = ry;
+      const shape = [
+        { x: cx - w * 0.95, y: cy - h * 0.55 }, { x: cx - w * 0.5, y: cy - h * 0.95 }, { x: cx, y: cy - h * 0.85 }, { x: cx + w * 0.5, y: cy - h * 0.95 }, { x: cx + w * 0.95, y: cy - h * 0.55 },
+        { x: cx + w * 0.8, y: cy + h * 0.05 }, { x: cx + w * 0.3, y: cy + h * 0.55 }, { x: cx, y: cy + h * 0.95 }, { x: cx - w * 0.3, y: cy + h * 0.55 }, { x: cx - w * 0.8, y: cy + h * 0.05 },
+      ].map((q) => ({ ...q, c: true }));
+      made.push(fill(shape, baseC, 'Nase', { angle: 0 }));
+      // Nasenlöcher: schräge Kommas links und rechts, etwas über der Mitte
+      for (const sgn of [-1, 1]) {
+        const nx = cx + sgn * w * 0.4, ny = cy - h * 0.12;
+        made.push(satin([{ x: nx - sgn * w * 0.16, y: ny - h * 0.04, c: true }, { x: nx, y: ny - h * 0.1, c: true }, { x: nx + sgn * w * 0.12, y: ny + h * 0.12, c: true }], nostC, 'Nasenloch', Math.max(0.6, h * 0.2), false));
+      }
+      // Kontur nur unten (Nasenspiegel), läuft in die Mundlinie
+      made.push(satin([shape[6], shape[7], shape[8]].map((q) => ({ ...q, c: false })), nostC, 'Nase Kontur', Math.max(0.5, Math.min(1, w * 0.09)), false));
+      const hl = baseC.map((v) => Math.min(255, v + 90));
+      made.push(satin([{ x: cx - w * 0.3, y: cy - h * 0.58 }, { x: cx + w * 0.05, y: cy - h * 0.66 }], hl, 'Nase Licht', Math.max(0.5, h * 0.16), false));
+      const run = makeObj('triple', { points: [{ x: cx, y: cy + h * 0.95 }, { x: cx, y: cy + h * 1.5 }], color: col(nostC, 'Nasenloch'), grp: gid });
+      made.push(run);
+    }
+    return made;
   }
 
   function shapePoints(a, b, kind, circle) {
@@ -1592,7 +1660,7 @@
         drag.kind = 'none';
       }
       draw();
-    } else if (tool === 'rect' || tool === 'ellipse') {
+    } else if (tool === 'rect' || tool === 'ellipse' || tool === 'eye' || tool === 'nose') {
       drag.kind = 'shape';
       draft = { tool, pts: [], shape: null, noRubber: true };
     }
@@ -1660,7 +1728,7 @@
       dragTouch([drag.o]);
       draw();
     } else if (drag.kind === 'band') draw();
-    else if (drag.kind === 'shape') { draft.shape = shapePoints(drag.start, p, tool, e.shiftKey); draw(); }
+    else if (drag.kind === 'shape') { draft.shape = shapePoints(drag.start, p, tool === 'rect' ? 'rect' : 'ellipse', e.shiftKey); draw(); }
     else if (draft) draw();
   });
 
@@ -1681,7 +1749,11 @@
     if (d.kind === 'band') { renderList(); renderProps(); draw(); return; }
     if (d.kind === 'garment') { renderGarmentBox(); return; }
     if (d.kind === 'shape') {
-      if (d.moved && draft.shape) {
+      if (d.moved && draft.shape && (draft.tool === 'eye' || draft.tool === 'nose')) {
+        const xs = draft.shape.map((q) => q.x), ys = draft.shape.map((q) => q.y);
+        const made = eyeNose(draft.tool, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
+        if (made.length) { pushUndo(); st.objects.push(...made); sel = new Set(made.map((o) => o.id)); renderPalette(); }
+      } else if (d.moved && draft.shape) {
         pushUndo();
         const o = makeObj('fill', { points: draft.shape, holes: [] });
         st.objects.push(o); sel = new Set([o.id]);
