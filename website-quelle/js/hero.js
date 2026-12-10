@@ -14,7 +14,7 @@ export function initHero({ root, canvas, pathsUrl, woodUrl, reduced, hud }) {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   } catch (e) { return null; }
   const small = matchMedia('(max-width: 760px)').matches;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.25 : 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = .95;
@@ -198,12 +198,14 @@ export function initHero({ root, canvas, pathsUrl, woodUrl, reduced, hud }) {
   root.addEventListener('pointermove', (ev) => {
     if (ev.pointerType === 'touch' && !ev.isPrimary) return;
     pointer = toPlate(ev.clientX, ev.clientY);
+    wakeT = performance.now(); if (visible && !raf_on()) { last = performance.now(); loop(); }
     if (autopilot && pointer && ev.pointerType !== 'touch') { /* während des Autopiloten nur Ziel anzeigen */ }
   }, { passive: true });
   root.addEventListener('pointerleave', () => { pointer = null; lastP = null; });
 
   // ---- Schleife ----
-  let needs = 2, last = performance.now(), visible = true, t = 0;
+  let needs = 2, last = performance.now(), visible = true, t = 0, wakeT = performance.now(), running = false;
+  const raf_on = () => running;
   let head = { x: PW / 2, y: PH / 2 };
   const tilt = { x: 0, y: 0 };
   const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) { last = performance.now(); loop(); } }, { threshold: 0 });
@@ -213,9 +215,9 @@ export function initHero({ root, canvas, pathsUrl, woodUrl, reduced, hud }) {
 
   let raf = 0;
   function loop() {
-    cancelAnimationFrame(raf);
+    cancelAnimationFrame(raf); running = false;
     if (!visible || document.hidden) return;
-    raf = requestAnimationFrame(loop);
+    raf = requestAnimationFrame(loop); running = true;
     const now = performance.now();
     const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
     let burning = false;
@@ -284,6 +286,11 @@ export function initHero({ root, canvas, pathsUrl, woodUrl, reduced, hud }) {
     cam.lookAt(tilt.x * .05, -.02, 0);
     cam.up.set(0, 1, 0);
     composer.render();
+    // Leerlauf (Autopilot fertig, keine Maus, Funken/Rauch verglüht) → anhalten, Maus weckt
+    if (!autopilot && !pointer && power < .01 && !burning && now - wakeT > 2500) {
+      let alive = false; for (let i = 0; i < NS; i++) if (sl[i] > 0) { alive = true; break; }
+      if (!alive && !smokes.some((m) => m.userData.life > 0)) cancelAnimationFrame(raf), running = false;
+    }
   }
   loop();
   return { burnAll() { autopilot = false; } };

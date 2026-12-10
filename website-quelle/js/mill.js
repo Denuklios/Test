@@ -9,7 +9,7 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { return null; }
   const small = matchMedia('(max-width: 760px)').matches;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.25 : 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -207,8 +207,8 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
   const start = () => { makeJob(); carved = 0; carve(want); };
   (document.fonts ? document.fonts.load('80px Anton').then(start, start) : Promise.resolve().then(start));
 
-  let mxp = 0, myp = 0;
-  root.addEventListener('pointermove', (e) => { const r = root.getBoundingClientRect(); mxp = (e.clientX - r.left) / r.width - .5; myp = (e.clientY - r.top) / r.height - .5; }, { passive: true });
+  let mxp = 0, myp = 0, wake = 0;
+  root.addEventListener('pointermove', (e) => { const r = root.getBoundingClientRect(); mxp = (e.clientX - r.left) / r.width - .5; myp = (e.clientY - r.top) / r.height - .5; wake = performance.now(); if (visible) loop(); }, { passive: true });
 
   let raf = 0;
   function loop() {
@@ -243,7 +243,10 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
     cam.lookAt(0, -.08, 0);
     renderer.render(scene, cam);
     onProgress && onProgress(shown, tp, path.length);
+    // Leerlauf: nichts bewegt sich mehr → Schleife anhalten (Maus/Scroll weckt sie wieder)
+    let chipsAlive = false; for (let i = 0; i < NC; i++) if (cl[i] > 0) { chipsAlive = true; break; }
+    if (shown === prog && !chipsAlive && Math.abs(down - (working ? 1 : 0)) < .01 && now - wake > 600) cancelAnimationFrame(raf);
   }
 
-  return { set(p) { prog = Math.max(0, Math.min(1, p)); if (visible) loop(); }, resize };
+  return { set(p) { prog = Math.max(0, Math.min(1, p)); wake = performance.now(); if (visible) loop(); }, resize };
 }

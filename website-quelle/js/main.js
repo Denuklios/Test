@@ -61,10 +61,13 @@ if (cur && fine && !reduced) {
   addEventListener('pointermove', (e) => { x = e.clientX; y = e.clientY; cur.classList.add('on'); }, { passive: true });
   document.addEventListener('pointerleave', () => cur.classList.remove('on'));
   document.addEventListener('pointerover', (e) => cur.classList.toggle('hot', !!e.target.closest('a,button,summary,[data-tilt]')));
+  let lastTxt = '', frame = 0;
   gsap.ticker.add(() => {
+    if (Math.abs(x - cx) < .1 && Math.abs(y - cy) < .1 && (frame++ % 10)) return;
     cx += (x - cx) * .35; cy += (y - cy) * .35;
     cur.style.transform = `translate3d(${cx}px,${cy}px,0)`;
-    co.textContent = `X ${(cx / innerWidth * 600).toFixed(1).padStart(5, '0')}  Y ${((window.scrollY + cy) / 10).toFixed(1).padStart(5, '0')}`;
+    const txt = `X ${(cx / innerWidth * 600).toFixed(1).padStart(5, '0')}  Y ${((window.scrollY + cy) / 10).toFixed(1).padStart(5, '0')}`;
+    if (txt !== lastTxt) { co.textContent = txt; lastTxt = txt; }
   });
 } else if (cur) cur.remove();
 
@@ -172,12 +175,11 @@ if (proof) {
     if (en.isIntersecting && !reduced) { if (v.preload === 'none') v.preload = 'auto'; v.play().catch(() => {}); } else v.pause();
   }), { threshold: .35 });
   vids.forEach((v) => io.observe(v));
+  // versetzt untereinander: beim Scrollen gleiten die Fenster leicht gegeneinander (kein Festhalten)
   if (!reduced && matchMedia('(min-width: 900px)').matches) {
-    const dist = () => reels.scrollWidth - innerWidth + 48;
-    gsap.to(reels, {
-      x: () => -dist(), ease: 'none',
-      scrollTrigger: { trigger: proof, start: 'top top', end: () => '+=' + dist(), pin: true, scrub: true, invalidateOnRefresh: true, anticipatePin: 1 },
-    });
+    $$('.reel', reels).forEach((el, i) => gsap.fromTo(el, { y: 30 + i * 20 }, {
+      y: -(10 + i * 20), ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true },
+    }));
   }
 }
 

@@ -1,6 +1,6 @@
 // Sticken: die echten Stiche aus StickStudio (Auto-Digitalisieren des Emblems) – Stich für Stich im Stickrahmen.
 export function initStitch({ canvas, dataUrl, fabricUrl, onProgress }) {
-  const cx = canvas.getContext('2d');
+  let cx = canvas.getContext('2d');
   const work = document.createElement('canvas');   // bereits gestickte Stiche
   const wx = work.getContext('2d');
   let data = null, fabric = null, S = 0, drawn = 0, target = 0, size = 0, scale = 1, ox = 0, oy = 0;
@@ -69,6 +69,7 @@ export function initStitch({ canvas, dataUrl, fabricUrl, onProgress }) {
     }
   }
 
+  let bg = null, bgFab = false, ringCache = null;
   function paint() {
     if (!data) return;
     const n = Math.round(target * S);
@@ -77,16 +78,22 @@ export function initStitch({ canvas, dataUrl, fabricUrl, onProgress }) {
     // Stoff im Rahmen
     cx.clearRect(0, 0, size, size);
     const R = size * .39, c = size / 2;
+    // Stoff + Licht nur einmal je Größe zeichnen (zwischengespeichert)
+    const fab = !!(fabric && fabric.width);
+    if (!bg || bg.width !== size || bgFab !== fab) {
+      bg = bg || document.createElement('canvas'); bg.width = bg.height = size; bgFab = fab;
+      const b = bg.getContext('2d');
+      b.save(); b.beginPath(); b.arc(c, c, R, 0, Math.PI * 2); b.clip();
+      if (fab) { b.fillStyle = b.createPattern(fabric, 'repeat'); } else b.fillStyle = '#e2dbcc';
+      b.fillRect(0, 0, size, size);
+      const lg = b.createRadialGradient(c * .8, c * .7, R * .1, c, c, R);
+      lg.addColorStop(0, 'rgba(255,255,255,.12)'); lg.addColorStop(.8, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(0,0,0,.35)');
+      b.fillStyle = lg; b.fillRect(0, 0, size, size); b.restore();
+      ringCache = null;
+    }
+    cx.drawImage(bg, 0, 0);
     cx.save();
     cx.beginPath(); cx.arc(c, c, R, 0, Math.PI * 2); cx.clip();
-    if (fabric && fabric.width) {
-      const pat = cx.createPattern(fabric, 'repeat');
-      cx.fillStyle = pat; cx.fillRect(0, 0, size, size);
-    } else { cx.fillStyle = '#e2dbcc'; cx.fillRect(0, 0, size, size); }
-    // Spannung: leichtes Licht + Schatten am Rand
-    const lg = cx.createRadialGradient(c * .8, c * .7, R * .1, c, c, R);
-    lg.addColorStop(0, 'rgba(255,255,255,.12)'); lg.addColorStop(.8, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(0,0,0,.35)');
-    cx.fillStyle = lg; cx.fillRect(0, 0, size, size);
     cx.drawImage(work, 0, 0);
     // Nadel / Nähfuß
     const i = Math.min(S - 1, Math.max(0, n - 1));
@@ -102,7 +109,11 @@ export function initStitch({ canvas, dataUrl, fabricUrl, onProgress }) {
     }
     cx.restore();
     // Stickrahmen (Holz, zwei Ringe + Schraube)
-    ring(c, R, size);
+    if (!ringCache || ringCache.width !== size) {
+      ringCache = document.createElement('canvas'); ringCache.width = ringCache.height = size;
+      const keep = cx; cx = ringCache.getContext('2d'); ring(c, R, size); cx = keep;
+    }
+    cx.drawImage(ringCache, 0, 0);
     onProgress && onProgress(n, S, cols[thread.reduce((a, t) => (t.at <= Math.max(0, n - 1) ? t.c : a), thread[0] ? thread[0].c : 0)], thread, data.pal);
   }
 

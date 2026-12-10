@@ -1,82 +1,87 @@
 // Lasern: ein Graustufenbild wird gerastert (Fehlerverteilung) und Zeile für Zeile ins Sperrholz gebrannt.
 export function initLaser({ canvas, motifUrl, woodUrl, onProgress }) {
-  const small = matchMedia('(max-width: 760px)').matches;
   const cx = canvas.getContext('2d');
-  const work = document.createElement('canvas'), wx = work.getContext('2d');
-  let dots = null, DW = 0, DH = 0, size = { w: 0, h: 0 }, cell = 2, ox = 0, oy = 0;
-  let wood = null, rows = 0, done = 0, target = 0;
+  // fertige Gravur (volle Auflösung) und die Platte werden je Größe einmal berechnet
+  const full = document.createElement('canvas'), fx = full.getContext('2d');
+  const plate = document.createElement('canvas'), plx = plate.getContext('2d');
+  let motif = null, wood = null, DW = 0, DH = 0, size = { w: 0, h: 0 }, ox = 0, oy = 0, scale = 1;
+  let rows = 0, target = 0, px = 0, py = 0, pw = 0, ph = 0;
 
   const load = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
-  const ready = Promise.all([load(motifUrl), load(woodUrl)]).then(([m, w]) => {
-    wood = w;
-    if (!m) return;
-    DW = small ? 300 : 460; DH = Math.round(DW * m.height / m.width);
+  const ready = Promise.all([load(motifUrl), load(woodUrl)]).then(([m, w]) => { motif = m; wood = w; if (m) layout(); });
+
+  /** Foto → Jarvis-Raster in echter Laserauflösung (1 Brennpunkt je Gerätepixel, wie 254–318 dpi auf Holz) */
+  function engrave() {
     const c = document.createElement('canvas'); c.width = DW; c.height = DH;
-    const x = c.getContext('2d'); x.drawImage(m, 0, 0, DW, DH);
-    const px = x.getImageData(0, 0, DW, DH).data;
+    const x = c.getContext('2d'); x.drawImage(motif, 0, 0, DW, DH);
+    const px4 = x.getImageData(0, 0, DW, DH).data;
     const g = new Float32Array(DW * DH);
-    for (let i = 0; i < DW * DH; i++) g[i] = Math.pow(px[i * 4] / 255, 1.7);
-    // Jarvis-Fehlerverteilung -> Punktmuster wie im LaserStudio „Foto (Raster)“
-    dots = new Uint8Array(DW * DH);
-    const K = [[1, 0, 7], [2, 0, 5], [-2, 1, 3], [-1, 1, 5], [0, 1, 7], [1, 1, 5], [2, 1, 3], [-2, 2, 1], [-1, 2, 3], [0, 2, 5], [1, 2, 3], [2, 2, 1]];
-    for (let y = 0; y < DH; y++) for (let xx = 0; xx < DW; xx++) {
-      const i = y * DW + xx, o = g[i], n = o < .5 ? 0 : 1, e = o - n;
-      dots[i] = n ? 0 : 1;
-      for (const [dx, dy, w8] of K) {
-        const X = xx + dx, Y = y + dy;
-        if (X >= 0 && X < DW && Y < DH) g[Y * DW + X] += e * w8 / 48;
+    // helle Flächen bleiben blankes Holz (keine verstreuten Einzelpunkte)
+    for (let i = 0; i < DW * DH; i++) { const v = px4[i * 4] / 255; g[i] = v > .85 ? 1 : Math.pow(v / .85, 1.3); }
+    const out = fx.createImageData(DW, DH), o = out.data;
+    for (let y = 0; y < DH; y++) {
+      const r0 = y * DW, r1 = r0 + DW, r2 = r1 + DW, last1 = y + 1 < DH, last2 = y + 2 < DH;
+      for (let xx = 0; xx < DW; xx++) {
+        const i = r0 + xx, v = g[i], on = v < .5, e = (v - (on ? 0 : 1)) / 48;
+        if (on) { const k = i * 4, t = Math.random() * 18; o[k] = 54 + t; o[k + 1] = 27 + t * .5; o[k + 2] = 10; o[k + 3] = 228; }
+        if (xx + 1 < DW) g[i + 1] += e * 7; if (xx + 2 < DW) g[i + 2] += e * 5;
+        if (last1) { if (xx > 1) g[r1 + xx - 2] += e * 3; if (xx > 0) g[r1 + xx - 1] += e * 5; g[r1 + xx] += e * 7; if (xx + 1 < DW) g[r1 + xx + 1] += e * 5; if (xx + 2 < DW) g[r1 + xx + 2] += e * 3; }
+        if (last2) { if (xx > 1) g[r2 + xx - 2] += e; if (xx > 0) g[r2 + xx - 1] += e * 3; g[r2 + xx] += e * 5; if (xx + 1 < DW) g[r2 + xx + 1] += e * 3; if (xx + 2 < DW) g[r2 + xx + 2] += e; }
       }
     }
-    rows = DH;
-    layout();
-  });
+    full.width = DW; full.height = DH;
+    fx.putImageData(out, 0, 0);
+  }
 
   function layout() {
     const r = canvas.getBoundingClientRect();
     const dpr = Math.min(devicePixelRatio || 1, 2);
     size = { w: Math.min(2400, Math.round(r.width * dpr) || 800), h: Math.min(1800, Math.round(r.height * dpr) || 600) };
-    canvas.width = work.width = size.w; canvas.height = work.height = size.h;
-    if (!dots) return;
-    cell = Math.min(size.w * .84 / DW, size.h * .76 / DH);
-    ox = (size.w - DW * cell) / 2; oy = (size.h - DH * cell) / 2;
-    done = 0; wx.clearRect(0, 0, size.w, size.h);
+    canvas.width = size.w; canvas.height = size.h;
+    if (!motif) return;
+    const ar = motif.height / motif.width;
+    const iw = Math.min(size.w * .86, (size.h * .84) / ar);
+    // Gravur-Auflösung: 1 Punkt je Gerätepixel (höchstens 1500 Spalten, damit es schnell bleibt)
+    DW = Math.max(200, Math.min(1500, Math.round(iw))); DH = Math.round(DW * ar);
+    scale = iw / DW;
+    const ew = DW * scale, eh = DH * scale;
+    ox = (size.w - ew) / 2; oy = (size.h - eh) / 2;
+    const m = Math.round(Math.min(ew, eh) * .06);
+    pw = ew + m * 2; ph = eh + m * 2; px = ox - m; py = oy - m;
+    rows = DH;
+    engrave();
+    // Platte mit Schatten zwischenspeichern
+    plate.width = size.w; plate.height = size.h;
+    plx.save(); plx.shadowColor = 'rgba(0,0,0,.6)'; plx.shadowBlur = 40; plx.shadowOffsetY = 18;
+    if (wood) { const sh = Math.min(wood.height, wood.width * ph / pw), sw = sh * pw / ph; plx.drawImage(wood, 0, 0, sw, sh, px, py, pw, ph); } else { plx.fillStyle = '#d8b88c'; plx.fillRect(px, py, pw, ph); }
+    plx.restore();
+    // feine Brennkante: leicht abgedunkelte Holzfasern unter der Gravur
+    plx.fillStyle = 'rgba(120,70,30,.06)'; plx.fillRect(ox, oy, ew, eh);
     paint();
   }
 
-  function burnRow(y, x0, x1) {
-    wx.fillStyle = 'rgba(48,22,8,.88)';
-    const d = cell * 1.05;
-    for (let x = x0; x < x1; x++) if (dots[y * DW + x]) wx.fillRect(ox + x * cell, oy + y * cell, d, d);
+  // Zeilen y0..y1 (Gravur-Koordinaten) auf die Platte bringen
+  function blit(y0, y1, x0 = 0, x1 = DW) {
+    if (y1 <= y0 || x1 <= x0) return;
+    cx.drawImage(full, x0, y0, x1 - x0, y1 - y0, ox + x0 * scale, oy + y0 * scale, (x1 - x0) * scale, (y1 - y0) * scale);
   }
 
   let headX = 0, headY = 0, fumes = [];
   function paint() {
-    if (!dots) return;
-    const pos = target * rows;                    // Zeilen inkl. Bruchteil
-    const full = Math.floor(pos);
-    if (full < done) { wx.clearRect(0, 0, size.w, size.h); done = 0; }
-    for (; done < full && done < rows; done++) burnRow(done, 0, DW);
+    if (!motif || !DW) return;
+    const pos = target * rows;
+    const done = Math.floor(pos);
     cx.clearRect(0, 0, size.w, size.h);
-    // Sperrholzplatte
-    const pw = DW * cell + 60, ph = DH * cell + 60;
-    const px = (size.w - pw) / 2, py = (size.h - ph) / 2;
-    cx.save();
-    cx.shadowColor = 'rgba(0,0,0,.6)'; cx.shadowBlur = 40; cx.shadowOffsetY = 18;
-    if (wood) { const sh = Math.min(wood.height, wood.width * ph / pw), sw = sh * pw / ph; cx.drawImage(wood, 0, 0, sw, sh, px, py, pw, ph); } else { cx.fillStyle = '#d8b88c'; cx.fillRect(px, py, pw, ph); }
-    cx.restore();
-    cx.drawImage(work, 0, 0);
-    // laufende Zeile
-    const y = Math.min(rows - 1, full), frac = pos - full;
+    cx.drawImage(plate, 0, 0);
+    cx.save(); cx.globalCompositeOperation = 'multiply';
+    blit(0, Math.min(rows, done));
+    const y = Math.min(rows - 1, done), frac = pos - done;
     const dir = y % 2 ? -1 : 1;
+    const xe = Math.round(frac * DW);
+    if (target > 0 && target < 1) blit(y, y + 1, dir > 0 ? 0 : DW - xe, dir > 0 ? xe : DW);
+    cx.restore();
     if (target > 0 && target < 1) {
-      const xe = Math.round(frac * DW);
-      cx.save(); cx.beginPath(); cx.rect(0, 0, size.w, size.h); cx.clip();
-      const tmp = wx.fillStyle;
-      cx.fillStyle = 'rgba(48,22,8,.88)';
-      const a = dir > 0 ? 0 : DW - xe, b = dir > 0 ? xe : DW;
-      for (let x = a; x < b; x++) if (dots[y * DW + x]) cx.fillRect(ox + x * cell, oy + y * cell, cell * 1.05, cell * 1.05);
-      wx.fillStyle = tmp; cx.restore();
-      headX = ox + (dir > 0 ? xe : DW - xe) * cell; headY = oy + (y + .5) * cell;
+      headX = ox + (dir > 0 ? xe : DW - xe) * scale; headY = oy + (y + .5) * scale;
       // Portal (Schiene) quer über die Platte
       cx.fillStyle = 'rgba(20,22,24,.78)'; cx.fillRect(px - 30, headY - 26, pw + 60, 16);
       cx.fillStyle = 'rgba(255,255,255,.08)'; cx.fillRect(px - 30, headY - 26, pw + 60, 2);
@@ -99,7 +104,7 @@ export function initLaser({ canvas, motifUrl, woodUrl, onProgress }) {
       g.addColorStop(0, `rgba(210,205,200,${f.a})`); g.addColorStop(1, 'rgba(210,205,200,0)');
       cx.fillStyle = g; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, Math.PI * 2); cx.fill();
     }
-    onProgress && onProgress(target, Math.min(rows, Math.max(0, full + 1)), rows);
+    onProgress && onProgress(target, Math.min(rows, Math.max(0, done + 1)), rows);
     if (fumes.length) { cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); }
   }
 
@@ -107,6 +112,6 @@ export function initLaser({ canvas, motifUrl, woodUrl, onProgress }) {
   return {
     ready,
     set(p) { target = Math.max(0, Math.min(1, p)); cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); },
-    resize() { if (dots) layout(); },
+    resize() { if (motif) layout(); },
   };
 }
