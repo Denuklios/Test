@@ -42,11 +42,11 @@ jobs:
           CONN="set sftp:auto-confirm yes; set net:max-retries 3; set net:timeout 30; set net:reconnect-interval-base 5; open -u '$SFTP_USER' --env-password 'sftp://$SFTP_HOST'"
           FOUND=""
           if [ -n "$SFTP_DIR" ]; then CANDS="$SFTP_DIR"; else
-            LIST=$(lftp -e "$CONN; cls -1 webroots/ webroots/by-route/; bye" 2>/dev/null | sed 's#/*$##; s#@$##' || true)
+            LIST=$(timeout 90 lftp -e "$CONN; cls -1 webroots/ webroots/by-route/; bye" 2>/dev/null | sed 's#/*$##; s#@$##' || true)
             CANDS="$LIST httpd.www ."
           fi
           for c in $CANDS; do
-            if lftp -e "$CONN; cls -1 '$c/db_config.php'; bye" 2>/dev/null | grep -q 'db_config.php'; then FOUND="$c"; break; fi
+            if timeout 60 lftp -e "$CONN; cls -1 '$c/db_config.php'; bye" 2>/dev/null | grep -q 'db_config.php'; then FOUND="$c"; break; fi
           done
           [ -n "$FOUND" ] || { echo "::error::Website-Ordner nicht gefunden. FTP_DIR als Secret eintragen."; exit 1; }
           echo "Ziel: $FOUND/software"
