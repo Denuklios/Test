@@ -198,6 +198,8 @@ class HomeView(private val act: HomeActivity) : FrameLayout(act) {
         clock.setOnClickListener { act.openClockApp() }
         date.apply { gravity = Gravity.CENTER; setOnClickListener { act.openToday() } }
         greeting.gravity = Gravity.CENTER
+        greeting.setPadding(0, dpi(6), 0, dpi(6))
+        greeting.setOnClickListener { it.haptic(); act.openJarvis() }
         chipScroll.addView(chips, FrameLayout.LayoutParams(MATCH, WRAP))
         // Apps-Bereich: bekommt den Platz, der übrig ist – die anderen Bausteine bleiben immer ganz sichtbar
         middle.clipChildren = true
@@ -443,6 +445,8 @@ class HomeView(private val act: HomeActivity) : FrameLayout(act) {
         refreshInfo()
     }
 
+    internal fun performClickOnGreetingForTest() = greeting.performClick()
+
     /** jede Minute */
     fun tick() {
         clock.invalidate()
@@ -450,7 +454,11 @@ class HomeView(private val act: HomeActivity) : FrameLayout(act) {
         val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val name = Prefs(ctx).greetingName.trim()
         val g = when (h) { in 5..10 -> "Guten Morgen"; in 11..13 -> "Mahlzeit"; in 14..17 -> "Guten Tag"; in 18..22 -> "Guten Abend"; else -> "Gute Nacht" }
-        greeting.text = if (name.isEmpty()) g else "$g, $name"
+        val txt = if (name.isEmpty()) g else "$g, $name"
+        // kleiner leuchtender Punkt: hier wohnt Jarvis
+        greeting.text = android.text.SpannableString("◉  $txt").apply {
+            setSpan(android.text.style.ForegroundColorSpan(NordTheme.current(ctx).accent), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
     }
 
     fun rebuildApps() {

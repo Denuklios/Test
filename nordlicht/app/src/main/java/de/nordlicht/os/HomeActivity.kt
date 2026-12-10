@@ -127,6 +127,34 @@ class HomeActivity : Activity() {
         activeSetup?.refresh()
         settingsPage?.render()
         if (unlocked) { unlocked = false; if (Prefs(this).unlockAnimation) unlockWave() }
+        morningJarvis()
+    }
+
+    // ---------- Jarvis ----------
+
+    var jarvis: JarvisView? = null
+        private set
+
+    fun isAppsReady() = ::apps.isInitialized
+
+    fun openJarvis(greet: Boolean = false) {
+        if (jarvis != null) return
+        val j = JarvisView(this)
+        jarvis = j
+        overlay.page(j) { j.shutdown(); if (jarvis === j) jarvis = null }
+        if (greet) j.greet() else j.post { j.listen() }
+    }
+
+    /** einmal am Tag morgens den Überblick vorlesen (nur wenn eingeschaltet) */
+    private fun morningJarvis() {
+        val p = Prefs(this)
+        if (!p.jarvisMorning || overlay.isOpen) return
+        val c = java.util.Calendar.getInstance()
+        if (c.get(java.util.Calendar.HOUR_OF_DAY) !in 5..10) return
+        val day = c.get(java.util.Calendar.YEAR) * 1000 + c.get(java.util.Calendar.DAY_OF_YEAR)
+        if (p.sp.getInt("jarvisDay", 0) == day) return
+        p.sp.edit().putInt("jarvisDay", day).apply()
+        main.postDelayed({ if (!overlay.isOpen) openJarvis(greet = true) }, 900)
     }
 
     override fun onStart() {
@@ -136,6 +164,7 @@ class HomeActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
+        jarvis?.pause()
         try { widgetHost.stopListening() } catch (_: Exception) {}
     }
 
@@ -542,6 +571,7 @@ class HomeActivity : Activity() {
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
+        jarvis?.onPermission()
         refreshData(true)
         activeSetup?.refresh(); settingsPage?.render()
         if (universe.isOpen) universe.render()

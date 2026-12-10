@@ -65,5 +65,13 @@ class HomeStylesTest {
         File(File(System.getProperty("user.dir"), "build/screens"), "xmas-fremd.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val pcm = BootSound.sleighBells(3.4f)
         org.junit.Assert.assertTrue(pcm.size > 100000 && pcm.any { it > 10000 })
+        // Jarvis
+        Prefs(ctx).theme = "nordlicht"; a.themeChanged()
+        a.home.performClickOnGreetingForTest()
+        idle()
+        a.jarvis!!.handle("Wie wird das Wetter morgen?")
+        shot(root, "jarvis")
+        a.overlay.back(); idle()
+        org.junit.Assert.assertNull(a.jarvis)
     }
 }

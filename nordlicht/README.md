@@ -91,3 +91,13 @@ Signiert wird immer mit `keystore/nordlicht.jks`, damit Updates über die alte V
 
 Androids eigener Benachrichtigungsbereich, die Navigationsgeste und der Sperrbildschirm selbst lassen sich ohne Root
 nicht ersetzen. Benachrichtigungs-Zugriff ist bewusst nicht eingebaut, weil Play Protect solche Apps aus dem Browser blockiert.
+
+## Jarvis (ab 3.6)
+„Guten Abend, Robert“ antippen → Jarvis öffnet sich und hört zu (Kugel antippen = nochmal sprechen, unten kann man auch schreiben).
+Er antwortet mit Stimme und versteht z. B.:
+- „Wie wird das Wetter morgen?“, „Brauche ich einen Schirm?“
+- „Wann arbeite ich morgen?“, „Wann ist meine nächste Schicht?“, „Was steht heute an?“
+- „Weck mich um 5 Uhr 30“, „Timer 10 Minuten“, „Licht an / aus“
+- „Öffne WhatsApp“, „Ruf Mama an“, „Merk dir Milch kaufen“, „Was habe ich notiert?“
+- „Wie spät ist es?“, „Was ist 7 mal 8?“, „Überblick“ – alles andere sucht er im Netz.
+Einstellungen → Erscheinungsbild: „Jarvis liest mir morgens den Überblick vor“ (einmal am Tag zwischen 5 und 11 Uhr).

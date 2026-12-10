@@ -71,6 +71,7 @@ class SettingsPage(private val act: HomeActivity) {
         look.addView(switch("Sterne am Himmel", prefs.stars) { prefs.stars = it; act.themeChanged() }, lp())
         look.addView(switch("Startanimation nach dem Einschalten", prefs.bootAnimation) { prefs.bootAnimation = it }, lp())
         look.addView(switch("Klang zur Startanimation (Weihnachten: Glöckchen)", prefs.bootSound) { prefs.bootSound = it }, lp())
+        look.addView(switch("Jarvis liest mir morgens den Überblick vor", prefs.jarvisMorning) { prefs.jarvisMorning = it }, lp())
         look.addView(switch("Lichtwelle beim Entsperren", prefs.unlockAnimation) { prefs.unlockAnimation = it }, lp())
         look.addView(switch("Spürbares Antippen", prefs.haptics) { prefs.haptics = it }, lp())
         look.addView(ctx.glassButton("Startanimation jetzt zeigen") { act.overlay.back(); act.playBoot() }, lp(WRAP, WRAP).apply { topMargin = dpi(12) })
