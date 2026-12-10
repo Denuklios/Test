@@ -3057,7 +3057,7 @@
           ? HW.threadpaint.sketch(img, { x: b.x, y: b.y, w: b.w, h: b.h }, { colors: val('tpStyle') === 'hatchc' ? Math.max(3, parseInt(val('tpN'), 10) || 10) : Math.min(2, parseInt(val('tpN'), 10) || 2), spacing: num('tpS') || 1, len: num('tpSt') || 2, details: $('#tpDet').checked, removeBg: $('#tpBg').checked, fabric: fabHex })
           : HW.threadpaint.paint(img, { x: b.x, y: b.y, w: b.w, h: b.h }, {
           colors: parseInt(val('tpN'), 10) || 12, spacing: num('tpS') || 0.38, maxLen: num('tpL') || 12, len: num('tpSt') || 2.6,
-          ...(val('tpStyle') === 'design' ? { flatten: 1.6, merge: 2, feather: 3, featherBg: 3.5, blend: 1, minStitches: 40, detailThr: 26, detailKinds: ['light'] } : {}),
+          ...(val('tpStyle') === 'design' ? { flatten: 1.6, merge: 2, feather: 3, featherBg: 3.5, blend: 1, minStitches: 40, detailThr: 26, detailKinds: ['light'], distinct: true } : {}),
           double: $('#tpD').checked, flow: num('tpF') || 2.5, details: $('#tpDet').checked, removeBg: $('#tpBg').checked, skipFabric: $('#tpFab').checked, fabric: /^#[0-9a-f]{6}$/i.test(st.fabric || '') ? st.fabric : '#ffffff',
         });
         if (!layers.length) return modal('Fadenmalerei', '<p>Im Bild wurde nichts zum Sticken gefunden.</p>');

@@ -60,7 +60,28 @@
     if (!px.length) return [];
     const fab = o.fabric ? [1, 3, 5].map((k) => parseInt(o.fabric.slice(k, k + 2), 16)) : null;
     const k = Math.max(2, Math.min(16, o.colors || 8));
-    const C0 = kmeans(px, k + (o.skipFabric && fab ? 1 : 0), o.skipFabric ? fab : null);
+    let C0 = kmeans(px, (o.distinct ? k * 2 : k) + (o.skipFabric && fab ? 1 : 0), o.skipFabric ? fab : null);
+    if (o.distinct) {
+      // erst doppelt so viele Farben suchen, dann die ähnlichsten zusammenlegen: Schattierungen verschmelzen,
+      // kleine, aber deutlich andere Farben (Zunge, Augen, Nase) bleiben erhalten
+      const dd = (a2, b2) => (a2[0] - b2[0]) ** 2 + (a2[1] - b2[1]) ** 2 + (a2[2] - b2[2]) ** 2;
+      const n = C0.map(() => 0);
+      for (const q of px) { let bi = 0, bd = Infinity; C0.forEach((c, i) => { const d = dd(q, c); if (d < bd) { bd = d; bi = i; } }); n[bi]++; }
+      let cl = C0.map((c, i) => ({ c, n: n[i], fixed: o.skipFabric && fab && i === 0 })).filter((q) => q.n > 0 || q.fixed);
+      const want = k + (o.skipFabric && fab ? 1 : 0);
+      while (cl.length > want) {
+        let bi = -1, bj = -1, bd = Infinity;
+        for (let i = 0; i < cl.length; i++) for (let j = i + 1; j < cl.length; j++) {
+          if (cl[i].fixed && cl[j].fixed) continue;
+          const d = dd(cl[i].c, cl[j].c); if (d < bd) { bd = d; bi = i; bj = j; }
+        }
+        const A2 = cl[bi], B2 = cl[bj], t = A2.n + B2.n || 1;
+        const c = A2.fixed ? A2.c : B2.fixed ? B2.c : A2.c.map((v, z) => (v * A2.n + B2.c[z] * B2.n) / t);
+        cl.splice(bj, 1); cl[bi] = { c, n: t, fixed: A2.fixed || B2.fixed };
+      }
+      cl.sort((p2, q2) => (q2.fixed ? 1 : 0) - (p2.fixed ? 1 : 0));
+      C0 = cl.map((q) => q.c);
+    }
     // fast gleiche Farben zusammenlegen (mehr Garnfarben gewählt als im Bild vorhanden)
     const C = [];
     for (const c of C0) if (!C.some((d) => (d[0] - c[0]) ** 2 + (d[1] - c[1]) ** 2 + (d[2] - c[2]) ** 2 < 300)) C.push(c);
