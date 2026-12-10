@@ -23,7 +23,7 @@ const LINKS = {
 
   const T = {
     de: {
-      pick: 'Welches Programm möchtest du testen?', dlTitle: '{} kostenlos testen', dlStart: 'Der Download startet …', dlBtn: 'Für {} herunterladen', other: 'Andere Systeme:',
+      pick: 'Welches Programm möchtest du testen?', dlTitle: '{} kostenlos testen', dlStart: 'Der Download startet …', dlBtn: 'Für {} herunterladen', other: 'Andere Systeme:', otherM: 'Downloads für den Computer:',
       dlFree: '14 Tage mit allen Funktionen, ohne Anmeldung und ohne Zahlungsdaten. Danach einfach einen Lizenzschlüssel eingeben – deine Arbeiten bleiben erhalten.',
       hint: { win: 'Installer öffnen. Falls Windows „Der Computer wurde durch Windows geschützt“ zeigt: auf „Weitere Informationen“ und dann „Trotzdem ausführen“ klicken.',
         mac: '.dmg öffnen und das Programm in „Programme“ ziehen. Beim ersten Start: Rechtsklick auf das Programm → „Öffnen“ → „Öffnen“.',
@@ -41,7 +41,7 @@ const LINKS = {
       countryDef: 'Deutschland',
     },
     en: {
-      pick: 'Which program would you like to try?', dlTitle: 'Try {} for free', dlStart: 'Your download is starting …', dlBtn: 'Download for {}', other: 'Other systems:',
+      pick: 'Which program would you like to try?', dlTitle: 'Try {} for free', dlStart: 'Your download is starting …', dlBtn: 'Download for {}', other: 'Other systems:', otherM: 'Downloads for your computer:',
       dlFree: '14 days with every feature, no sign-up, no payment details. Afterwards just enter a license key – your work is kept.',
       hint: { win: 'Open the installer. If Windows shows “Windows protected your PC”, click “More info” and then “Run anyway”.',
         mac: 'Open the .dmg and drag the program into “Applications”. On first launch: right-click the program → “Open” → “Open”.',
@@ -59,7 +59,7 @@ const LINKS = {
       countryDef: '',
     },
     da: {
-      pick: 'Hvilket program vil du prøve?', dlTitle: 'Prøv {} gratis', dlStart: 'Downloaden starter …', dlBtn: 'Hent til {}', other: 'Andre systemer:',
+      pick: 'Hvilket program vil du prøve?', dlTitle: 'Prøv {} gratis', dlStart: 'Downloaden starter …', dlBtn: 'Hent til {}', other: 'Andre systemer:', otherM: 'Downloads til computeren:',
       dlFree: '14 dage med alle funktioner, uden tilmelding og uden betalingsoplysninger. Bagefter indtaster du bare en licensnøgle – dit arbejde bevares.',
       hint: { win: 'Åbn installationsfilen. Hvis Windows viser „Windows beskyttede din pc“: klik på „Flere oplysninger“ og derefter „Kør alligevel“.',
         mac: 'Åbn .dmg-filen og træk programmet til „Programmer“. Første gang: højreklik på programmet → „Åbn“ → „Åbn“.',
@@ -88,7 +88,7 @@ const LINKS = {
   // welche Installer es gibt (version.json vom Bau-Ablauf)
   let avail = null;
   const availP = fetch(DL + 'version.json', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((j) => { avail = j && j.files ? j.files : null; }).catch(() => {});
-  const has = (f) => !avail || f in avail;
+  const has = (f) => !!avail && f in avail;   // nur anbieten, was wirklich hochgeladen ist
 
   // ---- Dialog ----
   const css = `.wfd{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,9,10,.72);opacity:0;transition:opacity .2s}
@@ -124,7 +124,7 @@ const LINKS = {
       + (mobile ? `<p class="wfh">${esc(L.mobile)}</p>`
         : ok ? `<a class="wfb" href="${DL + mine}" download>${esc(fmt(L.dlBtn, OSN[os]))}</a><p class="wfh">${esc(L.hint[os])}</p>`
           : '')
-      + `<p class="oth">${esc(L.other)} ${others}</p>`);
+      + `<p class="oth">${esc(mobile ? L.otherM : L.other)} ${others}</p>`);
     if (ok && auto !== false) setTimeout(() => { location.href = DL + mine; }, 350);
   }
 
