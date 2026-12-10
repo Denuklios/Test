@@ -471,7 +471,7 @@ class HomeView(private val act: HomeActivity) : FrameLayout(act) {
             dock.addView(ctx.text("Lange auf eine App tippen → „In die Leiste“", 13f, Nord.TEXT_FAINT).apply { gravity = Gravity.CENTER }, lp(MATCH, dpi(54)))
         }
         for (a in dockApps) {
-            val cell = AppCell(ctx, a, act.apps, t, 54, false)
+            val cell = AppCell(ctx, a, act.apps, t, 54, showLabels)
             cell.setOnClickListener { it.haptic(); act.launch(a, cell.bounds()) }
             cell.setOnLongClickListener { it.haptic(); act.appMenu(a); true }
             dock.addView(cell, lp(0, WRAP, 1f))

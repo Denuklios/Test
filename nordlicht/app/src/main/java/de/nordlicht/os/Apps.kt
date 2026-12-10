@@ -233,7 +233,7 @@ class Apps(private val ctx: Context) {
     /** Kugeln mit Schneehaube: Zeichen etwas tiefer, mitten auf die Kugel */
     /** Weihnachtskugeln: die Kugel sitzt unter Krone und Schnee – Zeichen kleiner und auf die Kugelmitte */
     private fun bauble(theme: NordTheme) = theme.iconFrames.size > 1 && !squareIcons
-    private fun glyphShift(theme: NordTheme, s: Int) = if (bauble(theme)) s * 0.094f else 0f
+    private fun glyphShift(theme: NordTheme, s: Int) = if (bauble(theme)) s * 0.085f else 0f
 
     private fun themedFrame(theme: NordTheme, s: Int, appKey: String = ""): Bitmap? {
         val sq = squareIcons
@@ -245,11 +245,16 @@ class Apps(private val ctx: Context) {
         val src = try { android.graphics.BitmapFactory.decodeFile(own ?: base) } catch (_: Exception) { null } ?: return null
         val out = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
         val c = Canvas(out); val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        val ball = !sq && theme.iconFrames.size > 1
         // weicher Schatten unter der Unterlage
         p.color = 0x66000000; p.maskFilter = android.graphics.BlurMaskFilter(s * 0.05f, android.graphics.BlurMaskFilter.Blur.NORMAL)
-        c.save(); c.translate(0f, s * 0.025f); c.drawPath(shapePath(s, s * 0.06f), p); c.restore(); p.maskFilter = null
+        c.save(); c.translate(0f, s * 0.025f)
+        if (ball) c.drawCircle(s * 0.5f, s * 0.585f, s * 0.37f, p) else c.drawPath(shapePath(s, s * 0.06f), p)
+        c.restore(); p.maskFilter = null
         p.color = 0xFFFFFFFF.toInt()   // volle Deckkraft für das Bild – sonst wirkt es blass
-        if (!sq || own != null) c.drawBitmap(src, null, android.graphics.RectF(s * 0.03f, s * 0.03f, s * 0.97f, s * 0.97f), p)
+        // Weihnachtskugel: Kugel füllt das Feld (Krone darf bis an den Rand), statt klein in der Mitte zu sitzen
+        if (ball) { val z = 1.109f; c.drawBitmap(src, null, android.graphics.RectF(s * (0.5f - z / 2), s * (0.585f - 0.6f * z), s * (0.5f + z / 2), s * (0.585f + 0.4f * z)), p) }
+        else if (!sq || own != null) c.drawBitmap(src, null, android.graphics.RectF(s * 0.03f, s * 0.03f, s * 0.97f, s * 0.97f), p)
         else {
             // eckig aus der runden Unterlage: Mitte vergrößert in die abgerundete Form legen
             c.save(); c.clipPath(shapePath(s, s * 0.06f))
@@ -272,7 +277,7 @@ class Apps(private val ctx: Context) {
         val bmp = frame.copy(Bitmap.Config.ARGB_8888, true)
         val r = s / 2f
         val gy = glyphShift(theme, s)
-        drawGlyph(Canvas(bmp), b.glyph, r, r + gy, r * (if (bauble(theme)) 0.30f else 0.42f), glyphPaint(theme, s))
+        drawGlyph(Canvas(bmp), b.glyph, r, r + gy, r * (if (bauble(theme)) 0.40f else 0.42f), glyphPaint(theme, s))
         return bmp
     }
 
@@ -302,8 +307,8 @@ class Apps(private val ctx: Context) {
         val sh = g.extractAlpha(); val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99000000.toInt(); maskFilter = android.graphics.BlurMaskFilter(s * 0.03f, android.graphics.BlurMaskFilter.Blur.NORMAL) }
         c.save()
         if (bauble(theme)) {
-            val cy = r + glyphShift(theme, s); val k = 0.52f
-            c.clipPath(android.graphics.Path().apply { addCircle(r, cy, s * 0.25f, android.graphics.Path.Direction.CW) })
+            val cy = r + glyphShift(theme, s); val k = 0.66f
+            c.clipPath(android.graphics.Path().apply { addCircle(r, cy, s * 0.31f, android.graphics.Path.Direction.CW) })
             c.translate(r, cy); c.scale(k, k); c.translate(-r, -r)
         } else c.clipPath(shapePath(s, r * 0.2f))
         c.drawBitmap(sh, 0f, s * 0.012f, sp); c.drawBitmap(g, 0f, 0f, gp); c.restore()

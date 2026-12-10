@@ -111,6 +111,11 @@ class Prefs(ctx: Context) {
         set(v) = sp.edit().putBoolean("animations", v).apply()
 
     /** Klang zur Startanimation (Weihnachten: Schlittenglöckchen) */
+    /** Jarvis hört auf seinen Namen */
+    var jarvisWake: Boolean
+        get() = sp.getBoolean("jarvisWake", true)
+        set(v) = sp.edit().putBoolean("jarvisWake", v).apply()
+
     /** Jarvis liest morgens einmal den Überblick vor */
     var jarvisMorning: Boolean
         get() = sp.getBoolean("jarvisMorning", false)

@@ -71,6 +71,12 @@ class SettingsPage(private val act: HomeActivity) {
         look.addView(switch("Sterne am Himmel", prefs.stars) { prefs.stars = it; act.themeChanged() }, lp())
         look.addView(switch("Startanimation nach dem Einschalten", prefs.bootAnimation) { prefs.bootAnimation = it }, lp())
         look.addView(switch("Klang zur Startanimation (Weihnachten: Glöckchen)", prefs.bootSound) { prefs.bootSound = it }, lp())
+        if (JarvisListenService.hasModel(ctx)) look.addView(switch("Jarvis hört auf „Jarvis“", prefs.jarvisWake) {
+            prefs.jarvisWake = it
+            if (it) { act.askPermission(android.Manifest.permission.RECORD_AUDIO); JarvisListenService.start(ctx) } else JarvisListenService.stop(ctx)
+        }, lp())
+        if (JarvisListenService.hasModel(ctx) && prefs.jarvisWake && !android.provider.Settings.canDrawOverlays(ctx))
+            look.addView(ctx.glassButton("„Jarvis“ auch in anderen Apps erlauben") { act.askOverlayPermission() }, lp(WRAP, WRAP).apply { topMargin = dpi(10) })
         look.addView(switch("Jarvis liest mir morgens den Überblick vor", prefs.jarvisMorning) { prefs.jarvisMorning = it }, lp())
         look.addView(switch("Lichtwelle beim Entsperren", prefs.unlockAnimation) { prefs.unlockAnimation = it }, lp())
         look.addView(switch("Spürbares Antippen", prefs.haptics) { prefs.haptics = it }, lp())

@@ -303,7 +303,8 @@ class RingView(private val act: HomeActivity) : View(act) {
         p.color = 0xFFFFFFFF.toInt()
         drawGlyph(c, "stern", cx, cy, rr * 0.09f, p)
         // Symbole
-        val s = (rr * if (outer.isEmpty()) 0.30f else 0.24f).toInt().coerceAtMost(dpi(64))
+        val s = (rr * if (outer.isEmpty()) 0.34f else 0.26f).toInt().coerceAtMost(dpi(74))
+        val names = Prefs(context).showLabels
         fun ring(list: List<AppEntry>, rad: Float, r0: Float) {
             list.forEachIndexed { i, a ->
                 val ang = (r0 + i * 360f / list.size - 90f) * PI / 180
@@ -311,6 +312,7 @@ class RingView(private val act: HomeActivity) : View(act) {
                 val b = icons.get(a, s, theme)
                 if (b != null) c.drawBitmap(b, x - s / 2f, y - s / 2f, null)
                 else { p.color = 0x30FFFFFF; c.drawCircle(x, y, s / 2.2f, p) }
+                if (names) label(c, a.label, x, y + s / 2f + dp(12f), s * 1.5f, dp(11.5f))
             }
         }
         ring(inner, rIn, rot)
@@ -325,7 +327,7 @@ class RingView(private val act: HomeActivity) : View(act) {
     private fun hit(x: Float, y: Float): AppEntry? {
         val g = geo(); val (inner, outer) = split()
         val rIn = if (outer.isEmpty()) g[2] * 0.62f else g[2] * 0.46f
-        val s = g[2] * if (outer.isEmpty()) 0.30f else 0.24f
+        val s = min(g[2] * if (outer.isEmpty()) 0.34f else 0.26f, dp(74f))
         fun find(list: List<AppEntry>, rad: Float, r0: Float): AppEntry? {
             list.forEachIndexed { i, a ->
                 val ang = (r0 + i * 360f / list.size - 90f) * PI / 180
@@ -399,7 +401,7 @@ class BubbleView(private val act: HomeActivity) : View(act) {
         apps = list; theme = t; icons.clear()
         // Wabenmuster in einer Spirale um die Mitte: die ersten Apps (Schnellwahl) liegen innen
         pos.clear()
-        val step = dp(74f)
+        val step = dp(if (Prefs(context).showLabels) 92f else 74f)
         pos.add(floatArrayOf(0f, 0f))
         var ring = 1
         while (pos.size < list.size) {
@@ -444,16 +446,16 @@ class BubbleView(private val act: HomeActivity) : View(act) {
             if (!place(i, tmp)) continue
             val s = tmp[2]
             val b = icons.get(apps[i], big, theme)
+            p.color = 0xFFFFFFFF.toInt()   // volle Deckkraft, sonst wirken die Symbole blass
             if (b != null) c.drawBitmap(b, null, RectF(tmp[0] - s / 2, tmp[1] - s / 2, tmp[0] + s / 2, tmp[1] + s / 2), p)
             else { p.color = 0x30FFFFFF; c.drawCircle(tmp[0], tmp[1], s / 2.3f, p) }
         }
-        // Name der App in der Mitte
-        var best = -1; var bd = Float.MAX_VALUE
-        for (i in apps.indices) { val d = hypot(pos[i][0] + ox, pos[i][1] + oy); if (d < bd) { bd = d; best = i } }
-        if (best >= 0 && bd < dp(40f)) {
-            p.color = Nord.TEXT; p.textSize = dp(13f); p.textAlign = Paint.Align.CENTER; p.typeface = Nord.medium
-            p.setShadowLayer(dp(4f), 0f, dp(1f), 0xAA000000.toInt())
-            c.drawText(apps[best].label, width / 2f, height / 2f + dp(52f), p); p.clearShadowLayer()
+        // Namen unter den Blasen, die groß genug sind
+        if (Prefs(context).showLabels) for (i in apps.indices) {
+            if (!place(i, tmp)) continue
+            val s = tmp[2]
+            if (s < dp(40f)) continue
+            label(c, apps[i].label, tmp[0], tmp[1] + s / 2 + dp(11f), s * 1.35f, (s * 0.17f).coerceIn(dp(9.5f), dp(12.5f)))
         }
     }
 
@@ -540,6 +542,7 @@ class ArcListView(private val act: HomeActivity) : View(act) {
                 is AppEntry -> {
                     val s = icon * sc
                     val b = icons.get(it, icon, theme)
+                    p.color = Nord.alpha(0xFFFFFFFF.toInt(), (190 + 65 * center).toInt())
                     if (b != null) c.drawBitmap(b, null, RectF(x, ry - s / 2, x + s, ry + s / 2), p)
                     p.color = Nord.alpha(Nord.TEXT, (150 + 105 * center).toInt()); p.textSize = dp(16f) * sc; p.typeface = if (center > 0.8f) Nord.regular else Nord.light
                     p.textAlign = Paint.Align.LEFT; p.setShadowLayer(dp(4f), 0f, dp(1f), 0xAA000000.toInt())
@@ -587,4 +590,15 @@ class ArcListView(private val act: HomeActivity) : View(act) {
         }
         return gd.onTouchEvent(e) || super.onTouchEvent(e)
     }
+}
+
+/** App-Name unter einem Symbol: hell, mit Schatten, gekürzt auf die Breite */
+private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Nord.regular; color = Nord.TEXT }
+internal fun View.label(c: Canvas, text: String, x: Float, y: Float, maxW: Float, size: Float) {
+    val p = labelPaint
+    p.textSize = size
+    p.setShadowLayer(dp(3f), 0f, dp(1f), 0xCC000000.toInt())
+    var t = text
+    if (p.measureText(t) > maxW) { while (t.length > 1 && p.measureText("$t…") > maxW) t = t.dropLast(1); t = "$t…" }
+    c.drawText(t, x, y, p)
 }

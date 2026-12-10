@@ -111,6 +111,7 @@ class HomeActivity : Activity() {
 
         if (shouldPlayBoot()) playBoot()
         else if (!prefs.setupDone) main.postDelayed({ Setup(this).show() }, 400)
+        else if (isJarvisIntent(intent)) main.postDelayed({ openJarvis() }, 400)
     }
 
     // ---------- Lebenszyklus ----------
@@ -128,6 +129,10 @@ class HomeActivity : Activity() {
         settingsPage?.render()
         if (unlocked) { unlocked = false; if (Prefs(this).unlockAnimation) unlockWave() }
         morningJarvis()
+        isFront = true
+        JarvisListenService.onWake = { if (isFront && !home.editing && activeSetup == null) { openJarvis(); true } else false }
+        askJarvisWake()
+        JarvisListenService.start(this)
     }
 
     // ---------- Jarvis ----------
@@ -137,13 +142,39 @@ class HomeActivity : Activity() {
 
     fun isAppsReady() = ::apps.isInitialized
 
+    private var isFront = false
+
     fun openJarvis(greet: Boolean = false) {
-        if (jarvis != null) return
+        if (jarvis != null) { jarvis?.listen(); return }
+        closeUniverse(); closeControl(); closeToday()
         val j = JarvisView(this)
         jarvis = j
-        overlay.page(j) { j.shutdown(); if (jarvis === j) jarvis = null }
-        if (greet) j.greet() else j.post { j.listen() }
+        JarvisListenService.paused = true
+        overlay.page(j) { j.shutdown(); if (jarvis === j) jarvis = null; JarvisListenService.paused = false }
+        if (greet) j.greet() else j.postDelayed({ j.listen() }, if (JarvisListenService.running) 450L else 0L)
     }
+
+    private fun isJarvisIntent(i: Intent?) = i?.action in setOf(JarvisListenService.ACTION_JARVIS, Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND)
+
+    /** einmal fragen: Mikrofon fürs Hören auf „Jarvis“, danach „Über anderen Apps einblenden“ */
+    private fun askJarvisWake() {
+        val p = Prefs(this)
+        if (!JarvisListenService.hasModel(this) || !p.jarvisWake || !p.setupDone || overlay.isOpen || shouldPlayBoot()) return
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            if (p.sp.getBoolean("jarvisAsked", false)) return
+            p.sp.edit().putBoolean("jarvisAsked", true).apply()
+            overlay.confirm("Jarvis hört auf seinen Namen",
+                "Sag einfach „Jarvis“ – dann öffnet er sich und hört zu. Dafür braucht er das Mikrofon. Die Erkennung läuft nur auf dem Handy, es wird nichts aufgenommen oder verschickt.",
+                "Mikrofon erlauben", "Später") { askPermission(android.Manifest.permission.RECORD_AUDIO) }
+        } else if (!Settings.canDrawOverlays(this) && !p.sp.getBoolean("jarvisOverlayAsked", false)) {
+            p.sp.edit().putBoolean("jarvisOverlayAsked", true).apply()
+            overlay.confirm("Jarvis auch in anderen Apps",
+                "Damit „Jarvis“ auch funktioniert, während eine andere App offen ist, einmal „Über anderen Apps einblenden“ für Nordlicht OS einschalten.",
+                "Einschalten", "Nur hier") { askOverlayPermission() }
+        }
+    }
+
+    fun askOverlayPermission() = startSafe(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
 
     /** einmal am Tag morgens den Überblick vorlesen (nur wenn eingeschaltet) */
     private fun morningJarvis() {
@@ -170,6 +201,7 @@ class HomeActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        isFront = false
         aurora.stopAnim()
     }
 
@@ -181,6 +213,7 @@ class HomeActivity : Activity() {
     /** Home gedrückt, während Nordlicht schon offen ist: alles schließen */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (isJarvisIntent(intent)) { if (activeSetup == null && !home.editing) main.postDelayed({ openJarvis() }, 150); return }
         if (activeSetup == null) overlay.closeAll()
         closeUniverse(); closeControl(); closeToday()
         if (activeSetup == null) home.setEditing(false)
@@ -572,6 +605,7 @@ class HomeActivity : Activity() {
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
         jarvis?.onPermission()
+        JarvisListenService.start(this)
         refreshData(true)
         activeSetup?.refresh(); settingsPage?.render()
         if (universe.isOpen) universe.render()

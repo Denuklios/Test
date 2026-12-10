@@ -29,7 +29,7 @@ class HomeStylesTest {
     @Test fun styles() {
         val ctx = org.robolectric.RuntimeEnvironment.getApplication()
         Prefs(ctx).apply {
-            setupDone = true; bootAnimation = false; animations = false; theme = "nordlicht"; dock = mutableListOf("nord:telefon", "nord:nachrichten", "nord:kamera")
+            setupDone = true; jarvisWake = false; bootAnimation = false; animations = false; theme = "nordlicht"; dock = mutableListOf("nord:telefon", "nord:nachrichten", "nord:kamera")
             favorites = mutableListOf("nord:uhr", "nord:rechner", "nord:notizen", "nord:kontakte", "nord:musik", "nord:kalender", "nord:wetter", "nord:galerie", "nord:netz")
         }
         val c = Robolectric.buildActivity(HomeActivity::class.java).setup()
