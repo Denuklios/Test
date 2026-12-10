@@ -24,6 +24,8 @@ data class NordTheme(
     val iconFrame: String? = null,
     val iconGlyph: Int = 0xFFFFFFFF.toInt(),
     val iconVersion: Int = 0,
+    /** mehrere runde Unterlagen (z. B. bunte Weihnachtskugeln) – jede App bekommt fest eine davon */
+    val iconFrames: List<String> = emptyList(),
 ) {
     fun json(): org.json.JSONObject = org.json.JSONObject().put("id", id).put("name", name).put("skyTop", hex(skyTop)).put("skyBottom", hex(skyBottom))
         .put("lights", org.json.JSONArray(lights.map { hex(it) })).put("accent", hex(accent)).put("accent2", hex(accent2))
@@ -35,13 +37,13 @@ data class NordTheme(
         private fun col(s: String?, def: Int) = try { Color.parseColor(s) } catch (_: Exception) { def }
 
         /** Thema aus JSON (vom Server oder vom Startbildschirm) */
-        fun fromJson(j: org.json.JSONObject, image: String? = null, iconFrame: String? = null): NordTheme {
+        fun fromJson(j: org.json.JSONObject, image: String? = null, iconFrame: String? = null, iconFrames: List<String> = emptyList()): NordTheme {
             val base = ALL[0]
             val l = j.optJSONArray("lights")
             return NordTheme(j.getString("id"), j.optString("name", j.getString("id")), col(j.optString("skyTop"), base.skyTop), col(j.optString("skyBottom"), base.skyBottom),
                 if (l != null && l.length() > 0) IntArray(l.length()) { col(l.optString(it), base.lights[it % base.lights.size]) } else base.lights,
                 col(j.optString("accent"), base.accent), col(j.optString("accent2"), base.accent2), image, j.optBoolean("rays", true), j.optString("info"),
-                iconFrame, col(j.optJSONObject("icons")?.optString("glyph"), 0xFFFFFFFF.toInt()), j.optInt("version", 1))
+                iconFrame ?: iconFrames.firstOrNull(), col(j.optJSONObject("icons")?.optString("glyph"), 0xFFFFFFFF.toInt()), j.optInt("version", 1), iconFrames)
         }
 
         val ALL = listOf(
@@ -150,14 +152,18 @@ object Themes {
             val a = org.json.JSONArray(listFile(ctx).readText())
             (0 until a.length()).map { val j = a.getJSONObject(it); val img = java.io.File(dir(ctx), j.getString("id") + ".jpg")
                 val ic = java.io.File(dir(ctx), j.getString("id") + "-symbol.png")
-                NordTheme.fromJson(j, if (img.exists()) img.absolutePath else null, if (ic.exists()) ic.absolutePath else null) }
+                NordTheme.fromJson(j, if (img.exists()) img.absolutePath else null, if (ic.exists()) ic.absolutePath else null, variants(ctx, j.getString("id")).map { it.absolutePath }) }
         } catch (_: Exception) { emptyList() }
         cache = l; return l
     }
 
+    private fun variants(ctx: Context, id: String): List<java.io.File> =
+        (dir(ctx).listFiles() ?: emptyArray()).filter { it.name.startsWith("$id-symbol-v") && it.name.endsWith(".png") }.sortedBy { it.name.removePrefix("$id-symbol-v").removeSuffix(".png").toIntOrNull() ?: 0 }
+
     /** Thema speichern (Bild als Bytes, falls vorhanden) */
-    fun save(ctx: Context, j: org.json.JSONObject, image: ByteArray?, frame: ByteArray? = null, frameSquare: ByteArray? = null) {
+    fun save(ctx: Context, j: org.json.JSONObject, image: ByteArray?, frame: ByteArray? = null, frameSquare: ByteArray? = null, frames: List<ByteArray>? = null) {
         val id = j.getString("id")
+        if (frames != null || frame != null) { variants(ctx, id).forEach { it.delete() }; frames?.forEachIndexed { i, b -> java.io.File(dir(ctx), "$id-symbol-v$i.png").writeBytes(b) } }
         val sq = java.io.File(dir(ctx), "$id-symbol-eckig.png")
         if (frameSquare != null) sq.writeBytes(frameSquare) else if (frame != null) sq.delete()
         val ic = java.io.File(dir(ctx), "$id-symbol.png")
@@ -174,7 +180,7 @@ object Themes {
         val a = try { org.json.JSONArray(listFile(ctx).readText()) } catch (_: Exception) { org.json.JSONArray() }
         val out = org.json.JSONArray()
         for (i in 0 until a.length()) if (a.getJSONObject(i).optString("id") != id) out.put(a.getJSONObject(i))
-        listFile(ctx).writeText(out.toString()); java.io.File(dir(ctx), "$id.jpg").delete(); java.io.File(dir(ctx), "$id-symbol.png").delete(); java.io.File(dir(ctx), "$id-symbol-eckig.png").delete(); cache = null
+        listFile(ctx).writeText(out.toString()); java.io.File(dir(ctx), "$id.jpg").delete(); java.io.File(dir(ctx), "$id-symbol.png").delete(); java.io.File(dir(ctx), "$id-symbol-eckig.png").delete(); variants(ctx, id).forEach { it.delete() }; cache = null
     }
 
     private fun get(u: String): ByteArray {
@@ -196,7 +202,9 @@ object Themes {
         val img = j.optString("image").takeIf { it.isNotEmpty() }?.let { get(URL + it) }
         val frame = j.optJSONObject("icons")?.optString("frame")?.takeIf { it.isNotEmpty() }?.let { try { get(URL + it) } catch (_: Exception) { null } }
         val square = j.optJSONObject("icons")?.optString("frameSquare")?.takeIf { it.isNotEmpty() }?.let { try { get(URL + it) } catch (_: Exception) { null } }
-        save(ctx, j, img, frame, square)
+        val va = j.optJSONObject("icons")?.optJSONArray("variants")
+        val frames = if (va == null) null else (0 until va.length()).mapNotNull { try { get(URL + va.getString(it)) } catch (_: Exception) { null } }
+        save(ctx, j, img, frame, square, frames)
     }
 
     /** Neuere Fassungen bereits geladener Themen still nachziehen */

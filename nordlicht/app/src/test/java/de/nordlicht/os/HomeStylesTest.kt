@@ -45,7 +45,7 @@ class HomeStylesTest {
         val dir = File(System.getProperty("user.dir"), "../server/themen")
         val j = org.json.JSONObject(File(dir, "themen.json").readText()).getJSONArray("themen").let { arr -> (0 until arr.length()).map { arr.getJSONObject(it) }.first { it.getString("id") == "weihnachten" } }
         val ic = j.getJSONObject("icons")
-        Themes.save(ctx, j, File(dir, j.getString("image")).readBytes(), File(dir, ic.getString("frame")).readBytes(), File(dir, ic.getString("frameSquare")).readBytes())
+        Themes.save(ctx, j, File(dir, j.getString("image")).readBytes(), File(dir, ic.getString("frame")).readBytes(), File(dir, ic.getString("frameSquare")).readBytes(), ic.getJSONArray("variants").let { v -> (0 until v.length()).map { File(dir, v.getString(it)).readBytes() } })
         Prefs(ctx).homeBlocks = HomeBlocks.DEFAULT.toMutableList(); a.home.buildBlocks()
         Prefs(ctx).theme = "weihnachten"; Prefs(ctx).iconShape = "rund"; a.themeChanged(); shot(root, "xmas-rund")
         Prefs(ctx).iconShape = "eckig"; a.themeChanged(); shot(root, "xmas-eckig")

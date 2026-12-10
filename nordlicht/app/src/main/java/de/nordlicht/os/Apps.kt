@@ -203,7 +203,7 @@ class Apps(private val ctx: Context) {
         val ck = app.key + "|" + sizePx + "|" + style + "|" + theme.id + theme.iconVersion + prefs.iconShape
         iconCache[ck]?.let { return it }
         // Thema mit eigenen Symbolen: Unterlage aus dem Thema, Zeichen in Themenfarbe (außer „Rund pur“)
-        if (theme.iconFrame != null && style != "pur") themedFrame(theme, sizePx)?.let { frame ->
+        if (theme.iconFrame != null && style != "pur") themedFrame(theme, sizePx, app.key)?.let { frame ->
             val bmp = app.builtin?.let { b -> renderThemedBuiltin(b, frame, sizePx, theme) }
                 ?: renderThemedApp(try { app.info!!.getIcon(ctx.resources.displayMetrics.densityDpi) } catch (_: Exception) { null } ?: ctx.packageManager.defaultActivityIcon, frame, sizePx, theme)
             iconCache[ck] = bmp; return bmp
@@ -230,17 +230,23 @@ class Apps(private val ctx: Context) {
         else addOval(r, android.graphics.Path.Direction.CW)
     }
 
-    private fun themedFrame(theme: NordTheme, s: Int): Bitmap? {
+    /** Kugeln mit Schneehaube: Zeichen etwas tiefer, mitten auf die Kugel */
+    private fun glyphShift(theme: NordTheme, s: Int) = if (theme.iconFrames.size > 1 && !squareIcons) s * 0.08f else 0f
+
+    private fun themedFrame(theme: NordTheme, s: Int, appKey: String = ""): Bitmap? {
         val sq = squareIcons
-        val k = theme.iconFrame + "|" + s + "|" + theme.iconVersion + "|" + sq
-        frameCache[k]?.let { return it }
         val own = theme.iconFrame!!.replace("-symbol.png", "-symbol-eckig.png").takeIf { sq && java.io.File(it).exists() }
-        val src = try { android.graphics.BitmapFactory.decodeFile(own ?: theme.iconFrame) } catch (_: Exception) { null } ?: return null
+        // bunte Varianten (z. B. Weihnachtskugeln): jede App fest eine Farbe
+        val base = if (own == null && theme.iconFrames.size > 1) theme.iconFrames[Math.floorMod(appKey.hashCode(), theme.iconFrames.size)] else theme.iconFrame
+        val k = base + "|" + s + "|" + theme.iconVersion + "|" + sq
+        frameCache[k]?.let { return it }
+        val src = try { android.graphics.BitmapFactory.decodeFile(own ?: base) } catch (_: Exception) { null } ?: return null
         val out = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
         val c = Canvas(out); val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         // weicher Schatten unter der Unterlage
         p.color = 0x66000000; p.maskFilter = android.graphics.BlurMaskFilter(s * 0.05f, android.graphics.BlurMaskFilter.Blur.NORMAL)
         c.save(); c.translate(0f, s * 0.025f); c.drawPath(shapePath(s, s * 0.06f), p); c.restore(); p.maskFilter = null
+        p.color = 0xFFFFFFFF.toInt()   // volle Deckkraft für das Bild – sonst wirkt es blass
         if (!sq || own != null) c.drawBitmap(src, null, android.graphics.RectF(s * 0.03f, s * 0.03f, s * 0.97f, s * 0.97f), p)
         else {
             // eckig aus der runden Unterlage: Mitte vergrößert in die abgerundete Form legen
@@ -263,7 +269,8 @@ class Apps(private val ctx: Context) {
     private fun renderThemedBuiltin(b: Builtin, frame: Bitmap, s: Int, theme: NordTheme): Bitmap {
         val bmp = frame.copy(Bitmap.Config.ARGB_8888, true)
         val r = s / 2f
-        drawGlyph(Canvas(bmp), b.glyph, r, r, r * 0.42f, glyphPaint(theme, s))
+        val gy = glyphShift(theme, s)
+        drawGlyph(Canvas(bmp), b.glyph, r, r + gy, r * (if (gy > 0) 0.38f else 0.42f), glyphPaint(theme, s))
         return bmp
     }
 
@@ -291,7 +298,7 @@ class Apps(private val ctx: Context) {
         }
         // Schatten des Motivs
         val sh = g.extractAlpha(); val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99000000.toInt(); maskFilter = android.graphics.BlurMaskFilter(s * 0.03f, android.graphics.BlurMaskFilter.Blur.NORMAL) }
-        c.save(); c.clipPath(shapePath(s, r * 0.2f))
+        c.save(); c.translate(0f, glyphShift(theme, s)); c.clipPath(shapePath(s, r * 0.2f))
         c.drawBitmap(sh, 0f, s * 0.012f, sp); c.drawBitmap(g, 0f, 0f, gp); c.restore()
         sh.recycle(); g.recycle()
         return bmp

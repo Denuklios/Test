@@ -57,14 +57,21 @@
    ],
    "accent": "#FFFFD27A",
    "accent2": "#FFFF6A6A",
-   "info": "Verschneite Tannen, Lichterkette, Kugeln mit Schneehaube – und Glöckchen beim Einschalten",
+   "info": "Verschneites Haus, bunte Weihnachtskugeln mit Schnee – und Glöckchen beim Einschalten",
    "image": "weihnachten.jpg",
    "rays": false,
-   "version": 4,
+   "version": 5,
    "icons": {
     "frame": "weihnachten-symbol.png",
     "glyph": "#FFFFFFFF",
-    "frameSquare": "weihnachten-symbol-eckig.png"
+    "frameSquare": "weihnachten-symbol-eckig.png",
+    "variants": [
+     "weihnachten-kugel-rot.png",
+     "weihnachten-kugel-gold.png",
+     "weihnachten-kugel-blau.png",
+     "weihnachten-kugel-gruen.png",
+     "weihnachten-kugel-pink.png"
+    ]
    }
   },
   {

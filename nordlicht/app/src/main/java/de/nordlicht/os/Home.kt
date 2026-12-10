@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -33,6 +34,39 @@ object IconLoader {
         pool.execute {
             val b: Bitmap = try { synchronized(apps) { apps.icon(app, size, theme) } } catch (_: Exception) { return@execute }
             main.post { if (into.tag == app.key) { into.setImageBitmap(b); into.alpha = 0f; into.animate().alpha(1f).setDuration(150).start() } }
+        }
+    }
+}
+
+/** Reihe, die zentriert umbricht, wenn nicht alles nebeneinander passt */
+class FlowRow(ctx: Context) : android.view.ViewGroup(ctx) {
+    private val gap get() = Nord.dpi(context, 8)
+    override fun onMeasure(ws: Int, hs: Int) {
+        val maxW = MeasureSpec.getSize(ws)
+        var x = 0; var y = 0; var rowH = 0
+        for (i in 0 until childCount) {
+            val c = getChildAt(i); if (c.visibility == GONE) continue
+            c.measure(MeasureSpec.makeMeasureSpec(maxW, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+            if (x > 0 && x + c.measuredWidth > maxW) { x = 0; y += rowH + gap; rowH = 0 }
+            x += c.measuredWidth + gap; rowH = maxOf(rowH, c.measuredHeight)
+        }
+        setMeasuredDimension(maxW, y + rowH)
+    }
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val maxW = r - l
+        val rows = ArrayList<MutableList<View>>(); var cur = ArrayList<View>(); var x = 0
+        for (i in 0 until childCount) {
+            val c = getChildAt(i); if (c.visibility == GONE) continue
+            if (cur.isNotEmpty() && x + c.measuredWidth > maxW) { rows += cur; cur = ArrayList(); x = 0 }
+            cur += c; x += c.measuredWidth + gap
+        }
+        if (cur.isNotEmpty()) rows += cur
+        var y = 0
+        for (row in rows) {
+            val w = row.sumOf { it.measuredWidth } + gap * (row.size - 1)
+            var cx = maxOf(0, (maxW - w) / 2); val h = row.maxOf { it.measuredHeight }
+            for (c in row) { c.layout(cx, y + (h - c.measuredHeight) / 2, cx + c.measuredWidth, y + (h + c.measuredHeight) / 2); cx += c.measuredWidth + gap }
+            y += h + gap
         }
     }
 }
@@ -134,7 +168,8 @@ class HomeView(private val act: HomeActivity) : FrameLayout(act) {
     val clock = ClockView(ctx)
     private val date = ctx.text("", 17f, Nord.TEXT_DIM, Nord.light)
     private val greeting = ctx.text("", 15f, Nord.TEXT_FAINT, Nord.light)
-    private val chips = ctx.hbox().apply { gravity = Gravity.CENTER }
+    /** Wetter- und Schicht-Kärtchen: brechen in die nächste Zeile um, statt seitlich zu scrollen */
+    private val chips = FlowRow(ctx)
     private val agendaBox = ctx.vbox()
     /** Mittelbereich: Termine oben, Schnellfach fest unten – oder Ring/Blasen/Bogen */
     private val middle = FrameLayout(ctx)
@@ -145,7 +180,7 @@ class HomeView(private val act: HomeActivity) : FrameLayout(act) {
     val content = ctx.vbox()
     private val df = SimpleDateFormat("EEEE, d. MMMM", Locale.GERMAN)
 
-    private val chipScroll = android.widget.HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; isFillViewport = true; overScrollMode = View.OVER_SCROLL_NEVER }
+    private val chipScroll = FrameLayout(ctx)
     /** alle Bausteine untereinander – Reihenfolge frei wählbar */
     private val blocks = ctx.vbox()
     private val frames = LinkedHashMap<String, BlockFrame>()
@@ -163,7 +198,7 @@ class HomeView(private val act: HomeActivity) : FrameLayout(act) {
         clock.setOnClickListener { act.openClockApp() }
         date.apply { gravity = Gravity.CENTER; setOnClickListener { act.openToday() } }
         greeting.gravity = Gravity.CENTER
-        chipScroll.addView(chips, android.widget.FrameLayout.LayoutParams(MATCH, WRAP))
+        chipScroll.addView(chips, FrameLayout.LayoutParams(MATCH, WRAP))
         // Apps-Bereich: bekommt den Platz, der übrig ist – die anderen Bausteine bleiben immer ganz sichtbar
         middle.clipChildren = true
         middle.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ -> fitMiddle(bottom - top) }
@@ -460,18 +495,18 @@ class HomeView(private val act: HomeActivity) : FrameLayout(act) {
             val chip = chip()
             val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
             chip.addView(WeatherGlyph(ctx).apply { code = w.code; night = h < 7 || h >= 19 }, lp(dpi(24), dpi(24)))
-            chip.addView(ctx.text("${Math.round(w.temp)}°  " + Weather.describe(w.code).first, 14f, Nord.TEXT, Nord.regular), lp(WRAP, WRAP).apply { marginStart = dpi(8) })
+            chip.addView(ctx.text("${Math.round(w.temp)}°  " + Weather.describe(w.code).first, 14f, Nord.TEXT, Nord.regular).oneLine(), lp(WRAP, WRAP).apply { marginStart = dpi(8) })
             chip.setOnClickListener { act.openBuiltin("wetter") }
-            chips.addView(chip, lp(WRAP, WRAP).apply { marginEnd = dpi(8) })
+            chips.addView(chip, ViewGroup.MarginLayoutParams(WRAP, WRAP))
         }
         val items = Agenda.cached()
         Agenda.shiftToday(items)?.let { s ->
             val chip = chip()
             chip.addView(GlyphView(ctx, if (s.shift == "Nacht") "mond" else if (s.shift == "Frei" || s.shift == "Urlaub") "stern" else "sonne", t.accent), lp(dpi(18), dpi(18)))
             val label = if (s.allDay) s.shift!! else s.shift + " " + Agenda.timeLabel(s)
-            chip.addView(ctx.text(label, 14f, Nord.TEXT, Nord.regular), lp(WRAP, WRAP).apply { marginStart = dpi(8) })
+            chip.addView(ctx.text(label, 14f, Nord.TEXT, Nord.regular).oneLine(), lp(WRAP, WRAP).apply { marginStart = dpi(8) })
             chip.setOnClickListener { Agenda.open(ctx, s) }
-            chips.addView(chip, lp(WRAP, WRAP))
+            chips.addView(chip, ViewGroup.MarginLayoutParams(WRAP, WRAP))
         }
         agendaBox.removeAllViews()
         termineAutoHidden = false
