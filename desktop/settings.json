@@ -1,19 +1,19 @@
 {
   "version": "1.0.0",
   "publisher": "Wunsch-Fabrik",
-  "licenseServer": "https://studio.wunsch-fabrik.dk",
+  "licenseServer": "https://www.wunsch-fabrik.dk/software/lizenz",
   "trialDays": 14,
   "buyUrl": {
-    "stick": "",
-    "fraes": "",
-    "laser": ""
+    "stick": "https://www.wunsch-fabrik.dk/software/#preise",
+    "fraes": "https://www.wunsch-fabrik.dk/software/#preise",
+    "laser": "https://www.wunsch-fabrik.dk/software/#preise"
   },
-  "homepage": "https://wunsch-fabrik.dk",
+  "homepage": "https://www.wunsch-fabrik.dk/software/",
   "copyright": "© Wunsch-Fabrik (CVR 46733428)",
   "renewUrl": {
-    "stick": "",
-    "fraes": "",
-    "laser": ""
+    "stick": "https://www.wunsch-fabrik.dk/software/#preise",
+    "fraes": "https://www.wunsch-fabrik.dk/software/#preise",
+    "laser": "https://www.wunsch-fabrik.dk/software/#preise"
   },
   "released": ""
 }
