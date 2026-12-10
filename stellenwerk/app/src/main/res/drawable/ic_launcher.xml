@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#0E1A24" android:pathData="M0,0h108v108h-108z"/>
+    <!-- Klemmbrett -->
+    <path android:fillColor="#3FC1C9" android:pathData="M32,28h44a4,4 0,0 1,4 4v48a4,4 0,0 1,-4 4h-44a4,4 0,0 1,-4 -4v-48a4,4 0,0 1,4 -4z"/>
+    <path android:fillColor="#0E1A24" android:pathData="M35,35h38v42h-38z"/>
+    <path android:fillColor="#3FC1C9" android:pathData="M44,22h20a3,3 0,0 1,3 3v7h-26v-7a3,3 0,0 1,3 -3z"/>
+    <!-- Haken -->
+    <path android:fillColor="#FFC857" android:pathData="M40,56l5,-5 6,6 13,-13 5,5 -18,18z"/>
+    <!-- Welle -->
+    <path android:fillColor="#3FC1C9" android:pathData="M28,90q6,-5 13,0t13,0t13,0t13,0v4q-6,5 -13,0t-13,0t-13,0t-13,0z"/>
+</vector>
