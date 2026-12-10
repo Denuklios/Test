@@ -39,7 +39,7 @@ if (!reduced) {
   gsap.ticker.lagSmoothing(0);
   $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (ev) => {
     const id = a.getAttribute('href');
-    if (id.length < 2) return;
+    if (id.length < 2 || a.dataset.download || a.dataset.buy) return;   // Test-/Kauf-Knöpfe öffnen ein Fenster (links.js)
     const el = document.getElementById(id.slice(1));
     if (!el) return;
     ev.preventDefault();
@@ -158,7 +158,7 @@ if (cLaser) {
   const m = $('[data-meter="laser"]', cLaser);
   const n = $('.m-n', m), tot = $('.m-t', m), bar = $('.bar i', m);
   const la = initLaser({
-    canvas: $('.cv-laser', cLaser), motifUrl: `${B}media/motif.png`, woodUrl: `${B}media/wood.jpg`,
+    canvas: $('.cv-laser', cLaser), motifUrl: `${B}media/motif.png`, woodUrl: `${B}media/birch.jpg`,
     onProgress: (p, row, rows) => { n.textContent = nf.format(row); tot.textContent = nf.format(rows); bar.style.transform = `scaleX(${p})`; },
   });
   sceneScroll(cLaser, (p) => la.set(p));

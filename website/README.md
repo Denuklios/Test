@@ -26,13 +26,24 @@ Die drei `index.html` werden erzeugt – **nicht von Hand ändern**. Texte stehe
 python3 website-quelle/build.py
 ```
 
-## Kauf- und Download-Links eintragen
+## Testen (Download) und Kaufen
 
-Nur an **einer** Stelle: oben in `links.js`, im Block `LINKS`:
-- `buy`: die Kauf-Links von Lemon Squeezy je Programm
-- `download`: die Links zu den Installern (z. B. GitHub-Release oder eigene Download-Seite)
+**Kostenlos testen:** Die Knöpfe öffnen ein Fenster und laden den passenden Installer für das Betriebssystem
+(Windows `.exe`, Mac `.dmg`, Linux `.AppImage`) aus `/software/download/`. Auf dem Handy erscheint der Hinweis,
+die Seite am Computer zu öffnen. Die Installer baut der GitHub-Ablauf **„Programme bauen und hochladen“**
+(`.github/workflows/programme-bauen.yml`): von Hand starten oder `[programme]` in die Commit-Nachricht schreiben.
+Er nimmt FräsStudio/LaserStudio/Desktop-Hülle vom Zweig `ccr-fcb45d70-uyytid` und das neueste StickStudio vom
+Zweig `claude/stick-software-wilkom-hatch-776cwy`.
 
-Die Links gelten automatisch für Deutsch, Englisch und Dänisch. Solange ein Link leer ist, springt der Knopf zu den Preisen.
+**Kaufen:** Solange in `links.js` unter `LINKS.buy` kein Link eines Zahlungsanbieters steht, öffnet „kaufen“ das
+eigene Bestellformular:
+1. Der Kunde bestellt (Name, E-Mail, Rechnungsadresse, Kaufbedingungen bestätigt) und bekommt eine Bestätigung.
+2. Du bekommst eine E-Mail an hej@wunsch-fabrik.dk und schickst die Rechnung.
+3. Nach Zahlungseingang in der Lizenzverwaltung (`/software/lizenz/` → **Bestellungen**) auf
+   **„Bezahlt – Schlüssel senden“** klicken. Die Lizenz wird angelegt und der Schlüssel samt Download-Link verschickt.
+
+Mit einem Zahlungsanbieter (z. B. Lemon Squeezy) trägst du dessen Kauf-Links in `LINKS.buy` ein. Dann gehen die
+Knöpfe direkt zur Kasse, der Webhook (`/software/lizenz/webhook.php`) legt die Schlüssel automatisch an.
 
 ## Videos
 

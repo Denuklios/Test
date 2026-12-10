@@ -82,6 +82,14 @@ if ($a !== '') {
                 lic_q('DELETE FROM lic_licenses WHERE id = ?', 'i', $lic['id']);
                 lic_log('geloescht', $lic['lkey']);
                 lic_json(['ok' => true]);
+            case 'orders':
+                lic_json(['ok' => true, 'rows' => lic_q('SELECT o.*, l.lkey FROM lic_orders o LEFT JOIN lic_licenses l ON l.id = o.license_id ORDER BY o.done > 0, o.created DESC LIMIT 200')]);
+            case 'order_paid':
+                $lic = lic_order_paid($b['id'] ?? 0);
+                lic_json(['ok' => true, 'lic' => $lic]);
+            case 'order_delete':
+                lic_q('DELETE FROM lic_orders WHERE id = ? AND done = 0', 'i', (int)($b['id'] ?? 0));
+                lic_json(['ok' => true]);
             case 'settings':
                 if (isset($b['ls_secret'])) lic_set_setting('ls_secret', trim($b['ls_secret']));
                 if (isset($b['ls_variants'])) lic_set_setting('ls_variants', trim($b['ls_variants']));
@@ -176,6 +184,12 @@ pre{background:var(--pan2);border:1px solid var(--line);border-radius:8px;paddin
   <div class="stats" id="stats"></div>
 
   <div class="card">
+    <h2>Bestellungen von der Verkaufsseite</h2>
+    <p class="mut" style="margin-top:-4px">Rechnung an den Kunden schicken. Wenn bezahlt ist: „Bezahlt – Schlüssel senden“. Die Lizenz wird angelegt und der Schlüssel per E-Mail verschickt.</p>
+    <div style="overflow:auto"><table><thead><tr><th>Nr.</th><th>Programm</th><th>Kunde</th><th class="hide-m">Rechnungsadresse</th><th>Status</th></tr></thead><tbody id="orders"></tbody></table></div>
+  </div>
+
+  <div class="card">
     <h2>Neue Lizenz</h2>
     <form id="nf">
       <div class="grid">
@@ -250,6 +264,26 @@ pre{background:var(--pan2);border:1px solid var(--line);border-radius:8px;paddin
       <td>${esc(l.name || '')}<br><span class="mut">${esc(l.email || '')}</span></td><td class="hide-m">${l.used} / ${l.max_devices}</td><td class="hide-m">${day(l.updates_until)}</td><td>${status(l)}</td></tr>`).join('')
       || '<tr><td colspan="6" class="mut">Noch keine Lizenzen.</td></tr>';
   }
+  const onr = (o) => 'WF-' + new Date(+o.created).getFullYear() + '-' + String(o.id).padStart(4, '0');
+  async function orders() {
+    const d = await api('orders');
+    $('#orders').innerHTML = d.rows.map((o) => `<tr><td class="key" style="white-space:nowrap">${onr(o)}<br><span class="mut">${dt(o.created)}</span></td>
+      <td><span class="tag ${o.product}">${P[o.product]}</span><br><b>${esc(o.price)}</b></td>
+      <td>${esc(o.name)}${o.company ? '<br>' + esc(o.company) : ''}<br><a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('Rechnung ' + onr(o))}">${esc(o.email)}</a>${o.vat ? '<br><span class="mut">USt/CVR: ' + esc(o.vat) + '</span>' : ''}</td>
+      <td class="hide-m" style="white-space:pre-line">${esc(o.address)}${o.country ? '\n' + esc(o.country) : ''}</td>
+      <td>${+o.done ? `<span class="st-ok">bezahlt · Schlüssel gesendet</span><br><span class="key mut">${esc(o.lkey || '')}</span>`
+        : `<button class="btn sm pri" data-paid="${o.id}">Bezahlt – Schlüssel senden</button> <button class="btn sm" data-odel="${o.id}">Löschen</button>`}</td></tr>`).join('')
+      || '<tr><td colspan="5" class="mut">Noch keine Bestellungen.</td></tr>';
+  }
+  $('#orders').onclick = async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    try {
+      if (b.dataset.paid) { if (!confirm('Zahlung erhalten? Dann wird die Lizenz angelegt und der Schlüssel an den Kunden geschickt.')) return; b.disabled = true; const d = await api('order_paid', { id: +b.dataset.paid }); toast('Schlüssel gesendet: ' + d.lic.lkey); load(); }
+      if (b.dataset.odel) { if (!confirm('Bestellung löschen?')) return; await api('order_delete', { id: +b.dataset.odel }); toast('Gelöscht'); }
+      orders();
+    } catch (err) { toast(err.message, true); b.disabled = false; }
+  };
+  orders().catch((e) => toast(e.message, true));
   let qt; $('#q').oninput = () => { clearTimeout(qt); qt = setTimeout(load, 250); };
   $('#list').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) open(+tr.dataset.id); };
 

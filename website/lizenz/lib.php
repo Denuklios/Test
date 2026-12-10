@@ -93,6 +93,23 @@ function lic_tables($db) {
         k VARCHAR(64) PRIMARY KEY,
         v TEXT NOT NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->query("CREATE TABLE IF NOT EXISTS lic_orders (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        product VARCHAR(16) NOT NULL,
+        name VARCHAR(200) NOT NULL DEFAULT '',
+        email VARCHAR(200) NOT NULL DEFAULT '',
+        company VARCHAR(200) NOT NULL DEFAULT '',
+        vat VARCHAR(40) NOT NULL DEFAULT '',
+        address TEXT,
+        country VARCHAR(60) NOT NULL DEFAULT '',
+        lang VARCHAR(4) NOT NULL DEFAULT 'de',
+        price VARCHAR(20) NOT NULL DEFAULT '',
+        ip VARCHAR(64) NOT NULL DEFAULT '',
+        created BIGINT NOT NULL,
+        done BIGINT NOT NULL DEFAULT 0,
+        license_id INT NOT NULL DEFAULT 0,
+        INDEX idx_created (created)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->query("CREATE TABLE IF NOT EXISTS lic_log (
         id INT AUTO_INCREMENT PRIMARY KEY,
         at BIGINT NOT NULL,
@@ -348,11 +365,11 @@ function lic_mail_key($lic) {
     $base = LIC_SHOP . ($lang === 'de' ? '' : $lang . '/');
     $T = [
         'de' => ["Dein Lizenzschlüssel für $prog",
-            "Hallo" . ($hi ? " $hi" : '') . ",\n\nvielen Dank für deinen Kauf von $prog!\n\nDein Lizenzschlüssel:\n\n    {$lic['lkey']}\n\nSo geht's:\n1. $prog herunterladen und installieren: $base\n2. Programm starten → „Lizenz“ → Schlüssel eingeben → „Aktivieren“.\n\nDie Lizenz gilt dauerhaft auf {$lic['max_devices']} Geräten. Updates sind bis $upd inklusive.\nEin Gerät gibst du im Programm unter „Lizenz“ → „Dieses Gerät freigeben“ wieder frei.\n\nFragen? Einfach auf diese E-Mail antworten.\n\nViele Grüße\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Danmark · CVR 46733428\n"],
+            "Hallo" . ($hi ? " $hi" : '') . ",\n\nvielen Dank für deinen Kauf von $prog!\n\nDein Lizenzschlüssel:\n\n    {$lic['lkey']}\n\nSo geht's:\n1. $prog herunterladen und installieren: {$base}?download={$lic['product']}\n2. Programm starten → „Lizenz“ → Schlüssel eingeben → „Aktivieren“.\n\nDie Lizenz gilt dauerhaft auf {$lic['max_devices']} Geräten. Updates sind bis $upd inklusive.\nEin Gerät gibst du im Programm unter „Lizenz“ → „Dieses Gerät freigeben“ wieder frei.\n\nFragen? Einfach auf diese E-Mail antworten.\n\nViele Grüße\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Danmark · CVR 46733428\n"],
         'en' => ["Your license key for $prog",
-            "Hello" . ($hi ? " $hi" : '') . ",\n\nthank you for buying $prog!\n\nYour license key:\n\n    {$lic['lkey']}\n\nHow to start:\n1. Download and install $prog: $base\n2. Start the program → “License” → enter the key → “Activate”.\n\nThe license is perpetual on {$lic['max_devices']} devices. Updates are included until $upd.\nYou can release a device in the program under “License” → “Release this device”.\n\nQuestions? Just reply to this email.\n\nBest regards\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Denmark · CVR 46733428\n"],
+            "Hello" . ($hi ? " $hi" : '') . ",\n\nthank you for buying $prog!\n\nYour license key:\n\n    {$lic['lkey']}\n\nHow to start:\n1. Download and install $prog: {$base}?download={$lic['product']}\n2. Start the program → “License” → enter the key → “Activate”.\n\nThe license is perpetual on {$lic['max_devices']} devices. Updates are included until $upd.\nYou can release a device in the program under “License” → “Release this device”.\n\nQuestions? Just reply to this email.\n\nBest regards\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Denmark · CVR 46733428\n"],
         'da' => ["Din licensnøgle til $prog",
-            "Hej" . ($hi ? " $hi" : '') . ",\n\ntak for dit køb af $prog!\n\nDin licensnøgle:\n\n    {$lic['lkey']}\n\nSådan kommer du i gang:\n1. Hent og installer $prog: $base\n2. Start programmet → „Licens“ → indtast nøglen → „Aktivér“.\n\nLicensen gælder permanent på {$lic['max_devices']} enheder. Opdateringer er inkluderet til $upd.\nDu frigiver en enhed i programmet under „Licens“ → „Frigiv denne enhed“.\n\nSpørgsmål? Svar blot på denne e-mail.\n\nVenlig hilsen\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Danmark · CVR 46733428\n"],
+            "Hej" . ($hi ? " $hi" : '') . ",\n\ntak for dit køb af $prog!\n\nDin licensnøgle:\n\n    {$lic['lkey']}\n\nSådan kommer du i gang:\n1. Hent og installer $prog: {$base}?download={$lic['product']}\n2. Start programmet → „Licens“ → indtast nøglen → „Aktivér“.\n\nLicensen gælder permanent på {$lic['max_devices']} enheder. Opdateringer er inkluderet til $upd.\nDu frigiver en enhed i programmet under „Licens“ → „Frigiv denne enhed“.\n\nSpørgsmål? Svar blot på denne e-mail.\n\nVenlig hilsen\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Danmark · CVR 46733428\n"],
     ];
     [$subject, $body] = $T[$lang] ?? $T['de'];
     $headers = "From: Wunsch-Fabrik.dk <hej@wunsch-fabrik.dk>\r\nReply-To: hej@wunsch-fabrik.dk\r\n"
@@ -360,6 +377,70 @@ function lic_mail_key($lic) {
     $ok = @mail($lic['email'], '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers, '-f hej@wunsch-fabrik.dk');
     lic_log($ok ? 'mail' : 'mail-fehler', $lic['lkey'] . ' → ' . $lic['email']);
     return $ok;
+}
+
+/* ─── Bestellung ohne Zahlungsanbieter: Kunde bestellt, Wunsch-Fabrik schickt Rechnung, nach Zahlung den Schlüssel ─── */
+
+const LIC_PRICES = ['stick' => '199 €', 'fraes' => '129 €', 'laser' => '59 €'];
+const LIC_ORDER_MAIL = 'hej@wunsch-fabrik.dk';
+
+function lic_mail($to, $subject, $body, $replyTo = LIC_ORDER_MAIL) {
+    $headers = "From: Wunsch-Fabrik.dk <hej@wunsch-fabrik.dk>\r\nReply-To: $replyTo\r\n"
+        . "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n";
+    return @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers, '-f hej@wunsch-fabrik.dk');
+}
+
+function lic_order($b, $ip = '') {
+    $clip = fn($v, $n) => mb_substr(trim(str_replace(["\r", "\0"], '', (string)($v ?? ''))), 0, $n);
+    $product = (string)($b['product'] ?? '');
+    $lang = in_array($b['lang'] ?? '', ['de', 'en', 'da'], true) ? $b['lang'] : 'de';
+    $name = $clip($b['name'] ?? '', 200); $email = $clip($b['email'] ?? '', 200);
+    $company = $clip($b['company'] ?? '', 200); $vat = $clip($b['vat'] ?? '', 40);
+    $address = $clip($b['address'] ?? '', 500); $country = $clip($b['country'] ?? '', 60);
+    if (!isset(LIC_PRODUCTS[$product])) return ['ok' => false, 'error' => 'product'];
+    if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $address === '') return ['ok' => false, 'error' => 'fields'];
+    if (empty($b['terms'])) return ['ok' => false, 'error' => 'terms'];
+    if (!empty($b['website'])) return ['ok' => true];   // Falle für Spam-Programme
+    // höchstens 5 Bestellungen je Stunde und Adresse
+    $n = lic_one('SELECT COUNT(*) c FROM lic_orders WHERE ip = ? AND created > ?', 'si', $ip, lic_now() - 3600000);
+    if ($n && (int)$n['c'] >= 5) return ['ok' => false, 'error' => 'rate'];
+    $price = LIC_PRICES[$product];
+    lic_q('INSERT INTO lic_orders (product, name, email, company, vat, address, country, lang, price, ip, created) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+        'ssssssssssi', $product, $name, $email, $company, $vat, $address, $country, $lang, $price, $ip, lic_now());
+    $id = lic_db()->insert_id;
+    $nr = 'WF-' . date('Y') . '-' . str_pad((string)$id, 4, '0', STR_PAD_LEFT);
+    $prog = LIC_PRODUCTS[$product]['name'];
+    lic_log('bestellung', "$nr $prog → $email");
+    // an Wunsch-Fabrik
+    lic_mail(LIC_ORDER_MAIL, "Neue Bestellung $nr: $prog ($price)",
+        "Neue Bestellung über www.wunsch-fabrik.dk/software/\n\nNummer: $nr\nProgramm: $prog\nPreis: $price (inkl. MwSt.)\n\nName: $name\nE-Mail: $email\n"
+        . ($company !== '' ? "Firma: $company\n" : '') . ($vat !== '' ? "USt-/CVR-Nr.: $vat\n" : '')
+        . "Adresse:\n$address\n" . ($country !== '' ? "Land: $country\n" : '') . "Sprache: $lang\n\n"
+        . "So geht's weiter:\n1. Rechnung an $email schicken.\n2. Nach Zahlungseingang in der Lizenzverwaltung unter „Bestellungen“ auf „Bezahlt – Schlüssel senden“ klicken:\n   " . LIC_SHOP . "lizenz/\n", $email);
+    // Bestätigung an den Kunden
+    $T = [
+        'de' => ["Deine Bestellung $nr: $prog",
+            "Hallo $name,\n\nvielen Dank für deine Bestellung!\n\nBestellnummer: $nr\nProgramm: $prog (Lizenz für 2 Geräte, 1 Jahr Updates inklusive)\nPreis: $price inkl. MwSt.\n\nSo geht es weiter:\n1. Du bekommst von uns in Kürze (in der Regel innerhalb eines Werktags) die Rechnung mit den Zahlungsdaten.\n2. Sobald die Zahlung da ist, schicken wir dir deinen Lizenzschlüssel per E-Mail.\n\nBis dahin kannst du $prog als Testversion mit allen Funktionen nutzen:\n" . LIC_SHOP . "\n\nFragen? Einfach auf diese E-Mail antworten.\n\nViele Grüße\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Danmark · CVR 46733428\n"],
+        'en' => ["Your order $nr: $prog",
+            "Hello $name,\n\nthank you for your order!\n\nOrder number: $nr\nProgram: $prog (license for 2 devices, 1 year of updates included)\nPrice: $price incl. VAT\n\nWhat happens next:\n1. We will send you the invoice with the payment details shortly (usually within one business day).\n2. As soon as your payment arrives, we email you your license key.\n\nUntil then you can use $prog as a full-featured trial:\n" . LIC_SHOP . "en/\n\nQuestions? Just reply to this email.\n\nBest regards\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Denmark · CVR 46733428\n"],
+        'da' => ["Din bestilling $nr: $prog",
+            "Hej $name,\n\ntak for din bestilling!\n\nOrdrenummer: $nr\nProgram: $prog (licens til 2 enheder, 1 års opdateringer inkluderet)\nPris: $price inkl. moms\n\nSådan fortsætter det:\n1. Du får snart fakturaen med betalingsoplysningerne fra os (som regel inden for en hverdag).\n2. Så snart betalingen er modtaget, sender vi dig din licensnøgle på e-mail.\n\nIndtil da kan du bruge $prog som prøveversion med alle funktioner:\n" . LIC_SHOP . "da/\n\nSpørgsmål? Svar blot på denne e-mail.\n\nVenlig hilsen\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Danmark · CVR 46733428\n"],
+    ];
+    [$sub, $body] = $T[$lang];
+    lic_mail($email, $sub, $body);
+    return ['ok' => true, 'order' => $nr];
+}
+
+/** Bestellung bezahlt: Lizenz anlegen, Schlüssel schicken, Bestellung abhaken */
+function lic_order_paid($id) {
+    $o = lic_one('SELECT * FROM lic_orders WHERE id = ?', 'i', (int)$id);
+    if (!$o) throw new Exception('Bestellung nicht gefunden');
+    if ($o['done']) return lic_by_id($o['license_id']);
+    $nr = 'WF-' . date('Y', (int)floor($o['created'] / 1000)) . '-' . str_pad((string)$o['id'], 4, '0', STR_PAD_LEFT);
+    $lic = lic_create($o['product'], $o['name'], $o['email'], 2, trim($o['company'] . ' ' . $o['vat']), $nr, $o['lang']);
+    lic_q('UPDATE lic_orders SET done = ?, license_id = ? WHERE id = ?', 'iii', lic_now(), (int)$lic['id'], (int)$o['id']);
+    lic_mail_key($lic);
+    return $lic;
 }
 
 function lic_json($data, $code = 200) {

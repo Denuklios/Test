@@ -225,7 +225,7 @@ def page(T):
     </a>
     <nav class="nav" aria-label="{e(T['menu'])}">{nav}</nav>
     <div class="lang" aria-label="{e(T['choose_lang'])}">{langs}</div>
-    <a class="btn solid sm" href="#{idp}"><span class="long">{e(T['nav_cta'])}</span><span class="short">{e(T['nav_cta_short'])}</span></a>
+    <a class="btn solid sm" href="#{idp}" data-download="all"><span class="long">{e(T['nav_cta'])}</span><span class="short">{e(T['nav_cta_short'])}</span></a>
   </div>
 </header>
 
@@ -242,7 +242,7 @@ def page(T):
       <div class="hero-bottom">
         <p class="lead">{e(T['hero_lead'])}</p>
         <div class="cta">
-          <a class="btn solid lg" href="#{idp}">{e(T['hero_cta1'])}</a>
+          <a class="btn solid lg" href="#{idp}" data-download="all">{e(T['hero_cta1'])}</a>
           <a class="btn line lg" href="#stickstudio">{e(T['hero_cta2'])} <span aria-hidden="true">↓</span></a>
         </div>
         <ul class="trust mono">{trust}</ul>

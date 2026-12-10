@@ -1,0 +1,104 @@
+# Baut die Installer (Windows .exe, Mac .dmg, Linux .AppImage) von StickStudio, FräsStudio und LaserStudio (14 Tage Testzeit, Lizenz über
+# www.wunsch-fabrik.dk/software/lizenz) und lädt sie nach www.wunsch-fabrik.dk/software/download/.
+# Läuft bei einem Push mit „[programme]“ in der Beschreibung oder von Hand.
+# Quellen: desktop/, fraesstudio/, laserstudio/ vom Zweig ccr-fcb45d70-uyytid, StickStudio vom Zweig
+# claude/stick-software-wilkom-hatch-776cwy (neuester Stand).
+name: Programme bauen und hochladen
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/stoic-tesla-r3kqac']
+
+concurrency:
+  group: webspace-upload
+  cancel-in-progress: false
+
+jobs:
+  bauen:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[programme]')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, flag: --win, pat: 'win-x64.exe', ext: '-setup.exe' }
+          - { os: macos-latest, flag: --mac, pat: 'mac-universal.dmg', ext: '.dmg' }
+          - { os: ubuntu-latest, flag: --linux, pat: 'linux-x86_64.AppImage', ext: '.AppImage' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: ccr-fcb45d70-uyytid, path: src }
+      - uses: actions/checkout@v4
+        with: { ref: claude/stick-software-wilkom-hatch-776cwy, path: stick }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Neuestes StickStudio übernehmen
+        shell: bash
+        run: |
+          set -e
+          cd src/stickstudio
+          rm -rf css js fonts docs index.html
+          for f in css js fonts docs index.html; do cp -r "../../stick/$f" .; done
+      - name: Installer bauen
+        shell: bash
+        working-directory: src/desktop
+        run: |
+          set -e
+          npm ci --no-audit --no-fund
+          for p in stick fraes laser; do node build.js $p ${{ matrix.flag }}; done
+          ls -la dist
+          mkdir -p ../../out
+          for p in stick fraes laser; do cp dist/${p}studio-*-${{ matrix.pat }} ../../out/${p}studio${{ matrix.ext }}; done
+          ls -la ../../out
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with: { name: 'installer-${{ matrix.os }}', path: out/*, retention-days: 3 }
+
+  hochladen:
+    needs: bauen
+    if: always() && needs.bauen.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'installer-*', merge-multiple: true, path: _upload }
+      - name: Prüfsummen und Versionsdatei
+        run: |
+          set -e
+          cd _upload
+          ls *.exe >/dev/null   # ohne Windows-Installer nichts hochladen
+          sha256sum *.exe *.dmg *.AppImage 2>/dev/null > SHA256SUMS.txt || true
+          printf '{"built":"%s","files":{' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > version.json
+          first=1; for f in *.exe *.dmg *.AppImage; do [ -f "$f" ] || continue; [ $first = 1 ] || printf ',' >> version.json; first=0; printf '"%s":%s' "$f" "$(stat -c %s "$f")" >> version.json; done
+          printf '}}\n' >> version.json
+          cat version.json; ls -la
+      - name: Per SFTP hochladen
+        env:
+          SFTP_HOST: ${{ secrets.FTP_SERVER }}
+          SFTP_USER: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SFTP_DIR: ${{ secrets.FTP_DIR }}
+        run: |
+          set -e
+          sudo apt-get -qq update && sudo apt-get -qq install -y lftp >/dev/null
+          CONN="set sftp:auto-confirm yes; set net:max-retries 3; set net:timeout 60; set net:reconnect-interval-base 5; open -u '$SFTP_USER' --env-password 'sftp://$SFTP_HOST'"
+          FOUND=""
+          if [ -n "$SFTP_DIR" ]; then CANDS="$SFTP_DIR"; else
+            LIST=$(lftp -e "$CONN; cls -1 webroots/ webroots/by-route/; bye" 2>/dev/null | sed 's#/*$##; s#@$##' || true)
+            CANDS="$LIST httpd.www ."
+          fi
+          for c in $CANDS; do
+            if lftp -e "$CONN; cls -1 '$c/db_config.php'; bye" 2>/dev/null | grep -q 'db_config.php'; then FOUND="$c"; break; fi
+          done
+          [ -n "$FOUND" ] || { echo "::error::Website-Ordner nicht gefunden."; exit 1; }
+          echo "Ziel: $FOUND/software/download"
+          timeout 1500 lftp -e "$CONN; mkdir -p -f '$FOUND/software/download'; mirror --reverse --no-perms --parallel=3 --verbose=1 ./_upload/ '$FOUND/software/download'; bye"
+      - name: Online prüfen
+        run: |
+          sleep 5
+          for f in stickstudio-setup.exe fraesstudio-setup.exe laserstudio-setup.exe; do
+            size=$(curl -sI --max-time 30 "https://www.wunsch-fabrik.dk/software/download/$f" | grep -i '^content-length' | tr -dc 0-9)
+            echo "$f: $size Bytes"; [ "${size:-0}" -gt 50000000 ] || exit 1
+          done

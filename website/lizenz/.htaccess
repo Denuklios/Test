@@ -4,6 +4,7 @@ DirectoryIndex admin.php
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteRule ^api/license/(activate|check|deactivate|ping)/?$ api.php?a=$1 [L,QSA]
+  RewriteRule ^api/order/?$ api.php?a=order [L,QSA]
 </IfModule>
 <FilesMatch "^(lib|config)\.php$">
   Require all denied
