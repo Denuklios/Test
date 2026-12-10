@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 const MW = 640, MH = 320;         // Auflösung der Höhenkarte
 const BW = 2.2, BH = 1.1, BD = .22; // Blockmaße (Welt)
-const DEPTH = .07;                 // Frästiefe
+const DEPTH = .03;                 // Frästiefe
 
 export function initMill({ root, canvas, woodUrl, word, onProgress }) {
   let renderer;
@@ -18,9 +18,9 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(32, 1, .1, 50);
 
-  scene.add(new THREE.HemisphereLight(0xfff3e6, 0x2a2420, 1.1));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.6);
-  sun.position.set(-1.6, 2.2, 2.4); sun.castShadow = true;
+  scene.add(new THREE.HemisphereLight(0xfff3e6, 0x2a2420, .6));
+  const sun = new THREE.DirectionalLight(0xfff4e8, 3.4);
+  sun.position.set(-1.8, 2.6, 1.9); sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -1.6, right: 1.6, top: 1.2, bottom: -1.2, near: .5, far: 8 });
   sun.shadow.bias = -.0004; sun.shadow.normalBias = .01;
@@ -32,6 +32,17 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
   const hX = hC.getContext('2d'); hX.fillStyle = '#fff'; hX.fillRect(0, 0, MW, MH);
   const hImg = hX.getImageData(0, 0, MW, MH);
   const cC = document.createElement('canvas'); cC.width = MW; cC.height = MH;
+  const sC = document.createElement('canvas'); sC.width = MW; sC.height = MH; const sX = sC.getContext('2d');
+  const dC = document.createElement('canvas'); dC.width = MW; dC.height = MH; const dX = dC.getContext('2d');
+  const iC = document.createElement('canvas'); iC.width = MW; iC.height = MH; const iX = iC.getContext('2d');
+  const pkC = document.createElement('canvas'); pkC.width = MW; pkC.height = MH; const pkX = pkC.getContext('2d');
+  const floorC = document.createElement('canvas'); floorC.width = MW; floorC.height = MH; const flX = floorC.getContext('2d');
+  function makeFloor() {
+    flX.fillStyle = '#a8764a'; flX.fillRect(0, 0, MW, MH);
+    if (base) { flX.save(); flX.globalAlpha = .35; flX.filter = 'blur(3px)'; flX.drawImage(base, 0, 0, MW, MH); flX.restore(); }
+    flX.fillStyle = 'rgba(110,62,25,.13)';
+    for (let y = 0; y < MH; y += 4) flX.fillRect(0, y, MW, 1.4);   // Fräsrillen der Zickzack-Bahn
+  }
   const cX = cC.getContext('2d');
   const hTex = new THREE.CanvasTexture(hC); hTex.colorSpace = THREE.NoColorSpace;
   const cTex = new THREE.CanvasTexture(cC); cTex.colorSpace = THREE.SRGBColorSpace;
@@ -43,14 +54,15 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
     roughness: .72, metalness: 0, flatShading: true,
   });
   const top = new THREE.Mesh(topGeo, topMat);
-  top.position.z = 0; top.castShadow = false; top.receiveShadow = true;  // eigener Schattenwurf der Fläche kostet viel, bringt kaum etwas
+  top.position.z = 0; top.castShadow = false; top.receiveShadow = true;   // Wandschatten stehen in der Farbkarte (günstiger)
   top.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, displacementMap: hTex, displacementScale: DEPTH, displacementBias: -DEPTH });
   const blk = new THREE.Group(); blk.add(top);
   // Seitenwände
   const woodTex = new THREE.TextureLoader().load(woodUrl, (t) => { paintBase(t.image); });
   woodTex.colorSpace = THREE.SRGBColorSpace;
   const sideMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: .8, color: 0xd8b48a });
-  const box = new THREE.Mesh(new THREE.BoxGeometry(BW, BH, BD), sideMat);
+  // Oberseite des Blocks weglassen – sonst verdeckt sie den Boden der Fräsungen
+  const box = new THREE.Mesh(new THREE.BoxGeometry(BW, BH, BD), [sideMat, sideMat, sideMat, sideMat, new THREE.MeshBasicMaterial({ visible: false }), sideMat]);
   box.position.z = -BD / 2 - .0005; box.castShadow = true; box.receiveShadow = true; blk.add(box);
   blk.rotation.x = -Math.PI / 2; scene.add(blk);
   // Maschinentisch (Nutentisch)
@@ -150,8 +162,9 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
   }
 
   let base = null;
+  makeFloor();
   function paintBase(im) {
-    base = im;
+    base = im; makeFloor();
     cX.drawImage(im, 0, 0, cC.width, cC.height);
     cTex.needsUpdate = true;
     carved = 0; carve(want);
@@ -171,11 +184,23 @@ export function initMill({ root, canvas, woodUrl, word, onProgress }) {
     for (let i = lo; i < hi; i++) { const q = order[i] * 4; d[q] = d[q + 1] = d[q + 2] = v; }
     hX.putImageData(hImg, 0, 0);
     // Farbkarte: Taschengrund dunkler, mit Fräsrillen
-    cX.save();
+    // Tasche (weiß) = Umkehrung der Höhenkarte
+    iX.globalCompositeOperation = 'source-over'; iX.fillStyle = '#fff'; iX.fillRect(0, 0, MW, MH);
+    iX.globalCompositeOperation = 'difference'; iX.drawImage(hC, 0, 0);
+    // Oberfläche: Holz × Höhenkarte (Tasche schwarz)
+    cX.save(); cX.globalCompositeOperation = 'source-over';
     if (base) cX.drawImage(base, 0, 0, cC.width, cC.height);
-    cX.globalCompositeOperation = 'multiply'; cX.globalAlpha = .42;
-    cX.drawImage(hC, 0, 0, cC.width, cC.height);
-    cX.restore();
+    cX.globalCompositeOperation = 'multiply'; cX.drawImage(hC, 0, 0); cX.restore();
+    // Taschengrund: frisch gefrästes, helleres Holz mit Fräsrillen × Tasche, dazuaddieren
+    pkX.globalCompositeOperation = 'source-over'; pkX.drawImage(floorC, 0, 0);
+    pkX.globalCompositeOperation = 'multiply'; pkX.drawImage(iC, 0, 0);
+    cX.save(); cX.globalCompositeOperation = 'lighter'; cX.drawImage(pkC, 0, 0); cX.restore();
+    // Schatten der Taschenwände (Licht von links vorn): Taschengrund, dessen Nachbar zum Licht hin noch Oberfläche ist
+    sX.globalCompositeOperation = 'source-over'; sX.drawImage(iC, 0, 0);
+    sX.globalCompositeOperation = 'multiply'; sX.drawImage(hC, 11, -7); sX.drawImage(hC, 6, -4);
+    dX.globalCompositeOperation = 'source-over'; dX.fillStyle = '#fff'; dX.fillRect(0, 0, MW, MH);
+    dX.globalCompositeOperation = 'difference'; dX.globalAlpha = .62; dX.drawImage(sC, 0, 0); dX.globalAlpha = 1;
+    cX.save(); cX.globalCompositeOperation = 'multiply'; cX.drawImage(dC, 0, 0); cX.restore();
     cTex.needsUpdate = true; hTex.needsUpdate = true;
     carved = n;
   }
