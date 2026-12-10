@@ -14,6 +14,13 @@ Muster (wie Familienkalender `kalender-app/` und SchichtWecker `schichtwecker/`)
 - Immer mit demselben festen Schlüssel signieren und versionCode bei jeder Ausgabe erhöhen
 - `release.sh` im App-Ordner baut APK + version.json; jede neue Version mit `[hochladen]` committen
 
+## Namen und Design – IMMER peppig und modern, von Anfang an
+- App-/Projektnamen: nie langweilig-deutsch-bieder (kein „Stellenwerk“, „XY-Verwaltung“ o. ä.). Etwas Peppiges,
+  Flippiges, Modernes wählen, gern Englisch und mit Bezug zum Thema (Beispiel: HireWave für Fristen im Küstenschutz).
+- Design schon in der ersten Version modern und „cool“: Farbverläufe, große kräftige Überschriften, Karten mit
+  Tiefe, farbige Status-Abzeichen, Fortschrittsringe, kleine Animationen/Haptik, schwebender Hauptknopf,
+  eigenes buntes Icon. Nie schlicht, grau oder „Schnarchnase“ – auch wenn Robert nichts zum Aussehen sagt.
+
 ## Vor Rückfragen
 Erst in den anderen Chats/Sitzungen nachsehen, ob die Antwort dort schon steht.
 
