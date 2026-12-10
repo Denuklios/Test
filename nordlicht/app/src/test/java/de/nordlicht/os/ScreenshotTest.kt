@@ -46,9 +46,10 @@ class ScreenshotTest {
         Prefs(ctx).theme = "glut"; Prefs(ctx).clockStyle = "analog"; a.themeChanged(); shot(root, "7-glut-analog")
         // Thema mit Foto aus dem Themen-Laden
         val tj = org.json.JSONObject(java.io.File(System.getProperty("user.dir"), "../server/themen/themen.json").readText()).getJSONArray("themen")
-        for (i in 0 until tj.length()) { val j = tj.getJSONObject(i); if (j.optString("image").isNotEmpty() || j.optString("id") == "rosenquarz")
+        for (i in 0 until tj.length()) { val j = tj.getJSONObject(i); if (true)
             Themes.save(ctx, j, j.optString("image").takeIf { it.isNotEmpty() }?.let { java.io.File(System.getProperty("user.dir"), "../server/themen/" + it).readBytes() }) }
-        Prefs(ctx).theme = "bergsee"; Prefs(ctx).clockStyle = "digital"; a.themeChanged(); shot(root, "9-thema-bergsee")
+        Prefs(ctx).clockStyle = "digital"
+        for (id in listOf("bergsee", "wunschfabrik", "julekontor", "weihnachten", "leuchtturm", "winterwald", "galaxie")) { Prefs(ctx).theme = id; a.themeChanged(); shot(root, "9-thema-" + id) }
         a.openSettings(); shot(root, "9b-systemsteuerung-themen")
         a.overlay.closeAll(); repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400)) }
         val bv = BootView(a, NordTheme.byId("nordlicht")) {}

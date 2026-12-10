@@ -1,6 +1,114 @@
 {
  "themen": [
   {
+   "id": "wunschfabrik",
+   "name": "Wunsch-Fabrik",
+   "skyTop": "#FF090909",
+   "skyBottom": "#FF150724",
+   "lights": [
+    "#FFA855F7",
+    "#FFC13BEB",
+    "#FF8B2BE2",
+    "#FFF3D9FE"
+   ],
+   "accent": "#FFA855F7",
+   "accent2": "#FFC13BEB",
+   "info": "Schwarz mit dem gestickten WF-Logo in Lila – wie wunsch-fabrik.dk",
+   "image": "wunschfabrik.jpg",
+   "rays": false,
+   "version": 2
+  },
+  {
+   "id": "julekontor",
+   "name": "Julekontor",
+   "skyTop": "#FF7C1511",
+   "skyBottom": "#FFF4EAD8",
+   "lights": [
+    "#FFA8231C",
+    "#FFE6C67F",
+    "#FF1F4530",
+    "#FFC2913F"
+   ],
+   "accent": "#FFC2913F",
+   "accent2": "#FFA8231C",
+   "info": "Wie julekontor.dk – Logo, Girlande und der rote Julekontor-Wagen im Schnee",
+   "image": "julekontor.jpg",
+   "rays": false,
+   "version": 2
+  },
+  {
+   "id": "weihnachten",
+   "name": "Weihnachten",
+   "skyTop": "#FF050A1E",
+   "skyBottom": "#FF162652",
+   "lights": [
+    "#FFFF4646",
+    "#FFFFD25A",
+    "#FF78C8FF",
+    "#FF8CFFA0"
+   ],
+   "accent": "#FFFFD27A",
+   "accent2": "#FFFF6A6A",
+   "info": "Verschneite Tannen, Lichterkette und Stern",
+   "image": "weihnachten.jpg",
+   "rays": false,
+   "version": 2
+  },
+  {
+   "id": "leuchtturm",
+   "name": "Leuchtturm",
+   "skyTop": "#FF121434",
+   "skyBottom": "#FF0C1022",
+   "lights": [
+    "#FFFF9A5A",
+    "#FFFFD9A0",
+    "#FFB06EA0",
+    "#FF6C7CFF"
+   ],
+   "accent": "#FFFFB27A",
+   "accent2": "#FFFFE0A8",
+   "info": "Dänische Küste in der Abenddämmerung",
+   "image": "leuchtturm.jpg",
+   "rays": false,
+   "version": 2
+  },
+  {
+   "id": "winterwald",
+   "name": "Winterwald",
+   "skyTop": "#FF081430",
+   "skyBottom": "#FF2E5C96",
+   "lights": [
+    "#FFBFE3FF",
+    "#FF8EC5FF",
+    "#FFFFFFFF",
+    "#FF6CA8E8"
+   ],
+   "accent": "#FFA8D8FF",
+   "accent2": "#FFE6F2FF",
+   "info": "Blaue Stunde im verschneiten Wald",
+   "image": "winterwald.jpg",
+   "rays": false,
+   "version": 2
+  },
+  {
+   "id": "galaxie",
+   "name": "Galaxie",
+   "skyTop": "#FF04020E",
+   "skyBottom": "#FF0A0418",
+   "lights": [
+    "#FF7828C8",
+    "#FF1E5ADC",
+    "#FFE63C96",
+    "#FFFF8CC8"
+   ],
+   "accent": "#FFD59CFF",
+   "accent2": "#FF8CB8FF",
+   "info": "Bunter Nebel mit tausend Sternen",
+   "image": "galaxie.jpg",
+   "rays": false,
+   "version": 2
+  },
+  {
    "id": "rosenquarz",
    "name": "Rosenquarz",
    "skyTop": "#FF120810",
