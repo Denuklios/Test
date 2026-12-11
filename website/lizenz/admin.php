@@ -225,8 +225,8 @@ pre{background:var(--pan2);border:1px solid var(--line);border-radius:8px;paddin
     <div style="overflow:auto"><table><thead><tr><th>Schlüssel</th><th>Programm</th><th>Käufer</th><th class="hide-m">Geräte</th><th class="hide-m">Updates bis</th><th>Status</th></tr></thead><tbody id="list"></tbody></table></div>
   </div>
 
-  <div class="card">
-    <h2>Einrichtung</h2>
+  <details class="card" id="setup">
+    <summary style="cursor:pointer"><h2 style="display:inline">Technik / Einrichtung</h2> <span class="mut">– nichts zu tun, nur für Technik</span></summary>
     <p>Adresse für die Programme (<code>licenseServer</code> in <code>desktop/settings.json</code>):</p>
     <pre id="srv"></pre>
     <p>Öffentlicher Schlüssel (<code>desktop/license-public.pem</code>, auch unter <a href="pubkey.php" target="_blank">pubkey.php</a>):</p>
@@ -241,7 +241,7 @@ pre{background:var(--pan2);border:1px solid var(--line);border-radius:8px;paddin
       </form>
     </details>
     <details style="margin-top:10px"><summary>Protokoll</summary><div id="log" style="max-height:320px;overflow:auto;margin-top:8px"></div></details>
-  </div>
+  </details>
 
   <dialog id="dlg"><div class="in" id="dlgin"></div></dialog>
   <div class="toast" id="toast"></div>
