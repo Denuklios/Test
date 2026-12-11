@@ -2142,13 +2142,15 @@
   const safeName = (n) => String(n).replace(/[^\w\-äöüÄÖÜß ]/g, '_').trim() || 'design';
   // Stickdatei erzeugen – online auf dem Server (nur mit gültiger Lizenz), offline im Browser
   async function exportBytes(c, name, fmt) {
+    // vor der ersten Stickdatei für die Maschine: Sicherheitshinweise bestätigen (wird protokolliert)
+    if (window.WFSafety && !(await WFSafety.ensure())) throw Object.assign(new Error('abgebrochen'), { silent: true });
     const fo = c.find((q) => q.obj);
     const firstColor = fo ? (byId(fo.obj) || {}).color || 0 : 0;
     if (HW.online) return HW.online.exportFile(fmt, c, st.palette, { name, firstColor, settings: { trimJumps: st.settings.trimJumps } });
     if (fmt === 'dst' || !HW.formats) return D.writeDST(c, name, st.settings);
     return HW.formats.write(fmt, c, st.palette, { name, firstColor });
   }
-  const exportFailed = (e) => (e && e.license && HW.online ? HW.online.licenseDialog() : modal(tr('Export'), `<p>${tr('Die Stickdatei konnte nicht erzeugt werden:')} ${String((e && e.message) || e).replace(/</g, '&lt;')}</p>`));
+  const exportFailed = (e) => (e && e.silent ? null : e && e.license && HW.online ? HW.online.licenseDialog() : modal(tr('Export'), `<p>${tr('Die Stickdatei konnte nicht erzeugt werden:')} ${String((e && e.message) || e).replace(/</g, '&lt;')}</p>`));
   const fmtSelect = (id, v = 'dst') => `<select id="${id}">${EXPORT_FMTS().map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const cloneObjs = (objs) => objs.map((o) => ({ ...clone(o), _ack: o._ack }));
 
@@ -4503,6 +4505,7 @@
     hoops: () => hoopDialog(),
     fitHoop: () => fitToHoop(),
     help: helpDialog,
+    safety: () => window.WFSafety && WFSafety.show(),
     addColor: () => { st.palette.push({ hex: '#888888', name: 'Neue Farbe', needle: Math.min(15, st.palette.length + 1) }); renderPalette(); editColor(st.palette.length - 1); },
     editColor: () => editColor(st.curColor),
     threadBrand: () => threadBrandDialog(),

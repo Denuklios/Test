@@ -88,6 +88,7 @@
     'Stickrahmen…': 'Hoops…',
     'Hilfe-Infos beim Überfahren': 'Help tips on hover',
     'Hilfe / Tastatur': 'Help / keyboard',
+    'Sicherheitshinweise': 'Safety notes',
     // Tastenkürzel
     'Strg+O': 'Ctrl+O', 'Strg+S': 'Ctrl+S', 'Strg+B': 'Ctrl+B', 'Strg+E': 'Ctrl+E',
     'Strg+Z': 'Ctrl+Z', 'Strg+Y': 'Ctrl+Y', 'Strg+D': 'Ctrl+D', 'Strg+A': 'Ctrl+A',
