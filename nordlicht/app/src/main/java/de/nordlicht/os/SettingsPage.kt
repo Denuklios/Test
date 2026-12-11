@@ -78,6 +78,7 @@ class SettingsPage(private val act: HomeActivity) {
         if (JarvisListenService.hasModel(ctx) && prefs.jarvisWake && !android.provider.Settings.canDrawOverlays(ctx))
             look.addView(ctx.glassButton("„Jarvis“ auch in anderen Apps erlauben") { act.askOverlayPermission() }, lp(WRAP, WRAP).apply { topMargin = dpi(10) })
         look.addView(switch("Jarvis liest mir morgens den Überblick vor", prefs.jarvisMorning) { prefs.jarvisMorning = it }, lp())
+        ryanRows(look)
         look.addView(switch("Lichtwelle beim Entsperren", prefs.unlockAnimation) { prefs.unlockAnimation = it }, lp())
         look.addView(switch("Spürbares Antippen", prefs.haptics) { prefs.haptics = it }, lp())
         look.addView(ctx.glassButton("Startanimation jetzt zeigen") { act.overlay.back(); act.playBoot() }, lp(WRAP, WRAP).apply { topMargin = dpi(12) })
@@ -190,6 +191,40 @@ class SettingsPage(private val act: HomeActivity) {
     private var extras: View? = null
     /** springt zu den Extras (Ordner-Tipps, Gesten, Sicherung) */
     fun showExtras() { scroll.postDelayed({ extras?.let { scroll.scrollTo(0, it.top - dpi(60)) } }, 50) }
+
+    /** Jarvis-Stimme Ryan (Qwen): laden, testen, entfernen */
+    private fun ryanRows(box: LinearLayout) {
+        if (!Ryan.supported) {
+            box.addView(ctx.text("Die Jarvis-Stimme Ryan läuft auf diesem Handy nicht (braucht ein 64-Bit-Handy).", 12f, Nord.TEXT_FAINT), lp().apply { topMargin = dpi(10) })
+            return
+        }
+        val prog = Ryan.progress(ctx)
+        when {
+            Ryan.installed(ctx) -> {
+                val rtf = Ryan.lastRtf(ctx)
+                box.addView(row("Jarvis-Stimme: Ryan",
+                    if (rtf == null) "Bereit · antippen = Tempo testen und probehören"
+                    else "Bereit · rechnet %.1f s pro Sekunde Sprache · antippen = nochmal testen".format(rtf)) {
+                    act.overlay.toast("Ryan rechnet einen Probesatz …")
+                    Ryan.benchmark(ctx) { r ->
+                        if (r == null) act.overlay.toast("Ryan startet nicht: " + Ryan.lastError.take(120))
+                        else act.overlay.toast("Ryan: %.1f s Rechnen pro Sekunde Sprache".format(r))
+                        render()
+                    }
+                }, lp())
+                box.addView(row("Ryan entfernen", "gibt ca. 1,3 GB Speicher frei (Jarvis spricht dann mit der Handy-Stimme)") {
+                    act.overlay.confirm("Ryan entfernen?", "Die Stimme kann jederzeit neu geladen werden.", "Entfernen", "Abbrechen") { Ryan.remove(ctx); render() }
+                }, lp())
+            }
+            prog != null -> {
+                box.addView(row("Jarvis-Stimme Ryan wird geladen", "%d %% · nur im WLAN · läuft im Hintergrund weiter".format((prog * 100).toInt())) { render() }, lp())
+                col.postDelayed({ if (col.isAttachedToWindow) render() }, 3000)
+            }
+            else -> box.addView(ctx.glassButton("Jarvis-Stimme Ryan laden (ca. 1,3 GB, nur im WLAN)", NordTheme.current(ctx).accent) {
+                Ryan.download(ctx); act.overlay.toast("Ryan wird im WLAN geladen"); render()
+            }, lp(WRAP, WRAP).apply { topMargin = dpi(12) })
+        }
+    }
 
     private fun section(title: String): LinearLayout {
         col.addView(ctx.text(title.uppercase(), 12f, NordTheme.current(ctx).accent, Nord.medium).apply { letterSpacing = 0.14f }, lp().apply { topMargin = dpi(28); bottomMargin = dpi(10) })

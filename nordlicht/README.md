@@ -93,6 +93,11 @@ Androids eigener Benachrichtigungsbereich, die Navigationsgeste und der Sperrbil
 nicht ersetzen. Benachrichtigungs-Zugriff ist bewusst nicht eingebaut, weil Play Protect solche Apps aus dem Browser blockiert.
 
 ## Jarvis (ab 3.6)
+Ab 4.4 mit Ryans Stimme (Qwen3-TTS, wie im PC-JARVIS): Einstellungen → „Jarvis-Stimme Ryan laden“ (ca. 1,3 GB, nur im WLAN,
+von Hugging Face `Serveurperso/Qwen3-TTS-GGUF`). Ryan rechnet komplett auf dem Handy (`libnordryan.so`, gebaut mit
+`ryan/build-android.sh` aus [qwentts.cpp](https://github.com/ServeurpersoCom/qwentts.cpp), MIT; Modell Apache 2.0).
+Gesagte Sätze werden gemerkt und kommen beim nächsten Mal sofort. Antippen der Ryan-Zeile = Tempo messen und probehören.
+
 Ab 4.3 ganz ohne Tippen: Nach „Jarvis“ erscheint nur eine kleine leuchtende Kugel (auch über anderen Apps), er hört zu,
 antwortet laut und hört danach noch kurz weiter. Kommt nichts mehr, verschwindet er von selbst; Kugel antippen = sofort weg.
 „Jarvis“ während er spricht = still und zuhören.

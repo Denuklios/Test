@@ -27,3 +27,9 @@ class JarvisEarTest {
         assertTrue("„Jarvis“ im Testton erkannt", fired)
     }
 }
+
+class RyanTest {
+    @Test fun saetzeTrennen() {
+        assertEquals(listOf("Morgen wird es kalt.", "Um 6 Uhr Frühschicht!", "Noch etwas?"), Ryan.sentences("Morgen wird es kalt. Um 6 Uhr Frühschicht!  Noch etwas?"))
+    }
+}

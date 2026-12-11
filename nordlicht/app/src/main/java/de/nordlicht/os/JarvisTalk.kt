@@ -82,6 +82,9 @@ object JarvisTalk {
                 return@post
             }
             grabAudio()
+            main.removeCallbacks(unloadRyan)
+            // Ryan schon mal in den Speicher holen, während zugehört wird
+            if (Ryan.supported && Ryan.installed(ctx)) Ryan.load(ctx.applicationContext)
             followUp = false
             if (greet) answer("Überblick", show = false) else listen()
         }
@@ -98,8 +101,12 @@ object JarvisTalk {
             hideBubble()
             releaseAudio()
             JarvisListenService.paused = false
+            // Ryan nach ein paar Minuten Ruhe wieder aus dem Speicher nehmen
+            main.removeCallbacks(unloadRyan); main.postDelayed(unloadRyan, 5 * 60_000L)
         }
     }
+
+    private val unloadRyan = Runnable { if (!active) Ryan.unload() }
 
     /** Startbildschirm geht weg (z. B. App wird geöffnet): eine nur dort angezeigte Kugel muss mit */
     fun hostGone(h: HomeActivity) { if (home.get() === h && bubbleWm != null && bubbleInApp) end() }
@@ -188,6 +195,19 @@ object JarvisTalk {
         lastSaid = s
         val c = app ?: return
         setState(State.SPEAK, s)
+        // Ryan (Qwen-Stimme), sobald er auf dem Handy ist – sonst die Handy-Stimme
+        if (Ryan.supported && Ryan.installed(c)) {
+            Ryan.load(c) { ok ->
+                if (state != State.SPEAK || lastSaid != s) return@load
+                if (ok) Ryan.speak(c, s) { if (state == State.SPEAK && lastSaid == s) then() }
+                else systemSay(c, s, then)
+            }
+            return
+        }
+        systemSay(c, s, then)
+    }
+
+    private fun systemSay(c: Context, s: String, then: () -> Unit) {
         if (tts == null) TextToSpeech(c) { st ->
             main.post {
                 if (st == TextToSpeech.SUCCESS) {
@@ -215,7 +235,7 @@ object JarvisTalk {
         if (ok != TextToSpeech.SUCCESS) main.post { afterSpeak?.invoke(); afterSpeak = null }
     }
 
-    private fun stopSpeaking() { afterSpeak = null; try { tts?.stop() } catch (_: Exception) {} }
+    private fun stopSpeaking() { afterSpeak = null; Ryan.stop(); try { tts?.stop() } catch (_: Exception) {} }
 
     private fun run(c: Context, a: JarvisBrain.Act) {
         when (a) {
