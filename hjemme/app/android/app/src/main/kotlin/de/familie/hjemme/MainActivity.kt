@@ -17,6 +17,8 @@ class MainActivity : FlutterActivity() {
         if (!km.isKeyguardLocked) Ringer.stop(this)
         // Standortdienst sicherstellen (z. B. nach Update)
         LocationService.start(this)
+        Watchdog.schedule(this)
+        Watchdog.clear(this)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

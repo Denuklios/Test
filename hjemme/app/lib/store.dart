@@ -120,6 +120,7 @@ class Store extends ChangeNotifier with WidgetsBindingObserver {
         }
       }
       if (newEvents.isNotEmpty) await _saveEvents();
+      _nudgeSilent();
       online = true;
       error = null;
     } on ApiError catch (e) {
@@ -130,6 +131,24 @@ class Store extends ChangeNotifier with WidgetsBindingObserver {
     } finally {
       _polling = false;
       notifyListeners();
+    }
+  }
+
+  final Map<String, DateTime> _nudged = {};
+
+  /// Mitglieder, die sich über 30 Min. nicht gemeldet haben, automatisch anstupsen („Jetzt orten“) –
+  /// höchstens alle 30 Min. je Person. Läuft deren Dienst noch, meldet er sich sofort.
+  void _nudgeSilent() {
+    final c = circle;
+    if (c == null) return;
+    final now = DateTime.now();
+    for (final m in c.members) {
+      if (m.id == api.memberId || m.paused || m.last == null || m.last!.ts == 0) continue;
+      if (now.difference(m.last!.time).inMinutes < 30) continue;
+      final last = _nudged[m.id];
+      if (last != null && now.difference(last).inMinutes < 30) continue;
+      _nudged[m.id] = now;
+      api.post('send', {'type': 'locate', 'circle': c.id, 'target': m.id}).catchError((_) => <String, dynamic>{});
     }
   }
 

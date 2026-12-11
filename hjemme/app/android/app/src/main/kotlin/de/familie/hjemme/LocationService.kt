@@ -130,6 +130,7 @@ class LocationService : Service() {
     override fun onCreate() {
         super.onCreate()
         running = true
+        Watchdog.schedule(this)
         fused = LocationServices.getFusedLocationProviderClient(this)
         startInForeground()
         wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hjemme:standort").apply {
@@ -375,6 +376,7 @@ class BootReceiver : BroadcastReceiver() {
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, "android.intent.action.QUICKBOOT_POWERON" -> {
                 if (LocationService.hasBackground(ctx)) LocationService.start(ctx)
+                Watchdog.schedule(ctx)
             }
         }
     }
