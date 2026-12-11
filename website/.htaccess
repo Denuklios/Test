@@ -1,0 +1,16 @@
+# Vorschau-Sperre (Testphase): alles außer dem Lizenzserver läuft über gate.php,
+# das nur angemeldeten Admins die Seiten zeigt. FREISCHALTEN: den Block zwischen
+# SPERRE-ANFANG und SPERRE-ENDE löschen und hochladen.
+Options -Indexes
+
+# SPERRE-ANFANG
+<IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+</IfModule>
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^lizenz/ - [L]
+  RewriteRule ^gate\.php$ - [L]
+  RewriteRule ^(.*)$ gate.php?f=$1 [L,QSA,B]
+</IfModule>
+# SPERRE-ENDE
