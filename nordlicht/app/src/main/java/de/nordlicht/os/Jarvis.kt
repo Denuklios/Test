@@ -510,6 +510,7 @@ class JarvisView(private val act: HomeActivity) : FrameLayout(act) {
     fun greet() { handle("Überblick", show = false) }
 
     fun handle(text: String, show: Boolean = true) {
+        byWake = false
         heard.text = if (show) "„$text“" else ""
         orb.mode = JarvisOrb.Mode.THINK
         status.text = "…"
@@ -592,6 +593,9 @@ class JarvisView(private val act: HomeActivity) : FrameLayout(act) {
 
     // ---------- Zuhören ----------
 
+    /** durch das Wort „Jarvis“ geöffnet: kommt danach nichts, war es wohl ein Versehen – dann still wieder zu */
+    var byWake = false
+
     fun listen() {
         if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             status.text = "Bitte das Mikrofon erlauben"
@@ -612,6 +616,9 @@ class JarvisView(private val act: HomeActivity) : FrameLayout(act) {
             override fun onEndOfSpeech() { orb.mode = JarvisOrb.Mode.THINK; status.text = "…" }
             override fun onError(err: Int) {
                 idle()
+                if (byWake && (err == SpeechRecognizer.ERROR_NO_MATCH || err == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)) {
+                    byWake = false; act.overlay.back(); return
+                }
                 status.text = when (err) {
                     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Nichts verstanden – tippe die Kugel nochmal an"
                     SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Kein Netz für die Spracherkennung – schreib unten"
@@ -621,7 +628,8 @@ class JarvisView(private val act: HomeActivity) : FrameLayout(act) {
             }
             override fun onResults(b: Bundle?) {
                 val s = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                if (s.isNullOrBlank()) { idle(); return }
+                if (s.isNullOrBlank()) { idle(); if (byWake) { byWake = false; act.overlay.back() }; return }
+                byWake = false
                 handle(s)
             }
             override fun onPartialResults(b: Bundle?) {

@@ -132,7 +132,7 @@ class HomeActivity : Activity() {
         if (unlocked) { unlocked = false; if (Prefs(this).unlockAnimation) unlockWave() }
         morningJarvis()
         isFront = true
-        JarvisListenService.onWake = { if (isFront && !home.editing && activeSetup == null) { openJarvis(); true } else false }
+        JarvisListenService.onWake = { if (isFront && !home.editing && activeSetup == null) { openJarvis(byWake = true); true } else false }
         askJarvisWake()
         JarvisListenService.start(this)
     }
@@ -146,10 +146,11 @@ class HomeActivity : Activity() {
 
     private var isFront = false
 
-    fun openJarvis(greet: Boolean = false) {
+    fun openJarvis(greet: Boolean = false, byWake: Boolean = false) {
         if (jarvis != null) { jarvis?.listen(); return }
         closeUniverse(); closeControl(); closeToday()
         val j = JarvisView(this)
+        j.byWake = byWake
         jarvis = j
         JarvisListenService.paused = true
         overlay.page(j) { j.shutdown(); if (jarvis === j) jarvis = null; JarvisListenService.paused = false }
@@ -215,7 +216,7 @@ class HomeActivity : Activity() {
     /** Home gedrückt, während Nordlicht schon offen ist: alles schließen */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (isJarvisIntent(intent)) { if (activeSetup == null && !home.editing) main.postDelayed({ openJarvis() }, 150); return }
+        if (isJarvisIntent(intent)) { if (activeSetup == null && !home.editing) main.postDelayed({ openJarvis(byWake = intent?.action == JarvisListenService.ACTION_JARVIS) }, 150); return }
         if (activeSetup == null) overlay.closeAll()
         closeUniverse(); closeControl(); closeToday()
         if (activeSetup == null) home.setEditing(false)
