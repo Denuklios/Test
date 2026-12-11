@@ -94,11 +94,11 @@ if ($a !== '') {
                 lic_q('DELETE FROM lic_orders WHERE id = ? AND done = 0', 'i', (int)($b['id'] ?? 0));
                 lic_json(['ok' => true]);
             case 'settings':
-                if (isset($b['ls_secret'])) lic_set_setting('ls_secret', trim($b['ls_secret']));
-                if (isset($b['ls_variants'])) lic_set_setting('ls_variants', trim($b['ls_variants']));
-                if (isset($b['ls_renew_variants'])) lic_set_setting('ls_renew_variants', trim($b['ls_renew_variants']));
-                lic_json(['ok' => true, 'pem' => lic_public_pem(), 'ls_secret_set' => lic_setting('ls_secret') !== '',
-                    'ls_variants' => lic_setting('ls_variants'), 'ls_renew_variants' => lic_setting('ls_renew_variants'),
+                if (isset($b['st_secret'])) lic_set_setting('st_secret', trim($b['st_secret']));
+                if (isset($b['st_links'])) lic_set_setting('st_links', trim($b['st_links']));
+                if (isset($b['st_renew_links'])) lic_set_setting('st_renew_links', trim($b['st_renew_links']));
+                lic_json(['ok' => true, 'pem' => lic_public_pem(), 'st_secret_set' => lic_setting('st_secret') !== '',
+                    'st_links' => lic_setting('st_links'), 'st_renew_links' => lic_setting('st_renew_links'),
                     'log' => lic_q('SELECT * FROM lic_log ORDER BY id DESC LIMIT 60')]);
         }
         lic_json(['ok' => false, 'error' => 'Unbekannte Aktion'], 400);
@@ -231,12 +231,12 @@ pre{background:var(--pan2);border:1px solid var(--line);border-radius:8px;paddin
     <pre id="srv"></pre>
     <p>Öffentlicher Schlüssel (<code>desktop/license-public.pem</code>, auch unter <a href="pubkey.php" target="_blank">pubkey.php</a>):</p>
     <pre id="pem"></pre>
-    <details style="margin-top:14px"><summary>Lemon Squeezy (automatisch bei Kauf)</summary>
-      <p class="mut">Webhook-Adresse: <span class="key" id="wh"></span> – Ereignisse <b>order_created</b> und <b>order_refunded</b>.</p>
+    <details style="margin-top:14px"><summary>Stripe (automatisch bei Kauf, Sperre bei Rückbuchung)</summary>
+      <p class="mut">Webhook-Adresse: <span class="key" id="wh"></span> – Ereignisse <b>checkout.session.completed</b>, <b>checkout.session.async_payment_succeeded</b>, <b>charge.refunded</b>, <b>charge.dispute.created</b>, <b>charge.dispute.closed</b>.</p>
       <form id="sf" class="grid">
-        <label>Signing secret<input name="ls_secret" type="password" placeholder="(unverändert)"></label>
-        <label>Kauf-Varianten (ID:programm, …)<input name="ls_variants" placeholder="123:stick,456:fraes,789:laser"></label>
-        <label>Verlängerungs-Varianten<input name="ls_renew_variants" placeholder="321:stick,…"></label>
+        <label>Signing secret (whsec_…)<input name="st_secret" type="password" placeholder="(unverändert)"></label>
+        <label>Kauf-Zahlungslinks (plink_…:programm, …)<input name="st_links" placeholder="plink_1:stick,plink_2:fraes,plink_3:laser"></label>
+        <label>Verlängerungs-Zahlungslinks<input name="st_renew_links" placeholder="plink_4:stick,…"></label>
         <button class="btn" style="align-self:end">Speichern</button>
       </form>
     </details>
@@ -381,13 +381,13 @@ pre{background:var(--pan2);border:1px solid var(--line);border-radius:8px;paddin
     $('#pem').textContent = d.pem;
     $('#srv').textContent = location.origin + location.pathname.replace(/[^/]*$/, '').replace(/\/$/, '');
     $('#wh').textContent = location.origin + location.pathname.replace(/[^/]*$/, '') + 'webhook.php';
-    const f = $('#sf'); f.ls_secret.placeholder = d.ls_secret_set ? '(gespeichert – leer lassen = unverändert)' : 'noch nicht eingetragen';
-    f.ls_variants.value = d.ls_variants; f.ls_renew_variants.value = d.ls_renew_variants;
+    const f = $('#sf'); f.st_secret.placeholder = d.st_secret_set ? '(gespeichert – leer lassen = unverändert)' : 'noch nicht eingetragen';
+    f.st_links.value = d.st_links; f.st_renew_links.value = d.st_renew_links;
     $('#log').innerHTML = '<table>' + d.log.map((x) => `<tr><td class="mut" style="white-space:nowrap">${dt(x.at)}</td><td>${esc(x.what)}</td><td>${esc(x.info)}</td></tr>`).join('') + '</table>';
   }
   $('#sf').onsubmit = async (e) => {
     e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.target)); if (!f.ls_secret) delete f.ls_secret;
+    const f = Object.fromEntries(new FormData(e.target)); if (!f.st_secret) delete f.st_secret;
     try { await settings(f); toast('Gespeichert'); } catch (err) { toast(err.message, true); }
   };
   load().catch((e) => toast(e.message, true));

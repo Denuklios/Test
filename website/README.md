@@ -42,7 +42,7 @@ eigene Bestellformular:
 3. Nach Zahlungseingang in der Lizenzverwaltung (`/software/lizenz/` → **Bestellungen**) auf
    **„Bezahlt – Schlüssel senden“** klicken. Die Lizenz wird angelegt und der Schlüssel samt Download-Link verschickt.
 
-Mit einem Zahlungsanbieter (z. B. Lemon Squeezy) trägst du dessen Kauf-Links in `LINKS.buy` ein. Dann gehen die
+Mit Stripe (Managed Payments) trägst du dessen Kauf-Links in `LINKS.buy` ein. Dann gehen die
 Knöpfe direkt zur Kasse, der Webhook (`/software/lizenz/webhook.php`) legt die Schlüssel automatisch an.
 
 ## Videos
@@ -80,4 +80,4 @@ Impressum, AGB, Datenschutz und Widerruf verlinkt die Seite auf `studio.wunsch-f
   sperren, Geräte freigeben, +1 Jahr Updates, Offline-Codes.
 - Signaturschlüssel (Ed25519) wird beim ersten Aufruf auf dem Server erzeugt und liegt nur in der Datenbank.
   Öffentlicher Schlüssel: `/software/lizenz/pubkey.php` → in `desktop/license-public.pem` der Programme.
-- Lemon Squeezy (optional): Webhook `/software/lizenz/webhook.php`, Geheimnis + Varianten in der Verwaltung.
+- Stripe (optional): Webhook `/software/lizenz/webhook.php`, Geheimnis + Zahlungslinks in der Verwaltung. Rückbuchung/Erstattung sperrt die Lizenz automatisch, gewonnene Rückbuchung gibt sie wieder frei.

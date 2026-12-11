@@ -1,7 +1,7 @@
 // Wunsch-Fabrik – gemeinsames Skript für alle Sprachversionen (/, /en/, /da/)
 //
 // >>> HIER die Kauf-Links eintragen (gilt für alle drei Sprachen) <<<
-//   buy: Kauf-Links eines Zahlungsanbieters (z. B. Lemon Squeezy) je Programm.
+//   buy: Kauf-Links eines Zahlungsanbieters (Stripe-Zahlungslink https://buy.stripe.com/…) je Programm.
 //        Solange ein Link leer ist, öffnet „kaufen“ das eigene Bestellformular: Der Kunde bestellt,
 //        du bekommst eine E-Mail, schickst die Rechnung und nach Zahlung in der Lizenzverwaltung
 //        (/software/lizenz/ → Bestellungen) mit einem Klick den Schlüssel.
@@ -181,8 +181,8 @@ const LINKS = {
     if (a.dataset.buy) {
       let url = LINKS.buy[a.dataset.buy];
       if (url) {
-        // Sprache an den Lemon-Squeezy-Kauf übergeben: Lizenz-E-Mail kommt dann in dieser Sprache
-        if (/lemonsqueezy\.com/.test(url)) url += (url.includes('?') ? '&' : '?') + 'checkout[custom][lang]=' + lang;
+        // Sprache an den Stripe-Kauf übergeben: Kasse und Lizenz-E-Mail kommen dann in dieser Sprache
+        if (/buy\.stripe\.com/.test(url)) url += (url.includes('?') ? '&' : '?') + 'client_reference_id=' + lang + '&locale=' + lang;
         a.href = url; a.target = '_blank'; a.rel = 'noopener';
       } else if (T) a.addEventListener('click', (e) => { e.preventDefault(); buy(a.dataset.buy); });
     } else if (T) {

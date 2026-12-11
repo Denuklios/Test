@@ -481,3 +481,134 @@ function lic_json($data, $code = 200) {
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
+
+/* ─── Stripe (Managed Payments): Kauf, Verlängerung, Erstattung, Rückbuchung ─── */
+
+/** Stripe-Signatur prüfen (Header „Stripe-Signature: t=…,v1=…“, höchstens 5 Minuten alt). */
+function lic_stripe_sig_ok($raw, $header, $secret, $tolerance = 300) {
+    if ($secret === '' || $header === '') return false;
+    $t = null; $sigs = [];
+    foreach (explode(',', $header) as $part) {
+        $kv = explode('=', trim($part), 2);
+        if (count($kv) !== 2) continue;
+        if ($kv[0] === 't') $t = $kv[1];
+        elseif ($kv[0] === 'v1') $sigs[] = $kv[1];
+    }
+    if (!$t || !ctype_digit($t) || abs(time() - (int)$t) > $tolerance) return false;
+    $exp = hash_hmac('sha256', $t . '.' . $raw, $secret);
+    foreach ($sigs as $s) if (hash_equals($exp, $s)) return true;
+    return false;
+}
+
+/** „plink_123:stick, plink_456:fraes“ → [id => produkt] */
+function lic_link_map($k) {
+    $map = [];
+    foreach (preg_split('/[,\s]+/', lic_setting($k)) as $part) {
+        $p = array_map('trim', explode(':', $part));
+        if (count($p) === 2 && $p[0] !== '' && isset(LIC_PRODUCTS[$p[1]])) $map[$p[0]] = $p[1];
+    }
+    return $map;
+}
+
+/** Alle Lizenzen, die zu einer Zahlung gehören (Kauf oder Verlängerung). */
+function lic_by_payment($pi) {
+    if ($pi === '') return [];
+    return lic_q('SELECT * FROM lic_licenses WHERE order_id = ? OR note LIKE ?', 'ss', $pi, '%Verlängerung ' . $pi . '%');
+}
+
+function lic_stripe_event($ev) {
+    $type = (string)($ev['type'] ?? '');
+    $o = $ev['data']['object'] ?? [];
+
+    if ($type === 'checkout.session.completed' || $type === 'checkout.session.async_payment_succeeded') {
+        if (($o['payment_status'] ?? '') !== 'paid') return ['ok' => true, 'waiting' => true];
+        $pi = (string)($o['payment_intent'] ?? '') ?: (string)($o['id'] ?? '');
+        $link = (string)($o['payment_link'] ?? '');
+        $meta = $o['metadata'] ?? [];
+        $cd = $o['customer_details'] ?? [];
+        $email = mb_strtolower((string)($cd['email'] ?? ''));
+        $name = (string)($cd['name'] ?? '');
+        $ref = (string)($o['client_reference_id'] ?? '');
+        $country = strtoupper((string)($cd['address']['country'] ?? ''));
+        $lang = in_array($ref, LIC_LANGS, true) ? $ref
+            : (in_array($meta['lang'] ?? '', LIC_LANGS, true) ? $meta['lang']
+            : ($country === 'DK' ? 'da' : (in_array($country, ['DE', 'AT', 'CH', 'LI', 'LU'], true) ? 'de' : 'en')));
+        $buy = lic_link_map('st_links');
+        $renew = lic_link_map('st_renew_links');
+        $kind = (string)($meta['kind'] ?? '');
+        $product = $buy[$link] ?? (($kind === 'buy' && isset(LIC_PRODUCTS[$meta['product'] ?? ''])) ? $meta['product'] : null);
+        if ($product) {
+            if (lic_one('SELECT id FROM lic_licenses WHERE order_id = ?', 's', $pi)) return ['ok' => true, 'duplicate' => true];
+            $lic = lic_create($product, $name, $email, 2, 'Stripe', $pi, $lang);
+            lic_mail_key($lic);
+            lic_log('kauf', "$pi · {$lic['lkey']}");
+            return ['ok' => true, 'created' => $lic['lkey']];
+        }
+        $product = $renew[$link] ?? (($kind === 'renew' && isset(LIC_PRODUCTS[$meta['product'] ?? ''])) ? $meta['product'] : null);
+        if ($product) {
+            $tag = 'Verlängerung ' . $pi;
+            if (lic_one('SELECT id FROM lic_licenses WHERE note LIKE ?', 's', '%' . $tag . '%')) return ['ok' => true, 'duplicate' => true];
+            $key = '';
+            foreach ($o['custom_fields'] ?? [] as $f) {
+                $v = (string)($f['text']['value'] ?? '');
+                if ($v !== '' && lic_norm_key($v)) { $key = lic_norm_key($v); break; }
+            }
+            $lic = $key ? lic_by_key($key) : null;
+            if ((!$lic || $lic['product'] !== $product) && $email) $lic = lic_one('SELECT * FROM lic_licenses WHERE email = ? AND product = ? ORDER BY created DESC', 'ss', $email, $product);
+            if (!$lic || $lic['product'] !== $product) {
+                lic_log('verlaengerung-offen', "$pi ohne passende Lizenz ($email)");
+                lic_mail(LIC_ORDER_MAIL, 'Verlängerung ohne passende Lizenz', "Stripe-Zahlung $pi ($email, " . LIC_PRODUCTS[$product] . ") passt zu keiner Lizenz.\nBitte in der Lizenz-Verwaltung von Hand verlängern.");
+                return ['ok' => true, 'unmatched' => true];
+            }
+            $until = max(lic_now(), (int)$lic['updates_until']) + LIC_UPDATE_DAYS * LIC_DAY;
+            lic_q('UPDATE lic_licenses SET updates_until = ?, upd_reminded = 0, note = CONCAT(COALESCE(note, ""), ?) WHERE id = ?', 'isi', $until, "\n" . $tag, $lic['id']);
+            lic_log('updates', $lic['lkey'] . ' verlängert bis ' . date('Y-m-d', intdiv($until, 1000)));
+            return ['ok' => true, 'renewed' => $lic['lkey']];
+        }
+        lic_log('stripe-unbekannt', "$pi · Link $link nicht zugeordnet");
+        return ['ok' => true, 'ignored' => true];
+    }
+
+    if ($type === 'charge.dispute.created' || $type === 'charge.refunded') {
+        if ($type === 'charge.refunded' && empty($o['refunded'])) return ['ok' => true, 'partial' => true];
+        $pi = (string)($o['payment_intent'] ?? '');
+        $why = $type === 'charge.refunded' ? 'Erstattung' : 'Rückbuchung';
+        $keys = [];
+        foreach (lic_by_payment($pi) as $lic) {
+            if ((int)$lic['revoked'] === 0) {
+                lic_q('UPDATE lic_licenses SET revoked = ?, note = CONCAT(COALESCE(note, ""), ?) WHERE id = ?', 'isi',
+                    lic_now(), "\n$why $pi " . date('Y-m-d'), $lic['id']);
+            }
+            $keys[] = $lic['lkey'];
+        }
+        lic_log($type === 'charge.refunded' ? 'erstattet' : 'rueckbuchung', "$pi · gesperrt: " . (implode(' ', $keys) ?: '–'));
+        if ($type === 'charge.dispute.created') {
+            $amt = isset($o['amount']) ? number_format($o['amount'] / 100, 2, ',', '.') . ' ' . strtoupper((string)($o['currency'] ?? '')) : '';
+            lic_mail(LIC_ORDER_MAIL, 'Rückbuchung – Lizenz gesperrt',
+                "Bei Stripe wurde eine Rückbuchung eröffnet (Zahlung $pi, $amt, Grund: " . ($o['reason'] ?? '?') . ").\n"
+                . ($keys ? 'Gesperrt: ' . implode(', ', $keys) : 'Keine passende Lizenz gefunden.') . "\n\n"
+                . "Stripe kümmert sich um die Antwort an die Bank. Gewinnt ihr, wird die Sperre automatisch aufgehoben.");
+        }
+        return ['ok' => true, 'revoked' => $keys];
+    }
+
+    if ($type === 'charge.dispute.closed') {
+        $pi = (string)($o['payment_intent'] ?? '');
+        $won = ($o['status'] ?? '') === 'won';
+        $keys = [];
+        if ($won) {
+            foreach (lic_by_payment($pi) as $lic) {
+                if ((int)$lic['revoked'] && strpos((string)$lic['note'], "Rückbuchung $pi") !== false && strpos((string)$lic['note'], "Erstattung $pi") === false) {
+                    lic_q('UPDATE lic_licenses SET revoked = 0, note = CONCAT(COALESCE(note, ""), ?) WHERE id = ?', 'si', "\nRückbuchung gewonnen " . date('Y-m-d'), $lic['id']);
+                    $keys[] = $lic['lkey'];
+                }
+            }
+        }
+        lic_log($won ? 'rueckbuchung-gewonnen' : 'rueckbuchung-verloren', "$pi · " . (implode(' ', $keys) ?: '–'));
+        lic_mail(LIC_ORDER_MAIL, $won ? 'Rückbuchung gewonnen – Lizenz wieder frei' : 'Rückbuchung verloren – Lizenz bleibt gesperrt',
+            "Zahlung $pi: " . ($won ? 'Die Bank hat zu euren Gunsten entschieden. Wieder freigegeben: ' . (implode(', ', $keys) ?: '–') : 'Das Geld geht an den Kunden zurück, die Lizenz bleibt gesperrt.'));
+        return ['ok' => true, 'won' => $won, 'restored' => $keys];
+    }
+
+    return ['ok' => true, 'ignored' => $type];
+}
