@@ -186,6 +186,11 @@ class SettingsActivity : Activity() {
                 .setPositiveButton("Ja") { _, _ -> p.sp.edit().remove("shiftTypes").apply(); render() }
                 .setNegativeButton("Abbrechen", null).show()
         })
+        content.addView(section("Protokoll (für Fehlersuche)"))
+        val log = card()
+        val lines = Protokoll.text(this).lines().filter { it.isNotBlank() }.takeLast(25).reversed()
+        log.addView(text(if (lines.isEmpty()) "noch leer" else lines.joinToString("\n"), 11f, Ui.MUTED).apply { setTextIsSelectable(true) })
+        content.addView(log)
         content.addView(text("", 12f).apply { setPadding(0, dp(24), 0, 0) })
     }
 

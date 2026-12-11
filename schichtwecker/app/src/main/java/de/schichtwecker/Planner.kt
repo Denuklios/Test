@@ -135,7 +135,8 @@ object Planner {
             val silentTo = if (type.silentOn) end + p.silentAfterMin * 60_000L else null
             result += PlannedShift(r.key, r.title, type, begin, end, alarmAt, silentFrom, silentTo, r.key in skipped)
         }
-        return result.distinctBy { it.key }.sortedBy { it.start }
+        // Doppelte Einträge (z. B. Pinsel + mehrtägiger Balken am selben Tag) nur einmal
+        return result.distinctBy { it.key }.distinctBy { it.type.name + "@" + it.start }.sortedBy { it.start }
     }
 
     fun alarmTime(type: ShiftType, begin: Long): Long {

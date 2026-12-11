@@ -37,13 +37,15 @@ class AlarmService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_SNOOZE -> { snooze(); return START_NOT_STICKY }
-            ACTION_DISMISS -> { dismiss(); return START_NOT_STICKY }
+            ACTION_SNOOZE -> { Protokoll.add(this, "Schlummern gedrückt"); snooze(); return START_NOT_STICKY }
+            ACTION_DISMISS -> { Protokoll.add(this, "Aus gedrückt"); dismiss(); return START_NOT_STICKY }
         }
+        instance = this
         key = intent?.getStringExtra("key") ?: key
         label = intent?.getStringExtra("label") ?: label
         startedAt = System.currentTimeMillis()
         running = true
+        Protokoll.add(this, "Klingelt: ${intent?.getStringExtra("why") ?: "?"} $key $label")
 
         val n = buildNotification()
         if (Build.VERSION.SDK_INT >= 29)
@@ -60,7 +62,7 @@ class AlarmService : Service() {
 
         // Automatisch verstummen, damit der Akku nicht leerläuft – dann wie Schlummern
         handler.removeCallbacksAndMessages(null)
-        handler.postDelayed({ snooze(auto = true) }, Prefs(this).autoStopMin * 60_000L)
+        handler.postDelayed({ Protokoll.add(this, "Automatisch verstummt → Schlummern"); snooze(auto = true) }, Prefs(this).autoStopMin * 60_000L)
         return START_NOT_STICKY
     }
 
@@ -149,6 +151,9 @@ class AlarmService : Service() {
         player?.release(); player = null
     }
 
+    fun snoozeNow() = snooze()
+    fun dismissNow() = dismiss()
+
     private fun snooze(auto: Boolean = false) {
         val p = Prefs(this)
         if (p.snoozeCount < p.snoozeMax || auto) {
@@ -160,10 +165,15 @@ class AlarmService : Service() {
 
     private fun dismiss() {
         val p = Prefs(this)
+        // Alles, was für diesen Wecker noch aussteht, löschen – sonst klingelt es wieder
+        Scheduler.cancel(this, Actions.SNOOZE_FIRE, key)
+        Scheduler.cancel(this, Actions.WAKE_CHECK_FAIL, key)
+        Scheduler.cancel(this, Actions.WAKE_CHECK, key)
+        Scheduler.markDismissed(this, key)
         if (p.wakeCheck && key.isNotEmpty()) Scheduler.scheduleWakeCheck(this, key, label, p.wakeCheckMin)
         p.snoozeCount = 0
         finishAll()
-        Scheduler.rescheduleAll(this)
+        try { Scheduler.rescheduleAll(this) } catch (e: Exception) { Protokoll.add(this, "Neu planen fehlgeschlagen: $e") }
     }
 
     private fun finishAll() {
@@ -176,6 +186,7 @@ class AlarmService : Service() {
         }
         sendBroadcast(Intent(ACTION_DONE).setPackage(packageName))
         running = false
+        instance = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         wakeLock?.let { if (it.isHeld) it.release() }; wakeLock = null
@@ -194,13 +205,22 @@ class AlarmService : Service() {
         const val ACTION_DISMISS = "de.schichtwecker.svc.DISMISS"
         const val ACTION_DONE = "de.schichtwecker.ALARM_DONE"
         @Volatile var running = false
+        @Volatile var instance: AlarmService? = null
 
-        fun start(ctx: Context, key: String, label: String) {
-            ctx.startForegroundService(Intent(ctx, AlarmService::class.java).putExtra("key", key).putExtra("label", label))
+        fun start(ctx: Context, key: String, label: String, why: String = "") {
+            ctx.startForegroundService(Intent(ctx, AlarmService::class.java).putExtra("key", key).putExtra("label", label).putExtra("why", why))
         }
 
+        /** Direkt im laufenden Dienst ausführen; nur wenn der fehlt, über Android schicken */
         fun send(ctx: Context, action: String) {
-            ctx.startService(Intent(ctx, AlarmService::class.java).setAction(action))
+            val s = instance
+            if (s != null) {
+                Protokoll.add(ctx, if (action == ACTION_DISMISS) "Aus gedrückt" else "Schlummern gedrückt")
+                if (action == ACTION_DISMISS) s.dismissNow() else s.snoozeNow()
+                return
+            }
+            try { ctx.startService(Intent(ctx, AlarmService::class.java).setAction(action)) }
+            catch (e: Exception) { Protokoll.add(ctx, "Befehl $action abgelehnt: $e") }
         }
 
         fun activityIntent(ctx: Context) = Intent(ctx, AlarmActivity::class.java)

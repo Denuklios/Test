@@ -184,6 +184,17 @@ object Scheduler {
         }
     }
 
+    /** Merkt sich, dass dieser Wecker heute schon ausgeschaltet wurde */
+    fun markDismissed(ctx: Context, key: String) {
+        Prefs(ctx).sp.edit().putString("dismissedKey", key).putLong("dismissedAt", System.currentTimeMillis()).apply()
+    }
+
+    fun wasDismissed(ctx: Context, key: String): Boolean {
+        val sp = Prefs(ctx).sp
+        return key.isNotEmpty() && key != "test" && sp.getString("dismissedKey", null) == key &&
+            System.currentTimeMillis() - sp.getLong("dismissedAt", 0) < 18 * 3600_000L
+    }
+
     fun scheduleSnooze(ctx: Context, key: String, label: String, minutes: Int) {
         setAlarmClock(ctx, System.currentTimeMillis() + minutes * 60_000L, Actions.SNOOZE_FIRE, key, label)
     }

@@ -17,13 +17,15 @@ class AlarmReceiver : BroadcastReceiver() {
         val p = Prefs(ctx)
         Notif.ensureChannels(ctx)
         when (i.action) {
-            Actions.ALARM -> {
-                p.snoozeCountKey = key; p.snoozeCount = 0
-                AlarmService.start(ctx, key, label)
+            Actions.ALARM, Actions.SNOOZE_FIRE -> {
+                // Schon ausgeschaltet? Dann nie wieder klingeln (z. B. doppelt geplanter Wecker)
+                if (Scheduler.wasDismissed(ctx, key)) { Protokoll.add(ctx, "${i.action} ignoriert, war schon aus: $key"); return }
+                if (i.action == Actions.ALARM) { p.snoozeCountKey = key; p.snoozeCount = 0 }
+                AlarmService.start(ctx, key, label, if (i.action == Actions.ALARM) "Wecker" else "Schlummern vorbei")
             }
-            Actions.SNOOZE_FIRE, Actions.WAKE_CHECK_FAIL -> {
+            Actions.WAKE_CHECK_FAIL -> {
                 ctx.getSystemService(NotificationManager::class.java).cancel(Notif.ID_WAKE)
-                AlarmService.start(ctx, key, label)
+                AlarmService.start(ctx, key, label, "Wach-Kontrolle nicht bestätigt")
             }
             Actions.SILENT_ON -> {
                 SilentManager.begin(ctx, key)
