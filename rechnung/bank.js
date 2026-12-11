@@ -82,7 +82,9 @@ function importRows(state, rows) {
     seen.set(k, n);
     const id = txId(r, n);
     if (state.bank.some((t) => t.id === id)) continue;
-    state.bank.push({ id, date: r.date, text: r.text, amount: r.amount, status: 'open', invoiceId: null, expenseId: null });
+    // Stripe-Auszahlungen werden über den Stripe-Import gebucht (Verkäufe + Gebühren), nicht ein zweites Mal hier
+    const stripe = r.amount > 0 && /stripe/i.test(r.text);
+    state.bank.push({ id, date: r.date, text: r.text, amount: r.amount, status: stripe ? 'ignored' : 'open', stripe: stripe || undefined, invoiceId: null, expenseId: null });
     added++;
   }
   state.bank.sort((a, b) => b.date.localeCompare(a.date));

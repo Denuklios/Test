@@ -114,10 +114,45 @@
       if (!inPeriod(inc.date, from, to)) continue;
       r.incomeCount = (r.incomeCount || 0) + 1;
       r.salgsmoms += toCents(inc.vat);
+      // Verkäufe über eine Plattform ins Ausland ohne dänische Moms (z. B. Stripe): Rubrik C bzw. B (EU-Firma)
+      const incNet = toCents(inc.amount) - toCents(inc.vat);
+      if (inc.rubrik === 'C') r.rubrikC += incNet;
+      else if (inc.rubrik === 'B') {
+        r.rubrikBYdelser += incNet;
+        const key = inc.vatId || inc.name || 'Plattform';
+        const e = eu[key] || (eu[key] = { vatId: inc.vatId || '', country: inc.country || '', name: inc.name || '', goods: 0, services: 0 });
+        e.services += incNet;
+      }
     }
     r.euSales = Object.values(eu).filter((e) => e.goods || e.services);
     r.momstilsvar = r.salgsmoms + r.momsVarekoebUdland + r.momsYdelseskoebUdland - r.koebsmoms;
     return r;
+  }
+
+  /* Einkommensteuer-Schätzung (Øre). Einzelunternehmen: dänische Personensteuer 2026 – AM-bidrag 8 %, Kommune + Kirche,
+     Bundskat 12,01 %, Mellemskat 7,5 % ab 641.200 kr, Topskat 7,5 % ab 777.900 kr, Top-Topskat 5 % ab 2.592.700 kr
+     (Grenzen nach AM-bidrag), Personfradrag 54.100 kr, Skatteloft 44,57 % (Kommune + Bund + Mellem).
+     Beschäftigungsabzug wird nicht abgezogen – die Schätzung liegt also eher etwas zu hoch (sicherer für die Rücklage).
+     ApS: 22 % Selskabsskat. Andere Einkünfte (Lohn, Rente) verschieben die Stufen. */
+  const PTAX = { am: 8, bund: 12.01, pf: 54100, mel: [641200, 7.5], top: [777900, 7.5], tt: [2592700, 5], loft: 44.57 };
+  function personTax(incomeKr, kommune, kirke) {
+    if (!(incomeKr > 0)) return 0;
+    const am = incomeKr * PTAX.am / 100, p = incomeKr - am, base = Math.max(0, p - PTAX.pf);
+    const melRate = Math.max(0, PTAX.mel[1] - Math.max(0, kommune + PTAX.bund + PTAX.mel[1] - PTAX.loft));
+    return am + base * (kommune + kirke + PTAX.bund) / 100 + Math.max(0, p - PTAX.mel[0]) * melRate / 100
+      + Math.max(0, p - PTAX.top[0]) * PTAX.top[1] / 100 + Math.max(0, p - PTAX.tt[0]) * PTAX.tt[1] / 100;
+  }
+  function incomeTax(profit, o = {}) {
+    if (!(profit > 0)) return { tax: 0, rate: 0 };
+    let tax;
+    if ((o.legalForm || 'aps') === 'aps') tax = profit * 0.22;
+    else {
+      const k = Number(String(o.kommune ?? 25).replace(',', '.')) || 0, ki = Number(String(o.kirke ?? 0).replace(',', '.')) || 0;
+      const other = Math.max(0, Number(String(o.otherIncome || 0).replace(/\./g, '').replace(',', '.')) || 0);
+      tax = (personTax(other + profit / 100, k, ki) - personTax(other, k, ki)) * 100;
+    }
+    tax = Math.round(tax);
+    return { tax, rate: Math.round((tax / profit) * 1000) / 10 };
   }
 
   /* Momsperioden und Fristen (Skattestyrelsen):
@@ -163,5 +198,5 @@
     return d.toISOString().slice(0, 10);
   }
 
-  return { vatShare: share, EU, DK_RATE, round, toCents, vatScheme, schemeRate, lineNet, lineRate, totals, toDKK, sign, vatReport, periods, fikLine, fikCheckDigit, dueDate };
+  return { vatShare: share, EU, DK_RATE, round, toCents, vatScheme, schemeRate, lineNet, lineRate, totals, toDKK, sign, vatReport, periods, fikLine, fikCheckDigit, dueDate, incomeTax };
 });

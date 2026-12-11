@@ -33,6 +33,7 @@ const EMPTY = () => ({
     bankName: 'Lunar', regNo: '', accountNo: '', iban: '', bic: 'LUNADK2B', fikCreditor: '', logo: '',
     nextNumber: 1, nextCustomerNo: 1001, dueDays: 14, vatPeriod: 'quarter', defaultCurrency: 'DKK', footer: '', autoBook: 'yes', nextOrderNumber: 1001, publicUrl: '',
     aiMode: 'auto', legalForm: 'aps', vehicle: 'none', homeOfficeShare: '0', phoneShare: '50', carShare: '0', taxRate: '22',
+    kommuneRate: '25.6', churchRate: '0', otherIncome: '0', stripeRubrik: 'C', stripeSeller: 'Link, LLC (Stripe Managed Payments)',
   },
   customers: [], products: [], invoices: [], orders: [], expenses: [], incomes: [], receipts: [], bank: [], trips: [], log: [],
   secrets: { anthropicKey: '', cvrUser: '', cvrPass: '' },
@@ -78,7 +79,7 @@ const byId = (list, id) => list.find((x) => x.id === id) || fail('Nicht gefunden
 
 const CUSTOMER_KEYS = ['name', 'isBusiness', 'contact', 'street', 'zip', 'city', 'country', 'vatId', 'cvr', 'email', 'phone', 'language', 'currency', 'dueDays', 'note', 'ean', 'vatChecked'];
 const PRODUCT_KEYS = ['name', 'name_de', 'name_da', 'name_en', 'unit', 'price', 'kind', 'vatFree', 'currency', 'image', 'sku', 'brand', 'source', 'material', 'gsm', 'sizes', 'colors', 'desc_de', 'desc_da', 'desc_en', 'cost', 'costCurrency'];
-const EXPENSE_KEYS = ['date', 'supplier', 'text', 'category', 'amount', 'vat', 'euPurchase', 'deductible', 'paid', 'paidDate', 'dueDate', 'invoiceNumber', 'currency', 'receiptId', 'vatShare', 'taxShare'];
+const EXPENSE_KEYS = ['date', 'supplier', 'text', 'category', 'amount', 'vat', 'euPurchase', 'deductible', 'paid', 'paidDate', 'dueDate', 'invoiceNumber', 'currency', 'receiptId', 'vatShare', 'taxShare', 'stripeKey'];
 const TRIP_KEYS = ['date', 'from', 'to', 'purpose', 'km', 'customerId'];
 // abziehbare Anteile (Moms/Steuer) aus der Kategorie, wenn nicht ausdrücklich angegeben
 function fillShares(ex) {
@@ -89,7 +90,7 @@ function fillShares(ex) {
   ex.taxShare = Math.max(0, Math.min(100, Number(ex.taxShare) || 0));
   return ex;
 }
-const INCOME_KEYS = ['date', 'name', 'text', 'category', 'amount', 'vat', 'paid', 'paidDate', 'documentNumber', 'receiptId'];
+const INCOME_KEYS = ['date', 'name', 'text', 'category', 'amount', 'vat', 'paid', 'paidDate', 'documentNumber', 'receiptId', 'rubrik', 'vatId', 'country', 'stripeKey'];
 const INVOICE_KEYS = ['date', 'dueDays', 'customerId', 'currency', 'exchangeRate', 'lines', 'note', 'language', 'vatScheme', 'deliveryDate', 'validUntil'];
 
 // Bilder (Produktfotos, Unterschrift) nur als kleine eingebettete Bilddatei annehmen

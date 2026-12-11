@@ -262,6 +262,41 @@ eq(p.rows[0].amount, 125000, 'CSV-Eingang');
   for (const l of ['da', 'en']) ok(keys.every((k) => k in DocLang.T[l]), `Texte ${l} vollständig`);
   eq(DocLang.money(123456, 'DKK', 'da').replace(/\s/g, ' '), '1.234,56 kr.', 'Betrag dänisch');
 
+  // Stripe-Import (Managed Payments: fee enthält die einbehaltene Steuer)
+  const StripeImport = require('../rechnung/public/stripe.js');
+  const scsv = 'balance_transaction_id,created_utc,currency,gross,fee,net,reporting_category,withheld_tax,fee_net_of_withheld_tax\n'
+    + 'txn_1,2026-03-04 10:00:00,eur,299.00,58.53,240.47,charge,47.74,10.79\n'
+    + 'txn_2,2026-03-20 10:00:00,eur,314.08,74.22,239.86,charge,62.82,11.40\n'
+    + 'txn_3,2026-03-25 10:00:00,eur,-299.00,-47.74,-251.26,refund,-47.74,0.00\n'
+    + 'txn_4,2026-03-31 10:00:00,eur,-229.07,0.00,-229.07,payout,,\n'
+    + 'txn_5,2026-04-02 10:00:00,eur,"1,199.00",200.00,999.00,charge,190.00,10.00\n';
+  const sp = StripeImport.parse(scsv);
+  ok(!sp.error && sp.rows.length === 5 && sp.hasTax, 'Stripe-CSV gelesen');
+  const sm = StripeImport.months(sp.rows);
+  eq(sm.length, 2, 'Stripe: zwei Monate');
+  eq(sm[0].sales, 29900 + 31408 - 29900, 'Stripe März Verkäufe brutto');
+  eq(sm[0].tax, 4774 + 6282 - 4774, 'Stripe März einbehaltene Steuer');
+  eq(sm[0].fees, 1079 + 1140, 'Stripe März Gebühren');
+  eq(sm[0].income - sm[0].fees, 24047 + 23986 - 25126, 'Einnahme − Gebühren = Summe netto (ohne Auszahlung)');
+  eq(sm[0].count, 2, 'Stripe März Zahlungen'); eq(sm[0].refunds, 1, 'Stripe März Erstattungen');
+  eq(sm[1].sales, 119900, 'Tausender-Komma');
+  ok(StripeImport.parse('a,b\n1,2').error, 'fremde CSV abgelehnt');
+  // Dashboard-Export „Alle Aktivitäten“
+  const dash = StripeImport.months(StripeImport.parse('id,Type,Source,Amount,Fee,Net,Currency,Created (UTC)\ntxn_9,charge,ch_1,100.00,3.00,97.00,dkk,2026-05-01 08:00\ntxn_10,payout,po_1,-97.00,0.00,-97.00,dkk,2026-05-03 08:00').rows);
+  eq(dash[0].income, 10000, 'Dashboard-Export Einnahme'); eq(dash[0].fees, 300, 'Dashboard-Export Gebühr');
+
+  // Plattform-Einnahme in Rubrik C bzw. B
+  const vrS = Calc.vatReport([], [], '2026-01-01', '2026-12-31', [{ date: '2026-03-31', amount: '1000.00', vat: '0', rubrik: 'C' }, { date: '2026-03-31', amount: '500.00', vat: '0', rubrik: 'B', vatId: 'IE123', name: 'X' }]);
+  eq(vrS.rubrikC, 100000, 'Einnahme Rubrik C'); eq(vrS.rubrikBYdelser, 50000, 'Einnahme Rubrik B'); eq(vrS.euSales.length, 1, 'EU-Salg-Liste'); eq(vrS.momstilsvar, 0, 'keine Moms');
+
+  // Einkommensteuer-Schätzung
+  const it = (p, o) => Calc.incomeTax(p * 100, o).tax / 100;
+  eq(it(100000, { legalForm: 'aps' }), 22000, 'ApS 22 %');
+  eq(Math.round(it(10000, { legalForm: 'enkelt', kommune: '25.6', otherIncome: '300000' })), Math.round(10000 * (0.08 + 0.92 * 0.3761)), 'Einzelunternehmen unter Mellemskat');
+  eq(Math.round(it(10000, { legalForm: 'enkelt', kommune: '25.6', otherIncome: '750000' })), Math.round(10000 * (0.08 + 0.92 * 0.4457)), 'Mellemskat mit Skatteloft');
+  eq(Math.round(it(10000, { legalForm: 'enkelt', kommune: '25.6', otherIncome: '900000' })), Math.round(10000 * (0.08 + 0.92 * 0.5207)), 'Topskat');
+  eq(it(-500, { legalForm: 'enkelt' }), 0, 'Verlust: keine Steuer');
+
   console.log(fails ? `\n${fails} Fehler` : '\nAlle Tests bestanden');
   process.exit(fails ? 1 : 0);
 })();

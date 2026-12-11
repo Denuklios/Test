@@ -91,13 +91,14 @@ routes[''] = () => {
   const openAmt = open.reduce((s, i) => s + grossDKK(i) - (i.paidAmount || 0), 0);
   const overAmt = over.reduce((s, i) => s + grossDKK(i) - (i.paidAmount || 0), 0);
   const y = new Date().getFullYear();
-  const yearNet = inv.filter((i) => i.date.startsWith(y)).reduce((s, i) => s + Calc.sign(i) * Calc.toDKK(Calc.totals(i).net, i), 0);
+  const incNet = (m) => S.incomes.filter((e) => String(e.date).startsWith(m)).reduce((s, e) => s + Calc.toCents(e.amount) - Calc.toCents(e.vat), 0);
+  const yearNet = inv.filter((i) => i.date.startsWith(y)).reduce((s, i) => s + Calc.sign(i) * Calc.toDKK(Calc.totals(i).net, i), 0) + incNet(String(y));
   const per = Calc.periods(y, S.settings.vatPeriod).concat(Calc.periods(y - 1, S.settings.vatPeriod));
   const cur = per.find((p) => p.from <= today() && p.to >= today()) || per[0];
   const prev = per.filter((p) => p.to < today() && p.deadline >= today()).sort((a, b) => a.deadline.localeCompare(b.deadline))[0];
   const vr = Calc.vatReport(S.invoices, S.expenses, cur.from, cur.to, S.incomes);
   const months = Array.from({ length: 12 }, (_, m) => inv.filter((i) => i.date.startsWith(`${y}-${String(m + 1).padStart(2, '0')}`))
-    .reduce((s, i) => s + Calc.sign(i) * Calc.toDKK(Calc.totals(i).net, i), 0));
+    .reduce((s, i) => s + Calc.sign(i) * Calc.toDKK(Calc.totals(i).net, i), 0) + incNet(`${y}-${String(m + 1).padStart(2, '0')}`));
   const mx = Math.max(1, ...months);
   const setup = !S.settings.company || !S.settings.cvr;
   $('#main').innerHTML = `
@@ -112,6 +113,7 @@ routes[''] = () => {
     ${S.orders.filter((o) => o.status === 'signed').map((o) => `<div class="note">✍️ Auftrag <b>${o.number}</b> von <b>${esc(o.customerName)}</b> wurde am ${dmy(o.signedAt.slice(0, 10))} unterschrieben. <a href="#/auftragansicht/${o.id}">Ansehen &amp; Rechnung erstellen →</a></div>`).join('')}
     ${S.receipts.some((r) => r.status === 'review' || r.status === 'error') ? `<div class="note warn">📷 ${S.receipts.filter((r) => r.status === 'review' || r.status === 'error').length} Beleg(e) warten auf deine Prüfung. <a href="#/belege">Zu den Belegen →</a></div>` : ''}
     ${S.expenses.some((e) => e.paid === false) ? `<div class="note">Offene Lieferantenrechnungen: <b>${kr(S.expenses.filter((e) => e.paid === false).reduce((s, e) => s + Calc.toCents(e.amount), 0))}</b>${S.expenses.some((e) => e.paid === false && e.dueDate && e.dueDate < today()) ? ' – <span style="color:var(--bad)">davon welche überfällig</span>' : ''}. <a href="#/ausgaben">Ansehen →</a></div>` : ''}
+    ${reserveCard(y)}
     ${prev ? `<div class="note warn">Die Momsangivelse für <b>${esc(prev.label)}</b> muss bis <b>${dmy(prev.deadline)}</b> bei SKAT eingereicht werden. <a href="#/moms">Zur Momsabrechnung →</a></div>` : ''}
     <div class="card"><b>Umsatz ${y} je Monat (netto, DKK)</b>
       <div class="bars" style="margin-bottom:22px">${months.map((v, i) => `<div style="height:${(v / mx) * 100}%" title="${kr(v)}"><span>${'JFMAMJJASOND'[i]}</span></div>`).join('')}</div></div>
@@ -119,6 +121,43 @@ routes[''] = () => {
   $('#new-inv').onclick = newInvoice;
   bindInvoiceRows();
 };
+
+/* ---------- Rücklage für Steuern (Übersicht) ---------- */
+// Gewinn des Jahres bis heute: Umsatz netto (Rechnungen + sonstige Einnahmen ohne Moms) − steuerlich absetzbare Ausgaben − offenes Kilometergeld
+function yearProfit(y) {
+  const ys = String(y);
+  const revInv = S.invoices.filter((i) => i.status !== 'draft' && i.number && String(i.date).startsWith(ys))
+    .reduce((s, i) => s + Calc.sign(i) * Calc.toDKK(Calc.totals(i).net, i), 0);
+  const revInc = S.incomes.filter((e) => String(e.date).startsWith(ys)).reduce((s, e) => s + Calc.toCents(e.amount) - Calc.toCents(e.vat), 0);
+  const ded = S.expenses.filter((e) => String(e.date).startsWith(ys)).reduce((s, e) => s + expenseDeduction(e).tax, 0);
+  const trips = S.trips.filter((t) => String(t.date).startsWith(ys));
+  const km = trips.reduce((a, t) => a + (Number(t.km) || 0), 0), kmOpen = trips.filter((t) => !t.expenseId).reduce((a, t) => a + (Number(t.km) || 0), 0);
+  const mileage = Fradrag.mileage(km, y) - Fradrag.mileage(km - kmOpen, y);
+  return { revenue: revInv + revInc, deductions: ded + (mileage || 0), profit: revInv + revInc - ded - (mileage || 0) };
+}
+function reserveCard(y) {
+  const s = S.settings;
+  const p = yearProfit(y);
+  const t = Calc.incomeTax(p.profit, { legalForm: s.legalForm, kommune: s.kommuneRate, kirke: s.churchRate, otherIncome: s.otherIncome });
+  // Moms, die noch an SKAT geht: alle Perioden, deren Frist noch nicht vorbei ist
+  const per = Calc.periods(y, s.vatPeriod).concat(Calc.periods(y - 1, s.vatPeriod)).filter((q) => q.from <= today() && q.deadline >= today());
+  const vat = per.reduce((a, q) => a + Math.max(0, Calc.vatReport(S.invoices, S.expenses, q.from, q.to, S.incomes).momstilsvar), 0);
+  const total = t.tax + vat;
+  const bankIn = S.bank.filter((b) => b.amount > 0 && String(b.date).startsWith(String(y))).reduce((a, b) => a + b.amount, 0);
+  const lunar = Math.round(bankIn * 0.2);
+  const form = s.legalForm === 'aps' ? 'ApS: 22 % Selskabsskat' : `Kommune ${String(s.kommuneRate || 0).replace('.', ',')} %${Number(String(s.churchRate || 0).replace(',', '.')) ? ', Kirche ' + String(s.churchRate).replace('.', ',') + ' %' : ''}${Number(String(s.otherIncome || 0).replace(/\D/g, '')) ? ', mit anderem Einkommen' : ''}`;
+  return `<div class="card" id="reserve"><b>💰 Rücklage für Steuern ${y}</b> <span class="muted small">(Stand heute, geschätzt)</span>
+    <div class="cards" style="margin-top:10px">
+      <div class="card stat"><div class="k">Gewinn bisher</div><div class="v">${kr(p.profit)}</div><div class="s">Umsatz ${kr(p.revenue)} − absetzbar ${kr(p.deductions)}</div></div>
+      <div class="card stat"><div class="k">Einkommensteuer</div><div class="v">${kr(t.tax)}</div><div class="s">${p.profit > 0 ? `≈ ${String(t.rate).replace('.', ',')} % vom Gewinn · ${esc(form)}` : 'kein Gewinn – keine Steuer'}</div></div>
+      <div class="card stat"><div class="k">Moms noch an SKAT</div><div class="v">${kr(vat)}</div><div class="s">${per.map((q) => esc(q.label)).join(' + ') || '–'}</div></div>
+      <div class="card stat"><div class="k">Zurücklegen</div><div class="v" style="color:var(--accent, inherit)">${kr(total)}</div><div class="s">Steuer + Moms</div></div>
+    </div>
+    ${bankIn > 0 ? `<div class="small" style="margin-top:8px">Lunar legt 20 % jeder Zahlung aufs Moms-Konto: ${y} ca. <b>${kr(lunar)}</b>. ${lunar >= total
+      ? `Das reicht – davon sind ${kr(lunar - total)} mehr als nötig.`
+      : `Lege zusätzlich <b>${kr(total - lunar)}</b> auf ein Sparkonto zurück. (Stripe-Auszahlungen enthalten keine dänische Moms – das Moms-Konto ist dort in Wahrheit Steuer-Rücklage.)`}</div>` : ''}
+    <div class="small muted" style="margin-top:6px">Schätzung mit den Sätzen 2026, ohne Beschäftigungsabzug (eher etwas zu hoch). Einkommensteuer wird erst mit der Steuererklärung fällig (bzw. als B-skat-Vorauszahlung). <a href="#/abzuege">Angaben ändern (Rechtsform, Kommune, Kirche, anderes Einkommen) →</a></div></div>`;
+}
 
 /* ---------- Rechnungsliste ---------- */
 let invFilter = 'alle';
@@ -708,7 +747,7 @@ routes.ausgaben = () => {
   const exp = S.expenses.slice().sort((a, b) => b.date.localeCompare(a.date));
   const inc = S.incomes.slice().sort((a, b) => b.date.localeCompare(a.date));
   const unpaid = S.expenses.filter((e) => !isPaid(e));
-  $('#main').innerHTML = `<h1>Ausgaben &amp; Einnahmen <span class="spacer"></span><a class="btn" href="#/belege">📷 Beleg fotografieren</a><button class="primary" id="add">+ ${moneyTab === 'expenses' ? 'Neue Ausgabe' : 'Neue Einnahme'}</button></h1>
+  $('#main').innerHTML = `<h1>Ausgaben &amp; Einnahmen <span class="spacer"></span><label class="btn" title="CSV aus Stripe: Berichte → Saldoänderung aus Aktivität (aufgeschlüsselt)">⬇ Stripe-Liste importieren<input type="file" accept=".csv,text/csv" hidden id="stripecsv"></label><a class="btn" href="#/belege">📷 Beleg fotografieren</a><button class="primary" id="add">+ ${moneyTab === 'expenses' ? 'Neue Ausgabe' : 'Neue Einnahme'}</button></h1>
     <div class="tabs"><button data-t="expenses" class="${moneyTab === 'expenses' ? 'on' : ''}">Ausgaben (${exp.length})</button><button data-t="incomes" class="${moneyTab === 'incomes' ? 'on' : ''}">Sonstige Einnahmen (${inc.length})</button></div>
     ${moneyTab === 'expenses' ? `
     <div class="note">Die Moms in deinen Ausgaben wird automatisch als <b>Købsmoms</b> von der Zahllast abgezogen. Einkäufe ohne Moms aus anderen EU-Ländern als „EU-Einkauf“ markieren, dann wird die Erwerbsmoms in Rubrik A richtig berechnet.
@@ -719,7 +758,8 @@ routes.ausgaben = () => {
     : `<div class="note">Einnahmen ohne eigene Rechnung, z. B. Barverkäufe oder Auszahlungen von Plattformen. Die enthaltene Moms zählt als Salgsmoms. Für Kunden schreibst du besser eine richtige Rechnung.</div>
     ${inc.length ? `<div class="table-wrap"><table><thead><tr><th>Datum</th><th>Von</th><th>Text</th><th>Kategorie</th><th class="r">Betrag</th><th class="r">Moms</th></tr></thead><tbody>
     ${inc.map((e) => `<tr class="click" data-i="${e.id}"><td>${dmy(e.date)}</td><td>${esc(e.name)}${clip(e)}</td><td>${esc(e.text)}${openBadge(e)}</td><td>${esc(e.category)}</td>
-      <td class="r">${kr(Calc.toCents(e.amount))}</td><td class="r">${kr(Calc.toCents(e.vat))}</td></tr>`).join('')}</tbody></table></div>` : '<div class="card empty">Noch keine sonstigen Einnahmen.</div>'}`}`;
+      <td class="r">${kr(Calc.toCents(e.amount))}</td><td class="r">${e.rubrik ? `<span class="muted">ohne Moms · Rubrik ${esc(e.rubrik)}</span>` : kr(Calc.toCents(e.vat))}</td></tr>`).join('')}</tbody></table></div>` : '<div class="card empty">Noch keine sonstigen Einnahmen.</div>'}`}`;
+  $('#stripecsv').onchange = (ev) => { const f = ev.target.files[0]; if (f) stripeImport(f); };
   $$('[data-t]').forEach((b) => (b.onclick = () => { moneyTab = b.dataset.t; routes.ausgaben(); }));
   $('#add').onclick = () => (moneyTab === 'expenses' ? expenseForm() : incomeForm());
   $$('[data-e]').forEach((tr) => (tr.onclick = () => expenseForm(S.expenses.find((e) => e.id === tr.dataset.e))));
@@ -803,6 +843,60 @@ function incomeForm(e) {
       closeModal(); route();
     };
     e && ($('#del', el).onclick = async () => { if (confirm('Einnahme löschen?')) { await act(() => api('incomes/' + e.id, 'DELETE')); closeModal(); route(); } });
+  });
+}
+
+/* ---------- Stripe-Import: Verkäufe und Gebühren je Monat buchen ---------- */
+async function stripeImport(file) {
+  const r = StripeImport.parse(await file.text());
+  if (r.error) return toast(r.error, true);
+  const months = StripeImport.months(r.rows);
+  if (!months.length) return toast('In der Liste sind keine Verkäufe oder Gebühren.', true);
+  for (const m of months) {
+    m.rate = 1;
+    if (m.currency !== 'DKK') {
+      try { m.rate = (await api(`lookup/rate?currency=${encodeURIComponent(m.currency)}&date=${m.last}`)).rate || 0; } catch { m.rate = 0; }
+    }
+    const dkk = (c) => Math.round(c * m.rate);
+    m.incomeDKK = dkk(m.income); m.feesDKK = dkk(m.fees); m.taxDKK = dkk(m.tax);
+    m.skey = `${m.key}|${m.currency}`;
+    m.exists = S.incomes.some((e) => e.stripeKey === m.skey) || S.expenses.some((e) => e.stripeKey === m.skey);
+  }
+  const bad = months.filter((m) => !(m.rate > 0));
+  const rub = S.settings.stripeRubrik || 'C';
+  modal(`<h2>Stripe-Liste buchen</h2>
+    <div class="note">Je Monat werden <b>eine Einnahme</b> (deine Verkäufe ohne die Steuer, die Stripe schon einbehalten und abgeführt hat – keine dänische Moms) und <b>eine Ausgabe</b> (Stripe-Gebühren) gebucht. Ein zweiter Import desselben Monats ersetzt die alte Buchung. Stripe-Auszahlungen im Lunar-Import werden automatisch übersprungen.</div>
+    ${r.hasTax ? '' : '<div class="note warn">In dieser Liste fehlt die Spalte <b>withheld_tax</b>. Dann kann die von Stripe einbehaltene Steuer nicht abgezogen werden, und die Gebühren sind zu hoch. Bitte in Stripe unter Berichte → „Saldoänderung aus Aktivität (aufgeschlüsselt)“ die Spalten <b>withheld_tax</b> und <b>fee_net_of_withheld_tax</b> mit auswählen.</div>'}
+    ${bad.length ? `<div class="note warn">Kein Wechselkurs für ${bad.map((m) => m.key + ' ' + m.currency).join(', ')} – diese Monate werden nicht gebucht.</div>` : ''}
+    <div class="table-wrap"><table><thead><tr><th>Monat</th><th class="r">Zahlungen</th><th class="r">Verkäufe brutto</th><th class="r">Steuer (Stripe)</th><th class="r">Einnahme</th><th class="r">Gebühren</th><th></th></tr></thead><tbody>
+    ${months.map((m) => `<tr><td>${m.key}</td><td class="r">${m.count}${m.refunds ? `<div class="muted small">${m.refunds} Erstattung(en)</div>` : ''}${m.disputes ? `<div class="small" style="color:var(--bad)">${m.disputes} Rückbuchung(en)</div>` : ''}</td>
+      <td class="r">${kr(m.sales, m.currency)}</td><td class="r">${kr(m.tax, m.currency)}</td>
+      <td class="r"><b>${kr(m.incomeDKK)}</b>${m.currency !== 'DKK' ? `<div class="muted small">Kurs ${String(m.rate).replace('.', ',')}</div>` : ''}</td><td class="r">${kr(m.feesDKK)}</td>
+      <td>${m.exists ? '<span class="badge b-open">ersetzt</span>' : '<span class="badge b-paid">neu</span>'}</td></tr>`).join('')}</tbody></table></div>
+    <label style="margin-top:10px;display:block">Verkäufe melden in<select id="srub"><option value="C" ${rub === 'C' ? 'selected' : ''}>Rubrik C – Käufer außerhalb der EU (Stripe Managed Payments: Link, LLC, USA)</option><option value="B" ${rub === 'B' ? 'selected' : ''}>Rubrik B – Käufer ist eine Firma in einem anderen EU-Land</option></select></label>
+    <div class="small muted">Wer offiziell von dir kauft, steht in deinem Stripe-Vertrag. Bei Managed Payments ist es „Link, LLC“ (USA) → Rubrik C. Nicht von SKAT bestätigt – im Zweifel einmal nachfragen.</div>
+    <div class="modal-actions"><button onclick="closeModal()">Abbrechen</button><button class="primary" id="ok">${months.length - bad.length} Monat(e) buchen</button></div>`, (el) => {
+    $('#ok', el).onclick = async () => {
+      const rubrik = $('#srub', el).value;
+      if (rubrik !== rub) await api('settings', 'PUT', { stripeRubrik: rubrik });
+      const seller = S.settings.stripeSeller || 'Link, LLC (Stripe Managed Payments)';
+      await act(async () => {
+        for (const m of months.filter((x) => x.rate > 0)) {
+          const inc = { date: m.last, name: seller, text: `Stripe-Verkäufe ${m.key} (${m.count} Zahlungen${m.refunds ? `, ${m.refunds} Erstattungen` : ''})`, category: 'Plattform-Auszahlung',
+            amount: (m.incomeDKK / 100).toFixed(2), vat: '0.00', paid: true, paidDate: m.last, rubrik, country: rubrik === 'C' ? 'US' : '', stripeKey: m.skey, documentNumber: `Stripe ${m.key}` };
+          const oi = S.incomes.find((e) => e.stripeKey === m.skey);
+          await (oi ? api('incomes/' + oi.id, 'PUT', inc) : api('incomes', 'POST', inc));
+          const oe = S.expenses.find((e) => e.stripeKey === m.skey);
+          if (m.feesDKK) {
+            // Stripe-Zahlungsgebühren sind Finanzdienstleistungen: keine Moms, steuerlich voll absetzbar
+            const ex = { date: m.last, supplier: 'Stripe', text: `Stripe-Gebühren ${m.key}${m.disputes ? ` (inkl. ${m.disputes} Rückbuchung)` : ''}`, category: 'Bankgebühren', euPurchase: '',
+              amount: (m.feesDKK / 100).toFixed(2), vat: '0.00', paid: true, paidDate: m.last, deductible: true, stripeKey: m.skey, invoiceNumber: `Stripe ${m.key}` };
+            await (oe ? api('expenses/' + oe.id, 'PUT', ex) : api('expenses', 'POST', ex));
+          } else if (oe) await api('expenses/' + oe.id, 'DELETE');
+        }
+      }, 'Stripe gebucht');
+      closeModal(); moneyTab = 'incomes'; route();
+    };
   });
 }
 
@@ -892,6 +986,9 @@ routes.abzuege = () => {
       <label>Firmenanteil Telefon/Internet (privat mitgenutzt, %)<input type="number" min="0" max="100" name="phoneShare" value="${esc(s.phoneShare ?? 50)}"></label>
       <label>Anteil Arbeitszimmer an der Wohnung (%)<input type="number" min="0" max="100" name="homeOfficeShare" value="${esc(s.homeOfficeShare ?? 0)}"></label>
       <label>Steuersatz für die Schätzung (%)<input type="number" min="0" max="70" name="taxRate" value="${esc(s.taxRate ?? 22)}"></label>
+      <label>Kommuneskat (%) – Aabenraa 2026: 25,6<input inputmode="decimal" name="kommuneRate" value="${esc(String(s.kommuneRate ?? '25.6').replace('.', ','))}"></label>
+      <label>Kirchensteuer (%) – 0 ohne Folkekirke, Aabenraa 0,95<input inputmode="decimal" name="churchRate" value="${esc(String(s.churchRate ?? '0').replace('.', ','))}"></label>
+      <label>Anderes Jahreseinkommen (Lohn, Rente) brutto, kr.<input inputmode="numeric" name="otherIncome" value="${esc(s.otherIncome ?? '0')}"></label>
     </div>
     <div class="small muted" style="margin-top:6px">ApS: 22 % Selskabsskat. Einzelunternehmen: dein persönlicher Grenzsteuersatz (oft 37–52 %). Arbeitszimmer nur, wenn der Raum ausschließlich für die Firma genutzt wird (siehe unten). Die Anteile gelten für neue Buchungen; bestehende Ausgaben behalten ihren Wert.</div>
     <div class="row" style="margin-top:10px"><button class="primary" id="savefs">Angaben speichern</button></div></div>
@@ -909,7 +1006,12 @@ routes.abzuege = () => {
     <div class="note small">Alle Angaben beruhen auf einer Recherche im Oktober 2026 (u. a. skat.dk, Skattestyrelsens Juridisk vejledning, Skatteministeriet) und sind keine Steuerberatung. Regeln und Sätze ändern sich jedes Jahr – im Zweifel den revisor fragen.</div>`;
 
   $('#fy').onchange = (e) => { fradragYear = Number(e.target.value); routes.abzuege(); };
-  $('#savefs').onclick = async () => { await act(() => api('settings', 'PUT', formData($('#fsettings'))), 'Angaben gespeichert'); routes.abzuege(); };
+  $('#savefs').onclick = async () => {
+    const f = formData($('#fsettings'));
+    for (const k of ['kommuneRate', 'churchRate']) f[k] = String(numIn(f[k]));
+    f.otherIncome = String(Math.round(numIn(f.otherIncome)));
+    await act(() => api('settings', 'PUT', f), 'Angaben gespeichert'); routes.abzuege();
+  };
   $('#addtrip').onclick = async () => {
     const f = formData($('#tripform'));
     const k = numIn(f.km);
@@ -1086,7 +1188,7 @@ routes.bank = async () => {
       if (t.status === 'matched') {
         const inv = S.invoices.find((i) => i.id === t.invoiceId), ex = S.expenses.find((e) => e.id === t.expenseId), inc = S.incomes.find((e) => e.id === t.incomeId);
         cell = inv ? `<a href="#/druck/${inv.id}">Rechnung ${inv.number}</a>` : ex ? `Ausgabe: ${esc(ex.supplier)} (${esc(ex.category)})${clip(ex)}` : inc ? `Einnahme: ${esc(inc.name)}${clip(inc)}` : 'zugeordnet';
-      } else if (t.status === 'ignored') cell = `<button class="small" data-ign="${t.id}">Wieder öffnen</button>`;
+      } else if (t.status === 'ignored') cell = t.stripe ? '<span class="badge b-paid">Stripe-Auszahlung – über Stripe-Import gebucht</span>' : `<button class="small" data-ign="${t.id}">Wieder öffnen</button>`;
       else if (t.amount > 0) cell = `${s ? `<button class="small primary" data-match="${t.id}" data-inv-id="${s.id}">✔ Rechnung ${s.number} (${esc(s.customerName)})</button> ` : ''}
           <select class="small" data-sel="${t.id}" style="width:auto;max-width:260px">${invOpts}</select> <button class="small" data-ign="${t.id}">Ignorieren</button>`;
       else {
