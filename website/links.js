@@ -17,7 +17,49 @@ const LINKS = {
   const ORDER_API = ROOT + 'lizenz/api/order';
   const lang = (document.documentElement.lang || 'de').slice(0, 2);
   const NAMES = { stick: 'StickStudio', fraes: 'FräsStudio', laser: 'LaserStudio' };
-  const PRICES = { stick: 199, fraes: 129, laser: 59 };
+  // Nettopreise in Cent (fest). Jedes Land zahlt seine eigene Mehrwertsteuer obendrauf – in Deutschland ergibt das 299 / 199 / 79 €.
+  // Gleiche Werte in lizenz/lib.php (LIC_NET) und als Stripe-Preise („Steuer zusätzlich“).
+  const NET = { buy: { stick: 25126, fraes: 16723, laser: 6639 }, renew: { stick: 5798, fraes: 4118, laser: 2437 } };
+  // Mehrwertsteuer-Normalsätze (Stand 2026). XX = anderes Land: Nettopreis, ggf. zzgl. örtlicher Steuern.
+  const VAT = { AT: 20, BE: 21, BG: 20, HR: 25, CY: 19, CZ: 21, DK: 25, EE: 24, FI: 25.5, FR: 20, DE: 19, GR: 24, HU: 27, IE: 23, IT: 22,
+    LV: 21, LT: 21, LU: 17, MT: 18, NL: 21, PL: 23, PT: 23, RO: 21, SK: 23, SI: 22, ES: 21, SE: 25, GB: 20, NO: 25, CH: 8.1, XX: 0 };
+  const gross = (net, c) => Math.round(net * (100 + (VAT[c] || 0)) / 100);
+  const money = (cents) => {
+    const v = cents / 100, whole = cents % 100 === 0;
+    const n = v.toLocaleString(lang === 'en' ? 'en-GB' : lang === 'da' ? 'da-DK' : 'de-DE', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+    return lang === 'en' ? '€' + n : n + ' €';
+  };
+  let regionNames = null;
+  try { regionNames = new Intl.DisplayNames([lang], { type: 'region' }); } catch (e) { /* alte Browser */ }
+  const cname = (c) => c === 'XX' ? ({ de: 'Anderes Land', en: 'Other country', da: 'Andet land' }[lang] || 'Other') : (regionNames ? regionNames.of(c) : c);
+  const countries = Object.keys(VAT).filter((c) => c !== 'XX').sort((a, b) => cname(a).localeCompare(cname(b), lang)).concat('XX');
+  function guessCountry() {
+    try { const s = localStorage.getItem('wf-country'); if (s && s in VAT) return s; } catch (e) { /* */ }
+    for (const l of navigator.languages || [navigator.language || '']) {
+      const m = /^[a-z]{2,3}-([A-Z]{2})\b/i.exec(l || '');
+      if (m) { const c = m[1].toUpperCase(); return c in VAT ? c : 'XX'; }
+    }
+    return { de: 'DE', da: 'DK', en: 'GB' }[lang] || 'DE';
+  }
+  let country = guessCountry();
+  const vatNote = (c) => c === 'XX'
+    ? ({ de: 'ohne MwSt., ggf. zzgl. örtlicher Steuern', en: 'excl. VAT, local taxes may apply', da: 'uden moms, evt. plus lokale afgifter' }[lang])
+    : fmt({ de: 'inkl. {} % MwSt.', en: 'incl. {}% VAT', da: 'inkl. {} % moms' }[lang] || 'incl. {}% VAT', String(VAT[c]).replace('.', lang === 'en' ? '.' : ','));
+  const priceOf = (p, kind = 'buy', c = country) => money(gross(NET[kind][p], c));
+  function countrySelect(sel, name) {
+    return `<select${name ? ` name="${name}"` : ''} data-country>${countries.map((c) => `<option value="${c}"${c === sel ? ' selected' : ''}>${esc(cname(c))}</option>`).join('')}</select>`;
+  }
+  function showPrices() {
+    document.querySelectorAll('[data-price]').forEach((el) => { el.textContent = priceOf(el.dataset.price, el.dataset.kind || 'buy'); });
+    document.querySelectorAll('.wf-vatnote').forEach((el) => { el.textContent = vatNote(country); });
+  }
+  function setCountry(c) {
+    if (!(c in VAT)) return;
+    country = c;
+    try { localStorage.setItem('wf-country', c); } catch (e) { /* */ }
+    document.querySelectorAll('select[data-country]').forEach((s) => { s.value = c; });
+    showPrices();
+  }
   const FILES = { win: (p) => `${p}studio-setup.exe`, mac: (p) => `${p}studio.dmg`, linux: (p) => `${p}studio.AppImage` };
   const OSN = { win: 'Windows 10/11', mac: 'macOS', linux: 'Linux (AppImage)' };
 
@@ -38,7 +80,6 @@ const LINKS = {
       submit: 'Zahlungspflichtig bestellen', sending: 'Wird gesendet …',
       thanks: 'Vielen Dank für deine Bestellung!', thanksTxt: 'Bestellnummer <b>{}</b>. Wir haben dir eine Bestätigung an <b>{e}</b> geschickt. Die Rechnung kommt in der Regel innerhalb eines Werktags.',
       err: { fields: 'Bitte Name, gültige E-Mail-Adresse und Rechnungsadresse ausfüllen.', terms: 'Bitte die Kaufbedingungen bestätigen.', rate: 'Zu viele Bestellungen – bitte später noch einmal versuchen.', net: 'Das hat nicht geklappt. Bitte noch einmal versuchen oder an hej@wunsch-fabrik.dk schreiben.' },
-      countryDef: 'Deutschland',
     },
     en: {
       pick: 'Which program would you like to try?', dlTitle: 'Try {} for free', dlStart: 'Your download is starting …', dlBtn: 'Download for {}', other: 'Other systems:', otherM: 'Downloads for your computer:',
@@ -56,7 +97,6 @@ const LINKS = {
       submit: 'Order with obligation to pay', sending: 'Sending …',
       thanks: 'Thank you for your order!', thanksTxt: 'Order number <b>{}</b>. We sent a confirmation to <b>{e}</b>. The invoice usually follows within one business day.',
       err: { fields: 'Please fill in your name, a valid email address and your billing address.', terms: 'Please confirm the terms of sale.', rate: 'Too many orders – please try again later.', net: 'That didn’t work. Please try again or write to hej@wunsch-fabrik.dk.' },
-      countryDef: '',
     },
     da: {
       pick: 'Hvilket program vil du prøve?', dlTitle: 'Prøv {} gratis', dlStart: 'Downloaden starter …', dlBtn: 'Hent til {}', other: 'Andre systemer:', otherM: 'Downloads til computeren:',
@@ -74,7 +114,6 @@ const LINKS = {
       submit: 'Bestil med betalingspligt', sending: 'Sender …',
       thanks: 'Tak for din bestilling!', thanksTxt: 'Ordrenummer <b>{}</b>. Vi har sendt en bekræftelse til <b>{e}</b>. Fakturaen kommer som regel inden for en hverdag.',
       err: { fields: 'Udfyld venligst navn, en gyldig e-mailadresse og faktureringsadresse.', terms: 'Bekræft venligst salgsbetingelserne.', rate: 'For mange bestillinger – prøv igen senere.', net: 'Det lykkedes ikke. Prøv igen eller skriv til hej@wunsch-fabrik.dk.' },
-      countryDef: 'Danmark',
     },
   }[lang] || null;
   const L = T || {};
@@ -97,6 +136,7 @@ const LINKS = {
 .wfd .wfb{display:block;text-align:center;margin:18px 0 8px;padding:15px 20px;border-radius:999px;background:#ff6a1a;color:#111;font-weight:700;text-decoration:none}.wfd .wfb:hover{background:#ff7d36}
 .wfd .oth{font-size:14px;color:#8d8880}.wfd .oth a{color:#ece7df;margin-right:14px}.wfd .wfh{font-size:14px;background:#1c1f23;border-radius:10px;padding:10px 12px;color:#c9c3ba}
 .wfd label{display:block;margin:10px 0 0;font-size:13px;color:#a39d94}.wfd input[type=text],.wfd input[type=email],.wfd textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:11px 12px;background:#0f1113;border:1px solid #30343a;border-radius:9px;color:#ece7df;font:inherit}
+.wfd select{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:11px 12px;background:#0f1113;border:1px solid #30343a;border-radius:9px;color:#ece7df;font:inherit}
 .wfd textarea{min-height:68px;resize:vertical}.wfd .two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.wfd .chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#c9c3ba;margin-top:14px}.wfd .chk input{margin-top:4px}
 .wfd .chk a,.wfd p a{color:#ff8a4c}.wfd .pr{font:400 28px Anton,Impact,sans-serif;color:#ff8a4c}.wfd .er{color:#ff7a6b;font-size:14px;min-height:1em}.wfd button.wfb{width:100%;border:0;font:inherit;font-weight:700;cursor:pointer}.wfd button.wfb:disabled{opacity:.6}
 .wfd .hp{position:absolute;left:-5000px}@media(max-width:520px){.wfd .two{grid-template-columns:1fr}.wfd-box{padding:26px 18px 20px}.wfd h3{font-size:28px}}`;
@@ -140,14 +180,14 @@ const LINKS = {
   function buy(p) {
     const name = NAMES[p];
     const legal = { k: 'kaufbedingungen.html', w: 'widerruf-kauf.html' };
-    const d = dialog(`<h3>${esc(fmt(L.buyTitle, name))}</h3><div class="pr">${esc(fmt(L.price, PRICES[p]))}</div><p>${esc(L.buyLead)}</p>
+    const d = dialog(`<h3>${esc(fmt(L.buyTitle, name))}</h3><div class="pr"><span data-price="${p}">${esc(priceOf(p))}</span> <span class="wf-vatnote" style="font:14px Inter,system-ui,sans-serif;color:#a39d94">${esc(vatNote(country))}</span></div><p>${esc(L.buyLead)}</p>
       <form novalidate>
         <label>${esc(L.name)}<input type="text" name="name" autocomplete="name" required></label>
         <label>${esc(L.email)}<input type="email" name="email" autocomplete="email" required></label>
         <div class="two"><label>${esc(L.company)}<input type="text" name="company" autocomplete="organization"></label>
         <label>${esc(L.vat)}<input type="text" name="vat"></label></div>
         <label>${esc(L.address)}<textarea name="address" autocomplete="street-address" required></textarea></label>
-        <label>${esc(L.country)}<input type="text" name="country" autocomplete="country-name" value="${esc(L.countryDef)}"></label>
+        <label>${esc(L.country)}${countrySelect(country, 'country')}</label>
         <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <label class="chk"><input type="checkbox" name="terms"> <span>${L.terms.replace('{k}', legal.k).replace('{w}', legal.w)}</span></label>
         <p class="wfh">${esc(L.how)}</p>
@@ -155,6 +195,7 @@ const LINKS = {
         <button class="wfb" type="submit">${esc(L.submit)}</button>
       </form>`);
     const f = d.querySelector('form'), er = d.querySelector('.er'), btn = f.querySelector('button');
+    f.country.addEventListener('change', () => setCountry(f.country.value));
     setTimeout(() => f.name.focus(), 250);
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -191,6 +232,20 @@ const LINKS = {
       else if (p === 'all') a.addEventListener('click', (e) => { e.preventDefault(); chooser(); });
     }
   });
+
+  // Preise im gewählten Land anzeigen + Länderauswahl unter der Preis-Überschrift
+  const sub = document.querySelector('.pricing .sub');
+  if (sub) {
+    const box = document.createElement('p');
+    box.className = 'wf-country mono';
+    box.style.cssText = 'margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px';
+    box.innerHTML = `<span>${esc({ de: 'Preise für', en: 'Prices for', da: 'Priser for' }[lang] || 'Prices for')}</span>${countrySelect(country)}<span class="wf-vatnote"></span>`;
+    const sel = box.querySelector('select');
+    sel.style.cssText = 'padding:6px 10px;border-radius:8px;background:#0f1113;color:#ece7df;border:1px solid #30343a;font:inherit';
+    sel.addEventListener('change', () => setCountry(sel.value));
+    sub.after(box);
+  }
+  showPrices();
 
   // Link aus der Lizenz-E-Mail: ?download=stick öffnet direkt den Download
   const q = new URLSearchParams(location.search).get('download');

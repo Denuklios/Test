@@ -103,7 +103,7 @@ function lic_tables($db) {
         address TEXT,
         country VARCHAR(60) NOT NULL DEFAULT '',
         lang VARCHAR(4) NOT NULL DEFAULT 'de',
-        price VARCHAR(20) NOT NULL DEFAULT '',
+        price VARCHAR(80) NOT NULL DEFAULT '',
         ip VARCHAR(64) NOT NULL DEFAULT '',
         created BIGINT NOT NULL,
         done BIGINT NOT NULL DEFAULT 0,
@@ -397,7 +397,30 @@ function lic_mail_key($lic) {
 
 /* ─── Bestellung ohne Zahlungsanbieter: Kunde bestellt, Wunsch-Fabrik schickt Rechnung, nach Zahlung den Schlüssel ─── */
 
-const LIC_PRICES = ['stick' => '199 €', 'fraes' => '129 €', 'laser' => '59 €'];
+// Nettopreise in Cent (gleich wie in links.js); jedes Land zahlt seine Mehrwertsteuer obendrauf (DE: 299 / 199 / 79 €)
+const LIC_NET = ['stick' => 25126, 'fraes' => 16723, 'laser' => 6639];
+const LIC_NET_RENEW = ['stick' => 5798, 'fraes' => 4118, 'laser' => 2437];
+const LIC_VAT = ['AT' => 20, 'BE' => 21, 'BG' => 20, 'HR' => 25, 'CY' => 19, 'CZ' => 21, 'DK' => 25, 'EE' => 24, 'FI' => 25.5, 'FR' => 20,
+    'DE' => 19, 'GR' => 24, 'HU' => 27, 'IE' => 23, 'IT' => 22, 'LV' => 21, 'LT' => 21, 'LU' => 17, 'MT' => 18, 'NL' => 21, 'PL' => 23,
+    'PT' => 23, 'RO' => 21, 'SK' => 23, 'SI' => 22, 'ES' => 21, 'SE' => 25, 'GB' => 20, 'NO' => 25, 'CH' => 8.1, 'XX' => 0];
+const LIC_EU = ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE'];
+
+/** Preis für ein Land als Text, z. B. „301,51 € inkl. 20 % MwSt. (AT)“. Firma mit USt-ID im EU-Ausland: netto (Reverse Charge). */
+function lic_price_text($product, $country, $vatId = '', $lang = 'de') {
+    $c = isset(LIC_VAT[$country]) ? $country : 'XX';
+    $net = LIC_NET[$product];
+    $W = ['de' => ['netto, Reverse Charge', 'netto, ggf. zzgl. örtlicher Steuern', 'inkl. %s %% MwSt.'],
+          'en' => ['net, reverse charge', 'net, local taxes may apply', 'incl. %s%% VAT'],
+          'da' => ['netto, omvendt betalingspligt', 'netto, evt. plus lokale afgifter', 'inkl. %s %% moms']][$lang] ?? null;
+    if (!$W) { $W = ['netto, Reverse Charge', 'netto, ggf. zzgl. örtlicher Steuern', 'inkl. %s %% MwSt.']; $lang = 'de'; }
+    $fmt = fn($cents) => $lang === 'en' ? '€' . number_format($cents / 100, $cents % 100 ? 2 : 0, '.', ',')
+        : number_format($cents / 100, $cents % 100 ? 2 : 0, ',', '.') . ' €';
+    if (trim($vatId) !== '' && in_array($c, LIC_EU, true) && $c !== 'DK') return $fmt($net) . " ({$W[0]}, $c)";
+    if ($c === 'XX') return $fmt($net) . " ({$W[1]})";
+    $rate = LIC_VAT[$c];
+    $r = $lang === 'en' ? (string)$rate : str_replace('.', ',', (string)$rate);
+    return $fmt((int)round($net * (100 + $rate) / 100)) . ' ' . sprintf($W[2], $r) . " ($c)";
+}
 const LIC_ORDER_MAIL = 'hej@wunsch-fabrik.dk';
 
 function lic_mail($to, $subject, $body, $replyTo = LIC_ORDER_MAIL) {
@@ -412,7 +435,8 @@ function lic_order($b, $ip = '') {
     $lang = in_array($b['lang'] ?? '', ['de', 'en', 'da'], true) ? $b['lang'] : 'de';
     $name = $clip($b['name'] ?? '', 200); $email = $clip($b['email'] ?? '', 200);
     $company = $clip($b['company'] ?? '', 200); $vat = $clip($b['vat'] ?? '', 40);
-    $address = $clip($b['address'] ?? '', 500); $country = $clip($b['country'] ?? '', 60);
+    $address = $clip($b['address'] ?? '', 500); $country = strtoupper($clip($b['country'] ?? '', 2));
+    if (!isset(LIC_VAT[$country])) $country = 'XX';
     if (!isset(LIC_PRODUCTS[$product])) return ['ok' => false, 'error' => 'product'];
     if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $address === '') return ['ok' => false, 'error' => 'fields'];
     if (empty($b['terms'])) return ['ok' => false, 'error' => 'terms'];
@@ -420,7 +444,10 @@ function lic_order($b, $ip = '') {
     // höchstens 5 Bestellungen je Stunde und Adresse
     $n = lic_one('SELECT COUNT(*) c FROM lic_orders WHERE ip = ? AND created > ?', 'si', $ip, lic_now() - 3600000);
     if ($n && (int)$n['c'] >= 5) return ['ok' => false, 'error' => 'rate'];
-    $price = LIC_PRICES[$product];
+    $price = lic_price_text($product, $country, $vat, $lang);
+    // Spalte für die längeren Preistexte verbreitern (einmalig)
+    $col = lic_one("SELECT CHARACTER_MAXIMUM_LENGTH l FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'lic_orders' AND COLUMN_NAME = 'price'");
+    if ($col && (int)$col['l'] < 80) lic_q('ALTER TABLE lic_orders MODIFY price VARCHAR(80) NOT NULL DEFAULT ""');
     lic_q('INSERT INTO lic_orders (product, name, email, company, vat, address, country, lang, price, ip, created) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
         'ssssssssssi', $product, $name, $email, $company, $vat, $address, $country, $lang, $price, $ip, lic_now());
     $id = lic_db()->insert_id;
@@ -429,18 +456,18 @@ function lic_order($b, $ip = '') {
     lic_log('bestellung', "$nr $prog → $email");
     // an Wunsch-Fabrik
     lic_mail(LIC_ORDER_MAIL, "Neue Bestellung $nr: $prog ($price)",
-        "Neue Bestellung über www.wunsch-fabrik.dk/software/\n\nNummer: $nr\nProgramm: $prog\nPreis: $price (inkl. MwSt.)\n\nName: $name\nE-Mail: $email\n"
+        "Neue Bestellung über www.wunsch-fabrik.dk/software/\n\nNummer: $nr\nProgramm: $prog\nPreis: $price\n\nName: $name\nE-Mail: $email\n"
         . ($company !== '' ? "Firma: $company\n" : '') . ($vat !== '' ? "USt-/CVR-Nr.: $vat\n" : '')
         . "Adresse:\n$address\n" . ($country !== '' ? "Land: $country\n" : '') . "Sprache: $lang\n\n"
         . "So geht's weiter:\n1. Rechnung an $email schicken.\n2. Nach Zahlungseingang in der Lizenzverwaltung unter „Bestellungen“ auf „Bezahlt – Schlüssel senden“ klicken:\n   " . LIC_SHOP . "lizenz/\n", $email);
     // Bestätigung an den Kunden
     $T = [
         'de' => ["Deine Bestellung $nr: $prog",
-            "Hallo $name,\n\nvielen Dank für deine Bestellung!\n\nBestellnummer: $nr\nProgramm: $prog (Lizenz für 2 Geräte, 1 Jahr Updates inklusive)\nPreis: $price inkl. MwSt.\n\nSo geht es weiter:\n1. Du bekommst von uns in Kürze (in der Regel innerhalb eines Werktags) die Rechnung mit den Zahlungsdaten.\n2. Sobald die Zahlung da ist, schicken wir dir deinen Lizenzschlüssel per E-Mail.\n\nBis dahin kannst du $prog als Testversion mit allen Funktionen nutzen:\n" . LIC_SHOP . "\n\nFragen? Einfach auf diese E-Mail antworten.\n\nViele Grüße\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Danmark · CVR 46733428\n"],
+            "Hallo $name,\n\nvielen Dank für deine Bestellung!\n\nBestellnummer: $nr\nProgramm: $prog (Lizenz für 2 Geräte, 1 Jahr Updates inklusive)\nPreis: $price\n\nSo geht es weiter:\n1. Du bekommst von uns in Kürze (in der Regel innerhalb eines Werktags) die Rechnung mit den Zahlungsdaten.\n2. Sobald die Zahlung da ist, schicken wir dir deinen Lizenzschlüssel per E-Mail.\n\nBis dahin kannst du $prog als Testversion mit allen Funktionen nutzen:\n" . LIC_SHOP . "\n\nFragen? Einfach auf diese E-Mail antworten.\n\nViele Grüße\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Danmark · CVR 46733428\n"],
         'en' => ["Your order $nr: $prog",
-            "Hello $name,\n\nthank you for your order!\n\nOrder number: $nr\nProgram: $prog (license for 2 devices, 1 year of updates included)\nPrice: $price incl. VAT\n\nWhat happens next:\n1. We will send you the invoice with the payment details shortly (usually within one business day).\n2. As soon as your payment arrives, we email you your license key.\n\nUntil then you can use $prog as a full-featured trial:\n" . LIC_SHOP . "en/\n\nQuestions? Just reply to this email.\n\nBest regards\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Denmark · CVR 46733428\n"],
+            "Hello $name,\n\nthank you for your order!\n\nOrder number: $nr\nProgram: $prog (license for 2 devices, 1 year of updates included)\nPrice: $price\n\nWhat happens next:\n1. We will send you the invoice with the payment details shortly (usually within one business day).\n2. As soon as your payment arrives, we email you your license key.\n\nUntil then you can use $prog as a full-featured trial:\n" . LIC_SHOP . "en/\n\nQuestions? Just reply to this email.\n\nBest regards\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Denmark · CVR 46733428\n"],
         'da' => ["Din bestilling $nr: $prog",
-            "Hej $name,\n\ntak for din bestilling!\n\nOrdrenummer: $nr\nProgram: $prog (licens til 2 enheder, 1 års opdateringer inkluderet)\nPris: $price inkl. moms\n\nSådan fortsætter det:\n1. Du får snart fakturaen med betalingsoplysningerne fra os (som regel inden for en hverdag).\n2. Så snart betalingen er modtaget, sender vi dig din licensnøgle på e-mail.\n\nIndtil da kan du bruge $prog som prøveversion med alle funktioner:\n" . LIC_SHOP . "da/\n\nSpørgsmål? Svar blot på denne e-mail.\n\nVenlig hilsen\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Danmark · CVR 46733428\n"],
+            "Hej $name,\n\ntak for din bestilling!\n\nOrdrenummer: $nr\nProgram: $prog (licens til 2 enheder, 1 års opdateringer inkluderet)\nPris: $price\n\nSådan fortsætter det:\n1. Du får snart fakturaen med betalingsoplysningerne fra os (som regel inden for en hverdag).\n2. Så snart betalingen er modtaget, sender vi dig din licensnøgle på e-mail.\n\nIndtil da kan du bruge $prog som prøveversion med alle funktioner:\n" . LIC_SHOP . "da/\n\nSpørgsmål? Svar blot på denne e-mail.\n\nVenlig hilsen\nWunsch-Fabrik.dk\nTeglgård 1, Vilsbæk, 6330 Vilsbæk, Danmark · CVR 46733428\n"],
     ];
     [$sub, $body] = $T[$lang];
     lic_mail($email, $sub, $body);

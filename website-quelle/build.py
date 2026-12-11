@@ -41,9 +41,12 @@ def page(T):
     prods = T['products']
     idp, idf = T['id_prices'], T['id_faq']
 
+    def pr(key, kind, text):
+        return f'<span data-price="{key}" data-kind="{kind}">{e(text)}</span>'
+
     def price_html(key):
-        now, was, _ = T['prices'][key]
-        return f'{e(now)}' + (f' <s>{e(was)}</s>' if was else '')
+        now, _, _ = T['prices'][key]
+        return pr(key, 'buy', now)
 
     # ---------- Kopf ----------
     alt = '\n'.join(f'<link rel="alternate" hreflang="{l}" href="{BASE}{p}">' for l, p in LANGS)
@@ -92,7 +95,7 @@ def page(T):
         k = p['key']
         now, was, _ = T['prices'][k]
         return f"""<div class="ch-buy">
-            <div class="from"><strong>{e(now)}</strong>{f' <s>{e(was)}</s>' if was else ''}<span>{e(T['once'])} · {e(T['incl'])}</span></div>
+            <div class="from"><strong>{pr(k, 'buy', now)}</strong><span>{e(T['once'])} · {e(T['incl'])}</span></div>
             <a class="btn solid" href="#{idp}" data-download="{k}">{e(T['try_free'])}</a>
           </div>"""
 
@@ -164,12 +167,12 @@ def page(T):
       <article class="plate-p{' hot' if was else ''}" data-tilt>
         <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>{stamp}
         <header><span class="mono">TYP {i + 1:02d} · WF-{k.upper()}</span><h3>{e(p['name'])}</h3></header>
-        <div class="amount">{e(now)}{f'<s>{e(was)}</s>' if was else ''}</div>
+        <div class="amount">{pr(k, 'buy', now)}</div>
         <p class="note mono">{e(T['once'])} · {e(T['incl'])}</p>
         <ul>{lis}</ul>
         <a class="btn solid" href="#" data-buy="{k}">{e(T['buy'].format(p['name']))}</a>
         <a class="btn line" href="#" data-download="{k}">{e(T['try_free'])}</a>
-        <p class="renew mono">{e(T['renew'].format(ren))}</p>
+        <p class="renew mono">{e(T['renew']).replace('{}', pr(k, 'renew', ren))}</p>
       </article>""")
 
     steps = ''.join(f'<li><span class="sn">{j + 1}</span><h3>{e(h)}</h3><p>{e(t)}</p></li>' for j, (h, t) in enumerate(T['steps']))
