@@ -110,6 +110,22 @@ function lic_tables($db) {
         license_id INT NOT NULL DEFAULT 0,
         INDEX idx_created (created)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->query("CREATE TABLE IF NOT EXISTS lic_acks (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        at BIGINT NOT NULL,
+        client_at BIGINT NOT NULL DEFAULT 0,
+        product VARCHAR(16) NOT NULL DEFAULT '',
+        version VARCHAR(30) NOT NULL DEFAULT '',
+        text_version VARCHAR(20) NOT NULL DEFAULT '',
+        lang VARCHAR(4) NOT NULL DEFAULT '',
+        lkey VARCHAR(32) NOT NULL DEFAULT '',
+        machine VARCHAR(128) NOT NULL DEFAULT '',
+        install VARCHAR(40) NOT NULL DEFAULT '',
+        status VARCHAR(20) NOT NULL DEFAULT '',
+        dont_show TINYINT NOT NULL DEFAULT 0,
+        ip VARCHAR(64) NOT NULL DEFAULT '',
+        INDEX idx_key (lkey), INDEX idx_at (at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->query("CREATE TABLE IF NOT EXISTS lic_log (
         id INT AUTO_INCREMENT PRIMARY KEY,
         at BIGINT NOT NULL,
@@ -429,6 +445,21 @@ function lic_order($b, $ip = '') {
     [$sub, $body] = $T[$lang];
     lic_mail($email, $sub, $body);
     return ['ok' => true, 'order' => $nr];
+}
+
+/** Bestätigung der Sicherheitshinweise aus einem Programm protokollieren (Nachweis: wer, wann, welche Fassung) */
+function lic_ack($b, $ip = '') {
+    $c = fn($k, $n) => mb_substr(trim((string)($b[$k] ?? '')), 0, $n);
+    $product = $c('product', 16);
+    if (!isset(LIC_PRODUCTS[$product])) return ['ok' => false, 'error' => 'product'];
+    $tv = $c('textVersion', 20);
+    if (!preg_match('/^[0-9A-Za-z.\-]{1,20}$/', $tv)) return ['ok' => false, 'error' => 'text'];
+    $n = lic_one('SELECT COUNT(*) c FROM lic_acks WHERE ip = ? AND at > ?', 'si', $ip, lic_now() - 3600000);
+    if ($n && (int)$n['c'] >= 60) return ['ok' => false, 'error' => 'rate'];
+    $key = lic_norm_key($c('key', 40)) ?: '';
+    lic_q('INSERT INTO lic_acks (at, client_at, product, version, text_version, lang, lkey, machine, install, status, dont_show, ip) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+        'iissssssssis', lic_now(), (int)($b['at'] ?? 0), $product, $c('version', 30), $tv, $c('lang', 4), $key, $c('machine', 128), $c('install', 40), $c('status', 20), !empty($b['dontShow']) ? 1 : 0, $ip);
+    return ['ok' => true, 'id' => lic_db()->insert_id];
 }
 
 /** Bestellung bezahlt: Lizenz anlegen, Schlüssel schicken, Bestellung abhaken */

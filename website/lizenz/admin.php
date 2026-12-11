@@ -84,6 +84,9 @@ if ($a !== '') {
                 lic_json(['ok' => true]);
             case 'orders':
                 lic_json(['ok' => true, 'rows' => lic_q('SELECT o.*, l.lkey FROM lic_orders o LEFT JOIN lic_licenses l ON l.id = o.license_id ORDER BY o.done > 0, o.created DESC LIMIT 200')]);
+            case 'acks':
+                $q = '%' . trim((string)($b['q'] ?? '')) . '%';
+                lic_json(['ok' => true, 'rows' => lic_q('SELECT * FROM lic_acks WHERE lkey LIKE ? OR machine LIKE ? OR install LIKE ? OR ip LIKE ? ORDER BY id DESC LIMIT 300', 'ssss', $q, $q, $q, $q)]);
             case 'order_paid':
                 $lic = lic_order_paid($b['id'] ?? 0);
                 lic_json(['ok' => true, 'lic' => $lic]);
@@ -190,6 +193,12 @@ pre{background:var(--pan2);border:1px solid var(--line);border-radius:8px;paddin
   </div>
 
   <div class="card">
+    <div class="row" style="margin-bottom:10px"><h2 style="margin:0;flex:1">Sicherheitshinweise bestätigt</h2><input id="aq" placeholder="Suchen: Schlüssel, Gerät, IP" style="flex:1;min-width:220px"></div>
+    <p class="mut" style="margin-top:-4px">Nachweis: Jede Bestätigung der Sicherheits- und Haftungshinweise vor dem Maschinenbetrieb, mit Zeitpunkt, Programmversion, Fassung der Hinweise, Lizenz bzw. Gerät und IP-Adresse.</p>
+    <div style="overflow:auto;max-height:420px"><table><thead><tr><th>Zeitpunkt</th><th>Programm</th><th>Lizenz / Gerät</th><th class="hide-m">Fassung</th><th class="hide-m">Nicht mehr zeigen</th><th class="hide-m">IP</th></tr></thead><tbody id="acks"></tbody></table></div>
+  </div>
+
+  <div class="card">
     <h2>Neue Lizenz</h2>
     <form id="nf">
       <div class="grid">
@@ -284,6 +293,15 @@ pre{background:var(--pan2);border:1px solid var(--line);border-radius:8px;paddin
     } catch (err) { toast(err.message, true); b.disabled = false; }
   };
   orders().catch((e) => toast(e.message, true));
+  async function acks() {
+    const d = await api('acks', { q: $('#aq').value });
+    $('#acks').innerHTML = d.rows.map((a) => `<tr><td style="white-space:nowrap">${dt(a.at)}</td><td><span class="tag ${a.product}">${P[a.product] || esc(a.product)}</span><br><span class="mut">${esc(a.version)} · ${esc(a.lang)}</span></td>
+      <td>${a.lkey ? `<span class="key">${esc(a.lkey)}</span>` : `<span class="mut">${esc(a.status === 'web' ? 'Browser-Version' : 'Testversion')}</span>`}<br><span class="mut key" style="font-size:11px">${esc((a.machine || a.install).slice(0, 16))}…</span></td>
+      <td class="hide-m">${esc(a.text_version)}</td><td class="hide-m">${+a.dont_show ? 'ja' : 'nein'}</td><td class="hide-m mut">${esc(a.ip)}</td></tr>`).join('')
+      || '<tr><td colspan="6" class="mut">Noch keine Bestätigungen.</td></tr>';
+  }
+  let aqt; $('#aq').oninput = () => { clearTimeout(aqt); aqt = setTimeout(acks, 250); };
+  acks().catch((e) => toast(e.message, true));
   let qt; $('#q').oninput = () => { clearTimeout(qt); qt = setTimeout(load, 250); };
   $('#list').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) open(+tr.dataset.id); };
 

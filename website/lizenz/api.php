@@ -15,7 +15,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
 }
 
 $a = $_GET['a'] ?? '';
-if (!in_array($a, ['activate', 'check', 'deactivate', 'ping', 'order'], true)) lic_json(['ok' => false, 'error' => 'route'], 404);
+if (!in_array($a, ['activate', 'check', 'deactivate', 'ping', 'order', 'ack'], true)) lic_json(['ok' => false, 'error' => 'route'], 404);
 
 try {
     if (!lic_db()) lic_json(lic_fail(503, 'server', lic_msg('de', 'server')), 503);
@@ -23,6 +23,7 @@ try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') lic_json(['ok' => false, 'error' => 'method'], 405);
     $b = json_decode(file_get_contents('php://input'), true);
     if (!is_array($b)) $b = $_POST;
+    if ($a === 'ack') { $r = lic_ack($b, $_SERVER['REMOTE_ADDR'] ?? ''); lic_json($r, $r['ok'] ? 200 : 400); }
     if ($a === 'order') { $r = lic_order($b, $_SERVER['REMOTE_ADDR'] ?? ''); lic_json($r, $r['ok'] ? 200 : 400); }
     $r = $a === 'deactivate' ? lic_deactivate($b) : lic_activate($b, $_SERVER['REMOTE_ADDR'] ?? '');
     lic_json($r, $r['ok'] ? 200 : ($r['code'] ?? 400));
