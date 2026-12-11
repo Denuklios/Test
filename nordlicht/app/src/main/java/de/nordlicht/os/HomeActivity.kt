@@ -550,6 +550,12 @@ class HomeActivity : Activity() {
         overlay.menu(a.label, items)
     }
 
+    /** Im Kreis ist nur so viel Platz, wie Kugeln in voller Größe hineinpassen */
+    fun favoritesFull(): Boolean {
+        val p = Prefs(this)
+        return p.homeStyle == "ring" && RingView.capacity > 0 && p.favorites.size >= RingView.capacity
+    }
+
     fun appMenu(a: AppEntry) {
         if (Folders.isFolder(a.key)) { folderMenu(a); return }
         val p = Prefs(this)
@@ -566,7 +572,10 @@ class HomeActivity : Activity() {
             if (d.size >= 5) overlay.toast("Leiste ist voll – erst eine App herausnehmen")
             else { d.add(a.key); p.dock = d; p.favorites = p.favorites.apply { remove(a.key) }; home.rebuildApps() }
         } else items += "Aus der Leiste nehmen" to { p.dock = p.dock.apply { remove(a.key) }; home.rebuildApps() }
-        if (!inFav && !inDock) items += "Auf die Startseite" to { p.favorites = p.favorites.apply { add(a.key) }; home.rebuildApps() }
+        if (!inFav && !inDock) items += "Auf die Startseite" to {
+            if (favoritesFull()) overlay.toast("Der Kreis ist voll – erst eine App herausnehmen")
+            else { p.favorites = p.favorites.apply { add(a.key) }; home.rebuildApps() }
+        }
         if (inFav) {
             items += "Von der Startseite nehmen" to { p.favorites = p.favorites.apply { remove(a.key) }; home.rebuildApps() }
             items += "Nach vorne" to { move(p, "favorites", a.key, -1) }

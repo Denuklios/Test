@@ -53,8 +53,7 @@ class HomeStylesTest {
         val fav0 = Prefs(ctx).favorites
         Prefs(ctx).favorites = (fav0 + listOf("nord:telefon", "nord:nachrichten", "nord:kamera", "nord:einstellungen", "nord:dateien")).distinct().toMutableList()
         a.themeChanged(); shot(root, "xmas-ring")
-        fun ringOf(v: android.view.View): RingView? = v as? RingView ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { ringOf(g.getChildAt(it)) } }
-        ringOf(root)!!.turnPageForTest(1); idle(); shot(root, "xmas-ring-2")
+        org.junit.Assert.assertTrue("Kreis kennt seinen Platz", RingView.capacity >= 6)
         Prefs(ctx).favorites = fav0; Prefs(ctx).homeStyle = "fach"
         // fremde Apps auf Kugeln: eckiges Vollbild-Symbol (wie Shifter) und adaptives Symbol
         Prefs(ctx).iconShape = "rund"; a.themeChanged(); idle()
