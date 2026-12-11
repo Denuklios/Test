@@ -74,6 +74,7 @@
     'Hell / Dunkel umschalten': 'Toggle light / dark',
     'Hilfe': 'Help',
     'Kurzanleitung': 'Quick guide',
+    'Sicherheitshinweise': 'Safety notes',
     'Startbildschirm': 'Start screen',
     'Tipps zum Lasern': 'Laser tips',
     'Über LaserStudio': 'About LaserStudio',

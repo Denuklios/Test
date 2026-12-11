@@ -1191,6 +1191,7 @@
       store.set('ls.theme', r.dataset.theme);
       readColors(); redraw();
     },
+    safety: () => window.WFSafety && WFSafety.show(),
     help: helpDialog, welcome: welcomeDialog, tips: tipsDialog, about: aboutDialog,
   };
   function updateSnapInfo() { $('#snapInfo').textContent = S.snap ? 'Raster fangen: an (G)' : 'Raster fangen: aus (G)'; }
@@ -1957,6 +1958,7 @@
   $('#mConnect').onclick = async () => {
     machineInit();
     if (S.grbl.connected) { if (S.grbl.job && !(await confirmBox('Trennen?', 'Ein Auftrag läuft. Wirklich trennen?', 'Trennen', true))) return; S.grbl.disconnect(); return; }
+    if (window.WFSafety && !(await WFSafety.ensure())) return;   // Sicherheitshinweise vor der ersten Verbindung
     connectDialog();
   };
   $('#mWifi').onclick = () => { machineInit(); wifiAssistant(); };
@@ -2135,6 +2137,7 @@
   async function frame(kind) {
     if (!need()) return;
     if (S.grbl.job) { status('Es läuft schon ein Auftrag.', true); return; }
+    if (window.WFSafety && !(await WFSafety.ensure())) return;
     const objs = outputObjs();
     if (!objs.length) { status('Nichts zum Umfahren.', true); return; }
     getPlan();
@@ -2171,6 +2174,7 @@
     if (!need()) return;
     if (!S.job) { status('Zuerst „Projekt senden“ oder eine Datei laden.', true); return; }
     if (S.grbl.job) { S.grbl.resumeJob(); return; }
+    if (window.WFSafety && !(await WFSafety.ensure())) return;
     if (S.grbl.status.state === 'Alarm') { status('Der Laser ist im Alarm – zuerst entsperren.', true); return; }
     if (S.job.plan && S.job.plan !== S.plan) { status('Die Zeichnung wurde geändert – bitte „Projekt senden“ erneut drücken.', true); return; }
     const st = S.doc.job.start;
@@ -2405,7 +2409,8 @@
         $('#cmMarks', body).onclick = () => { world = markPoints(Math.max(5, val('cmIn'))); $('#cmWorld').innerHTML = worldTable(); };
         $('#cmCorners', body).onclick = () => { world = markPoints(0); $('#cmWorld').innerHTML = worldTable(); };
         $('#cmWorld', body).addEventListener('change', (e) => { const i = +e.target.dataset.i; if (e.target.classList.contains('cmWX')) world[i].x = num(e.target.value); else world[i].y = num(e.target.value); });
-        $('#cmBurn', body).onclick = () => {
+        $('#cmBurn', body).onclick = async () => {
+          if (window.WFSafety && !(await WFSafety.ensure())) return;
           if (!S.grbl || !S.grbl.connected) { status('Zum Brennen zuerst den Laser verbinden (Schritt 3 „Lasern“). Oder die Kreuze selbst lasern: Marken-Positionen = Abstand vom Rand.', true); return; }
           world = markPoints(Math.max(5, val('cmIn')));
           $('#cmWorld').innerHTML = worldTable();

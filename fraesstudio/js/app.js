@@ -1100,6 +1100,7 @@
       store.set('fs.theme', r.dataset.theme);
       readColors(); redraw(); if (view3d) view3d.dirty = true;
     },
+    safety: () => window.WFSafety && WFSafety.show(),
     help: helpDialog, welcome: welcomeDialog, ttcTips, about: aboutDialog,
   };
   function updateSnapInfo() { $('#snapInfo').textContent = S.snap ? 'Raster fangen: an (G)' : 'Raster fangen: aus (G)'; }
@@ -2064,6 +2065,7 @@
   $('#mConnect').onclick = async () => {
     machineInit();
     if (S.grbl.connected) { if (S.grbl.job && !(await confirmBox('Trennen?', 'Ein Auftrag läuft. Wirklich trennen?', 'Trennen', true))) return; S.grbl.disconnect(); return; }
+    if (window.WFSafety && !(await WFSafety.ensure())) return;   // Sicherheitshinweise vor der ersten Verbindung
     connectDialog();
   };
   $('#mWifi').onclick = () => { machineInit(); wifiAssistant(); };
@@ -2272,6 +2274,7 @@
     if (!need()) return;
     if (!S.job) { status('Zuerst einen Auftrag laden (Projekt oder Datei).', true); return; }
     if (S.grbl.job) { S.grbl.resumeJob(); return; }
+    if (window.WFSafety && !(await WFSafety.ensure())) return;
     if (S.grbl.status.state === 'Alarm') { status('Maschine ist im Alarm – zuerst entsperren.', true); return; }
     const firstTool = (S.job.text.match(/\n\((.*?) - (.*?)\)\r?\n(?:\(DREHREGLER[^\n]*\n)?M3/) || [])[2];
     const firstDial = (S.job.text.match(/\(DREHREGLER (Stufe \d+ = ca\. \d+ U\/min)\)/) || [])[1];

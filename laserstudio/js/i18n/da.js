@@ -75,6 +75,7 @@
     'Hell / Dunkel umschalten': 'Skift lyst / mørkt tema',
     'Hilfe': 'Hjælp',
     'Kurzanleitung': 'Kort vejledning',
+    'Sicherheitshinweise': 'Sikkerhedsanvisninger',
     'Startbildschirm': 'Startskærm',
     'Tipps zum Lasern': 'Tips til lasering',
     'Über LaserStudio': 'Om LaserStudio',

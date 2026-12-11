@@ -62,6 +62,7 @@
     "Kamerabild ein/aus": "Kamerabillede til/fra",
     "Hilfe": "Hjælp",
     "Kurzanleitung": "Kort vejledning",
+    "Sicherheitshinweise": "Sikkerhedsanvisninger",
     "Startbildschirm": "Startskærm",
     "Tipps für die TTC450": "Tips til TTC450",
     "Über FräsStudio": "Om FräsStudio",

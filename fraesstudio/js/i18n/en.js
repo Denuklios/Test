@@ -62,6 +62,7 @@
     "Kamerabild ein/aus": "Camera image on/off",
     "Hilfe": "Help",
     "Kurzanleitung": "Quick guide",
+    "Sicherheitshinweise": "Safety notes",
     "Startbildschirm": "Start screen",
     "Tipps für die TTC450": "Tips for the TTC450",
     "Über FräsStudio": "About FräsStudio",
