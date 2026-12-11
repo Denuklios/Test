@@ -154,7 +154,7 @@ object Ryan {
         Regex("(?<=[.!?])\\s+").split(text.trim()).map { it.trim() }.filter { it.isNotEmpty() }
 
     /** Text Satz für Satz sprechen: während Satz 1 läuft, wird Satz 2 schon gerechnet. [then] kommt im Haupt-Thread. */
-    fun speak(c: Context, text: String, onWait: () -> Unit = {}, then: () -> Unit) {
+    fun speak(c: Context, text: String, onWait: () -> Unit = {}, onFail: () -> Unit = {}, then: () -> Unit) {
         val my = ++gen
         val parts = sentences(text)
         val q = LinkedBlockingQueue<ShortArray>()
@@ -176,6 +176,7 @@ object Ryan {
                 if (bridge != null) playBlocking(bridge, my)
                 cur = q.take()
             }
+            if (cur === end && gen == my) { main.post(onFail); return@Thread }
             while (gen == my && cur != null && cur !== end) {
                 playBlocking(cur, my)
                 cur = q.take()

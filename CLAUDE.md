@@ -1,5 +1,9 @@
 # Regeln für alle Apps in diesem Repository
 
+## IMMER DEUTSCH – ohne Ausnahme
+Mit Robert ausschließlich auf Deutsch schreiben und reden: Antworten, Zwischenmeldungen, Statusmeldungen, Rückfragen,
+Code-Kommentare, Texte in Apps, Commit-Nachrichten, Nachrichten an andere Sitzungen. Kein einziger englischer Satz.
+
 ## Jede App bekommt von Anfang an automatische Updates – IMMER, ohne Nachfrage
 Schon in der allerersten Version, nie erst auf Nachfrage nachrüsten.
 Muster (wie Familienkalender `kalender-app/` und SchichtWecker `schichtwecker/`):

@@ -49,6 +49,7 @@ object JarvisTalk {
     val active get() = state != State.OFF
 
     private var rec: SpeechRecognizer? = null
+    private var partial = ""
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var pending: Pair<String, () -> Unit>? = null
@@ -82,6 +83,7 @@ object JarvisTalk {
                 return@post
             }
             grabAudio()
+            prepareTts(app!!)
             main.removeCallbacks(unloadRyan)
             // Ryan schon mal in den Speicher holen, während zugehört wird
             if (Ryan.supported && Ryan.installed(ctx)) Ryan.load(ctx.applicationContext)
@@ -122,6 +124,7 @@ object JarvisTalk {
         }
         if (!SpeechRecognizer.isRecognitionAvailable(c)) { say("Auf diesem Handy fehlt die Spracherkennung.") { end() }; return }
         JarvisListenService.paused = true
+        partial = ""
         setState(State.LISTEN, if (followUp) "Noch etwas?" else "Ich höre …")
         val r = rec ?: SpeechRecognizer.createSpeechRecognizer(c).also { rec = it }
         r.setRecognitionListener(object : RecognitionListener {
@@ -132,6 +135,8 @@ object JarvisTalk {
             override fun onEndOfSpeech() { setState(State.THINK, null) }
             override fun onError(err: Int) {
                 if (state != State.LISTEN && state != State.THINK) return
+                // manche Handys melden „nichts verstanden“, obwohl schon Worte erkannt wurden: die nehmen
+                if (partial.isNotBlank()) { answer(partial, show = true); return }
                 when (err) {
                     // nichts gesagt: still verschwinden
                     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> end()
@@ -147,7 +152,7 @@ object JarvisTalk {
                 answer(s, show = true)
             }
             override fun onPartialResults(b: Bundle?) {
-                b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { caption?.text = "„$it …“" }
+                b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { partial = it; caption?.text = "„$it …“" }
             }
             override fun onEvent(type: Int, b: Bundle?) {}
         })
@@ -161,7 +166,6 @@ object JarvisTalk {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "de-DE")
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 900L)
         try { rec?.startListening(i) } catch (_: Exception) { end() }
     }
 
@@ -199,7 +203,7 @@ object JarvisTalk {
         if (Ryan.supported && Ryan.installed(c)) {
             Ryan.load(c) { ok ->
                 if (state != State.SPEAK || lastSaid != s) return@load
-                if (ok) Ryan.speak(c, s) { if (state == State.SPEAK && lastSaid == s) then() }
+                if (ok) Ryan.speak(c, s, onFail = { if (state == State.SPEAK && lastSaid == s) systemSay(c, s, then) }) { if (state == State.SPEAK && lastSaid == s) then() }
                 else systemSay(c, s, then)
             }
             return
@@ -207,32 +211,57 @@ object JarvisTalk {
         systemSay(c, s, then)
     }
 
-    private fun systemSay(c: Context, s: String, then: () -> Unit) {
-        if (tts == null) TextToSpeech(c) { st ->
+    /** Handy-Stimme einmal anlegen (dauert kurz) – passiert schon beim Rufen, damit die erste Antwort nicht hängt */
+    private fun prepareTts(c: Context) {
+        if (tts != null) return
+        tts = TextToSpeech(c) { st ->
             main.post {
                 if (st == TextToSpeech.SUCCESS) {
                     tts?.language = Locale.GERMAN
                     tts?.setSpeechRate(1.05f); tts?.setPitch(0.92f)
+                    tts?.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
                     ttsReady = true
                     pending?.let { (t, f) -> pending = null; speakNow(t, f) }
-                } else { pending?.second?.invoke(); pending = null }
+                } else {
+                    ttsFailed = true
+                    try { tts?.shutdown() } catch (_: Exception) {}
+                    tts = null
+                    pending?.let { (t, f) -> pending = null; mute(t, f) }
+                }
             }
         }.also { t ->
-            tts = t
             t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) {}
                 override fun onDone(id: String?) { main.post { val f = afterSpeak; afterSpeak = null; f?.invoke() } }
                 @Deprecated("alt") override fun onError(id: String?) { onDone(id) }
+                override fun onError(id: String?, code: Int) { main.post { caption?.text = "${caption?.text}\n(Sprachausgabe gestört, Fehler $code)" }; onDone(id) }
             })
         }
-        if (!ttsReady) { pending = s to then; return }
+    }
+    private var ttsFailed = false
+
+    /** ohne Stimme: Antwort nur lesbar zeigen, etwas Zeit zum Lesen lassen */
+    private fun mute(s: String, then: () -> Unit) {
+        caption?.text = s + "\n(Handy-Stimme fehlt – bitte in den Android-Einstellungen eine Sprachausgabe einrichten)"
+        main.postDelayed({ if (state == State.SPEAK) then() }, 2500L + s.length * 40L)
+    }
+
+    private fun systemSay(c: Context, s: String, then: () -> Unit) {
+        prepareTts(c)
+        if (tts == null) { mute(s, then); return }
+        if (!ttsReady) {
+            pending = s to then
+            // hängt die Stimme beim Starten, nicht ewig warten
+            main.postDelayed({ pending?.takeIf { it.first == s }?.let { pending = null; mute(s, then) } }, 6000)
+            return
+        }
         speakNow(s, then)
     }
 
     private fun speakNow(s: String, then: () -> Unit) {
         afterSpeak = { if (state == State.SPEAK) then() }
         val ok = tts?.speak(s.replace("„", "").replace("“", ""), TextToSpeech.QUEUE_FLUSH, Bundle(), "j" + System.nanoTime())
-        if (ok != TextToSpeech.SUCCESS) main.post { afterSpeak?.invoke(); afterSpeak = null }
+        if (ok != TextToSpeech.SUCCESS) { afterSpeak = null; mute(s, then) }
     }
 
     private fun stopSpeaking() { afterSpeak = null; Ryan.stop(); try { tts?.stop() } catch (_: Exception) {} }
