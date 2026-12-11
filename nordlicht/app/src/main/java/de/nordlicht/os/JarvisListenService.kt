@@ -132,21 +132,7 @@ class JarvisListenService : Service() {
             getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createOneShot(35, VibrationEffect.DEFAULT_AMPLITUDE))
         } catch (_: Exception) {}
         if (onWake?.invoke() == true) return
-        // aus einer anderen App heraus: kurz die leuchtende Kugel zeigen und Nordlicht nach vorne holen
-        val bubble = if (Settings.canDrawOverlays(this)) showBubble() else null
-        try {
-            startActivity(Intent(this, HomeActivity::class.java).setAction(ACTION_JARVIS)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
-        } catch (_: Exception) {}
-        bubble?.let { v -> main.postDelayed({ try { getSystemService(WindowManager::class.java).removeView(v) } catch (_: Exception) {} }, 1500) }
+        // aus einer anderen App heraus: die Kugel erscheint direkt darüber (ohne Einblende-Erlaubnis wird Nordlicht geholt)
+        JarvisTalk.start(this)
     }
-
-    private fun showBubble(): JarvisOrb? = try {
-        val v = JarvisOrb(this).apply { accent = NordTheme.current(this@JarvisListenService).accent; mode = JarvisOrb.Mode.LISTEN }
-        val s = Nord.dpi(this, 150)
-        val lp = WindowManager.LayoutParams(s, s, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE, PixelFormat.TRANSLUCENT)
-            .apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = Nord.dpi(this@JarvisListenService, 60) }
-        getSystemService(WindowManager::class.java).addView(v, lp); v
-    } catch (_: Exception) { null }
 }

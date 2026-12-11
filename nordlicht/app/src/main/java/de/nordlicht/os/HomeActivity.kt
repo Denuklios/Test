@@ -132,30 +132,19 @@ class HomeActivity : Activity() {
         if (unlocked) { unlocked = false; if (Prefs(this).unlockAnimation) unlockWave() }
         morningJarvis()
         isFront = true
-        JarvisListenService.onWake = { if (isFront && !home.editing && activeSetup == null) { openJarvis(byWake = true); true } else false }
+        JarvisListenService.onWake = { if (isFront && !home.editing && activeSetup == null) { openJarvis(); true } else false }
         askJarvisWake()
         JarvisListenService.start(this)
     }
 
     // ---------- Jarvis ----------
 
-    var jarvis: JarvisView? = null
-        private set
-
     fun isAppsReady() = ::apps.isInitialized
 
     private var isFront = false
 
-    fun openJarvis(greet: Boolean = false, byWake: Boolean = false) {
-        if (jarvis != null) { jarvis?.listen(); return }
-        closeUniverse(); closeControl(); closeToday()
-        val j = JarvisView(this)
-        j.byWake = byWake
-        jarvis = j
-        JarvisListenService.paused = true
-        overlay.page(j) { j.shutdown(); if (jarvis === j) jarvis = null; JarvisListenService.paused = false }
-        if (greet) j.greet() else j.postDelayed({ j.listen() }, if (JarvisListenService.running) 450L else 0L)
-    }
+    /** Jarvis rufen: nur die kleine Kugel, sprechen genügt */
+    fun openJarvis(greet: Boolean = false) = JarvisTalk.start(this, this, greet)
 
     private fun isJarvisIntent(i: Intent?) = i?.action in setOf(JarvisListenService.ACTION_JARVIS, Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND)
 
@@ -172,7 +161,7 @@ class HomeActivity : Activity() {
         } else if (!Settings.canDrawOverlays(this) && !p.sp.getBoolean("jarvisOverlayAsked", false)) {
             p.sp.edit().putBoolean("jarvisOverlayAsked", true).apply()
             overlay.confirm("Jarvis auch in anderen Apps",
-                "Damit „Jarvis“ auch funktioniert, während eine andere App offen ist, einmal „Über anderen Apps einblenden“ für Nordlicht OS einschalten.",
+                "Damit Jarvis überall als kleine Kugel erscheinen kann – auch während eine andere App offen ist –, einmal „Über anderen Apps einblenden“ für Nordlicht OS einschalten.",
                 "Einschalten", "Nur hier") { askOverlayPermission() }
         }
     }
@@ -198,7 +187,7 @@ class HomeActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
-        jarvis?.pause()
+        JarvisTalk.hostGone(this)
         try { widgetHost.stopListening() } catch (_: Exception) {}
     }
 
@@ -216,7 +205,7 @@ class HomeActivity : Activity() {
     /** Home gedrückt, während Nordlicht schon offen ist: alles schließen */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (isJarvisIntent(intent)) { if (activeSetup == null && !home.editing) main.postDelayed({ openJarvis(byWake = intent?.action == JarvisListenService.ACTION_JARVIS) }, 150); return }
+        if (isJarvisIntent(intent)) { if (activeSetup == null && !home.editing) main.postDelayed({ openJarvis() }, 150); return }
         if (activeSetup == null) overlay.closeAll()
         closeUniverse(); closeControl(); closeToday()
         if (activeSetup == null) home.setEditing(false)
@@ -712,7 +701,6 @@ class HomeActivity : Activity() {
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
-        jarvis?.onPermission()
         JarvisListenService.start(this)
         refreshData(true)
         activeSetup?.refresh(); settingsPage?.render()

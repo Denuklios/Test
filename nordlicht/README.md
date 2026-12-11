@@ -93,6 +93,10 @@ Androids eigener Benachrichtigungsbereich, die Navigationsgeste und der Sperrbil
 nicht ersetzen. Benachrichtigungs-Zugriff ist bewusst nicht eingebaut, weil Play Protect solche Apps aus dem Browser blockiert.
 
 ## Jarvis (ab 3.6)
+Ab 4.3 ganz ohne Tippen: Nach „Jarvis“ erscheint nur eine kleine leuchtende Kugel (auch über anderen Apps), er hört zu,
+antwortet laut und hört danach noch kurz weiter. Kommt nichts mehr, verschwindet er von selbst; Kugel antippen = sofort weg.
+„Jarvis“ während er spricht = still und zuhören.
+
 Ab 4.2 hört Jarvis auch auf seinen Namen: einfach „Jarvis“ sagen (ohne „Hey“), dann öffnet er sich und hört zu.
 Die Erkennung läuft komplett auf dem Handy (eigenes kleines Modell in `assets/jarvis_ohr.bin`), nur bei eingeschaltetem
 Bildschirm; solange sie aktiv ist, zeigt Android den grünen Mikrofon-Punkt. Hat er sich verhört und es kommt nichts,

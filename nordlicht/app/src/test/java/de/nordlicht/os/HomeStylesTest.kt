@@ -87,9 +87,11 @@ class HomeStylesTest {
         Prefs(ctx).theme = "nordlicht"; a.themeChanged()
         a.home.performClickOnGreetingForTest()
         idle()
-        a.jarvis!!.handle("Wie wird das Wetter morgen?")
-        shot(root, "jarvis")
-        a.overlay.back(); idle()
-        org.junit.Assert.assertNull(a.jarvis)
+        org.junit.Assert.assertNotNull("Kugel statt Seite", JarvisTalk.bubbleForTest())
+        org.junit.Assert.assertFalse("keine Seite", a.overlay.isOpen)
+        JarvisTalk.answer("Wie wird das Wetter morgen?"); idle()
+        org.junit.Assert.assertTrue(JarvisTalk.lastSaid.isNotBlank())
+        JarvisTalk.end(); idle()
+        org.junit.Assert.assertFalse(JarvisTalk.active)
     }
 }
