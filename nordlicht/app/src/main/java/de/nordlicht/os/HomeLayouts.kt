@@ -271,23 +271,40 @@ class RingView(private val act: HomeActivity) : View(act) {
     /** ein Ring, so weit außen, dass Symbol und Name ganz zu sehen sind */
     private fun radius(rr: Float) = rr - iconSize() / 2f - dp(if (Prefs(context).showLabels) 22f else 6f)
 
-    /** Wo jede App gerade steht: passen nicht alle in den Ring, wird er zur Drehscheibe – Drehen holt die übrigen Apps herein */
+    /** Passen nicht alle Apps in den Ring, gibt es Seiten: der Ring ist immer voll, Weiterdrehen blättert zur nächsten Seite */
     private class Slot(val app: AppEntry, val deg: Float, val alpha: Float)
-    private fun slots(): List<Slot> {
-        val n = apps.size
-        if (n == 0) return emptyList()
-        val cap = fits(radius(geo()[2]))
-        if (n <= cap) return apps.mapIndexed { i, a -> Slot(a, rot + i * 360f / n, 1f) }
-        val step = 360f / cap
-        val out = ArrayList<Slot>()
-        val k0 = kotlin.math.ceil((-180f - rot) / step).toInt(); val k1 = kotlin.math.floor((180f - rot - 0.001f) / step).toInt()
-        for (k in k0..k1) {
-            val d = rot + k * step
-            val fade = ((180f - abs(d)) / (step * 0.9f)).coerceIn(0f, 1f)
-            out += Slot(apps[Math.floorMod(k, n)], d, fade)
-        }
-        return out
+    private var page = 0
+    private var prevPage = -1
+    private var dir = 1
+    private var fade = 1f
+    private var turned = 0f
+    private var anim: android.animation.ValueAnimator? = null
+    private fun cap() = fits(radius(geo()[2]))
+    private fun pages() = if (apps.isEmpty()) 1 else (apps.size + cap() - 1) / cap()
+    private fun pageSlots(pg: Int, alpha: Float, spin: Float): List<Slot> {
+        val c = cap()
+        val list = apps.drop(pg * c).take(c)
+        return list.mapIndexed { i, a -> Slot(a, rot + spin + i * 360f / list.size, alpha) }
     }
+    private fun slots(): List<Slot> {
+        if (apps.isEmpty()) return emptyList()
+        val n = pages(); page = Math.floorMod(page, n)
+        if (n == 1) return pageSlots(0, 1f, 0f)
+        if (fade < 1f && prevPage in 0 until n)
+            return pageSlots(prevPage, 1f - fade, dir * fade * 60f) + pageSlots(page, fade, -dir * (1f - fade) * 60f)
+        return pageSlots(page, 1f, 0f)
+    }
+    private fun turnPage(d: Int) {
+        val n = pages(); if (n < 2) return
+        prevPage = page; dir = d; page = Math.floorMod(page + d, n)
+        anim?.cancel()
+        anim = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 380; interpolator = android.view.animation.DecelerateInterpolator()
+            addUpdateListener { fade = it.animatedValue as Float; invalidate() }
+            start()
+        }
+    }
+    fun turnPageForTest(d: Int) { turnPage(d); anim?.end() }
 
     private fun geo(): FloatArray {
         val cx = width / 2f; val cy = height / 2f
@@ -298,9 +315,7 @@ class RingView(private val act: HomeActivity) : View(act) {
     override fun onDraw(c: Canvas) {
         val (cx, cy, rr) = geo().let { Triple(it[0], it[1], it[2]) }
         val rIn = radius(rr)
-        // Drehwinkel klein halten (gleiche Stellung, nur ohne Rundungsfehler nach langem Kreisen)
-        val cap = fits(rIn); val period = if (apps.size > cap) apps.size * 360f / cap else 360f
-        if (abs(rot) > period * 4) rot %= period
+        if (abs(rot) > 3600f) rot %= 360f
         // Ringe
         p.style = Paint.Style.STROKE
         for ((rad, a) in listOf(rIn to 0x90, min(rr * 0.25f, rIn - iconSize() * 0.6f).coerceAtLeast(dp(20f)) to 0xA0, rr * 0.97f to 0x30)) {
@@ -323,10 +338,26 @@ class RingView(private val act: HomeActivity) : View(act) {
         val core = min(rr * 0.22f, rIn - iconSize() * 0.75f).coerceAtLeast(dp(18f))
         c.drawCircle(cx, cy, core, p); p.shader = null
         p.color = 0xFFFFFFFF.toInt()
-        drawGlyph(c, "stern", cx, cy, core * 0.4f, p)
+        val np = pages()
+        drawGlyph(c, "stern", cx, if (np > 1) cy - core * 0.12f else cy, core * 0.4f, p)
+        // Seitenpunkte: zeigen, dass weitere Apps da sind
+        if (np > 1) {
+            val y = cy + core * 0.55f
+            if (np <= 5) {
+                val sp = dp(9f)
+                for (i in 0 until np) {
+                    p.color = if (i == page) 0xFFFFFFFF.toInt() else 0x66FFFFFF
+                    c.drawCircle(cx + (i - (np - 1) / 2f) * sp, y, dp(if (i == page) 3f else 2.4f), p)
+                }
+            } else {
+                p.textSize = dp(10f); p.textAlign = Paint.Align.CENTER
+                c.drawText("${page + 1} / $np", cx, y + dp(3.5f), p)
+            }
+        }
         // Symbole
         val s = iconSize().toInt()
         val names = Prefs(context).showLabels
+        p.style = Paint.Style.FILL
         val ip = Paint(Paint.FILTER_BITMAP_FLAG)
         for (sl in slots()) {
                 val a = sl.app
@@ -367,7 +398,7 @@ class RingView(private val act: HomeActivity) : View(act) {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (hypot(e.x - g[0], e.y - g[1]) > g[2] * 1.02f) return false
-                downX = e.x; downY = e.y; lastAngle = ang; dragging = false; vel = 0f
+                downX = e.x; downY = e.y; lastAngle = ang; dragging = false; vel = 0f; turned = 0f
                 hit(e.x, e.y)?.let { a -> longPress = Runnable { if (!dragging) { haptic(); act.appMenu(a) } }.also { main.postDelayed(it, 450) } }
                 return true
             }
@@ -375,7 +406,7 @@ class RingView(private val act: HomeActivity) : View(act) {
                 if (!dragging && hypot(e.x - downX, e.y - downY) > slop) { dragging = true; parent?.requestDisallowInterceptTouchEvent(true); longPress?.let { main.removeCallbacks(it) } }
                 if (dragging) {
                     var d = ang - lastAngle; if (d > 180) d -= 360; if (d < -180) d += 360
-                    rot += d
+                    rot += d; turned += d
                     vel = d; lastAngle = ang; invalidate()
                 }
             }
@@ -384,6 +415,9 @@ class RingView(private val act: HomeActivity) : View(act) {
                 if (!dragging) {
                     if (hypot(e.x - g[0], e.y - g[1]) < g[2] * 0.22f) { haptic(); act.openUniverse() }
                     else hit(e.x, e.y)?.let { haptic(); act.launch(it, null) }
+                } else if (pages() > 1 && (abs(turned) > 35f || abs(vel) > 5f)) {
+                    // weitergedreht: nächste Seite (im Uhrzeigersinn vor, dagegen zurück)
+                    haptic(); turnPage(if ((if (abs(turned) > 35f) turned else vel) > 0) 1 else -1); vel *= 0.3f
                 }
                 dragging = false; invalidate()
             }

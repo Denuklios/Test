@@ -19,8 +19,8 @@ android {
         applicationId = "de.nordlicht.os"
         minSdk = 29
         targetSdk = 35
-        versionCode = 12
-        versionName = "3.9"
+        versionCode = 13
+        versionName = "4.0"
         buildConfigField("String", "UPDATE_URL", "\"https://www.wunsch-fabrik.dk/kalender/nordlicht/\"")
         buildConfigField("String", "APP_NAME", "\"Nordlicht OS\"")
         buildConfigField("String", "FK_URL", "\"${secret.getProperty("FK_URL", "")}\"")
