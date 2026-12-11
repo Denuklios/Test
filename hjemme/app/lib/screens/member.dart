@@ -92,7 +92,7 @@ class _MemberSheetState extends State<_MemberSheet> {
                 if (isMe)
                   Align(
                     alignment: Alignment.centerRight,
-                    child: TextButton(onPressed: () => askBackgroundPermission(context), child: const Text('Jetzt einstellen')),
+                    child: FilledButton.tonal(onPressed: () => checkPhone(context), child: const Text('Jetzt prüfen')),
                   ),
               ]),
             ),

@@ -40,6 +40,20 @@ class LocationService : Service() {
         private const val CHANNEL = "standort"
         private const val NOTIF_ID = 4711
         private const val QUEUE_PREFS = "hjemme_native"
+        @Volatile var running = false
+
+        /** Sende-Status für die Anzeige in der App */
+        fun status(ctx: Context): Map<String, Any?> {
+            val p = ctx.getSharedPreferences(QUEUE_PREFS, Context.MODE_PRIVATE)
+            val q = try { JSONArray(p.getString("queue", "[]")).length() } catch (_: Exception) { -1 }
+            return mapOf(
+                "running" to running,
+                "lastOk" to p.getLong("lastOk", 0L),
+                "lastTry" to p.getLong("lastTry", 0L),
+                "lastErr" to p.getString("lastErr", null),
+                "queue" to q,
+            )
+        }
 
         fun start(ctx: Context) {
             if (!hasLocation(ctx) || !loggedIn(ctx)) return
@@ -115,6 +129,7 @@ class LocationService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        running = true
         fused = LocationServices.getFusedLocationProviderClient(this)
         startInForeground()
         wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hjemme:standort").apply {
@@ -142,6 +157,7 @@ class LocationService : Service() {
     }
 
     override fun onDestroy() {
+        running = false
         try { fused.removeLocationUpdates(callback) } catch (_: Exception) {}
         super.onDestroy()
     }
@@ -268,11 +284,14 @@ class LocationService : Service() {
     }
 
     private fun enqueue(l: Location) {
+        // ungültige Werte (NaN/unendlich) nie in die Warteschlange – sonst blockiert sie
+        if (!l.latitude.isFinite() || !l.longitude.isFinite() || (l.latitude == 0.0 && l.longitude == 0.0)) return
         val p = JSONObject()
-            .put("lat", l.latitude).put("lng", l.longitude).put("acc", l.accuracy.toDouble())
-            .put("ts", l.time)
-        if (l.hasSpeed()) p.put("spd", l.speed.toDouble())
-        if (l.hasBearing() && l.hasSpeed() && l.speed > 1f) p.put("hdg", l.bearing.toDouble())
+            .put("lat", l.latitude).put("lng", l.longitude)
+            .put("ts", if (l.time > 0) l.time else System.currentTimeMillis())
+        if (l.hasAccuracy() && l.accuracy.isFinite()) p.put("acc", l.accuracy.toDouble())
+        if (l.hasSpeed() && l.speed.isFinite()) p.put("spd", l.speed.toDouble())
+        if (l.hasBearing() && l.bearing.isFinite() && l.hasSpeed() && l.speed > 1f) p.put("hdg", l.bearing.toDouble())
         synchronized(this) {
             val prefs = getSharedPreferences(QUEUE_PREFS, MODE_PRIVATE)
             val q = JSONArray(prefs.getString("queue", "[]"))
@@ -287,7 +306,12 @@ class LocationService : Service() {
         lastSent = System.currentTimeMillis()
         io.execute {
             wake?.acquire(30_000L)
-            try { upload() } catch (_: Exception) { /* offline: bleibt in der Warteschlange */ } finally {
+            try { upload() } catch (e: Exception) {
+                // offline o. ä.: bleibt in der Warteschlange, Fehler für die Anzeige merken
+                getSharedPreferences(QUEUE_PREFS, MODE_PRIVATE).edit()
+                    .putLong("lastTry", System.currentTimeMillis())
+                    .putString("lastErr", "Keine Verbindung: ${e.javaClass.simpleName} ${e.message ?: ""}".take(160)).apply()
+            } finally {
                 try { wake?.release() } catch (_: Exception) {}
             }
         }
@@ -318,8 +342,11 @@ class LocationService : Service() {
         c.setRequestProperty("X-Token", token)
         c.outputStream.use { it.write(body.toString().toByteArray()) }
         val code = c.responseCode
+        val answer = try { (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: "" } catch (_: Exception) { "" }
         c.disconnect()
+        prefs.edit().putLong("lastTry", System.currentTimeMillis()).apply()
         if (code in 200..299) {
+            prefs.edit().putLong("lastOk", System.currentTimeMillis()).remove("lastErr").apply()
             synchronized(this) {
                 val now = JSONArray(prefs.getString("queue", "[]"))
                 val rest = JSONArray().also { r -> for (i in n until now.length()) r.put(now.get(i)) }
@@ -327,7 +354,17 @@ class LocationService : Service() {
             }
         } else if (code == 401) {
             // abgemeldet – Warteschlange verwerfen
-            prefs.edit().putString("queue", "[]").apply()
+            prefs.edit().putString("queue", "[]").putString("lastErr", "Anmeldung ungültig (401)").apply()
+        } else if (code in 400..499) {
+            // Server lehnt diese Punkte ab – verwerfen, damit die Warteschlange nicht für immer hängt
+            synchronized(this) {
+                val now = JSONArray(prefs.getString("queue", "[]"))
+                val rest = JSONArray().also { r -> for (i in n until now.length()) r.put(now.get(i)) }
+                prefs.edit().putString("queue", rest.toString()).apply()
+            }
+            prefs.edit().putString("lastErr", "Server $code: ${answer.take(120)}").apply()
+        } else {
+            prefs.edit().putString("lastErr", "Server $code: ${answer.take(120)}").apply()
         }
     }
 }

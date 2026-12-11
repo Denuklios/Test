@@ -73,25 +73,27 @@ class Tracker {
   }
 
   /// Gerätezustand: Standort „Immer“, Akku-Optimierung, Energiesparmodus
-  static Future<Map<String, bool>> deviceDiag() async {
+  static Future<Map<String, dynamic>> deviceDiag() async {
     try {
-      final r = await _native.invokeMapMethod<String, dynamic>('diag');
-      return {for (final e in (r ?? {}).entries) e.key: e.value == true};
+      return await _native.invokeMapMethod<String, dynamic>('diag') ?? {};
     } catch (_) {
       return {};
     }
   }
 
+  static double? _ok(double v) => v.isFinite && v >= 0 ? v : null;
+
   static Map<String, dynamic> _pt(Position p) => {
         'lat': p.latitude,
         'lng': p.longitude,
-        'acc': p.accuracy,
-        'spd': p.speed < 0 ? null : p.speed,
-        'hdg': p.heading < 0 ? null : p.heading,
+        'acc': _ok(p.accuracy),
+        'spd': _ok(p.speed),
+        'hdg': _ok(p.heading),
         'ts': p.timestamp.millisecondsSinceEpoch,
       };
 
   static Future<void> _queueStatic(Position p) async {
+    if (!p.latitude.isFinite || !p.longitude.isFinite) return;
     final prefs = await SharedPreferences.getInstance();
     final q = prefs.getStringList('locQueue') ?? [];
     q.add(jsonEncode(_pt(p)));
@@ -134,9 +136,25 @@ class Tracker {
     if (!api.loggedIn) return;
     final (bat, chg) = await readBattery(battery);
     final batch = q.take(400).toList();
-    await api.post('loc', {'points': batch.map(jsonDecode).toList(), 'bat': bat, 'chg': chg});
-    final rest = (prefs.getStringList('locQueue') ?? []).skip(batch.length).toList();
-    await prefs.setStringList('locQueue', rest);
+    Future<void> drop() async {
+      final rest = (prefs.getStringList('locQueue') ?? []).skip(batch.length).toList();
+      await prefs.setStringList('locQueue', rest);
+    }
+
+    final pts = <dynamic>[];
+    for (final s in batch) {
+      try {
+        pts.add(jsonDecode(s));
+      } catch (_) {}
+    }
+    try {
+      await api.post('loc', {'points': pts, 'bat': bat, 'chg': chg});
+      await drop();
+    } on ApiError catch (e) {
+      // vom Server abgelehnt (z. B. ungültige Punkte): verwerfen, sonst hängt die Warteschlange für immer
+      if (e.status >= 400 && e.status < 500) await drop();
+      rethrow;
+    }
   }
 
   static Future<void> registerBackground() async {

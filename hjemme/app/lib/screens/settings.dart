@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
+import '../geo.dart';
 import '../events.dart';
 import '../models.dart';
 import '../store.dart';
@@ -192,6 +193,12 @@ class SettingsScreen extends StatelessWidget {
             const _NotifySwitches(),
             _head('Hintergrund'),
             const _BackgroundStatus(),
+            ListTile(
+              leading: const Icon(Icons.fact_check_rounded),
+              title: const Text('Jetzt prüfen'),
+              subtitle: const Text('Standort senden und anzeigen, ob alles funktioniert'),
+              onTap: () => checkPhone(context),
+            ),
             _head('App'),
             ListTile(
               leading: const Icon(Icons.system_update_rounded),
@@ -457,4 +464,69 @@ Future<bool> serverReachable() async {
   } catch (_) {
     return false;
   }
+}
+
+/// „Jetzt prüfen“: Rechte nachfragen, sofort senden, dann klar anzeigen, was stimmt und was nicht.
+Future<void> checkPhone(BuildContext context) async {
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => const AlertDialog(
+      content: Row(children: [CircularProgressIndicator(), SizedBox(width: 18), Expanded(child: Text('Prüfe und sende Standort …'))]),
+    ),
+  );
+  String? sendErr;
+  try {
+    await askBackgroundPermission(context);
+  } catch (_) {}
+  await Tracker.startNativeService();
+  try {
+    await const MethodChannel('hjemme/native').invokeMethod('locateNow');
+  } catch (_) {}
+  try {
+    await Tracker.i.sendNow(precise: true);
+  } catch (e) {
+    sendErr = e.toString();
+  }
+  await Future.delayed(const Duration(seconds: 6));
+  final d = await Tracker.deviceDiag();
+  await store.poll();
+  if (!context.mounted) return;
+  Navigator.of(context, rootNavigator: true).pop();
+  final lastOk = (d['lastOk'] as num?)?.toInt() ?? 0;
+  final okRecently = lastOk > 0 && DateTime.now().millisecondsSinceEpoch - lastOk < 2 * 60000;
+  Widget row(bool ok, String title, String detail) => ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(ok ? Icons.check_circle_rounded : Icons.cancel_rounded, color: ok ? Colors.green : coral),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: detail.isEmpty ? null : Text(detail),
+      );
+  await showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(okRecently ? 'Alles in Ordnung ✓' : 'Hier hakt es'),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          row(d['loc'] == true, 'Standort erlaubt', d['loc'] == true ? '' : 'Bitte Standort für Hjemme erlauben.'),
+          row(d['bg'] == true, 'Standort „Immer“', d['bg'] == true ? '' : 'Handy-Einstellungen → Apps → Hjemme → Standort → „Immer zulassen“.'),
+          row(d['opt'] == false, 'Akku-Optimierung aus', d['opt'] == false ? '' : 'Apps → Hjemme → Akku → „Nicht optimieren“/„Uneingeschränkt“.'),
+          row(d['running'] == true, 'Standortdienst läuft', d['running'] == true ? '' : 'Dienst ist nicht gestartet – Hjemme einmal schließen und neu öffnen.'),
+          row(okRecently, 'Senden an den Server',
+              okRecently
+                  ? 'Zuletzt erfolgreich um ${hm(DateTime.fromMillisecondsSinceEpoch(lastOk))}'
+                  : [
+                      if (lastOk > 0) 'Letzter Erfolg: ${ago(DateTime.fromMillisecondsSinceEpoch(lastOk))}',
+                      if (d['lastErr'] != null) 'Fehler: ${d['lastErr']}',
+                      if (sendErr != null) 'App: $sendErr',
+                      if ((d['queue'] as num? ?? 0) > 0) 'Wartend: ${d['queue']} Punkte',
+                    ].join('\n')),
+          if (d['save'] == true) row(false, 'Energiesparmodus ist an', 'Standorte kommen dann seltener.'),
+        ]),
+      ),
+      actions: [
+        if (d['bg'] != true || d['opt'] != false) TextButton(onPressed: () => Geolocator.openAppSettings(), child: const Text('Einstellungen öffnen')),
+        FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+      ],
+    ),
+  );
 }

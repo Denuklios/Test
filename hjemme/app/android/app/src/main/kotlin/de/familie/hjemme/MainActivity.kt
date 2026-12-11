@@ -35,7 +35,8 @@ class MainActivity : FlutterActivity() {
                 }
                 "diag" -> {
                     val d = LocationService.diag(this)
-                    result.success(mapOf("bg" to d.getBoolean("bg"), "opt" to d.getBoolean("opt"), "save" to d.getBoolean("save")))
+                    result.success(mapOf("bg" to d.getBoolean("bg"), "opt" to d.getBoolean("opt"), "save" to d.getBoolean("save"),
+                        "loc" to LocationService.hasLocation(this)) + LocationService.status(this))
                 }
                 "battery" -> {
                     // Akku direkt aus dem System-Broadcast (zuverlässiger als BatteryManager-Property)
