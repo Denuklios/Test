@@ -14,6 +14,11 @@ Muster (wie Familienkalender `kalender-app/` und SchichtWecker `schichtwecker/`)
 - Immer mit demselben festen Schlüssel signieren und versionCode bei jeder Ausgabe erhöhen
 - `release.sh` im App-Ordner baut APK + version.json; jede neue Version mit `[hochladen]` committen
 
+## Antworten an Robert
+- NIE Quellenangaben/Links zu Quellen unter Antworten setzen – Robert liest sie nicht.
+- Auskünfte (Anbieter, Steuern, Recht) vorher gründlich und aktuell recherchieren, nicht aus dem Gedächtnis.
+  Ergebnis als kurze Liste mit klarem Ja/Nein pro Punkt, Unsicheres deutlich als „nicht bestätigt“ markieren.
+
 ## Vor Rückfragen
 Erst in den anderen Chats/Sitzungen nachsehen, ob die Antwort dort schon steht.
 
