@@ -56,5 +56,7 @@ jobs:
           sleep 5
           for p in "" "en/" "da/" "app.js" "media/stitches.json"; do
             code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "https://www.wunsch-fabrik.dk/software/$p?t=$(date +%s)")
-            echo "$code /software/$p"; [ "$code" = "200" ] || exit 1
+            echo "$code /software/$p"
+            # 403 = Vorschau-Sperre aktiv (website/.htaccess), dann ist das gewollt
+            if grep -q SPERRE-ANFANG website/.htaccess 2>/dev/null; then [ "$code" = "403" ] || exit 1; else [ "$code" = "200" ] || exit 1; fi
           done
