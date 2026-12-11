@@ -13,3 +13,4 @@ opencv-python
 psutil
 httpx
 hf_xet
+truststore>=0.10

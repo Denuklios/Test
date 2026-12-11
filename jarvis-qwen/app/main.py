@@ -188,6 +188,10 @@ class Jarvis:
             key = "".join(body.split())          # Leerzeichen/Zeilenumbrüche vom Kopieren entfernen
             self.hud.call("setupMsg", "Prüfe den Schlüssel …")
             fehler = _pruefe_schluessel(key)
+            if fehler.startswith("VERBINDUNG:"):
+                fehler = fehler[len("VERBINDUNG:"):]
+                config.save_env_value("ANTHROPIC_API_KEY", key)   # Schlüssel trotzdem behalten
+                fehler += " Der Schlüssel ist gespeichert, JARVIS versucht es beim nächsten Start erneut."
             if fehler:
                 self.hud.call("setupMsg", fehler, keep=True)
                 self.log(fehler, "err")
@@ -407,7 +411,12 @@ def _pruefe_schluessel(key: str) -> str:
         if "PermissionDenied" in name:
             return "Der Schlüssel hat keine Berechtigung (Guthaben unter Billing aufladen?)."
         if "Connection" in name or "Timeout" in name:
-            return "Keine Verbindung zu Anthropic – Internet prüfen und noch einmal versuchen."
+            grund = e.__cause__ or e.__context__
+            while grund is not None and (grund.__cause__ or grund.__context__) is not None:
+                grund = grund.__cause__ or grund.__context__
+            detail = f"{type(grund).__name__}: {str(grund)[:200]}" if grund else str(e)[:200]
+            return ("VERBINDUNG:Keine Verbindung zu api.anthropic.com. Ursache: " + detail +
+                    " – Oft blockiert ein Virenscanner oder die Firewall python.exe.")
         return f"Schlüssel konnte nicht geprüft werden: {name}: {str(e)[:160]}"
 
 
@@ -431,6 +440,12 @@ def _chime() -> None:
 
 
 def main() -> None:
+    try:   # Windows-Zertifikatsspeicher nutzen (Virenscanner mit HTTPS-Prüfung brechen sonst die Verbindung)
+        import truststore
+
+        truststore.inject_into_ssl()
+    except Exception:  # noqa: BLE001
+        pass
     import updater
 
     updater.apply_pending()   # beim letzten Update noch gesperrte Dateien (z. B. Ryans DLLs) jetzt übernehmen
