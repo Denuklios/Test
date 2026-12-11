@@ -49,6 +49,11 @@ class HomeStylesTest {
         Prefs(ctx).homeBlocks = HomeBlocks.DEFAULT.toMutableList(); a.home.buildBlocks()
         Prefs(ctx).theme = "weihnachten"; Prefs(ctx).iconShape = "rund"; a.themeChanged(); shot(root, "xmas-rund")
         Prefs(ctx).iconShape = "eckig"; a.themeChanged(); shot(root, "xmas-eckig")
+        Prefs(ctx).iconShape = "rund"; Prefs(ctx).homeStyle = "ring"
+        val fav0 = Prefs(ctx).favorites
+        Prefs(ctx).favorites = (fav0 + listOf("nord:telefon", "nord:nachrichten", "nord:kamera", "nord:einstellungen", "nord:dateien")).distinct().toMutableList()
+        a.themeChanged(); shot(root, "xmas-ring")
+        Prefs(ctx).favorites = fav0; Prefs(ctx).homeStyle = "fach"
         // fremde Apps auf Kugeln: eckiges Vollbild-Symbol (wie Shifter) und adaptives Symbol
         Prefs(ctx).iconShape = "rund"; a.themeChanged(); idle()
         val th = NordTheme.current(ctx)

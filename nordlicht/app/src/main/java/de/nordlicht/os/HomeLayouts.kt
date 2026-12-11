@@ -252,21 +252,42 @@ class RingView(private val act: HomeActivity) : View(act) {
     private val icons = IconStore(this, act.apps)
     private var apps: List<AppEntry> = emptyList()
     private var rot = 0f
-    private var rotOuter = 0f
     private var theme = NordTheme.current(act)
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private var lastAngle = 0f
     private var dragging = false
     private var downX = 0f; private var downY = 0f
     private var vel = 0f
-    private var outerDrag = false
     private val main = Handler(Looper.getMainLooper())
     private val slop = ViewConfiguration.get(act).scaledTouchSlop
     private var longPress: Runnable? = null
 
     fun set(list: List<AppEntry>, t: NordTheme) { apps = list; theme = t; icons.clear(); Notifs.listen(this) { invalidate() }; invalidate() }
 
-    private fun split(): Pair<List<AppEntry>, List<AppEntry>> = if (apps.size <= 8) apps to emptyList() else apps.take(8) to apps.drop(8).take(16)
+    /** Symbole immer so groß wie auf der Startseite (54 dp) – egal wie viele Apps im Kreis sind */
+    private fun iconSize() = dp(54f)
+    private fun gap() = if (Prefs(context).showLabels) 1.55f else 1.25f
+    private fun fits(rad: Float) = max(3, (2 * PI * rad / (iconSize() * gap())).toInt())
+    /** ein Ring, so weit außen, dass Symbol und Name ganz zu sehen sind */
+    private fun radius(rr: Float) = rr - iconSize() / 2f - dp(if (Prefs(context).showLabels) 22f else 6f)
+
+    /** Wo jede App gerade steht: passen nicht alle in den Ring, wird er zur Drehscheibe – Drehen holt die übrigen Apps herein */
+    private class Slot(val app: AppEntry, val deg: Float, val alpha: Float)
+    private fun slots(): List<Slot> {
+        val n = apps.size
+        if (n == 0) return emptyList()
+        val cap = fits(radius(geo()[2]))
+        if (n <= cap) return apps.mapIndexed { i, a -> Slot(a, rot + i * 360f / n, 1f) }
+        val step = 360f / cap
+        val out = ArrayList<Slot>()
+        val k0 = kotlin.math.ceil((-180f - rot) / step).toInt(); val k1 = kotlin.math.floor((180f - rot - 0.001f) / step).toInt()
+        for (k in k0..k1) {
+            val d = rot + k * step
+            val fade = ((180f - abs(d)) / (step * 0.9f)).coerceIn(0f, 1f)
+            out += Slot(apps[Math.floorMod(k, n)], d, fade)
+        }
+        return out
+    }
 
     private fun geo(): FloatArray {
         val cx = width / 2f; val cy = height / 2f
@@ -276,13 +297,13 @@ class RingView(private val act: HomeActivity) : View(act) {
 
     override fun onDraw(c: Canvas) {
         val (cx, cy, rr) = geo().let { Triple(it[0], it[1], it[2]) }
-        val (inner, outer) = split()
-        val rIn = if (outer.isEmpty()) rr * 0.62f else rr * 0.46f
-        val rOut = rr * 0.82f
+        val rIn = radius(rr)
+        // Drehwinkel klein halten (gleiche Stellung, nur ohne Rundungsfehler nach langem Kreisen)
+        val cap = fits(rIn); val period = if (apps.size > cap) apps.size * 360f / cap else 360f
+        if (abs(rot) > period * 4) rot %= period
         // Ringe
         p.style = Paint.Style.STROKE
-        for ((rad, a) in listOf(rIn to 0x90, rOut to 0x55, rr * 0.25f to 0xA0, rr * 0.97f to 0x30)) {
-            if (rad == rOut && outer.isEmpty()) continue
+        for ((rad, a) in listOf(rIn to 0x90, min(rr * 0.25f, rIn - iconSize() * 0.6f).coerceAtLeast(dp(20f)) to 0xA0, rr * 0.97f to 0x30)) {
             p.strokeWidth = dp(1.5f); p.color = Nord.alpha(theme.accent, a)
             p.setShadowLayer(dp(10f), 0f, 0f, Nord.alpha(theme.accent, 0xA0))
             c.drawCircle(cx, cy, rad, p)
@@ -299,44 +320,44 @@ class RingView(private val act: HomeActivity) : View(act) {
         // Mitte
         p.style = Paint.Style.FILL
         p.shader = android.graphics.RadialGradient(cx, cy, rr * 0.25f, Nord.alpha(theme.accent, 0x90), Nord.alpha(theme.skyBottom, 0x40), android.graphics.Shader.TileMode.CLAMP)
-        c.drawCircle(cx, cy, rr * 0.22f, p); p.shader = null
+        val core = min(rr * 0.22f, rIn - iconSize() * 0.75f).coerceAtLeast(dp(18f))
+        c.drawCircle(cx, cy, core, p); p.shader = null
         p.color = 0xFFFFFFFF.toInt()
-        drawGlyph(c, "stern", cx, cy, rr * 0.09f, p)
+        drawGlyph(c, "stern", cx, cy, core * 0.4f, p)
         // Symbole
-        val s = (rr * if (outer.isEmpty()) 0.34f else 0.26f).toInt().coerceAtMost(dpi(74))
+        val s = iconSize().toInt()
         val names = Prefs(context).showLabels
-        fun ring(list: List<AppEntry>, rad: Float, r0: Float) {
-            list.forEachIndexed { i, a ->
-                val ang = (r0 + i * 360f / list.size - 90f) * PI / 180
-                val x = cx + (rad * cos(ang)).toFloat(); val y = cy + (rad * sin(ang)).toFloat()
+        val ip = Paint(Paint.FILTER_BITMAP_FLAG)
+        for (sl in slots()) {
+                val a = sl.app
+                if (sl.alpha <= 0.02f) continue
+                val ang = (sl.deg - 90f) * PI / 180
+                val x = cx + (rIn * cos(ang)).toFloat(); val y = cy + (rIn * sin(ang)).toFloat()
                 val b = icons.get(a, s, theme)
+                ip.alpha = (255 * sl.alpha).toInt()
+                c.saveLayerAlpha(x - s, y - s, x + s, y + s * 1.2f + dp(16f), ip.alpha)
                 if (b != null) c.drawBitmap(b, x - s / 2f, y - s / 2f, null)
                 else { p.color = 0x30FFFFFF; c.drawCircle(x, y, s / 2.2f, p) }
                 if (a.info != null) Notifs.drawDot(c, x + s * 0.36f, y - s * 0.36f, s * 0.13f, Notifs.count(a.pkg), theme.accent)
                 if (names) label(c, a.label, x, y + s / 2f + dp(12f), s * 1.5f, dp(11.5f))
-            }
+                c.restore()
         }
-        ring(inner, rIn, rot)
-        if (outer.isNotEmpty()) ring(outer, rOut, rotOuter)
-        if (!dragging && abs(vel) > 0.05f) { if (outerDrag) rotOuter += vel else rot += vel; vel *= 0.94f; postInvalidateOnAnimation() }
+        if (!dragging && abs(vel) > 0.05f) { rot += vel; vel *= 0.94f; postInvalidateOnAnimation() }
         else if (!dragging && Prefs(context).animations && isShown) {
-            // ganz langsam von selbst kreisen (innen rechts herum, außen links herum)
-            rot += 0.06f; rotOuter -= 0.04f; postInvalidateDelayed(33)
+            // ganz langsam von selbst kreisen
+            rot += 0.06f; postInvalidateDelayed(33)
         }
     }
 
     private fun hit(x: Float, y: Float): AppEntry? {
-        val g = geo(); val (inner, outer) = split()
-        val rIn = if (outer.isEmpty()) g[2] * 0.62f else g[2] * 0.46f
-        val s = min(g[2] * if (outer.isEmpty()) 0.34f else 0.26f, dp(74f))
-        fun find(list: List<AppEntry>, rad: Float, r0: Float): AppEntry? {
-            list.forEachIndexed { i, a ->
-                val ang = (r0 + i * 360f / list.size - 90f) * PI / 180
-                if (hypot(x - (g[0] + rad * cos(ang)).toFloat(), y - (g[1] + rad * sin(ang)).toFloat()) < s * 0.6f) return a
-            }
-            return null
-        }
-        return find(inner, rIn, rot) ?: if (outer.isNotEmpty()) find(outer, g[2] * 0.82f, rotOuter) else null
+        val g = geo(); val rad = radius(g[2]); val s = iconSize()
+        return slots().filter { it.alpha > 0.5f }.minByOrNull {
+            val ang = (it.deg - 90f) * PI / 180
+            hypot(x - (g[0] + rad * cos(ang)).toFloat(), y - (g[1] + rad * sin(ang)).toFloat())
+        }?.takeIf {
+            val ang = (it.deg - 90f) * PI / 180
+            hypot(x - (g[0] + rad * cos(ang)).toFloat(), y - (g[1] + rad * sin(ang)).toFloat()) < s * 0.65f
+        }?.app
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -347,7 +368,6 @@ class RingView(private val act: HomeActivity) : View(act) {
             MotionEvent.ACTION_DOWN -> {
                 if (hypot(e.x - g[0], e.y - g[1]) > g[2] * 1.02f) return false
                 downX = e.x; downY = e.y; lastAngle = ang; dragging = false; vel = 0f
-                outerDrag = split().second.isNotEmpty() && hypot(e.x - g[0], e.y - g[1]) > g[2] * 0.64f
                 hit(e.x, e.y)?.let { a -> longPress = Runnable { if (!dragging) { haptic(); act.appMenu(a) } }.also { main.postDelayed(it, 450) } }
                 return true
             }
@@ -355,7 +375,7 @@ class RingView(private val act: HomeActivity) : View(act) {
                 if (!dragging && hypot(e.x - downX, e.y - downY) > slop) { dragging = true; parent?.requestDisallowInterceptTouchEvent(true); longPress?.let { main.removeCallbacks(it) } }
                 if (dragging) {
                     var d = ang - lastAngle; if (d > 180) d -= 360; if (d < -180) d += 360
-                    if (outerDrag) rotOuter += d else rot += d
+                    rot += d
                     vel = d; lastAngle = ang; invalidate()
                 }
             }
