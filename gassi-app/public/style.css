@@ -2,46 +2,46 @@
    Farbwelt „Heide“: Heidekraut-Lila als Akzent, warme Grautöne, ruhige Karte. Status wie im echten Hundealltag
    (grün = gern zusammen, gelb = gelbe Schleife / bitte Abstand). */
 :root {
-  --bg: #f5f2f6;
+  --bg: #f6effd;
   --surface: #ffffff;
-  --surface-2: #ece6ef;
-  --ink: #2a1f2d;
-  --muted: #6e6073;
-  --line: #e1d8e4;
-  --accent: #77458a;
+  --surface-2: #ecdffb;
+  --ink: #1f0d2e;
+  --muted: #5e4878;
+  --line: #e0cdf6;
+  --accent: #7a22cc;
   --accent-ink: #ffffff;
-  --accent-soft: #eee2f3;
+  --accent-soft: #efdfff;
   --rec: #d94f45;
   --ok: #3b9a5a;
   --ok-soft: #ddf1e3;
   --warn: #e5b10f;
   --warn-soft: #fbf0c8;
   --warn-ink: #3a2d00;
-  --idle: #8b7f8f;
-  --me-glow: rgb(119 69 138 / 0.25);
-  --shadow: 0 6px 24px rgb(42 31 45 / 0.14);
+  --idle: #8c7aa3;
+  --me-glow: rgb(122 34 204 / 0.28);
+  --shadow: 0 6px 24px rgb(60 10 110 / 0.18);
   --font-body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
   --r: 14px;
-  --tile-filter: none;
+  --tile-filter: saturate(1.25) contrast(1.04);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #151118; --surface: #1f1923; --surface-2: #2a2230; --ink: #eee6f1; --muted: #a998ae; --line: #3a2f40;
-    --accent: #c592d8; --accent-ink: #22102b; --accent-soft: #3b2846; --rec: #ff7466;
-    --ok: #62c784; --ok-soft: #183a27; --warn: #f2c94c; --warn-soft: #3a3110; --warn-ink: #241b00; --idle: #9d91a2;
-    --me-glow: rgb(197 146 216 / 0.3);
+    --bg: #13091e; --surface: #1e1130; --surface-2: #2b1844; --ink: #f4ebfd; --muted: #c2a8df; --line: #3c2559;
+    --accent: #c68bff; --accent-ink: #1c0634; --accent-soft: #3a1b5e; --rec: #ff7466;
+    --ok: #62c784; --ok-soft: #183a27; --warn: #f2c94c; --warn-soft: #3a3110; --warn-ink: #241b00; --idle: #a08fb8;
+    --me-glow: rgb(198 139 255 / 0.32);
     --shadow: 0 8px 30px rgb(0 0 0 / 0.5);
     --tile-filter: invert(1) hue-rotate(180deg) brightness(0.9) saturate(0.5);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #151118; --surface: #1f1923; --surface-2: #2a2230; --ink: #eee6f1; --muted: #a998ae; --line: #3a2f40;
-  --accent: #c592d8; --accent-ink: #22102b; --accent-soft: #3b2846; --rec: #ff7466;
-  --ok: #62c784; --ok-soft: #183a27; --warn: #f2c94c; --warn-soft: #3a3110; --warn-ink: #241b00; --idle: #9d91a2;
-  --me-glow: rgb(197 146 216 / 0.3);
+  --bg: #13091e; --surface: #1e1130; --surface-2: #2b1844; --ink: #f4ebfd; --muted: #c2a8df; --line: #3c2559;
+  --accent: #c68bff; --accent-ink: #1c0634; --accent-soft: #3a1b5e; --rec: #ff7466;
+  --ok: #62c784; --ok-soft: #183a27; --warn: #f2c94c; --warn-soft: #3a3110; --warn-ink: #241b00; --idle: #a08fb8;
+  --me-glow: rgb(198 139 255 / 0.32);
   --shadow: 0 8px 30px rgb(0 0 0 / 0.5);
   --tile-filter: invert(1) hue-rotate(180deg) brightness(0.9) saturate(0.5);
   color-scheme: dark;
