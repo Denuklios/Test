@@ -56,8 +56,17 @@ function lic_db() {
         if ($db->connect_errno) return $db = null;
         $db->set_charset('utf8mb4');
     }
-    if ($db) lic_tables($db);
+    if ($db) { lic_tables($db); lic_cleanup($db); }
     return $db;
+}
+
+/** Einmalige Aufräumarbeiten (je Schlüssel nur einmal) */
+function lic_cleanup($db) {
+    $r = $db->query("SELECT v FROM lic_settings WHERE k = 'cleanup_v1'");
+    if ($r && $r->num_rows) return;
+    // Test-Bestätigung vom Einrichten der Sicherheitshinweise (kein echter Nutzer)
+    $db->query("DELETE FROM lic_acks WHERE install = 'test-claude' AND lkey = '' AND machine = ''");
+    $db->query("INSERT IGNORE INTO lic_settings (k, v) VALUES ('cleanup_v1', '1')");
 }
 
 function lic_tables($db) {
