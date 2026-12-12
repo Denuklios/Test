@@ -7,3 +7,4 @@ modelle/
 .venv-ryan/
 ryan/log/
 ryan/qwen3_tts_gguf/inference/bin/
+ryan/bin-cuda/

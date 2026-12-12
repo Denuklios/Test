@@ -1,6 +1,6 @@
 {
-  "build": 18,
-  "version": "1.5.8",
+  "build": 19,
+  "version": "1.6.0",
   "branch": "claude/wonderful-meitner-63rm82",
-  "notes": "Ryan spricht akzentfreies Hochdeutsch statt britisch, fängt bei langen Sätzen deutlich früher an zu sprechen"
+  "notes": "Stimmen-Auswahl im Fenster (9 Stimmen, Standard Eric – klingt deutscher als Ryan), schnelle Stimme jetzt auch auf NVIDIA-Grafikkarten (llama.cpp CUDA)"
 }

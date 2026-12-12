@@ -160,7 +160,7 @@ class QwenVoice:
         self.ready = threading.Event()
         self.error: str | None = None
         self.info = "Stimme wird geladen …"
-        self.speaker = config.get("QWEN_SPRECHER", "Ryan")
+        self.speaker = config.get("QWEN_SPRECHER", "Eric")
         self.tempo = config.get_float("QWEN_TEMPO", 1.12)
         self.style = config.get("QWEN_STIL", STIL_STANDARD)
         if "britisch" in self.style.lower() or "british" in self.style.lower():
@@ -199,6 +199,10 @@ class QwenVoice:
             self.info = "Stimme gestört"
             print("  [" + self.error + "]")
             self.ready.set()
+
+    def set_speaker(self, name: str) -> None:
+        self.speaker = name
+        self.info = re.sub(r"^Qwen3 \S+", f"Qwen3 {name}", self.info)
 
     def _cache_file(self, text: str) -> Path:
         key = f"{self.info}|{self.tempo}|{self.style if self.use_style else ''}|{text}"
@@ -245,12 +249,17 @@ def _ist_arm64(exe: Path) -> bool:
         return False
 
 
-def _ryan_bins() -> list[str | None]:
-    """Welche llama.cpp-Übersetzungen probieren? None = die heruntergeladene Standardversion."""
+RYAN_CUDA = config.ROOT / "ryan" / "bin-cuda"
+
+
+def _ryan_bins() -> list[tuple[str | None, bool]]:
+    """Welche llama.cpp-Übersetzungen probieren (Ordner, Grafikkarte)? None = die Standardversion (Prozessor)."""
     if _ist_arm64(_ryan_python()):
         r = config.ROOT / "ryan"
-        return [str(r / "bin-arm64"), str(r / "bin-arm64-basis")]
-    return [None]
+        return [(str(r / "bin-arm64"), False), (str(r / "bin-arm64-basis"), False)]
+    if config.get("RYAN_GRAFIKKARTE", "ja").lower() != "nein" and (RYAN_CUDA / "ggml-cuda.dll").exists():
+        return [(str(RYAN_CUDA), True), (None, False)]
+    return [(None, False)]
 
 
 def ryan_schnell_vorhanden() -> bool:
@@ -269,7 +278,7 @@ class GgufVoice:
         self.sr = 24000
         self.ready = threading.Event()
         self.error: str | None = None
-        self.speaker = config.get("QWEN_SPRECHER", "Ryan")
+        self.speaker = config.get("QWEN_SPRECHER", "Eric")
         self.tempo = config.get_float("QWEN_TEMPO", 1.12)
         self.info = f"Qwen3 {self.speaker} · 0.6B schnell · Prozessor"
         self.gpu = False
@@ -287,9 +296,13 @@ class GgufVoice:
             env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
             self._log = open(config.DATA / "ryan.log", "ab")   # Meldungen des Dienstes (pythonw hat keine Konsole)
             gruende = []
-            for b in _ryan_bins():   # jede Variante in einem frischen Prozess (ein Absturz verdirbt ihn)
+            for b, mit_gpu in _ryan_bins():   # jede Variante in einem frischen Prozess (ein Absturz verdirbt ihn)
+                env.pop("RYAN_BIN", None)
                 if b:
                     env["RYAN_BIN"] = b
+                env["RYAN_GPU"] = "1" if mit_gpu else "0"
+                self.gpu = mit_gpu
+                self.info = f"Qwen3 {self.speaker} · 0.6B schnell · {'Grafikkarte' if mit_gpu else 'Prozessor'}"
                 self.proc = subprocess.Popen(
                     [str(_ryan_python()), str(config.APP / "ryan_dienst.py"), str(RYAN_MODELL), self.speaker],
                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._log, env=env, creationflags=flags)
@@ -310,6 +323,10 @@ class GgufVoice:
             print("  [" + self.error + "]")
         self.ready.set()
 
+    def set_speaker(self, name: str) -> None:
+        self.speaker = name
+        self.info = re.sub(r"^Qwen3 \S+", f"Qwen3 {name}", self.info)
+
     def _cache_file(self, text: str) -> Path:
         key = f"gguf|{self.speaker}|{self.tempo}|{text}"
         return CACHE / (hashlib.sha1(key.encode("utf-8")).hexdigest()[:20] + ".npy")
@@ -325,7 +342,7 @@ class GgufVoice:
             except Exception:  # noqa: BLE001
                 f.unlink(missing_ok=True)
         with self._lock:
-            self.proc.stdin.write((json.dumps({"text": text}) + "\n").encode("utf-8"))
+            self.proc.stdin.write((json.dumps({"text": text, "sprecher": self.speaker}) + "\n").encode("utf-8"))
             self.proc.stdin.flush()
             kopf = self.proc.stdout.read(4)
             if len(kopf) < 4:
@@ -345,7 +362,7 @@ class GgufVoice:
 
 
 def make_voice():
-    """Ryan mit Grafikkarte über PyTorch; ohne NVIDIA über die schnelle llama.cpp-Variante."""
+    """Bevorzugt die schnelle llama.cpp-Variante (mit Grafikkarte über CUDA, sonst Prozessor), sonst PyTorch."""
     art = config.get("STIMME", "auto").lower()
     if art not in ("qwen", "gguf"):
         art = "auto"

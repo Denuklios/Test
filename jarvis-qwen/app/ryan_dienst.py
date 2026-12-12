@@ -91,9 +91,9 @@ def main() -> None:
 
     logger.addHandler(_Sammler())
 
-    def sprich(st, text: str):
+    def sprich(st, text: str, wer: str | None = None):
         cfg = TTSConfig(streaming=False, max_steps=min(600, 40 + 2 * len(text)))
-        r = st.custom(text=text, speaker=sprecher, language="german", config=cfg)
+        r = st.custom(text=text, speaker=wer or sprecher, language="german", config=cfg)
         if r is None or r.audio is None or len(r.audio) == 0:
             raise RuntimeError(fehlertext())
         return np.asarray(r.audio, dtype=np.float32)
@@ -106,7 +106,8 @@ def main() -> None:
         os.environ["RYAN_DECODER"] = dec
         t = time.time()
         try:
-            eng = TTSEngine(model_dir=modell, onnx_provider="CPU", llm_use_gpu=False, verbose=False,
+            eng = TTSEngine(model_dir=modell, onnx_provider="CPU", llm_use_gpu=os.environ.get("RYAN_GPU") == "1",
+                            verbose=False,
                             subprocess_decoder=False)
             if not eng.ready:
                 raise RuntimeError(fehlertext())
@@ -122,11 +123,13 @@ def main() -> None:
         _proto.write(("ERR " + " || ".join(gruende or ["kein Decoder gefunden"])).replace("\n", " ")
                      .encode("utf-8", "replace")[:3000] + b"\n")
         sys.exit(1)
-    kerne_einstellen(st, sprich)
+    if os.environ.get("RYAN_GPU") != "1":
+        kerne_einstellen(st, sprich)
     _proto.write(b"OK\n")
     for line in sys.stdin.buffer:
         try:
-            a = sprich(st, json.loads(line.decode("utf-8"))["text"])
+            auftrag = json.loads(line.decode("utf-8"))
+            a = sprich(st, auftrag["text"], auftrag.get("sprecher"))
             _proto.write(struct.pack("<I", len(a)) + a.tobytes())
         except Exception as e:  # noqa: BLE001
             print(f"Ryan-Dienst Fehler: {e}\n{traceback.format_exc()}", file=sys.stderr)

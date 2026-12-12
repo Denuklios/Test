@@ -48,6 +48,8 @@
   .input input:focus { border-color: var(--c); }
   button { background: transparent; color: var(--c); border: 1px solid var(--c); border-radius: 4px; padding: 9px 12px; font: inherit; cursor: pointer; }
   button:hover { background: rgba(255,190,92,.12); }
+  #voiceSel { flex: 1; background: rgba(0,0,0,.35); color: var(--c); border: 1px solid rgba(255,190,92,.35); border-radius: 4px; padding: 6px 8px; font: inherit; }
+  #voiceSel option { background: #0b0f1a; color: #ffecd0; }
   #mic.on { background: var(--c); color: #000; }
   .tiny { font-size: 11px; color: #9c7a4f; margin-top: 8px; display: flex; justify-content: space-between; gap: 8px; }
   #ver { cursor: pointer; text-decoration: underline dotted; }
@@ -116,6 +118,20 @@
         <input id="txt" placeholder="Schreiben oder „Hey Jarvis“ sagen …" autocomplete="off">
         <button id="mic" title="Jetzt sprechen">🎙</button>
         <button id="stop" title="Still sein">■</button>
+      </div>
+      <div class="input" style="margin-top:8px">
+        <span style="font-size:12px;color:#9c7a4f">Stimme</span>
+        <select id="voiceSel" title="Stimme wechseln – JARVIS spricht sofort zur Probe">
+          <option value="Eric">Eric · Mann · klingt am deutschesten</option>
+          <option value="Uncle_Fu">Uncle Fu · Mann · tief, älter</option>
+          <option value="Dylan">Dylan · Mann · jung</option>
+          <option value="Aiden">Aiden · Mann</option>
+          <option value="Ryan">Ryan · Mann · britisch</option>
+          <option value="Vivian">Vivian · Frau</option>
+          <option value="Serena">Serena · Frau</option>
+          <option value="Sohee">Sohee · Frau</option>
+          <option value="Ono_Anna">Ono Anna · Frau</option>
+        </select>
       </div>
       <div class="tiny"><span>Version <span id="ver" title="Antippen: nach Update suchen">–</span> <span id="upd"></span></span><span>Esc/F11: Vollbild</span></div>
     </div>
@@ -359,6 +375,7 @@
         b.textContent = it.when; li.append(b, it.text); ul.append(li); }
     },
     setup(show) { $("setup").style.display = show ? "flex" : "none"; },
+    voiceSel(n) { const v = $("voiceSel"); if (n && document.activeElement !== v) v.value = n; },
     setupMsg(t) { $("setupMsg").textContent = t || ""; },
   };
 
@@ -369,6 +386,7 @@
   $("mic").onclick = () => post("talk");
   cv.onclick = () => post("talk");
   $("stop").onclick = () => post("stop");
+  $("voiceSel").onchange = (e) => post("stimme", e.target.value);
   $("ver").onclick = () => { $("upd").textContent = "suche …"; post("update"); };
   $("cal").onclick = () => {
     if (!/nicht verbunden/.test($("cal").textContent)) return;

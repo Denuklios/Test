@@ -40,19 +40,21 @@ def gpu():
 # 1) Stimme Ryan (Qwen3-TTS)
 from huggingface_hub import snapshot_download  # noqa: E402
 
+bin_dir = config.ROOT / "ryan" / "qwen3_tts_gguf" / "inference" / "bin"
+quant = next((p for p in (bin_dir / "llama-quantize.exe", bin_dir / "llama-quantize") if p.exists()), None)
 name = config.get("QWEN_MODELL", "auto")
 if name == "auto":
-    name = "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice" if gpu() else "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"
+    # Mit llama.cpp (auch auf der Grafikkarte) ist das 0.6B-Modell um ein Vielfaches schneller als PyTorch
+    name = ("Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice" if gpu() and quant is None
+            else "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice")
 print("Lade Stimme", name, "...")
 quelle = holen("Stimme", lambda: snapshot_download(name))
 
-# Ohne NVIDIA-Grafikkarte: Ryan für llama.cpp umwandeln (gleiche Stimme, viel schneller)
-bin_dir = config.ROOT / "ryan" / "qwen3_tts_gguf" / "inference" / "bin"
-quant = next((p for p in (bin_dir / "llama-quantize.exe", bin_dir / "llama-quantize") if p.exists()), None)
-if not gpu() and quant is not None and "0.6B-CustomVoice" in name:
+# Für llama.cpp umwandeln (gleiches Modell, viel schneller – mit NVIDIA auf der Grafikkarte, sonst Prozessor)
+if quant is not None and "0.6B-CustomVoice" in name:
     import subprocess
 
-    print("Wandle Ryan für schnelles Sprechen ohne Grafikkarte um (einmalig, 5-20 Minuten) ...")
+    print("Wandle die Stimme für schnelles Sprechen um (einmalig, 5-20 Minuten) ...")
     r = subprocess.run([sys.executable, str(config.ROOT / "ryan" / "umwandeln.py"), quelle,
                         str(voice.RYAN_MODELL), str(quant)])
     if r.returncode != 0:

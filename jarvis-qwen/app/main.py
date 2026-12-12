@@ -114,6 +114,7 @@ class Jarvis:
             "version": f"{self.ver.get('version')} ({self.ver.get('build')})",
             "update": self.updater.status if hasattr(self, "updater") else "",
         }, keep=True)
+        self.hud.call("voiceSel", getattr(v, "speaker", ""), keep=True)
 
     def _make_brain(self) -> None:
         import brain
@@ -176,6 +177,14 @@ class Jarvis:
             if self.ears:
                 _chime()
                 self.ears.force.set()
+        elif path == "stimme" and body:
+            name = body.strip()
+            self.mouth.stop()
+            self.mouth.voice.set_speaker(name)
+            config.save_env_value("QWEN_SPRECHER", name)
+            self.log(f"Stimme gewechselt: {name.replace('_', ' ')}")
+            self.info()
+            self.mouth.say("Sehr wohl, Sir. So klinge ich jetzt. Gefällt Ihnen diese Stimme?")
         elif path == "stop":
             self.mouth.stop()
             if self.brain:
