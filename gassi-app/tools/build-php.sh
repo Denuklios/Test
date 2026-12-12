@@ -12,7 +12,11 @@ printf 'Require all denied\nDeny from all\n' > "$OUT/daten/.htaccess"
 # Android-App zum Herunterladen (wird mit android/build.sh gebaut)
 if [ -f android/dist/version.json ]; then
   mkdir -p "$OUT/app"
-  cp android/dist/gassirunde*.apk android/dist/version.json "$OUT/app/"
+  cp android/dist/gassirunde.apk android/dist/version.json "$OUT/app/"
+  # Der Update-Hinweis der App lädt die Datei mit Versionsnummer (siehe version.json → "file")
+  FILE=$(sed -n 's/.*"file":"\([^"]*\)".*/\1/p' android/dist/version.json)
+  [ -n "$FILE" ] && cp android/dist/gassirunde.apk "$OUT/app/$FILE"
+  test -f "$OUT/app/$FILE"
 fi
 # Website zur App (Vorstellung, Download, Rechtliches) unter seite/
 mkdir -p "$OUT/seite" && cp -r website/. "$OUT/seite/"
