@@ -44,6 +44,9 @@ const state = {
 // In der Android-App gibt es window.GassiNative: GPS kommt dann aus einem nativen Dienst,
 // der auch bei ausgeschaltetem Bildschirm weiter aufzeichnet.
 const NATIVE = window.GassiNative || null;
+// iPhone/iPad (auch iPad mit Desktop-Safari) und ob die Web-App vom Home-Bildschirm gestartet wurde
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 // ---------- Auswahllisten Rasse und Alter ----------
 function fillDogSelects() {
@@ -981,6 +984,8 @@ async function startWalk(guide = null, resume = false) {
   rec.timer = setInterval(updateRecStats, 1000);
   updateRecStats();
   try { rec.wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* Bildschirm darf ausgehen */ }
+  // iPhones stoppen GPS für Web-Apps bei gesperrtem Bildschirm
+  if (IOS && !NATIVE && !me.simulate) toast('Auf dem iPhone bitte den Bildschirm anlassen und Gassirunde geöffnet lassen, sonst pausiert die Aufnahme.', null, 9000);
 }
 
 // Neue GPS-Punkte vom nativen Dienst abholen (auch alle, die bei ausgeschaltetem Bildschirm entstanden sind)
@@ -1608,6 +1613,18 @@ $('#auth-legal').innerHTML = {
   en: 'Your account is subject to the <button type="button" data-legal="nutzung">terms of use</button>. What happens to your data: <button type="button" data-legal="datenschutz">privacy policy</button>.',
 }[lang] || '';
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-legal]'); if (b) { e.preventDefault(); openLegal(b.dataset.legal); } });
+
+// Web-Version: Service Worker (Start ohne Netz) und Hinweis zum Installieren auf dem iPhone
+if (!NATIVE && 'serviceWorker' in navigator && window.isSecureContext) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+if (IOS && !NATIVE && !STANDALONE) {
+  let seen = null; try { seen = localStorage.getItem('gassi.iosHint'); } catch { /* privat */ }
+  if (!seen) setTimeout(() => {
+    toast('Tipp: Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“ – dann startet Gassirunde wie eine App.', { label: 'OK', fn: () => {} }, 15000);
+    try { localStorage.setItem('gassi.iosHint', '1'); } catch { /* egal */ }
+  }, 4000);
+}
 
 // Jedes Fenster bekommt ein X oben rechts
 for (const dlg of $$('dialog')) {

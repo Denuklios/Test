@@ -201,7 +201,7 @@
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.4 11.4 0 0 0-9.84 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
               <span data-t="dl">Für Android laden</span>
             </a>
-            <a class="btn ghost" href="../" data-t="web">Im Browser öffnen</a>
+            <a class="btn ghost" href="#iphone" id="ios-btn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.2 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3z"/></svg><span data-t="ios">Für iPhone</span></a>
           </div>
           <p class="meta" id="meta" data-t="meta">Kostenlos · Android 7 oder neuer</p>
           <ul class="badges">
@@ -263,14 +263,14 @@
             </ol>
             <a class="btn primary" href="../app/gassirunde.apk" download data-t="dl">Für Android laden</a>
           </div>
-          <div class="card">
+          <div class="card" id="iphone">
             <h3 data-t="i2h">iPhone &amp; Computer</h3>
             <ol>
-              <li data-t="i2a">Gassirunde im Browser öffnen.</li>
-              <li data-t="i2b">Auf dem iPhone in Safari „Teilen“ → „Zum Home-Bildschirm“ wählen.</li>
-              <li data-t="i2c">Runden suchen, Treffen und Live funktionieren genauso. Für Aufnahmen im Hintergrund ist die Android-App zuverlässiger.</li>
+              <li data-t="i2a">Auf dem iPhone in <b>Safari</b> auf „Gassirunde öffnen“ tippen.</li>
+              <li data-t="i2b">Unten auf „Teilen“ (Quadrat mit Pfeil) tippen, dann „Zum Home-Bildschirm“ → „Hinzufügen“.</li>
+              <li data-t="i2c">Fertig: Gassirunde liegt mit eigenem Symbol auf dem Home-Bildschirm und startet wie eine App. Beim Aufzeichnen den Bildschirm anlassen – das iPhone erlaubt Web-Apps kein GPS bei gesperrtem Bildschirm.</li>
             </ol>
-            <a class="btn ghost" href="../" data-t="web">Im Browser öffnen</a>
+            <a class="btn ghost" href="../" data-t="ios_open">Gassirunde öffnen</a>
           </div>
         </div>
       </div>
@@ -312,6 +312,7 @@
         <div class="head"><p class="eyebrow" data-t="q_eyebrow">Fragen</p><h2 data-t="q_h">Gut zu wissen</h2></div>
         <details><summary data-t="q1">Kostet die App etwas?</summary><p data-t="a1">Nein. Gassirunde ist kostenlos, ohne Abo und ohne In-App-Käufe.</p></details>
         <details><summary data-t="q2">Warum ist die App nicht im Play Store?</summary><p data-t="a2">Gassirunde ist noch jung. Bis zum Play Store gibt es die App direkt hier. Neue Versionen meldet die App beim Start selbst.</p></details>
+        <details><summary data-t="q6">Gibt es Gassirunde auch fürs iPhone?</summary><p data-t="a6">Ja, als Web-App für den Home-Bildschirm (Anleitung oben). Eine App-Datei wie bei Android lässt Apple nicht zu – Apps fürs iPhone gibt es nur über den App Store.</p></details>
         <details><summary data-t="q3">Woher kommen die Runden?</summary><p data-t="a3">Aus OpenStreetMap (Hundeauslaufflächen und Rundwanderwege) und von Hundehaltern, die ihre Runden teilen.</p></details>
         <details><summary data-t="q4">Die Aufnahme bricht im Hintergrund ab.</summary><p data-t="a4">Nimm Gassirunde von der Akku-Optimierung aus: Einstellungen → Apps → Gassirunde → Akku → „Nicht einschränken“.</p></details>
         <details><summary data-t="q5">Ich habe einen Fehler gefunden oder eine Idee.</summary><p><span data-t="a5">Schreib uns gern:</span> <a href="mailto:hej@wunsch-fabrik.dk">hej@wunsch-fabrik.dk</a></p></details>
@@ -348,7 +349,7 @@
         s_eyebrow: 'Sådan ser det ud', s_h: 'Enkel, klar og let at læse udenfor', s1: 'Kort', s2: 'Ture', s3: 'Detaljer', s4: 'Live',
         i_eyebrow: 'Installér', i_h: 'Klar på to minutter',
         i1h: 'Android', i1a: 'Tryk på „Hent til Android“.', i1b: 'Åbn filen. Spørger telefonen om „Installer ukendte apps“, så tillad det én gang for browseren.', i1c: 'Installér, åbn, tillad placering – færdig.',
-        i2h: 'iPhone & computer', i2a: 'Åbn Gassirunde i browseren.', i2b: 'På iPhone i Safari: „Del“ → „Føj til hjemmeskærm“.', i2c: 'Søg ture, møder og live virker på samme måde. Til optagelse i baggrunden er Android-appen mere pålidelig.',
+        i2h: 'iPhone & computer', i2a: 'Tryk på „Åbn Gassirunde“ i <b>Safari</b> på din iPhone.', i2b: 'Tryk på „Del“ (firkant med pil) nederst og derefter „Føj til hjemmeskærm“ → „Tilføj“.', i2c: 'Færdig: Gassirunde ligger med eget ikon på hjemmeskærmen og starter som en app. Hold skærmen tændt under optagelse – iPhone giver ikke web-apps GPS med låst skærm.', ios: 'Til iPhone', ios_open: 'Åbn Gassirunde',
         p_eyebrow: 'Privatliv', p_h: 'Dine gåture er dine',
         p1h: 'Kan bruges uden konto', p1p: 'Søg og optag ture uden at logge ind. Optagelser bliver på din telefon.',
         p2h: 'Live kun, hvis du vil', p2p: 'Din position deles kun, når du slår det til, og slettes efter 2 minutter uden signal.',
@@ -361,6 +362,7 @@
         q_eyebrow: 'Spørgsmål', q_h: 'Godt at vide',
         q1: 'Koster appen noget?', a1: 'Nej. Gassirunde er gratis, uden abonnement og uden køb i appen.',
         q2: 'Hvorfor er appen ikke i Play Butik?', a2: 'Gassirunde er stadig ung. Indtil Play Butik findes appen direkte her. Appen giver selv besked om nye versioner.',
+        q6: 'Findes Gassirunde også til iPhone?', a6: 'Ja, som web-app til hjemmeskærmen (vejledning ovenfor). En app-fil som på Android tillader Apple ikke – apps til iPhone findes kun via App Store.',
         q3: 'Hvor kommer turene fra?', a3: 'Fra OpenStreetMap (hundeskove og rundture) og fra hundeejere, der deler deres ture.',
         q4: 'Optagelsen stopper i baggrunden.', a4: 'Undtag Gassirunde fra batterioptimering: Indstillinger → Apps → Gassirunde → Batteri → „Ubegrænset“.',
         q5: 'Jeg har fundet en fejl eller har en idé.', a5: 'Skriv gerne til os:',
@@ -382,7 +384,7 @@
         s_eyebrow: 'Screenshots', s_h: 'Simple, clear, easy to read outdoors', s1: 'Map', s2: 'Walks', s3: 'Details', s4: 'Live',
         i_eyebrow: 'Install', i_h: 'Ready in two minutes',
         i1h: 'Android', i1a: 'Tap “Get it for Android”.', i1b: 'Open the downloaded file. If your phone asks about “Install unknown apps”, allow it once for your browser.', i1c: 'Install, open, allow location – done.',
-        i2h: 'iPhone & computer', i2a: 'Open Gassirunde in your browser.', i2b: 'On iPhone in Safari: “Share” → “Add to Home Screen”.', i2c: 'Finding walks, meetups and live work the same. For background recording the Android app is more reliable.',
+        i2h: 'iPhone & computer', i2a: 'On your iPhone, tap “Open Gassirunde” in <b>Safari</b>.', i2b: 'Tap “Share” (square with arrow) at the bottom, then “Add to Home Screen” → “Add”.', i2c: 'Done: Gassirunde sits on your home screen with its own icon and opens like an app. Keep the screen on while recording – iPhone does not allow web apps to use GPS with a locked screen.', ios: 'For iPhone', ios_open: 'Open Gassirunde',
         p_eyebrow: 'Privacy', p_h: 'Your walks belong to you',
         p1h: 'Works without an account', p1p: 'Find and record walks without signing in. Recordings stay on your phone.',
         p2h: 'Live only if you want', p2p: 'Your position is only shared when you turn it on, and deleted after 2 minutes without signal.',
@@ -395,6 +397,7 @@
         q_eyebrow: 'Questions', q_h: 'Good to know',
         q1: 'Does the app cost anything?', a1: 'No. Gassirunde is free, with no subscription and no in-app purchases.',
         q2: 'Why is it not on Google Play?', a2: 'Gassirunde is still young. Until it is on Google Play you can get it right here. The app tells you about new versions itself.',
+        q6: 'Is Gassirunde available for iPhone?', a6: 'Yes, as a web app for your home screen (see above). Apple does not allow app files like on Android – iPhone apps are only available via the App Store.',
         q3: 'Where do the walks come from?', a3: 'From OpenStreetMap (dog parks and circular trails) and from dog owners who share their walks.',
         q4: 'Recording stops in the background.', a4: 'Exclude Gassirunde from battery optimisation: Settings → Apps → Gassirunde → Battery → “Unrestricted”.',
         q5: 'I found a bug or have an idea.', a5: 'Just write to us:',
@@ -423,6 +426,11 @@
     }
     for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { try { localStorage.setItem('gassi.lang', b.dataset.lang); } catch { /* egal */ } apply(b.dataset.lang); };
     document.getElementById('year').textContent = new Date().getFullYear();
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+      const dl = document.getElementById('dl'), ios = document.getElementById('ios-btn');
+      ios.classList.replace('ghost', 'primary'); dl.classList.replace('primary', 'ghost');
+      dl.parentNode.insertBefore(ios, dl);
+    }
     apply(pick());
     fetch('../app/version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => { version = v.version; apply(document.documentElement.lang); }).catch(() => {});
   </script>

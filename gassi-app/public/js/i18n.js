@@ -28,6 +28,8 @@ const ROWS = [
   ['Runden und Live', 'Ruter og live', 'Routes and live'],
   ['Fenster vergrößern oder verkleinern', 'Gør vinduet større eller mindre', 'Enlarge or shrink window'],
   ['Runden anzeigen', 'Vis ruter', 'Show routes'],
+  ['Auf dem iPhone bitte den Bildschirm anlassen und Gassirunde geöffnet lassen, sonst pausiert die Aufnahme.', 'På iPhone skal skærmen være tændt og Gassirunde åben, ellers sætter optagelsen på pause.', 'On iPhone, keep the screen on and Gassirunde open, otherwise recording pauses.'],
+  ['Tipp: Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“ – dann startet Gassirunde wie eine App.', 'Tip: Tryk på „Del“ i Safari og derefter „Føj til hjemmeskærm“ – så starter Gassirunde som en app.', 'Tip: In Safari tap “Share” and then “Add to Home Screen” – Gassirunde will then open like an app.'],
   ['Web-Version.', 'Webversion.', 'Web version.'],
   ['Daten: © OpenStreetMap-Mitwirkende (ODbL)', 'Data: © OpenStreetMap-bidragydere (ODbL)', 'Data: © OpenStreetMap contributors (ODbL)'],
   ['Näher heranzoomen, um Runden zu sehen', 'Zoom ind for at se ruter', 'Zoom in to see routes'],
