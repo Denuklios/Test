@@ -54,4 +54,5 @@ Robert will nichts selbst kopieren, anklicken, anstoßen oder erlauben müssen.
   5. Kurz prüfen, ob die Änderung angekommen ist; temporäre Dateien löschen.
 - Robert danach nur noch sagen, ob er etwas neu starten muss. Nicht fragen, ob es geschickt werden soll – einfach machen.
   Erst wenn etwas fehlschlägt, Bescheid geben.
-- Wenn Robert eine Frage stellt: zuerst antworten, dann handeln.
+- Wenn Robert eine Frage stellt: NUR antworten, NICHTS bauen. Erst klar sagen „Ja, ist schon drin“ oder „Nein, ist noch
+  nicht drin“, dann fragen „Soll ich es einbauen?“ und auf sein Ja warten. Er will vielleicht etwas anderes oder es anders.
