@@ -42,7 +42,22 @@
     const tangent = (i, dirNext) => {
       const p = get(i);
       let v;
-      if (!p.c || (!closed && (i === 0 || i === n - 1))) {
+      const isEnd = !closed && (i === 0 || i === n - 1);
+      if (isEnd && n > 2) {
+        // offenes Ende neben einem Kurvenpunkt: Bogen läuft so aus, wie die Rundung davor es vorgibt
+        // (Spiegelung der Nachbartangente an der Sehne) – sonst schlägt die Linie am Ende als Haken zurück
+        const j = i === 0 ? 1 : n - 2, nb = get(j);
+        if (nb.c) {
+          const t = tangent(j, i === 0 ? false : true);
+          const d = i === 0 ? { x: nb.x - p.x, y: nb.y - p.y } : { x: p.x - nb.x, y: p.y - nb.y };
+          const dl = Math.hypot(d.x, d.y) || 1, ux = d.x / dl, uy = d.y / dl;
+          const dot = ux * t.x + uy * t.y;
+          v = { x: 2 * dot * ux - t.x, y: 2 * dot * uy - t.y };
+          const l = Math.hypot(v.x, v.y) || 1;
+          return { x: v.x / l, y: v.y / l };
+        }
+      }
+      if (!p.c || isEnd) {
         const q = dirNext ? get(i + 1) : get(i - 1);
         v = dirNext ? { x: q.x - p.x, y: q.y - p.y } : { x: p.x - q.x, y: p.y - q.y };
         const l = Math.hypot(v.x, v.y) || 1;
