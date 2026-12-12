@@ -4199,7 +4199,7 @@
         field('Satin: Knickwinkel für Stützpunkt (°)', '<input id="aTu" type="number" min="2" max="30" value="8">') +
         field('Satin-Dichte (Abstand mm, 0 = Standard)', '<input id="aSS" type="number" step="0.05" min="0" max="1" value="0">') +
         field('Tatami-Dichte (Abstand mm, 0 = Standard)', '<input id="aFS" type="number" step="0.05" min="0" max="1" value="0">') +
-        field('Tatami-Winkel (°)', '<input id="aAng" type="number" value="45">')) +
+        field('Tatami-Winkel (°)', '<input id="aAng" type="number" placeholder="automatisch">')) +
       sec('Aufräumen',
         field('Überlappungen entfernen', '<input type="checkbox" id="aOv" checked>') +
         field('Überstand an Übergängen (mm)', '<input id="aKeep" type="number" step="0.1" min="0" max="1" value="0.4">') +
@@ -4225,7 +4225,7 @@
       const wmm = num('aW') || b.w;
       const o = {
         colors: Math.max(1, Math.min(15, num('aK') || 4)), widthMM: wmm, jumpMax: st.settings.jumpMax, trimJumps: st.settings.trimJumps, trimDist: st.settings.trimDist, originX: b.x, originY: b.y,
-        minAreaMM2: num('aMin') || 1, removeBg: $('#aBg').checked, satinMax: num('aSat') || 7, mode: val('aMode'), outline: $('#aOut').checked, angle: num('aAng') || 45,
+        minAreaMM2: num('aMin') || 1, removeBg: $('#aBg').checked, satinMax: num('aSat') || 7, mode: val('aMode'), outline: $('#aOut').checked, angle: $('#aAng').value.trim() === '' ? undefined : num('aAng'),
         smooth: num('aSm'), edgeBlur: num('aBl'), corner: num('aCo') || 55, tol: num('aTol') || 0.04,
         lineMax: num('aLine') || 0, station: num('aSt') || 1.4, turnDeg: num('aTu') || 8,
         satinSpacing: num('aSS') || 0, fillSpacing: num('aFS') || 0,

@@ -298,6 +298,28 @@
     return { core: cores, narrow };
   }
 
+  // Stichwinkel für eine Fläche: Reihen, die parallel zu einer langen Kante laufen, enden treppenförmig
+  // (sichtbare Ecken/Lücken an schrägen Kanten). Daher den Winkel wählen, der möglichst quer zu den Kanten
+  // liegt; bei Gleichstand nahe 45°.
+  function bestFillAngle(rings) {
+    let best = 45, bestC = Infinity;
+    for (let a = 0; a < 180; a += 5) {
+      const ar = (a * Math.PI) / 180, cx = Math.cos(ar), cy = Math.sin(ar);
+      let c = 0, per = 0;
+      for (const r of rings)
+        for (let i = 0; i < r.length; i++) {
+          const p = r[i], q = r[(i + 1) % r.length], dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy);
+          if (L < 1e-9) continue;
+          per += L;
+          c += L * Math.max(0, (Math.abs((dx * cx + dy * cy) / L) - 0.9) / 0.1); // nur fast parallele Kanten (< ~25°) zählen
+        }
+      const d45 = Math.min(Math.abs(a - 45), 180 - Math.abs(a - 45));
+      c += per * 0.0002 * d45;
+      if (c < bestC) { bestC = c; best = a; }
+    }
+    return best;
+  }
+
   // Ringe (mm, Even-Odd) in eine Pixelmaske zeichnen -> glatte Maske ohne Rasterrauschen
   function fillRings(rings, cw, ch, mm, ox, oy) {
     const m = new Uint8Array(cw * ch);
@@ -554,7 +576,8 @@
                 if ((w0 + w1) / 2 > satinMax) wide += ((w0 + w1) / 2) * G.dist(G.lerp(col[k - 2], col[k - 1], 0.5), G.lerp(col[k], col[k + 1], 0.5));
               }
             if (mode === 'satin' || (p90 <= satinMax && wide / area < 0.08 && cover / area > 0.75)) cols = res;
-            else if (mode === 'auto' && precise && wide / area >= 0.08) {
+            // Eine Farbe wird nie automatisch in Fläche + Satin zerrissen (nur auf ausdrücklichen Wunsch: opts.splitLimbs)
+            else if (mode === 'auto' && opts.splitLimbs && precise && wide / area >= 0.08) {
               // gemischt: breite Teile als Fläche, schmale Arme/Beine/Striche als Satin
               const hy = hybrid(cmask, cw, ch, mm, satinMax, opts.keepMM ?? 0.4, opts.border ? (opts.border.limb ?? 12) : 0);
               if (hy) {
@@ -691,8 +714,8 @@
             ...HW.stitch.DEFAULTS.fill,
             spacing: opts.fillSpacing || 0.38,
             fillType: satin ? 'satin' : 'tatami',
-            angle: satin ? Math.round(ang) : opts.angle ?? 45,
-            underlay: satin ? 'none' : area > 15 ? 'tatami' : 'none',
+            angle: satin ? Math.round(ang) : opts.angle ?? bestFillAngle([outer, ...(holes || [])]),
+            underlay: satin ? 'none' : area > 15 ? 'edge+tatami' : area > 4 ? 'edge' : 'none',
             border: opts.outline ? 'run' : 'none',
           },
           s: ctr, e: ctr,

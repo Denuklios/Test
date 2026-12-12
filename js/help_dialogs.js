@@ -193,7 +193,7 @@
     'id:aBdC': ['Satinrand: Farbe', '„wie die Fläche“: Rand in Flächenfarbe, ohne Farbwechsel. „dunkelste Farbe des Bildes“: typischer Umriss, z. B. Schwarz; der Rand wird ein eigenes, verknüpftes Objekt.'],
     'id:aMode': ['Stichart', 'Automatisch: Schrift und schmale Formen werden Satin, breite Flächen Tatami (flächige Füllung). Oder alles als Tatami.'],
     'id:aSat': ['Satin bis Strichbreite', 'Formen bis zu dieser Breite in mm werden als Satin gestickt, breitere als Tatami. Üblich: 7 mm.'],
-    'id:aAng': ['Tatami-Winkel', 'Stichrichtung der Tatami-Flächen in Grad. Üblich: 45°. Benachbarte Flächen mit unterschiedlichem Winkel wirken lebendiger.'],
+    'id:aAng': ['Tatami-Winkel', 'Stichrichtung der Tatami-Flächen in Grad. Leer = automatisch: quer zu den langen Kanten, damit schräge Kanten sauber und ohne Treppen werden. Benachbarte Flächen mit unterschiedlichem Winkel wirken lebendiger.'],
     'id:aBg': ['Hintergrund weglassen', 'Die Hintergrundfarbe des Bildes wird nicht gestickt.'],
     'id:aOut': ['Konturen', 'Zusätzlich einen Laufstich um die Flächen legen – für sauberere Kanten.'],
     'id:aRep': ['Vorhandene Objekte ersetzen', 'Löscht vorher alle Objekte im Design. Ohne Haken werden die neuen Objekte hinzugefügt.'],
