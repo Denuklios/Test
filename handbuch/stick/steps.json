@@ -1,0 +1,267 @@
+[
+ {
+  "eval": "document.querySelector('[data-lang-btn=LANG]').click(); HW.tips && HW.tips.set(false)",
+  "wait": 600
+ },
+ {
+  "move": [
+   1430,
+   420
+  ],
+  "wait": 300,
+  "shot": "01-leer"
+ },
+ {
+  "feval": "document.querySelector('[data-cmd=importVector]').click()",
+  "file": "beispiel-wappen.svg",
+  "wait": 1500,
+  "shot": "02-vektorimport",
+  "sel": "#modal .box"
+ },
+ {
+  "eval": "[...document.querySelectorAll('#modalBtns button')].pop().click()",
+  "wait": 2500
+ },
+ {
+  "mouse": [
+   1000,
+   660
+  ],
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('#toolbox [data-tool=text]').click()",
+  "wait": 300
+ },
+ {
+  "mouse": [
+   610,
+   345
+  ],
+  "wait": 800
+ },
+ {
+  "eval": "(()=>{const t=document.querySelector('#tText');t.value='Anna';t.dispatchEvent(new Event('input',{bubbles:true}));const h=document.querySelector('#tH');h.value=14;h.dispatchEvent(new Event('input',{bubbles:true}));})()",
+  "wait": 800,
+  "shot": "03-text",
+  "sel": "#modal .box"
+ },
+ {
+  "eval": "[...document.querySelectorAll('#modalBtns button')].pop().click()",
+  "wait": 2000
+ },
+ {
+  "key": "Escape"
+ },
+ {
+  "key": "0",
+  "wait": 800
+ },
+ {
+  "move": [
+   1430,
+   420
+  ],
+  "wait": 300,
+  "shot": "04-oberflaeche"
+ },
+ {
+  "eval": "document.querySelector('#toolbox details[data-acc=digi]').open=true",
+  "wait": 400,
+  "shot": "05-werkzeuge",
+  "sel": "#toolbox"
+ },
+ {
+  "eval": "document.querySelector('#toolbox details[data-acc=digi]').open=false",
+  "wait": 200
+ },
+ {
+  "mouse": [
+   612,
+   560
+  ],
+  "wait": 800,
+  "move": [
+   1430,
+   420
+  ],
+  "shot": "06-auswahl"
+ },
+ {
+  "wait": 100,
+  "shot": "06b-eigenschaften",
+  "sel": "#side"
+ },
+ {
+  "key": "Escape",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('#playBtn').click()",
+  "wait": 2500
+ },
+ {
+  "eval": "document.querySelector('#playBtn').click()",
+  "wait": 300,
+  "move": [
+   1430,
+   420
+  ],
+  "shot": "07-simulation"
+ },
+ {
+  "eval": "document.querySelector('#playSlider').value=document.querySelector('#playSlider').max;document.querySelector('#playSlider').dispatchEvent(new Event('input',{bubbles:true}))",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('#checkInfo').click()",
+  "wait": 800,
+  "shot": "08-pruefung",
+  "sel": "#modal .box"
+ },
+ {
+  "eval": "(()=>{const m=document.querySelector('#modal');if(m.classList.contains('hidden'))return;const bs=[...document.querySelectorAll('#modalBtns button')];(bs.find(b=>/Abbrechen|Schließen|Cancel|Close|^OK$/.test(b.textContent.trim()))||bs[bs.length-1]).click()})()",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=editColor]').click()",
+  "wait": 800,
+  "shot": "09-farbe",
+  "sel": "#modal .box"
+ },
+ {
+  "eval": "(()=>{const m=document.querySelector('#modal');if(m.classList.contains('hidden'))return;const bs=[...document.querySelectorAll('#modalBtns button')];(bs.find(b=>/Abbrechen|Schließen|Cancel|Close|^OK$/.test(b.textContent.trim()))||bs[bs.length-1]).click()})()",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=threadBrand]').click()",
+  "wait": 800,
+  "shot": "09b-garnmarke",
+  "sel": "#modal .box"
+ },
+ {
+  "eval": "(()=>{const m=document.querySelector('#modal');if(m.classList.contains('hidden'))return;const bs=[...document.querySelectorAll('#modalBtns button')];(bs.find(b=>/Abbrechen|Schließen|Cancel|Close|^OK$/.test(b.textContent.trim()))||bs[bs.length-1]).click()})()",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('#hoopBtn').click()",
+  "wait": 800,
+  "shot": "10-rahmen",
+  "sel": "#modal .box"
+ },
+ {
+  "eval": "(()=>{const m=document.querySelector('#modal');if(m.classList.contains('hidden'))return;const bs=[...document.querySelectorAll('#modalBtns button')];(bs.find(b=>/Abbrechen|Schließen|Cancel|Close|^OK$/.test(b.textContent.trim()))||bs[bs.length-1]).click()})()",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('#fabPanel').open=true",
+  "wait": 500,
+  "shot": "10b-stoff",
+  "sel": "#fabPanel"
+ },
+ {
+  "eval": "document.querySelector('#fabPanel').open=false",
+  "wait": 200
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=garment]').click()",
+  "wait": 2500,
+  "move": [
+   1430,
+   420
+  ],
+  "shot": "11-kleidung"
+ },
+ {
+  "eval": "(()=>{const b=[...document.querySelectorAll('#garmentBox button')].find(x=>x.textContent.trim()==='✕');b&&b.click()})()",
+  "wait": 500
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=mockup]').click()",
+  "wait": 1500,
+  "shot": "12-mockup",
+  "sel": "#modal .box"
+ },
+ {
+  "eval": "(()=>{const m=document.querySelector('#modal');if(m.classList.contains('hidden'))return;const bs=[...document.querySelectorAll('#modalBtns button')];(bs.find(b=>/Abbrechen|Schließen|Cancel|Close|^OK$/.test(b.textContent.trim()))||bs[bs.length-1]).click()})()",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=monogram]').click()",
+  "wait": 800,
+  "shot": "13-monogramm",
+  "sel": "#modal .box"
+ },
+ {
+  "eval": "(()=>{const m=document.querySelector('#modal');if(m.classList.contains('hidden'))return;const bs=[...document.querySelectorAll('#modalBtns button')];(bs.find(b=>/Abbrechen|Schließen|Cancel|Close|^OK$/.test(b.textContent.trim()))||bs[bs.length-1]).click()})()",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=teamNames]').click()",
+  "wait": 800,
+  "shot": "14-teamnamen",
+  "sel": "#modal .box"
+ },
+ {
+  "eval": "(()=>{const m=document.querySelector('#modal');if(m.classList.contains('hidden'))return;const bs=[...document.querySelectorAll('#modalBtns button')];(bs.find(b=>/Abbrechen|Schließen|Cancel|Close|^OK$/.test(b.textContent.trim()))||bs[bs.length-1]).click()})()",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=price]').click()",
+  "wait": 800,
+  "shot": "15-preis",
+  "sel": "#modal .box"
+ },
+ {
+  "eval": "(()=>{const m=document.querySelector('#modal');if(m.classList.contains('hidden'))return;const bs=[...document.querySelectorAll('#modalBtns button')];(bs.find(b=>/Abbrechen|Schließen|Cancel|Close|^OK$/.test(b.textContent.trim()))||bs[bs.length-1]).click()})()",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=machineSettings]').click()",
+  "wait": 800,
+  "shot": "16-maschine",
+  "sel": "#modal .box"
+ },
+ {
+  "eval": "(()=>{const m=document.querySelector('#modal');if(m.classList.contains('hidden'))return;const bs=[...document.querySelectorAll('#modalBtns button')];(bs.find(b=>/Abbrechen|Schließen|Cancel|Close|^OK$/.test(b.textContent.trim()))||bs[bs.length-1]).click()})()",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=exportDst]').click()",
+  "wait": 800,
+  "shot": "17-export",
+  "sel": "#modal .box"
+ },
+ {
+  "eval": "[...document.querySelectorAll('#modalBtns button')].pop().click()",
+  "wait": 1000,
+  "shot": "18-sicherheit"
+ },
+ {
+  "eval": "document.querySelector('.wfs-ok').click();document.querySelector('.wfs-y').click()",
+  "wait": 1500
+ },
+ {
+  "eval": "(()=>{const m=document.querySelector('#modal');if(m.classList.contains('hidden'))return;const bs=[...document.querySelectorAll('#modalBtns button')];(bs.find(b=>/Abbrechen|Schließen|Cancel|Close|^OK$/.test(b.textContent.trim()))||bs[bs.length-1]).click()})()",
+  "wait": 300
+ },
+ {
+  "feval": "document.querySelector('[data-cmd=insertImage]').click()",
+  "file": "beispiel-logo.png",
+  "wait": 1500
+ },
+ {
+  "eval": "(()=>{const m=document.querySelector('#modal');if(m.classList.contains('hidden'))return;const bs=[...document.querySelectorAll('#modalBtns button')];(bs.find(b=>/Abbrechen|Schließen|Cancel|Close|^OK$/.test(b.textContent.trim()))||bs[bs.length-1]).click()})()",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=autoDigitize]').click()",
+  "wait": 2500,
+  "shot": "19-autodigit",
+  "sel": "#modal .box"
+ },
+ {
+  "eval": "(()=>{const m=document.querySelector('#modal');if(m.classList.contains('hidden'))return;const bs=[...document.querySelectorAll('#modalBtns button')];(bs.find(b=>/Abbrechen|Schließen|Cancel|Close|^OK$/.test(b.textContent.trim()))||bs[bs.length-1]).click()})()",
+  "wait": 300
+ }
+]

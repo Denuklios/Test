@@ -1,0 +1,422 @@
+<h2>Welcome</h2>
+<p><b>FräsStudio</b> is a program for CNC routers. You draw your workpiece, the program calculates the paths of the cutter (the <b>toolpaths</b>), shows you the result in 3D beforehand and then controls the machine – all in one program.</p>
+<p>FräsStudio is tuned for the <b>Twotrees TTC450</b>, but it works with any machine that understands <b>GRBL</b>. That covers most hobby CNC routers with a USB connection.</p>
+
+<h3>What you need</h3>
+<ul>
+  <li>A computer with <b>Windows 10 or 11</b>, <b>macOS</b> or <b>Linux</b>.</li>
+  <li>A CNC router with a GRBL controller and the router's <b>USB cable</b>.</li>
+  <li>An internet connection once, for activation. You do not need internet to work.</li>
+</ul>
+
+<h3>How you work with FräsStudio – the 4 steps</h3>
+<p>At the top centre of the window you always see these four steps. You go through them in order:</p>
+<table class="wrap">
+  <tr><th>Step</th><th>What you do there</th></tr>
+  <tr><td>1 Design</td><td>Define the stock (size, thickness, material). Draw shapes and text, or load a drawing or an image.</td></tr>
+  <tr><td>2 Toolpaths</td><td>Decide <b>how</b> it is milled: cut out, clear an area, engrave lettering, drill …</td></tr>
+  <tr><td>3 3D preview</td><td>See what the workpiece looks like after milling, and how long it takes.</td></tr>
+  <tr><td>4 Milling</td><td>Connect the machine, set the work zero, start.</td></tr>
+</table>
+<div class="tip">You can jump between the steps at any time – with the mouse or with the keys <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd>.</div>
+
+<h2>Installing and starting</h2>
+<h3>Windows</h3>
+<ol class="steps">
+  <li>Download the Windows installation file from the website. Its name starts with <b>fraesstudio</b> and ends in <b>.exe</b>.</li>
+  <li>Double-click the file to open it (usually in the <b>Downloads</b> folder).</li>
+  <li>If Windows shows a blue window “<b>Windows protected your PC</b>”, click <span class="k">More info</span> and then <span class="k">Run anyway</span>. This is normal for new programs from small makers.</li>
+  <li>The installation runs by itself. Afterwards you will find <b>FräsStudio</b> in the Start menu and on the desktop.</li>
+</ol>
+<h3>Mac</h3>
+<ol class="steps">
+  <li>Download the Mac file (ending in <b>.dmg</b>) and open it.</li>
+  <li>Drag FräsStudio into the <b>Applications</b> folder.</li>
+  <li>On the first start: right-click the program, choose <span class="k">Open</span> and confirm <span class="k">Open</span> once more.</li>
+</ol>
+<h3>Linux</h3>
+<ol class="steps">
+  <li>Download the Linux file (ending in <b>.AppImage</b>).</li>
+  <li>Right-click the file → <span class="k">Properties</span> → switch on “Allow executing file as program”.</li>
+  <li>Double-click to start.</li>
+</ol>
+
+<h3>The first start</h3>
+<p>On the first start FräsStudio asks for the license key (see the next chapter). Then the welcome window appears:</p>
+<figure class="half"><img src="bild/01-willkommen.jpg"><figcaption>The welcome window</figcaption></figure>
+<ul>
+  <li><span class="k">New project</span> – you start with an empty stock.</li>
+  <li><span class="k">View example</span> – loads a finished wooden sign with lettering. <b>Recommended for beginners</b>: it shows you every step.</li>
+  <li><span class="k">Open project…</span> – opens a saved project (a file ending in <b>.fsp</b>).</li>
+</ul>
+<p>You can open this window again at any time via <b>Help → Start screen</b>.</p>
+
+<h2>Trial and license</h2>
+<h3>Try it free for 14 days</h3>
+<p>After installation you can test FräsStudio <b>for 14 days with all functions</b> – without signing up and without payment details. Once a day this window appears at start. Click <span class="k">Continue trial</span> to keep working.</p>
+<figure class="small"><img src="bild/lizenz-test.jpg"><figcaption>License window during the trial</figcaption></figure>
+<p>After 14 days the program only starts with a license key. Your projects are kept.</p>
+
+<h3>Entering the license key</h3>
+<p>After buying, you receive your license key by e-mail. It looks like this: <b>FRS-7K2QX-M9D4T-HB3WN-R8P6C</b>.</p>
+<ol class="steps">
+  <li>Start FräsStudio. If the license window does not appear by itself: in the menu at the top <b>Program → License …</b></li>
+  <li>Copy the key from the e-mail and paste it into the <b>License key</b> field (<kbd>Ctrl</kbd>+<kbd>V</kbd>).</li>
+  <li>Click <span class="k">Activate</span>. The computer must be connected to the internet for this.</li>
+  <li>“<b>Activated. Thank you!</b>” appears and the program opens.</li>
+</ol>
+<figure class="small"><img src="bild/lizenz-ok.jpg"><figcaption>The license window after activation</figcaption></figure>
+
+<h3>What the license includes</h3>
+<ul>
+  <li><b>Buy once, use permanently</b> – no subscription.</li>
+  <li><b>2 devices</b>: for example the PC in the workshop and your laptop.</li>
+  <li><b>1 year of updates</b> (new versions) included. After that your version simply keeps running. If you want new versions, you can extend updates by one year (button <span class="k">Extend updates</span> in the license window).</li>
+  <li>The program checks the license quietly in the background now and then. <b>Without internet it keeps running for up to 30 days</b>.</li>
+</ul>
+
+<h3>New computer</h3>
+<ol class="steps">
+  <li>On the old computer: <b>Program → License …</b> → <span class="k">Release this device</span>.</li>
+  <li>Install FräsStudio on the new computer and enter the key.</li>
+</ol>
+<div class="note">The old computer is broken and you cannot get to it any more? Send us a short e-mail with your key – we will release the device.</div>
+
+<h3>Workshop computer without internet</h3>
+<ol class="steps">
+  <li>Enter the key in the license window and click <b>Activate without internet</b>.</li>
+  <li>Write down or copy the <b>device code</b> shown and send it to us by e-mail.</li>
+  <li>You receive an <b>activation code</b> back. Enter it – done.</li>
+</ol>
+
+<h2>The window</h2>
+<figure><img src="bild/02-entwerfen.jpg"><figcaption>FräsStudio with the example loaded (step 1 Design)</figcaption></figure>
+<table class="wrap">
+  <tr><th>Area</th><th>What for</th></tr>
+  <tr><td>Menu bar (top left)</td><td><b>File</b> (new, open, save, import, G-code), <b>Edit</b> (undo, copy, stock, tools, machine), <b>Arrange</b> (align, mirror, combine), <b>View</b> (zoom, grid, camera), <b>Help</b>.</td></tr>
+  <tr><td>↶ ↷</td><td>Undo and redo.</td></tr>
+  <tr><td>1 2 3 4 (top centre)</td><td>The four work steps.</td></tr>
+  <tr><td>DE · EN · DA</td><td>Switch language (German, English, Danish).</td></tr>
+  <tr><td>Stock button (top right)</td><td>Shows size and material. One click opens “Set up stock”.</td></tr>
+  <tr><td>Dot at the far right</td><td>Grey = machine not connected, green = connected.</td></tr>
+  <tr><td>Toolbar (left)</td><td>Select, draw, measure, import, Image → 3D, camera.</td></tr>
+  <tr><td>Drawing area (centre)</td><td>The brown rectangle is your stock. The numbers at the edge are millimetres. The small circle with X and Y is the <b>work zero</b>.</td></tr>
+  <tr><td>Side panel (right)</td><td>Depending on the step: stock, properties of the selected object and the list of all objects – or the toolpaths, the simulation or the machine control.</td></tr>
+  <tr><td>Hint line (bottom)</td><td>Explains what the selected tool does. Bottom right: mouse position in mm.</td></tr>
+</table>
+
+<h3>Moving and zooming the view</h3>
+<ul>
+  <li><b>Zoom:</b> hold <kbd>Ctrl</kbd> and turn the mouse wheel – or spread two fingers on the touchpad.</li>
+  <li><b>Pan:</b> turn the mouse wheel, swipe with two fingers or hold the <kbd>Space bar</kbd> and move the mouse.</li>
+  <li><b>Show everything:</b> key <kbd>F</kbd> or the ⤢ button at the bottom right.</li>
+  <li>Prefer zooming with the mouse wheel? <b>View → Mouse wheel: toggle zoom / pan</b>.</li>
+</ul>
+
+<h2>Quick start: your first sign</h2>
+<p>The fastest way to learn FräsStudio is the example. It is a wooden sign 200 × 100 mm with the word “Workshop”, two holes and a decorative border.</p>
+<ol class="steps">
+  <li><b>Help → Start screen</b> → <span class="k">View example</span>.</li>
+  <li>FräsStudio jumps to <b>2 Toolpaths</b>. On the right there are four toolpaths: Engrave (border), V-carve (lettering), drill holes and cut out. Click one – it is highlighted in colour on the drawing area.</li>
+  <li>Press <kbd>3</kbd> for the <b>3D preview</b> and then <span class="k">⏭ Result</span>. You see the finished sign and the running time (about 30 minutes).</li>
+  <li>Clamp a board (at least 220 × 120 × 10 mm, softwood) with a spoilboard underneath onto the machine.</li>
+  <li>Press <kbd>4</kbd> for <b>Milling</b>, connect the machine and set the work zero on the <b>bottom left corner</b> of the board (explained in detail in the chapter “Step 4: Milling”).</li>
+  <li><span class="k">Load current project</span> → <span class="k">▶ Start</span>. The program stops at each tool change and tells you which cutter comes next.</li>
+</ol>
+<div class="warn">Stay at the machine during the whole run and wear safety glasses.</div>
+
+<h2>Step 1: Design</h2>
+<h3>Set up stock</h3>
+<p>Before you draw, tell FräsStudio which piece of material you are milling. Click the stock button at the top right or <span class="k">Change</span> on the right.</p>
+<figure class="half"><img src="bild/03-werkstueck.jpg"><figcaption>Set up stock</figcaption></figure>
+<table class="wrap">
+  <tr><th>Field</th><th>What you enter</th></tr>
+  <tr><td>Width X / Height Y</td><td>Size of the material in mm (seen from the front: X = left–right, Y = front–back).</td></tr>
+  <tr><td>Material thickness Z</td><td>Thickness of the material in mm. <b>Measure it exactly</b> – when cutting out, FräsStudio mills down to this depth.</td></tr>
+  <tr><td>Material</td><td>Softwood, hardwood, MDF, plywood, acrylic, PVC, HDPE, circuit board, aluminium, brass. Feed rate, spindle speed and stepdown depend on it.</td></tr>
+  <tr><td>Safe height</td><td>How high (in mm above the material) the cutter travels when it moves from one place to the next. 5 mm almost always fits; raise it if you use clamps.</td></tr>
+  <tr><td>Work zero X/Y</td><td>The corner (or centre) on which you later set the work zero on the machine. Usual: <b>bottom left</b>.</td></tr>
+  <tr><td>Work zero Z</td><td><b>Material surface</b> (recommended): you probe Z on top of the material. Alternatively “Machine bed / spoilboard”.</td></tr>
+</table>
+
+<h3>Drawing</h3>
+<p>Choose a tool on the left and draw on the drawing area. Finished objects appear in the <b>Objects</b> list on the right.</p>
+<table class="wrap">
+  <tr><th>Tool (key)</th><th>How it works</th></tr>
+  <tr><td>Line <kbd>L</kbd></td><td><b>Left-click</b> sets a corner node, <b>right-click</b> a curve node. <kbd>Enter</kbd> finishes the line, a click on the first node closes the shape. <kbd>Backspace</kbd> removes the last node, <kbd>Esc</kbd> cancels.</td></tr>
+  <tr><td>Rectangle <kbd>Q</kbd></td><td>Drag with the mouse button held down. With <kbd>Shift</kbd> it becomes a square. On the right you can set a corner radius.</td></tr>
+  <tr><td>Circle <kbd>K</kbd></td><td>Drag; with <kbd>Shift</kbd> an exact circle.</td></tr>
+  <tr><td>Polygon <kbd>P</kbd> / Star <kbd>S</kbd></td><td>Drag; set the number of corners or points on the right.</td></tr>
+  <tr><td>Text <kbd>T</kbd></td><td>Click on the drawing area, type the text, choose a font (9 fonts) and the font size in mm.</td></tr>
+  <tr><td>Measure <kbd>M</kbd></td><td>Drag from one point to another – distance and angle are shown.</td></tr>
+</table>
+
+<h3>Selecting, moving and resizing objects</h3>
+<figure><img src="bild/04-objekt.jpg"><figcaption>The text is selected: on the right are position (X, Y) and size (W, H)</figcaption></figure>
+<ol class="steps">
+  <li>Choose <b>Select</b> <kbd>V</kbd> and click an object (or click it in the list on the right). With <kbd>Shift</kbd> you select several.</li>
+  <li><b>Move:</b> drag with the mouse or use the arrow keys (1 mm, with <kbd>Shift</kbd> 10 mm, with <kbd>Alt</kbd> 0.1 mm).</li>
+  <li><b>Size:</b> drag the small squares – or enter <b>W</b> and <b>H</b> exactly on the right. If “Keep aspect ratio” is on, the other side changes too.</li>
+  <li><b>Rotate:</b> drag the handle above (with <kbd>Shift</kbd> in 15° steps) or enter the angle on the right.</li>
+  <li><b>Exact position:</b> enter <b>X</b> and <b>Y</b> on the right (measured from the work zero).</li>
+</ol>
+<div class="tip"><b>Arrange → Center on stock</b> puts the selection exactly in the middle of the material.</div>
+
+<h3>Editing nodes (Reshape)</h3>
+<p>With <b>Reshape</b> <kbd>R</kbd> you move single nodes of a shape. Double-click on a line to insert a node. <kbd>Del</kbd> deletes the selected node. <kbd>Space bar</kbd> switches a node between corner and curve. Convert rectangles, circles and text first: <b>Arrange → Convert to curve (edit nodes)</b>.</p>
+
+<h3>The “Arrange” menu</h3>
+<table class="wrap">
+  <tr><th>Command</th><th>Effect</th></tr>
+  <tr><td>Align</td><td>Align several objects to each other: left, right, top, bottom or centred.</td></tr>
+  <tr><td>Mirror / Rotate 90°</td><td>Mirror horizontally or vertically, rotate by 90°.</td></tr>
+  <tr><td>Union</td><td>Merge several shapes into one.</td></tr>
+  <tr><td>Subtract</td><td>Cut the upper shapes out of the first one.</td></tr>
+  <tr><td>Intersection</td><td>Only the part where the shapes overlap remains.</td></tr>
+  <tr><td>Offset</td><td>Enlarge (+) or shrink (−) the outline by a fixed distance.</td></tr>
+  <tr><td>Array</td><td>Copies in a row or grid with a fixed spacing.</td></tr>
+</table>
+
+<h3>Loading drawings and images</h3>
+<ul>
+  <li><b>SVG or DXF</b> (from other drawing programs): <b>File → Import drawing (SVG, DXF)…</b> or the <b>Import</b> button on the left. Loose lines from DXF files are joined into closed shapes automatically.</li>
+  <li><b>Trace image</b> (PNG, JPG – e.g. a logo): <b>File → Trace image</b>. FräsStudio turns the image into outlines.</li>
+  <li><b>Just drag it in:</b> you can drag any file (image, SVG, DXF, STL, G-code, project) straight from your file manager onto the window.</li>
+</ul>
+
+<h3>Image → 3D: a relief from a picture</h3>
+<p>A black-and-white image becomes a three-dimensional relief: <b>black is milled deepest, white stays, grey tones lie in between.</b></p>
+<figure><img src="bild/15-bild3d.jpg"><figcaption>Image → 3D: the image on the left, the 3D preview of the relief on the right</figcaption></figure>
+<ol class="steps">
+  <li>Click <span class="k">Image → 3D</span> on the left and choose an image.</li>
+  <li>Choose the <b>Image type</b>: “Height map / greyscale” for images where brightness means height. “<b>Photo or render – AI estimates the depth</b>” for normal photos (the first time, an AI model of about 27 MB is downloaded once).</li>
+  <li>Enter <b>width, height</b> and <b>depth</b> (deepest point in mm).</li>
+  <li>Adjust the relief with the <b>Grey levels</b> and <b>Smoothing</b> sliders; “invert” swaps high and low.</li>
+  <li>Leave “<b>Create toolpaths right away</b>” ticked and click <span class="k">Create</span>. FräsStudio adds “3D roughing” and “3D finishing” at the same time.</li>
+</ol>
+<p>You load a finished 3D model (STL file) via <b>File → 3D model as relief (STL)…</b>.</p>
+
+<h3>Camera above the machine</h3>
+<p>With a USB webcam mounted firmly above the machine you see the real material under your drawing – handy for placing a design exactly on a certain spot.</p>
+<ol class="steps">
+  <li>Click <span class="k">Camera</span> on the left and choose the camera.</li>
+  <li>In the live image click the <b>4 corners of the clamped stock</b>: bottom left, bottom right, top right, top left.</li>
+  <li>The image is straightened and lies under the drawing. Key <kbd>C</kbd> shows and hides it.</li>
+</ol>
+<div class="note">Click the 4 corners again for every new stock.</div>
+
+<h2>Step 2: Toolpaths</h2>
+<p>A toolpath says <b>what</b> happens to an object and <b>with which cutter</b>. An object can have several toolpaths (e.g. first engrave lettering, then cut out).</p>
+<figure><img src="bild/05-fraesbahnen.jpg"><figcaption>Step 2: the operations at the top right, below them the list of toolpaths and the settings</figcaption></figure>
+<h3>Creating a toolpath</h3>
+<ol class="steps">
+  <li>Press <kbd>2</kbd> or click <b>2 Toolpaths</b> at the top.</li>
+  <li>On the drawing area click the objects to be machined (several with <kbd>Shift</kbd>).</li>
+  <li>Click an operation on the right, e.g. <span class="k">Profile</span>.</li>
+  <li>The new toolpath appears in the list. Below it you set the <b>Tool</b>, <b>Depth</b> and the other values.</li>
+  <li>FräsStudio calculates the path immediately and shows the <b>Time</b>.</li>
+</ol>
+<div class="tip">Forgot an object? Select the object and click <span class="k">Use selection</span> in the toolpath.</div>
+
+<h3>The operations</h3>
+<figure><img src="bild/05b-kontur.jpg"><figcaption>Example “Cut out”: profile outside with tabs (the orange marks)</figcaption></figure>
+<table class="wrap">
+  <tr><th>Operation</th><th>What for</th><th>Important settings</th></tr>
+  <tr><td>Profile</td><td><b>Cut out</b> parts or cut out holes.</td><td><b>Side:</b> outside (cut out part), inside (hole), on the line. Switch <b>Tabs</b> on so the part does not fall out. <b>Ramp in</b> is easier on the cutter.</td></tr>
+  <tr><td>Pocket</td><td><b>Clear an area</b> (recess). Islands such as the inside of an “O” stay.</td><td>Depth, strategy (spiral or zigzag), stepover.</td></tr>
+  <tr><td>V-carve</td><td><b>Lettering and ornaments</b> with a V-bit – with sharp corners.</td><td>The tool must be a V-bit. Max. depth (0 = none); with a limit, an end mill can clear the flat bottoms.</td></tr>
+  <tr><td>Engrave</td><td>Mill exactly <b>on the line</b> (open lines too).</td><td>Depth.</td></tr>
+  <tr><td>Drill</td><td><b>Holes</b> at circles.</td><td>With a drill bit: “Peck every … mm”. With an end mill: the hole is milled in a spiral.</td></tr>
+  <tr><td>Surfacing</td><td>Mill the <b>whole surface</b> flat (e.g. the spoilboard).</td><td>Amount removed, overhang at the edge.</td></tr>
+  <tr><td>3D roughing</td><td><b>Rough out</b> a relief.</td><td>End mill, allowance (e.g. 0.5 mm stays for finishing).</td></tr>
+  <tr><td>3D finishing</td><td><b>Finish</b> the relief finely.</td><td>Ball-nose end mill, direction X, Y or both (finer), stepover 10–15 %.</td></tr>
+  <tr><td>3D rest</td><td>Fine spots (hair, eyes, narrow grooves) the thick cutter could not reach.</td><td>Small (tapered) ball-nose end mill. “Previous tool” = the finishing cutter.</td></tr>
+</table>
+
+<h3>Cutting parameters</h3>
+<p>Feed rate, stepdown (how deep per pass), plunge rate and spindle speed are calculated <b>automatically</b> by FräsStudio from cutter, material and machine. If you want to set a value yourself, open “<b>Cutting parameters (empty = automatic)</b>” and enter it. An empty field means automatic again.</p>
+
+<h3>Tool library</h3>
+<p>Under <b>Edit → Tool library…</b> (or <span class="k">Tools…</span> in a toolpath) you find all cutters. Enter your own cutters here with their real dimensions: <span class="k">+ New</span>, then name, type, diameter (Ø), flutes and flute length.</p>
+<figure><img src="bild/06-werkzeuge.jpg"><figcaption>Tool library</figcaption></figure>
+<div class="warn">The diameter must be exactly right – otherwise parts come out too big or too small.</div>
+
+<h3>Order</h3>
+<p>Toolpaths are processed <b>from top to bottom</b>. ▲ moves a toolpath up, ✕ deletes it, the tick switches it off. Rule: <b>always cut out last</b> – otherwise the part is no longer held while engraving.</p>
+
+<h2>Step 3: 3D preview</h2>
+<figure><img src="bild/07-vorschau.jpg"><figcaption>3D preview with running time and sequence</figcaption></figure>
+<ul>
+  <li><span class="k">▶ Play</span> shows how the cutter removes the material. The slider sets the speed.</li>
+  <li><span class="k">⏭ Result</span> immediately shows the finished workpiece. <span class="k">⟲ Reset</span> starts over.</li>
+  <li><b>Rotate:</b> drag with the left mouse button. <b>Pan:</b> right mouse button or space bar. <b>Zoom:</b> <kbd>Ctrl</kbd> + mouse wheel. Buttons <span class="k">Isometric</span> <span class="k">Top</span> <span class="k">Front</span> for fixed views.</li>
+  <li>On the right under <b>Sequence</b> you see all toolpaths with their time and the number of <b>tool changes</b>.</li>
+  <li><b>Warnings</b> (e.g. “Rapid move through material”) also appear there. Check them before you mill.</li>
+</ul>
+<div class="tip">Blue lines are cutting moves, yellow lines vertical plunges, red lines rapid moves above the material.</div>
+
+<h2>Step 4: Milling</h2>
+<figure><img src="bild/08-fraesen.jpg"><figcaption>Step 4: on the right machine, jog, job and console</figcaption></figure>
+
+<h3>Safety notes</h3>
+<p>Before the first connection to the machine, FräsStudio shows the safety notes. Read them, tick “I have read and understood the safety notes …” and click <span class="k">Confirm</span>. You can find them again at any time under <b>Help → Safety notes</b>.</p>
+<figure class="half"><img src="bild/09-sicherheit-erst.jpg"><figcaption>Safety notes before the first connection</figcaption></figure>
+
+<h3>Connecting the machine</h3>
+<ol class="steps">
+  <li>Switch the machine on and connect it to the computer with the USB cable.</li>
+  <li>Close other CNC programs (Candle, UGS, LaserGRBL) – only one program can use the machine at a time.</li>
+  <li>Press <kbd>4</kbd> and click <span class="k">Connect …</span>.</li>
+  <li>Choose <b>USB cable</b> and click <span class="k">Connect</span>.</li>
+  <li>A list of ports appears. Choose the machine's port – usually “<b>USB-SERIAL CH340</b>” – and click <span class="k">Connect</span>.</li>
+  <li>The dot at the top right turns green, and the machine state (e.g. “Ready”) is shown on the right.</li>
+</ol>
+<figure class="half"><img src="bild/10-verbinden.jpg"><figcaption>Connecting: the USB cable is the safest way</figcaption></figure>
+<div class="note"><b>Wi-Fi:</b> the TTC450 can also be connected via Wi-Fi. Connect once via USB, click <span class="k">Wi-Fi</span>, enter your Wi-Fi name and password and click <span class="k">Set up</span>. After that choose “Wi-Fi direct” with the machine's IP address under “Connect …”. For long jobs USB is more reliable.</div>
+
+<h3>Moving the cutter (Jog)</h3>
+<ul>
+  <li>The arrow buttons <span class="k">X−</span> <span class="k">X+</span> <span class="k">Y−</span> <span class="k">Y+</span> <span class="k">Z+</span> <span class="k">Z−</span> move the cutter by the chosen step (0.1 / 1 / 10 / 50 mm).</li>
+  <li>On the keyboard: arrow keys for X and Y, <kbd>PgUp</kbd> / <kbd>PgDn</kbd> for Z.</li>
+  <li><span class="k">■</span> in the middle stops immediately.</li>
+</ul>
+
+<h3>Setting the work zero</h3>
+<p>The work zero tells the machine where your workpiece is. It must match the corner you chose under “Set up stock” (usually <b>bottom left</b>).</p>
+<ol class="steps">
+  <li>Move the cutter with the arrows exactly above the bottom left corner of the material.</li>
+  <li>Click <span class="k">X0</span> and <span class="k">Y0</span>.</li>
+  <li><b>Z with a touch plate:</b> put the touch plate on the material, attach the clip to the cutter, click <span class="k">Probe Z…</span>, check the touch plate thickness and click <span class="k">Probe</span>. The machine moves down slowly until it touches the plate.</li>
+  <li><b>Z with paper (without a touch plate):</b> put a sheet of paper on the material. Lower the cutter in 0.1 mm steps until the paper just gets stuck. Then click <span class="k">Z0</span>.</li>
+</ol>
+<div class="warn">Remove the touch plate and the clip again after probing!</div>
+
+<h3>Starting the job</h3>
+<ol class="steps">
+  <li>Click <span class="k">Load current project</span> (or load a G-code file with <span class="k">File…</span>).</li>
+  <li>Check: correct cutter clamped, material firmly held, spoilboard underneath, safety glasses on, dust extraction on.</li>
+  <li>Click <span class="k">▶ Start</span>. The progress bar shows how far the job has got.</li>
+</ol>
+<table class="wrap">
+  <tr><th>Button</th><th>Effect</th></tr>
+  <tr><td>⏸ Pause</td><td>Stops. ▶ continues at the same spot.</td></tr>
+  <tr><td>■ Stop</td><td>Aborts the job and stops the machine.</td></tr>
+  <tr><td>Feed −10 / 100 / +10</td><td>Mills slower or faster while the job is running (100 % = as calculated).</td></tr>
+  <tr><td>Spindle −10 / 100 / +10</td><td>Spindle slower or faster.</td></tr>
+</table>
+
+<h3>Tool change</h3>
+<p>If the job needs another cutter, FräsStudio stops and shows which cutter comes next. The machine stays controllable:</p>
+<ol class="steps">
+  <li>Change the cutter.</li>
+  <li><b>Probe Z again</b> (the new cutter has a different length). Do <b>not</b> set X and Y again!</li>
+  <li>Click <span class="k">Continue milling</span>.</li>
+</ol>
+
+<h3>Console</h3>
+<p>At the bottom right you see what FräsStudio exchanges with the machine. You can also send commands yourself here, e.g. <kbd>$$</kbd> (show the machine settings). Normally you do not need the console.</p>
+
+<h2>Milling without a cable: saving G-code</h2>
+<p>You can also save the toolpaths as a file and start them e.g. from the SD card on the TTC450's display.</p>
+<ol class="steps">
+  <li><b>File → Save G-code</b> (<kbd>Ctrl</kbd>+<kbd>E</kbd>).</li>
+  <li>Choose “<b>A separate file per tool</b>” – this is right for the SD card, because the display does not know tool changes.</li>
+  <li><span class="k">Save</span>. Copy the files to the SD card and start them one after another on the display. After each file change the cutter and probe Z again.</li>
+</ol>
+<figure class="half"><img src="bild/12-gcode.jpg"><figcaption>Save G-code</figcaption></figure>
+
+<h2>Machine settings</h2>
+<p>Under <b>Edit → Machine…</b> you choose your machine. There are ready-made profiles for the TTC450:</p>
+<figure class="half"><img src="bild/11-maschine.jpg"><figcaption>Machine settings</figcaption></figure>
+<table class="wrap">
+  <tr><th>Profile</th><th>What FräsStudio does with it</th></tr>
+  <tr><td>TTC450 80 W (standard)</td><td>Small stepdowns, spindle speed up to 8,000 rpm, controlled by the program.</td></tr>
+  <tr><td>TTC450 500 W</td><td>About double the stepdown, faster feed, up to 12,000 rpm.</td></tr>
+  <tr><td>TTC450 800 W</td><td>Larger stepdowns. You set the speed <b>on the speed dial</b> of the motor – FräsStudio tells you the right setting for every toolpath and at each tool change.</td></tr>
+</table>
+<p>For another machine you enter the working area (X, Y, Z), power, speed range and maximum speeds yourself. You find these values in your machine's manual.</p>
+
+<h2>Recipes for typical tasks</h2>
+<h3>Cutting a part out of a board</h3>
+<ol class="steps">
+  <li>Draw or load the shape.</li>
+  <li>In step 2 select the shape → <span class="k">Profile</span>.</li>
+  <li>Side: <b>outside</b>. Depth: <b>material thickness + 0.3 mm</b>. Tabs: <b>on</b> (e.g. 4).</li>
+  <li>Always put a spoilboard underneath.</li>
+  <li>After milling, cut the tabs with a utility knife and sand them.</li>
+</ol>
+<h3>Lettering with sharp corners</h3>
+<ol class="steps">
+  <li>Write the text, choose the font.</li>
+  <li>Step 2 → select the text → <span class="k">V-carve</span>, tool: V-bit 60° or 90°.</li>
+  <li>For large lettering set “Max. depth” to e.g. 3 mm and choose an end mill under “Clear flat areas with”.</li>
+</ol>
+<h3>A hole for a screw</h3>
+<ol class="steps">
+  <li>Draw a circle with the hole diameter (enter W and H on the right).</li>
+  <li>Step 2 → <span class="k">Drill</span>. If the hole is bigger than the cutter, it is milled in a spiral.</li>
+</ol>
+<h3>Relief from a photo</h3>
+<ol class="steps">
+  <li><span class="k">Image → 3D</span>, image type “Photo or render – AI estimates the depth”.</li>
+  <li>Enter size and depth (e.g. 5 mm), “Create toolpaths right away” on.</li>
+  <li>Order: 3D roughing (end mill 3.175 mm) → 3D finishing (ball-nose end mill) → optionally 3D rest (tapered ball-nose R0.25).</li>
+</ol>
+<h3>Surfacing the spoilboard</h3>
+<ol class="steps">
+  <li>Stock = size of the spoilboard.</li>
+  <li>Step 2 → <span class="k">Surfacing</span> (needs no selection), remove 0.3–0.5 mm, use the widest cutter you have.</li>
+</ol>
+
+<h2>Saving and files</h2>
+<ul>
+  <li><b>Save project</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) saves everything – drawing, toolpaths, tools, stock – in one file ending in <b>.fsp</b>.</li>
+  <li>FräsStudio also remembers your current project automatically. It is back on the next start. Still, always save important projects as a file.</li>
+  <li><b>G-code</b> (<b>.nc</b>, <b>.gcode</b>, <b>.tap</b>) is the file for the machine.</li>
+  <li><b>Save drawing as SVG</b> exports the drawing for other programs.</li>
+</ul>
+
+<h2>Keyboard</h2>
+<table>
+  <tr><th>Key</th><th>Effect</th></tr>
+  <tr><td>V R L Q K P S T M</td><td>Select, reshape, line, rectangle, circle, polygon, star, text, measure</td></tr>
+  <tr><td>1 2 3 4</td><td>Switch work step</td></tr>
+  <tr><td>Enter · Backspace · Esc</td><td>Finish line · remove last node · cancel</td></tr>
+  <tr><td>Arrow keys</td><td>Move selection (Shift 10 mm, Alt 0.1 mm) · in step 4: jog the machine</td></tr>
+  <tr><td>PgUp / PgDn</td><td>In step 4: Z up / down</td></tr>
+  <tr><td>Hold space bar</td><td>Pan the view</td></tr>
+  <tr><td>Ctrl + mouse wheel</td><td>Zoom</td></tr>
+  <tr><td>F · G · C</td><td>Show everything · snap to grid on/off · camera image on/off</td></tr>
+  <tr><td>Del</td><td>Delete selection</td></tr>
+  <tr><td>Ctrl+Z / Ctrl+Y</td><td>Undo / redo</td></tr>
+  <tr><td>Ctrl+C / V / D / A</td><td>Copy / paste / duplicate / select all</td></tr>
+  <tr><td>Ctrl+S / O / E / I</td><td>Save / open / save G-code / import</td></tr>
+  <tr><td>F1</td><td>Quick guide</td></tr>
+</table>
+
+<h2>Troubleshooting</h2>
+<table class="wrap">
+  <tr><th>Problem</th><th>Solution</th></tr>
+  <tr><td>The machine does not appear in the list</td><td>Is the machine switched on (power supply!)? Try another USB cable – some cables only charge. On Windows install the <b>CH340 driver</b>. Close Candle, UGS or LaserGRBL.</td></tr>
+  <tr><td>Connected, but no answer</td><td>Switch the machine off and on again and reconnect. The console shows what was received.</td></tr>
+  <tr><td>State “Alarm”</td><td>Click <span class="k">Unlock</span>. If the alarm comes back: run <span class="k">Homing</span> or check whether a limit switch was triggered.</td></tr>
+  <tr><td>The part is milled in the wrong place</td><td>The work zero does not match the corner under “Set up stock”. Both must be the same.</td></tr>
+  <tr><td>Cutter mills in the air or too deep</td><td>Probe Z again. Set Z again after every cutter change. Measure the material thickness.</td></tr>
+  <tr><td>Parts too big / too small</td><td>Check the cutter diameter in the tool library. For a profile, check the side (outside/inside).</td></tr>
+  <tr><td>Cutter breaks or burns</td><td>Stepdown or feed too high, wrong spindle speed. Choose the right material, reduce the cutting parameters by hand if necessary.</td></tr>
+  <tr><td>“The trial period has ended”</td><td>Buy a license and enter the key under <b>Program → License …</b>.</td></tr>
+  <tr><td>“The license needs to be checked online”</td><td>Connect the computer to the internet briefly and click <span class="k">Check now</span>.</td></tr>
+</table>
+<p>If you get stuck, send us an e-mail – ideally with a screenshot and your program version (shown in the license window).</p>
+
+<h2>Safety</h2>
+<div class="warn">A CNC router can cause serious injuries. FräsStudio calculates the paths from your input – you must check yourself before every run whether they suit your machine, your cutter and your material.</div>
+<ul>
+  <li>Wear <b>safety glasses</b> and, with loud motors, <b>hearing protection</b>.</li>
+  <li><b>Never</b> mill <b>unattended</b>. The emergency stop or power switch must be within reach at all times.</li>
+  <li>Keep hands, hair, clothing and jewellery away from the rotating cutter.</li>
+  <li><b>Clamp the workpiece firmly</b>; clamps outside the toolpaths.</li>
+  <li>Use <b>dust extraction</b> – wood and plastic dust is harmful to health.</li>
+  <li>Check every job in the <b>3D preview</b> first. If in doubt, make a test piece from cheap material first.</li>
+  <li>The manual of your machine always takes precedence.</li>
+</ul>

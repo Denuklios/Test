@@ -11,6 +11,8 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..');
+// Programmordner; StickStudio liegt in einem eigenen Zweig: HB_STICK=<Ordner> zeigt darauf
+const progDir = (key) => (key === 'stick' && process.env.HB_STICK) ? path.resolve(process.env.HB_STICK) : path.join(ROOT, PRODUCTS[key].dir);
 const PRODUCTS = {
   stick: { name: 'StickStudio', dir: 'stickstudio', code: 'STK', color: '#5f8f6a' },
   fraes: { name: 'FräsStudio', file: 'FraesStudio', dir: 'fraesstudio', code: 'FRS', color: '#2f6fb3' },
@@ -40,7 +42,7 @@ async function screenshots(browser, key, lang, out) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 860 }, deviceScaleFactor: 1.5, locale: LANGS[lang].locale });
   const page = await ctx.newPage();
   page.on('dialog', (d) => d.dismiss().catch(() => {}));
-  await page.goto('file://' + path.join(ROOT, P.dir, 'index.html'));
+  await page.goto('file://' + path.join(progDir(key), 'index.html'));
   await page.waitForTimeout(1200);
   const ev = (code) => Promise.race([page.evaluate(code.replace(/LANG/g, lang)), new Promise((r) => setTimeout(r, 4000))]);
   for (const s of steps) {
@@ -52,6 +54,8 @@ async function screenshots(browser, key, lang, out) {
       }
       if (s.eval) await ev(s.eval);
       if (s.mouse) await page.mouse.click(s.mouse[0], s.mouse[1]);
+      if (s.dbl) await page.mouse.dblclick(s.dbl[0], s.dbl[1]);
+      if (s.move) await page.mouse.move(s.move[0], s.move[1]);
       if (s.key) await page.keyboard.press(s.key);
       if (s.wait) await page.waitForTimeout(s.wait);
       if (s.shot) {
@@ -116,7 +120,7 @@ async function build(browser, key, lang) {
   const p = await ctx.newPage();
   await p.goto('file://' + htmlFile);
   await p.waitForTimeout(500);
-  const out = path.join(ROOT, P.dir, 'docs', `${P.file || P.name}-${L.suffix}.pdf`);
+  const out = path.join(progDir(key), 'docs', `${P.file || P.name}-${L.suffix}.pdf`);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   await p.pdf({
     path: out, format: 'A4', printBackground: true, displayHeaderFooter: true,
@@ -127,7 +131,7 @@ async function build(browser, key, lang) {
   await ctx.close();
   if (process.env.HB_KEEP) { const k = path.join(process.env.HB_KEEP, key + '-' + lang); fs.rmSync(k, { recursive: true, force: true }); fs.cpSync(imgDir, k, { recursive: true }); }
   fs.rmSync(imgDir, { recursive: true, force: true });
-  console.log(`  → ${path.relative(ROOT, out)} (${(fs.statSync(out).size / 1e6).toFixed(1)} MB)`);
+  console.log(`  → ${out} (${(fs.statSync(out).size / 1e6).toFixed(1)} MB)`);
 }
 
 (async () => {

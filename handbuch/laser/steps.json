@@ -11,7 +11,7 @@
  },
  {
   "eval": "document.querySelectorAll('#modalBtns button')[1].click()",
-  "wait": 1500
+  "wait": 2500
  },
  {
   "eval": "for(let i=0;i<5;i++)document.dispatchEvent(new KeyboardEvent('keydown',{key:'+',bubbles:true}))",

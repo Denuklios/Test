@@ -1,0 +1,384 @@
+<h2>Welcome</h2>
+<p><b>LaserStudio</b> is a program for laser engravers and laser cutters. You draw or load your design, decide what is cut and what is engraved, see beforehand exactly what will be burned, and then control the laser – all in one program.</p>
+<p>LaserStudio works with all lasers that understand <b>GRBL</b>: most diode lasers and many CO₂ lasers with a GRBL controller (e.g. MKS DLC32, GRBL-ESP32, Mecpow X5, Twotrees TTC450 with laser module). The preset is the <b>Mecpow X5</b> (22 W, 600 × 600 mm).</p>
+<div class="note">Lasers with their own controller (Ruida, Trocen, xTool protocol) do not understand GRBL. For them you save the drawing as SVG and load it in the manufacturer's program.</div>
+
+<h3>What you need</h3>
+<ul>
+  <li>A computer with <b>Windows 10 or 11</b>, <b>macOS</b> or <b>Linux</b>.</li>
+  <li>A laser with a GRBL controller and the laser's <b>USB cable</b>.</li>
+  <li><b>Laser safety glasses</b> for the wavelength of your laser.</li>
+  <li>An internet connection once, for activation. You do not need internet to work.</li>
+</ul>
+
+<h3>How you work with LaserStudio – the 3 steps</h3>
+<table class="wrap">
+  <tr><th>Step</th><th>What you do there</th></tr>
+  <tr><td>1 Design</td><td>Draw, write text, load drawings and photos. Every <b>colour</b> is a <b>layer</b> with its own power and speed.</td></tr>
+  <tr><td>2 Preview</td><td>See what will be burned, how long it takes and whether anything sticks out of the work area.</td></tr>
+  <tr><td>3 Laser</td><td>Connect the laser, set the position, run the frame, start.</td></tr>
+</table>
+<div class="tip">You jump between the steps with the keys <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or with the mouse at the top.</div>
+
+<h2>Installing and starting</h2>
+<h3>Windows</h3>
+<ol class="steps">
+  <li>Download the Windows installation file from the website. Its name starts with <b>laserstudio</b> and ends in <b>.exe</b>.</li>
+  <li>Double-click the file to open it (usually in the <b>Downloads</b> folder).</li>
+  <li>If Windows shows a blue window “<b>Windows protected your PC</b>”, click <span class="k">More info</span> and then <span class="k">Run anyway</span>. This is normal for new programs from small makers.</li>
+  <li>The installation runs by itself. Afterwards you will find <b>LaserStudio</b> in the Start menu and on the desktop.</li>
+</ol>
+<h3>Mac</h3>
+<ol class="steps">
+  <li>Download the Mac file (ending in <b>.dmg</b>) and open it.</li>
+  <li>Drag LaserStudio into the <b>Applications</b> folder.</li>
+  <li>On the first start: right-click the program, choose <span class="k">Open</span> and confirm <span class="k">Open</span> once more.</li>
+</ol>
+<h3>Linux</h3>
+<ol class="steps">
+  <li>Download the Linux file (ending in <b>.AppImage</b>).</li>
+  <li>Right-click the file → <span class="k">Properties</span> → switch on “Allow executing file as program”.</li>
+  <li>Double-click to start.</li>
+</ol>
+
+<h3>The first start</h3>
+<p>On the first start LaserStudio asks for the license key (see the next chapter). Then the welcome window appears:</p>
+<figure class="half"><img src="bild/01-willkommen.jpg"><figcaption>The welcome window</figcaption></figure>
+<ul>
+  <li><span class="k">Machine settings</span> – <b>do this first</b>: enter the size and power of your laser (see the chapter “Laser settings”).</li>
+  <li><span class="k">View example</span> – loads a finished coaster with engraving and cut-out.</li>
+  <li><span class="k">Empty project</span> – you start from scratch.</li>
+</ul>
+<p>You can open this window again at any time via <b>Help → Start screen</b>.</p>
+
+<h2>Trial and license</h2>
+<h3>Try it free for 14 days</h3>
+<p>After installation you can test LaserStudio <b>for 14 days with all functions</b> – without signing up and without payment details. Once a day this window appears at start. Click <span class="k">Continue trial</span> to keep working.</p>
+<figure class="small"><img src="bild/lizenz-test.jpg"><figcaption>License window during the trial</figcaption></figure>
+<p>After 14 days the program only starts with a license key. Your projects are kept.</p>
+
+<h3>Entering the license key</h3>
+<p>After buying, you receive your license key by e-mail. It looks like this: <b>LSR-7K2QX-M9D4T-HB3WN-R8P6C</b>.</p>
+<ol class="steps">
+  <li>Start LaserStudio. If the license window does not appear by itself: in the menu at the top <b>Program → License …</b></li>
+  <li>Copy the key from the e-mail and paste it into the <b>License key</b> field (<kbd>Ctrl</kbd>+<kbd>V</kbd>).</li>
+  <li>Click <span class="k">Activate</span>. The computer must be connected to the internet for this.</li>
+  <li>“<b>Activated. Thank you!</b>” appears and the program opens.</li>
+</ol>
+<figure class="small"><img src="bild/lizenz-ok.jpg"><figcaption>The license window after activation</figcaption></figure>
+
+<h3>What the license includes</h3>
+<ul>
+  <li><b>Buy once, use permanently</b> – no subscription.</li>
+  <li><b>2 devices</b>: for example the PC at the laser and your laptop.</li>
+  <li><b>1 year of updates</b> (new versions) included. After that your version simply keeps running. If you want new versions, you can extend updates by one year (button <span class="k">Extend updates</span> in the license window).</li>
+  <li>The program checks the license quietly in the background now and then. <b>Without internet it keeps running for up to 30 days</b>.</li>
+</ul>
+
+<h3>New computer</h3>
+<ol class="steps">
+  <li>On the old computer: <b>Program → License …</b> → <span class="k">Release this device</span>.</li>
+  <li>Install LaserStudio on the new computer and enter the key.</li>
+</ol>
+<div class="note">The old computer is broken and you cannot get to it any more? Send us a short e-mail with your key – we will release the device.</div>
+
+<h3>Computer without internet</h3>
+<ol class="steps">
+  <li>Enter the key in the license window and click <b>Activate without internet</b>.</li>
+  <li>Write down or copy the <b>device code</b> shown and send it to us by e-mail.</li>
+  <li>You receive an <b>activation code</b> back. Enter it – done.</li>
+</ol>
+
+<h2>The window</h2>
+<figure><img src="bild/02-entwerfen.jpg"><figcaption>LaserStudio with the example coaster (step 1 Design)</figcaption></figure>
+<table class="wrap">
+  <tr><th>Area</th><th>What for</th></tr>
+  <tr><td>Menu bar (top)</td><td><b>File</b>, <b>Edit</b> (incl. machine, material library), <b>Arrange</b>, <b>Tools</b> (material test, camera, adjust image), <b>View</b>, <b>Help</b>.</td></tr>
+  <tr><td>Button bar below it</td><td>New, open, save, undo, the steps 1 · 2 · 3, zoom to fit, camera, material test, save G-code and at the far right <span class="k">▶ Laser</span>.</td></tr>
+  <tr><td>DE · EN · DA</td><td>Switch language.</td></tr>
+  <tr><td>Colour palette (above the drawing area)</td><td>Every colour is a layer. A click on a colour puts the selected objects on that layer.</td></tr>
+  <tr><td>Toolbar (left)</td><td>Select, edit nodes, text, draw (line, rectangle, circle …), import and helpers (measure, material test, camera).</td></tr>
+  <tr><td>Drawing area (centre)</td><td>The light field is the <b>work area</b> of your laser, the numbers at the edge are millimetres.</td></tr>
+  <tr><td>Side panel (right)</td><td>Layers, settings of the selected layer, properties of the object, list of objects.</td></tr>
+  <tr><td>Status bar (bottom)</td><td>Hints, <b>material thickness</b> (important for the camera), snap to grid, mouse position.</td></tr>
+</table>
+<h3>Moving and zooming the view</h3>
+<ul>
+  <li><b>Zoom:</b> hold <kbd>Ctrl</kbd> and turn the mouse wheel – or spread two fingers.</li>
+  <li><b>Pan:</b> turn the mouse wheel, swipe with two fingers or hold the <kbd>Space bar</kbd> and move the mouse.</li>
+  <li><b>Show everything:</b> key <kbd>F</kbd>.</li>
+</ul>
+
+<h2>Layers: colour = setting</h2>
+<p>The most important thing about LaserStudio: <b>every colour is a layer.</b> Everything in the same colour is lasered with the same values. So you can, for example, cut in red and engrave in blue.</p>
+<figure class="small"><img src="bild/02b-ebenen.jpg"><figcaption>Top right: the layers and the settings of the selected layer</figcaption></figure>
+<h3>Putting objects on a layer</h3>
+<ol class="steps">
+  <li>Select the object(s).</li>
+  <li>Click a colour in the colour palette at the top. The objects take on the colour and now belong to that layer.</li>
+  <li>If nothing is selected, new objects get the colour you clicked.</li>
+</ol>
+<h3>The modes of a layer</h3>
+<table class="wrap">
+  <tr><th>Mode</th><th>What for</th></tr>
+  <tr><td>Line</td><td><b>Cutting or scoring</b> exactly on the line. Inner shapes are cut before outer ones, so that nothing shifts.</td></tr>
+  <tr><td>Fill</td><td><b>Engraving areas</b>, line by line (e.g. lettering, logos).</td></tr>
+  <tr><td>Offset Fill</td><td>Fills with outlines from the outside inwards – good for narrow shapes.</td></tr>
+  <tr><td>Image</td><td>Engraving <b>photos and greyscale images</b> pixel by pixel.</td></tr>
+</table>
+<h3>The settings of a layer</h3>
+<table class="wrap">
+  <tr><th>Field</th><th>Meaning</th></tr>
+  <tr><td>Speed</td><td>How fast the laser head moves (mm/min). Slower = darker or deeper.</td></tr>
+  <tr><td>Power</td><td>Laser power in %. More = darker or deeper.</td></tr>
+  <tr><td>Passes</td><td>How often the layer is lasered. Thick material is better cut in 2–3 passes.</td></tr>
+  <tr><td>Interval</td><td>(Fill/Image) Spacing of the lines, e.g. 0.1 mm. The resolution in DPI is shown below.</td></tr>
+  <tr><td>Scan angle / Crosshatch</td><td>(Fill) Direction of the lines; crosshatch lasers a second time rotated by 90°.</td></tr>
+  <tr><td>Overscan</td><td>The head travels a little beyond the area, so the edges do not get darker.</td></tr>
+  <tr><td>Kerf offset</td><td>(Line) Compensates for the width of the laser beam, so parts fit exactly.</td></tr>
+  <tr><td>Tabs</td><td>(Line) Small spots are left uncut so the part does not fall out.</td></tr>
+  <tr><td>Z step per pass</td><td>With several passes the laser moves a little lower each time (only with a Z axis).</td></tr>
+  <tr><td>Air assist (M8)</td><td>Switches the air pump on – almost always on when cutting.</td></tr>
+  <tr><td>bi-directional</td><td>Engraves forwards and backwards – twice as fast.</td></tr>
+  <tr><td>constant power (M3)</td><td>Only for special cases. Normally (off) GRBL adjusts the power to the speed, so corners do not burn more.</td></tr>
+</table>
+<h3>Order</h3>
+<p>Layers <b>at the top of the list are lasered first</b>. ▲ changes the order. Rule: <b>engrave first, then cut out</b>. ◉/○ excludes a layer from lasering, ●/◌ only hides it.</p>
+
+<h2>Material library and material test</h2>
+<h3>Starting values from the material library</h3>
+<p><b>Edit → Material library</b> (or <span class="k">Choose material…</span> in the layer) shows starting values for many materials – converted to the power of your laser.</p>
+<figure><img src="bild/03-material.jpg"><figcaption>Material library</figcaption></figure>
+<ol class="steps">
+  <li>Select the layer (on the right in the layer list).</li>
+  <li>Open the material library and click a row (e.g. “Plywood 3 mm – Cut”).</li>
+  <li><span class="k">Apply to layer</span>. Speed, power and passes are taken over.</li>
+</ol>
+<div class="warn">These are starting values. Every wood and every laser is different – do a material test first.</div>
+<div class="tip">Keep your own values: <span class="k">Save layer as custom material…</span></div>
+
+<h3>Material test</h3>
+<p>The material test lasers a grid of small squares: to the right the <b>power</b> rises, downwards the <b>speed</b> falls. You pick the nicest square and take over its values.</p>
+<figure class="half"><img src="bild/04-materialtest.jpg"><figcaption>Setting up the material test</figcaption></figure>
+<ol class="steps">
+  <li><b>Tools → Material test</b> or <span class="k">Test</span> on the left.</li>
+  <li>Check columns, rows and the ranges for power and speed. For engraving “Fill”, for cutting tests “Line”.</li>
+  <li><span class="k">Create</span>. The grid appears on the drawing area, labelled with the values.</li>
+  <li>Laser it on a scrap piece (see the chapter “Step 3: Laser”).</li>
+  <li>Pick the best square and enter its values in your layer.</li>
+</ol>
+
+<h2>Step 1: Design</h2>
+<h3>Drawing</h3>
+<table class="wrap">
+  <tr><th>Tool (key)</th><th>How it works</th></tr>
+  <tr><td>Line <kbd>L</kbd></td><td><b>Left-click</b> = corner node, <b>right-click</b> = curve node. <kbd>Enter</kbd> finishes, a click on the first node closes the shape. <kbd>Backspace</kbd> removes the last node, <kbd>Esc</kbd> cancels.</td></tr>
+  <tr><td>Rectangle <kbd>Q</kbd> / Circle <kbd>K</kbd></td><td>Drag with the mouse button held down. With <kbd>Shift</kbd> a square or an exact circle.</td></tr>
+  <tr><td>Polygon <kbd>P</kbd> / Star <kbd>S</kbd></td><td>Drag, set corners or points on the right.</td></tr>
+  <tr><td>Text <kbd>T</kbd></td><td>Click, type the text, choose font and size. <b>On an arc</b>: enter a radius – e.g. for round coasters (negative = arc downwards).</td></tr>
+  <tr><td>Measure <kbd>M</kbd></td><td>Drag from point to point – distance and angle are shown.</td></tr>
+</table>
+<h3>Selecting, moving, resizing</h3>
+<ol class="steps">
+  <li><b>Select</b> <kbd>V</kbd>, click an object. With <kbd>Shift</kbd> several.</li>
+  <li><b>Move:</b> drag or use the arrow keys (1 mm, with <kbd>Shift</kbd> 10 mm, with <kbd>Alt</kbd> 0.1 mm).</li>
+  <li><b>Size:</b> drag the handles or enter W and H on the right.</li>
+  <li><b>Rotate:</b> drag the top handle (with <kbd>Shift</kbd> in 15° steps).</li>
+  <li><b>Double-click</b> on text: edit text. On an image: adjust image.</li>
+</ol>
+<h3>Array and serial numbers</h3>
+<p><b>Arrange → Array</b> creates copies in columns and rows with a fixed spacing. With the tick “<b>Serial numbers</b>” the last number in the text counts up with every copy: “No. 001”, “No. 002” …</p>
+<h3>Loading drawings</h3>
+<ul>
+  <li><b>SVG or DXF:</b> <b>File → Import drawing</b>. The colours in the file become layers.</li>
+  <li><b>Trace image</b> (logo as PNG/JPG → lines): <b>File → Trace image</b>.</li>
+  <li><b>Drawing from FräsStudio</b>: <b>File → Drawing from FräsStudio project (.fsp)</b>.</li>
+  <li>You can also drag files straight from your file manager onto the window.</li>
+</ul>
+
+<h3>Engraving photos</h3>
+<figure><img src="bild/11-bild.jpg"><figcaption>A loaded image sits on the “Image” layer</figcaption></figure>
+<ol class="steps">
+  <li><b>File → Image for engraving</b> or <span class="k">Image</span> on the left, and choose a photo.</li>
+  <li>Set the size (W and H on the right).</li>
+  <li><b>Double-click</b> the image to open “Adjust image”.</li>
+</ol>
+<figure class="half"><img src="bild/12-bildeinstellen.jpg"><figcaption>Adjust image: the original on the left, on the right how it will be lasered</figcaption></figure>
+<table class="wrap">
+  <tr><th>Setting</th><th>Meaning</th></tr>
+  <tr><td>Dithering mode</td><td><b>Jarvis</b> or <b>Stucki</b> for photos (best results), <b>Threshold</b> for pure black-and-white logos, <b>Grayscale</b> for wood with variable power, plus Atkinson, Floyd-Steinberg, halftone, newsprint, sketch.</td></tr>
+  <tr><td>Brightness, Contrast, Gamma</td><td>As in image editing. Wood usually burns darker than expected – raise the brightness a little.</td></tr>
+  <tr><td>Sharpen</td><td>Makes edges clearer.</td></tr>
+  <tr><td>invert</td><td>Negative – for slate, anodised aluminium and dark materials where the laser makes things lighter.</td></tr>
+</table>
+<div class="tip">With the tick “show dithered” you see on the drawing area already how the image will be burned.</div>
+
+<h3>Camera above the laser</h3>
+<p>A USB webcam mounted firmly above the laser shows the real material under your drawing. This lets you place a design exactly on an existing piece.</p>
+<ol class="steps">
+  <li>Mount the camera firmly above the work area (for the Mecpow X5 about 500–700 mm high; a wide-angle lens helps).</li>
+  <li><b>Tools → Camera alignment</b>. Put cardboard on the bed, connect the laser and click <span class="k">Burn marks</span>. The laser burns 4 crosses.</li>
+  <li>In the camera image click the 4 cross centres in order (1–4). The blue grid must lie on the work area. If the lines are bent, adjust the <b>lens calibration</b>.</li>
+  <li>Enter the <b>camera height above the bed</b>.</li>
+  <li>From now on the key <kbd>C</kbd> shows the camera image under the drawing.</li>
+</ol>
+<div class="note">Enter the <b>material thickness</b> in the status bar at the bottom. LaserStudio then shifts the camera image to match – even with thick material.</div>
+<p>More camera functions: <b>Tools → Trace outline from camera image</b> (put a piece on the bed, LaserStudio traces its outline) and <b>Capture camera image as image</b>.</p>
+
+<h2>Step 2: Preview</h2>
+<figure><img src="bild/05-vorschau.jpg"><figcaption>Preview with running time per layer</figcaption></figure>
+<ul>
+  <li>The preview shows what will be burned – the darker, the more power.</li>
+  <li><span class="k">▶ Play</span> shows the sequence, <span class="k">⏭ Result</span> the end immediately.</li>
+  <li>“<b>Show traversal moves</b>” shows the paths with the laser switched off.</li>
+  <li>Under <b>Cut order</b>: all layers in order, with running time.</li>
+  <li><b>Warnings</b> appear e.g. when the job sticks out of the work area or a layer is faster than the laser can go.</li>
+</ul>
+
+<h2>Step 3: Laser</h2>
+<figure><img src="bild/06-lasern.jpg"><figcaption>Step 3: on the right laser, jog, job and console</figcaption></figure>
+<h3>Safety notes</h3>
+<p>Before the first connection LaserStudio shows the safety notes. Read them, tick the box and click <span class="k">Confirm</span>. You can find them at any time under <b>Help → Safety notes</b>.</p>
+<figure class="half"><img src="bild/07-sicherheit-erst.jpg"><figcaption>Safety notes before the first connection</figcaption></figure>
+
+<h3>Connecting the laser</h3>
+<ol class="steps">
+  <li>Switch the laser on and connect it with the USB cable.</li>
+  <li>Close LightBurn, LaserGRBL and similar programs – only one program can use the laser.</li>
+  <li>Press <kbd>3</kbd> and click <span class="k">Connect …</span> → <b>USB cable</b> → <span class="k">Connect</span>.</li>
+  <li>Choose the laser's port – usually “<b>USB-SERIAL CH340</b>” or “<b>CP210x</b>”.</li>
+  <li><b>The first time:</b> click <span class="k">Check</span>. LaserStudio reads the laser's settings, switches on laser mode if needed and takes over the work area, maximum speed and S max.</li>
+</ol>
+<figure class="half"><img src="bild/08-verbinden.jpg"><figcaption>Connect</figcaption></figure>
+
+<h3>Moving and aiming the laser</h3>
+<ul>
+  <li>The arrow buttons or arrow keys move the laser head by the chosen step.</li>
+  <li><kbd>Alt</kbd> + click on the drawing area moves the laser exactly to that spot.</li>
+  <li><span class="k">⌂ Home</span> = homing, <span class="k">Unlock</span> clears an alarm.</li>
+  <li><span class="k">Pointer</span> switches the laser on very weakly so you can see the position. <span class="k">Test pulse</span> burns a short dot.</li>
+</ul>
+<div class="warn">The pointer is laser radiation too – put your safety glasses on!</div>
+
+<h3>Where the job starts</h3>
+<table class="wrap">
+  <tr><th>Start</th><th>Meaning</th></tr>
+  <tr><td>Absolute coords (as drawn)</td><td>Exactly where it lies on the drawing area. The simplest, especially with a camera.</td></tr>
+  <tr><td>Current position</td><td>You move the laser to the spot you want; the <b>job origin</b> (e.g. bottom left or centre) is then there.</td></tr>
+  <tr><td>User origin (G54)</td><td>From the point you set with <span class="k">Set origin here</span>. Handy for series with a stop.</td></tr>
+</table>
+
+<h3>Running the frame</h3>
+<p>Before you start: <span class="k">▭ Frame</span> traces a rectangle around the job, <span class="k">⬠ Outline</span> the tight outline. This shows you whether the design lies on the material. With “fire laser at low power while framing” the path becomes visible as a spot of light.</p>
+
+<h3>Starting the job</h3>
+<ol class="steps">
+  <li>Set the <b>focus</b> (distance laser – material according to your laser's manual).</li>
+  <li>Safety glasses on, extraction on, air assist on.</li>
+  <li><span class="k">Send project</span> (or <span class="k">File…</span> for a G-code file).</li>
+  <li><span class="k">▶ Start</span>.</li>
+</ol>
+<table class="wrap">
+  <tr><th>Button</th><th>Effect</th></tr>
+  <tr><td>⏸ Pause</td><td>Stops, laser off. ▶ continues.</td></tr>
+  <tr><td>■ Stop</td><td>Aborts.</td></tr>
+  <tr><td>Speed −10 / 100 / +10</td><td>Slower or faster during the run.</td></tr>
+  <tr><td>Power −10 / 100 / +10</td><td>Weaker or stronger during the run.</td></tr>
+</table>
+
+<h3>Without a cable: saving G-code</h3>
+<p><b>File → Save G-code</b> (<kbd>Ctrl</kbd>+<kbd>E</kbd>) saves the job as a <b>.gcode</b> file, e.g. for the SD card or the Wi-Fi interface of your laser.</p>
+<p><b>Wi-Fi:</b> for lasers with an ESP32 controller, connect once via USB, click <span class="k">Wi-Fi</span> and enter your Wi-Fi name and password. After that choose “Wi-Fi direct” with the IP address. For long photo engravings USB is more reliable.</p>
+
+<h2>Laser settings</h2>
+<p><b>Edit → Machine…</b>: this is where you set up your laser. There are ready-made profiles for the Mecpow X5 (22 W) and X5 Pro (33 W).</p>
+<figure class="half"><img src="bild/09-maschine.jpg"><figcaption>Machine settings</figcaption></figure>
+<table class="wrap">
+  <tr><th>Field</th><th>Meaning</th></tr>
+  <tr><td>Width X / Depth Y</td><td>Work area in mm.</td></tr>
+  <tr><td>Laser</td><td>Optical power in watts. The material library converts its values to it.</td></tr>
+  <tr><td>S max ($30)</td><td>Highest power value of the controller, usually 1000. <span class="k">Check</span> reads it out.</td></tr>
+  <tr><td>Max speed, rapid speed, acceleration</td><td>According to the laser's manual or via “Check”.</td></tr>
+  <tr><td>Type</td><td>Diode laser or CO₂ laser.</td></tr>
+  <tr><td>Machine origin</td><td>The corner where homing ends (usually front left). “Frame” shows whether it is right.</td></tr>
+</table>
+
+<h2>Recipes for typical tasks</h2>
+<h3>Coaster: engrave and cut out</h3>
+<ol class="steps">
+  <li>Draw a 100 mm circle and put it on the <b>Cut</b> layer (mode Line).</li>
+  <li>Put text “On an arc” and a motif in a second colour (mode Fill).</li>
+  <li>Order: engraving at the top, cutting at the bottom.</li>
+  <li>Take values from the material library, check the preview, run the frame, laser.</li>
+</ol>
+<h3>Cutting parts that fit exactly (joints)</h3>
+<ol class="steps">
+  <li>Layer in mode Line, enter the <b>kerf offset</b> (for diode lasers usually 0.1–0.2 mm – find it with a test piece).</li>
+  <li>With many small parts, set <b>tabs</b>.</li>
+</ol>
+<h3>Name tags with a running number</h3>
+<ol class="steps">
+  <li>Create a tag with the text “No. 001”.</li>
+  <li><b>Arrange → Array</b>, enter columns and rows, “Serial numbers” on.</li>
+</ol>
+<h3>Photo on wood</h3>
+<ol class="steps">
+  <li>Load the photo, bring it to size.</li>
+  <li>Double-click → dithering mode <b>Jarvis</b>, brightness a little higher.</li>
+  <li>“Image” layer: interval 0.1 mm, values from the material library (“Photo”).</li>
+  <li>Laser a small test piece first.</li>
+</ol>
+
+<h2>Saving and files</h2>
+<table class="wrap">
+  <tr><th>File</th><th>Content</th></tr>
+  <tr><td>.lsp</td><td>LaserStudio project (drawing, layers, images). Save with <kbd>Ctrl</kbd>+<kbd>S</kbd>.</td></tr>
+  <tr><td>.gcode / .nc</td><td>Job for the laser.</td></tr>
+  <tr><td>.svg</td><td>Drawing with layer colours – for other programs (e.g. LightBurn).</td></tr>
+  <tr><td>.fsp</td><td>FräsStudio project (only the drawing is taken over).</td></tr>
+</table>
+<p>LaserStudio also remembers your current project automatically. Still, always save important projects as a file.</p>
+
+<h2>Keyboard</h2>
+<table>
+  <tr><th>Key</th><th>Effect</th></tr>
+  <tr><td>V R L Q K P S T M</td><td>Select, edit nodes, line, rectangle, circle, polygon, star, text, measure</td></tr>
+  <tr><td>1 2 3</td><td>Switch step</td></tr>
+  <tr><td>F · G · C</td><td>Show everything · snap to grid · camera image on/off</td></tr>
+  <tr><td>Arrow keys</td><td>Move selection (Shift 10 mm, Alt 0.1 mm) · in “Laser”: jog the laser</td></tr>
+  <tr><td>Alt + click</td><td>In “Laser”: move the laser to that spot</td></tr>
+  <tr><td>Hold space bar</td><td>Pan the view</td></tr>
+  <tr><td>Ctrl + mouse wheel</td><td>Zoom</td></tr>
+  <tr><td>Double-click</td><td>Edit text · adjust image · in the layer list: select all objects of the layer</td></tr>
+  <tr><td>Ctrl+Z / Ctrl+Y</td><td>Undo / redo</td></tr>
+  <tr><td>Ctrl+C / V / D / A</td><td>Copy / paste / duplicate / select all</td></tr>
+  <tr><td>Ctrl+S / O / E / I</td><td>Save / open / G-code / import</td></tr>
+  <tr><td>F1</td><td>Quick guide</td></tr>
+</table>
+
+<h2>Troubleshooting</h2>
+<table class="wrap">
+  <tr><th>Problem</th><th>Solution</th></tr>
+  <tr><td>The laser does not appear in the list</td><td>Is the laser switched on? Try another USB cable (some only charge). On Windows install the <b>CH340</b> or <b>CP210x driver</b>. Close LightBurn/LaserGRBL.</td></tr>
+  <tr><td>The laser does not burn, or only weakly</td><td>Click <span class="k">Check</span> (laser mode, S max). Check the focus. Raise the power or lower the speed.</td></tr>
+  <tr><td>Corners burn more</td><td>Switch “constant power (M3)” off. Let <span class="k">Check</span> switch on laser mode.</td></tr>
+  <tr><td>The design is in the wrong place</td><td>Check the start mode and the job origin. Check the origin corner under Machine. Run “Frame” first.</td></tr>
+  <tr><td>The cut does not go through</td><td>More passes, slower, air assist on, check the focus, clean the lens.</td></tr>
+  <tr><td>Photo too dark</td><td>Raise the brightness, lower the power, larger interval (e.g. 0.12 mm).</td></tr>
+  <tr><td>Camera image does not match</td><td>Enter the material thickness at the bottom right. Realign after moving the camera.</td></tr>
+  <tr><td>State “Alarm”</td><td><span class="k">Unlock</span>, then <span class="k">⌂ Home</span>.</td></tr>
+  <tr><td>“The trial period has ended”</td><td>Buy a license and enter the key under <b>Program → License …</b>.</td></tr>
+</table>
+<p>If you get stuck, send us an e-mail – ideally with a screenshot and your program version (shown in the license window).</p>
+
+<h2>Safety</h2>
+<div class="warn">Laser radiation can damage the eyes instantly and permanently – reflected light too. Lasering can start fires and produce toxic fumes.</div>
+<ul>
+  <li>Always wear <b>laser safety glasses</b> for the wavelength of your laser – onlookers too.</li>
+  <li><b>Never</b> laser <b>unattended</b>. A <b>fire extinguisher</b> belongs within reach next to the laser.</li>
+  <li>Switch on <b>extraction</b> or ventilation to the outside.</li>
+  <li><b>Do not laser PVC, vinyl or artificial leather</b> – this produces toxic, corrosive chlorine gas.</li>
+  <li>Check every job in the <b>preview</b> first and run the <b>frame</b>.</li>
+  <li>The values in the material library are starting values – do a <b>material test</b> first.</li>
+  <li>The manual of your laser always takes precedence.</li>
+</ul>

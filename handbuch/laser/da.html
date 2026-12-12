@@ -1,0 +1,384 @@
+<h2>Velkommen</h2>
+<p><b>LaserStudio</b> er et program til lasergravører og laserskærere. Du tegner eller indlæser dit motiv, bestemmer, hvad der skal skæres, og hvad der skal graveres, ser på forhånd præcis, hvad der bliver brændt, og styrer derefter laseren – alt sammen i ét program.</p>
+<p>LaserStudio fungerer med alle lasere, der forstår <b>GRBL</b>: de fleste diodelasere og mange CO₂-lasere med GRBL-styring (f.eks. MKS DLC32, GRBL-ESP32, Mecpow X5, Twotrees TTC450 med lasermodul). Forudindstillet er <b>Mecpow X5</b> (22 W, 600 × 600 mm).</p>
+<div class="note">Lasere med egen styring (Ruida, Trocen, xTool-protokol) forstår ikke GRBL. Til dem gemmer du tegningen som SVG og indlæser den i producentens program.</div>
+
+<h3>Det skal du bruge</h3>
+<ul>
+  <li>En computer med <b>Windows 10 eller 11</b>, <b>macOS</b> eller <b>Linux</b>.</li>
+  <li>En laser med GRBL-styring og laserens <b>USB-kabel</b>.</li>
+  <li><b>Laserbeskyttelsesbriller</b> til din lasers bølgelængde.</li>
+  <li>Internet én gang til aktiveringen. Du behøver ikke internet for at arbejde.</li>
+</ul>
+
+<h3>Sådan arbejder du med LaserStudio – de 3 trin</h3>
+<table class="wrap">
+  <tr><th>Trin</th><th>Det gør du der</th></tr>
+  <tr><td>1 Design</td><td>Tegn, skriv tekst, indlæs tegninger og fotos. Hver <b>farve</b> er et <b>lag</b> med egen effekt og hastighed.</td></tr>
+  <tr><td>2 Forhåndsvisning</td><td>Se, hvad der bliver brændt, hvor lang tid det tager, og om noget stikker uden for arbejdsområdet.</td></tr>
+  <tr><td>3 Lasering</td><td>Forbind laseren, fastlæg positionen, kør rammen, start.</td></tr>
+</table>
+<div class="tip">Du springer mellem trinnene med tasterne <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> eller med musen foroven.</div>
+
+<h2>Installation og start</h2>
+<h3>Windows</h3>
+<ol class="steps">
+  <li>Hent installationsfilen til Windows på hjemmesiden. Navnet begynder med <b>laserstudio</b> og slutter på <b>.exe</b>.</li>
+  <li>Åbn filen med et dobbeltklik (som regel i mappen <b>Overførsler</b>).</li>
+  <li>Viser Windows et blåt vindue „<b>Windows har beskyttet din pc</b>“, så klik på <span class="k">Flere oplysninger</span> og derefter <span class="k">Kør alligevel</span>. Det er normalt for nye programmer fra små producenter.</li>
+  <li>Installationen kører af sig selv. Bagefter finder du <b>LaserStudio</b> i startmenuen og på skrivebordet.</li>
+</ol>
+<h3>Mac</h3>
+<ol class="steps">
+  <li>Hent filen til Mac (endelse <b>.dmg</b>) og åbn den.</li>
+  <li>Træk LaserStudio over i mappen <b>Programmer</b>.</li>
+  <li>Første gang: højreklik på programmet, vælg <span class="k">Åbn</span>, og bekræft <span class="k">Åbn</span> en gang til.</li>
+</ol>
+<h3>Linux</h3>
+<ol class="steps">
+  <li>Hent filen til Linux (endelse <b>.AppImage</b>).</li>
+  <li>Højreklik på filen → <span class="k">Egenskaber</span> → slå „Tillad at køre filen som program“ til.</li>
+  <li>Start med et dobbeltklik.</li>
+</ol>
+
+<h3>Første start</h3>
+<p>Første gang beder LaserStudio om licensnøglen (se næste kapitel). Derefter vises velkomstvinduet:</p>
+<figure class="half"><img src="bild/01-willkommen.jpg"><figcaption>Velkomstvinduet</figcaption></figure>
+<ul>
+  <li><span class="k">Indstil maskine</span> – <b>gør det først</b>: skriv din lasers størrelse og effekt (se kapitlet „Indstil laseren“).</li>
+  <li><span class="k">Se eksempel</span> – indlæser en færdig bordskåner med gravering og udskæring.</li>
+  <li><span class="k">Tomt projekt</span> – du begynder forfra.</li>
+</ul>
+<p>Du kan altid åbne vinduet igen via <b>Hjælp → Startskærm</b>.</p>
+
+<h2>Prøveversion og licens</h2>
+<h3>Prøv gratis i 14 dage</h3>
+<p>Efter installationen kan du afprøve LaserStudio <b>i 14 dage med alle funktioner</b> – uden tilmelding og uden betalingsoplysninger. En gang om dagen vises dette vindue ved start. Klik på <span class="k">Fortsæt prøveperioden</span> for at arbejde videre.</p>
+<figure class="small"><img src="bild/lizenz-test.jpg"><figcaption>Licensvinduet i prøveperioden</figcaption></figure>
+<p>Efter 14 dage starter programmet kun med en licensnøgle. Dine projekter bevares.</p>
+
+<h3>Indtast licensnøglen</h3>
+<p>Efter købet får du din licensnøgle pr. e-mail. Den ser sådan ud: <b>LSR-7K2QX-M9D4T-HB3WN-R8P6C</b>.</p>
+<ol class="steps">
+  <li>Start LaserStudio. Hvis licensvinduet ikke vises af sig selv: i menuen øverst <b>Program → Licens …</b></li>
+  <li>Kopiér nøglen fra e-mailen, og indsæt den i feltet <b>Licensnøgle</b> (<kbd>Ctrl</kbd>+<kbd>V</kbd>).</li>
+  <li>Klik på <span class="k">Aktivér</span>. Computeren skal være forbundet til internettet.</li>
+  <li>„<b>Aktiveret. Mange tak!</b>“ vises, og programmet åbner.</li>
+</ol>
+<figure class="small"><img src="bild/lizenz-ok.jpg"><figcaption>Sådan ser licensvinduet ud efter aktiveringen</figcaption></figure>
+
+<h3>Det omfatter licensen</h3>
+<ul>
+  <li><b>Køb én gang, brug for altid</b> – intet abonnement.</li>
+  <li><b>2 enheder</b>: f.eks. pc'en ved laseren og den bærbare.</li>
+  <li><b>1 års opdateringer</b> (nye versioner) inkluderet. Derefter kører din version bare videre. Vil du have nye versioner, kan du forlænge opdateringerne med et år (knappen <span class="k">Forlæng opdateringer</span> i licensvinduet).</li>
+  <li>Programmet kontrollerer licensen i stilhed i baggrunden en gang imellem. <b>Uden internet kører det videre i op til 30 dage</b>.</li>
+</ul>
+
+<h3>Ny computer</h3>
+<ol class="steps">
+  <li>På den gamle computer: <b>Program → Licens …</b> → <span class="k">Frigiv denne enhed</span>.</li>
+  <li>Installér LaserStudio på den nye computer, og indtast nøglen.</li>
+</ol>
+<div class="note">Er den gamle computer gået i stykker, så du ikke kan komme til den? Send os en kort e-mail med din nøgle – så frigiver vi enheden.</div>
+
+<h3>Computer uden internet</h3>
+<ol class="steps">
+  <li>Indtast nøglen i licensvinduet, og klik på <b>Aktivér uden internet</b>.</li>
+  <li>Skriv den viste <b>enhedskode</b> af eller kopiér den, og send den til os pr. e-mail.</li>
+  <li>Du får en <b>aktiveringskode</b> tilbage. Indtast den – færdig.</li>
+</ol>
+
+<h2>Skærmbilledet</h2>
+<figure><img src="bild/02-entwerfen.jpg"><figcaption>LaserStudio med eksempel-bordskåneren (trin 1 Design)</figcaption></figure>
+<table class="wrap">
+  <tr><th>Område</th><th>Hvad til</th></tr>
+  <tr><td>Menulinje (øverst)</td><td><b>Filer</b>, <b>Rediger</b> (bl.a. maskine, materialebibliotek), <b>Arrangér</b>, <b>Værktøjer</b> (materialetest, kamera, justér billede), <b>Vis</b>, <b>Hjælp</b>.</td></tr>
+  <tr><td>Knaplinje nedenunder</td><td>Ny, åbn, gem, fortryd, trinnene 1 · 2 · 3, vis alt, kamera, materialetest, gem G-kode og yderst til højre <span class="k">▶ Lasering</span>.</td></tr>
+  <tr><td>DE · EN · DA</td><td>Skift sprog.</td></tr>
+  <tr><td>Farvepalet (over tegnefladen)</td><td>Hver farve er et lag. Et klik på en farve lægger de markerede objekter på dette lag.</td></tr>
+  <tr><td>Værktøjslinje (venstre)</td><td>Markér, punkter, tekst, tegn (linje, rektangel, cirkel …), importér og hjælpere (mål, materialetest, kamera).</td></tr>
+  <tr><td>Tegneflade (midten)</td><td>Det lyse felt er din lasers <b>arbejdsområde</b>, tallene i kanten er millimeter.</td></tr>
+  <tr><td>Sidepanel (højre)</td><td>Lag, indstillinger for det valgte lag, objektets egenskaber, liste over objekter.</td></tr>
+  <tr><td>Statuslinje (nederst)</td><td>Tips, <b>materialetykkelse</b> (vigtig for kameraet), fastgør til gitter, musens position.</td></tr>
+</table>
+<h3>Flyt og zoom visningen</h3>
+<ul>
+  <li><b>Zoom:</b> hold <kbd>Ctrl</kbd> nede, og drej på musehjulet – eller spred to fingre.</li>
+  <li><b>Panorér:</b> drej på musehjulet, stryg med to fingre, eller hold <kbd>mellemrumstasten</kbd> nede og bevæg musen.</li>
+  <li><b>Vis alt:</b> tasten <kbd>F</kbd>.</li>
+</ul>
+
+<h2>Lag: farve = indstilling</h2>
+<p>Det vigtigste ved LaserStudio: <b>Hver farve er et lag.</b> Alt i samme farve laseres med de samme værdier. Så kan du f.eks. skære i rødt og gravere i blåt.</p>
+<figure class="small"><img src="bild/02b-ebenen.jpg"><figcaption>Øverst til højre: lagene og indstillingerne for det valgte lag</figcaption></figure>
+<h3>Læg objekter på et lag</h3>
+<ol class="steps">
+  <li>Markér objektet/objekterne.</li>
+  <li>Klik på en farve i farvepaletten foroven. Objekterne får farven og hører nu til dette lag.</li>
+  <li>Er intet markeret, kommer nye objekter i den farve, du klikkede på.</li>
+</ol>
+<h3>Et lags tilstande</h3>
+<table class="wrap">
+  <tr><th>Tilstand</th><th>Hvad til</th></tr>
+  <tr><td>Linje</td><td><b>Skære eller ridse</b> præcis på linjen. Indre figurer skæres før ydre, så intet forskubber sig.</td></tr>
+  <tr><td>Fyld</td><td><b>Gravere flader</b>, linje for linje (f.eks. skrift, logoer).</td></tr>
+  <tr><td>Offset-fyld</td><td>Fylder med omridslinjer udefra og ind – godt til smalle figurer.</td></tr>
+  <tr><td>Billede</td><td>Gravere <b>fotos og gråtonebilleder</b> pixel for pixel.</td></tr>
+</table>
+<h3>Et lags indstillinger</h3>
+<table class="wrap">
+  <tr><th>Felt</th><th>Betydning</th></tr>
+  <tr><td>Hastighed</td><td>Hvor hurtigt laserhovedet kører (mm/min). Langsommere = mørkere eller dybere.</td></tr>
+  <tr><td>Effekt</td><td>Lasereffekt i %. Mere = mørkere eller dybere.</td></tr>
+  <tr><td>Gennemløb</td><td>Hvor mange gange laget laseres. Tykt materiale skærer du hellere i 2–3 gennemløb.</td></tr>
+  <tr><td>Linjeafstand</td><td>(Fyld/Billede) Afstand mellem linjerne, f.eks. 0,1 mm. Nedenunder står opløsningen i DPI.</td></tr>
+  <tr><td>Vinkel / Krydsskravering</td><td>(Fyld) Linjernes retning; krydsskravering laserer en gang til drejet 90°.</td></tr>
+  <tr><td>Overscan</td><td>Hovedet kører lidt ud over fladen, så kanterne ikke bliver mørkere.</td></tr>
+  <tr><td>Snitbredde</td><td>(Linje) Udligner laserstrålens bredde, så delene passer præcist.</td></tr>
+  <tr><td>Holdebroer</td><td>(Linje) Små steder bliver stående, så delen ikke falder ud.</td></tr>
+  <tr><td>Z ned pr. gennemløb</td><td>Ved flere gennemløb kører laseren lidt længere ned hver gang (kun med Z-akse).</td></tr>
+  <tr><td>Luftassistance (M8)</td><td>Tænder luftpumpen – næsten altid tændt ved skæring.</td></tr>
+  <tr><td>i begge retninger</td><td>Graverer frem og tilbage – dobbelt så hurtigt.</td></tr>
+  <tr><td>fast effekt (M3)</td><td>Kun til særlige tilfælde. Normalt (fra) tilpasser GRBL effekten til hastigheden, så hjørner ikke brænder kraftigere.</td></tr>
+</table>
+<h3>Rækkefølge</h3>
+<p>Lag <b>øverst i listen laseres først</b>. Med ▲ ændrer du rækkefølgen. Regel: <b>gravér først, skær ud bagefter</b>. ◉/○ udelukker et lag fra laseringen, ●/◌ skjuler det kun.</p>
+
+<h2>Materialebibliotek og materialetest</h2>
+<h3>Startværdier fra materialebiblioteket</h3>
+<p><b>Rediger → Materialebibliotek</b> (eller <span class="k">Vælg materiale…</span> i laget) viser startværdier for mange materialer – omregnet til din lasers effekt.</p>
+<figure><img src="bild/03-material.jpg"><figcaption>Materialebibliotek</figcaption></figure>
+<ol class="steps">
+  <li>Vælg laget (til højre i lagenes liste).</li>
+  <li>Åbn materialebiblioteket, klik på en række (f.eks. „Krydsfiner 3 mm – Skære“).</li>
+  <li><span class="k">Anvend på lag</span>. Hastighed, effekt og gennemløb overføres.</li>
+</ol>
+<div class="warn">Det er startværdier. Hvert stykke træ og hver laser er forskellig – lav en materialetest først.</div>
+<div class="tip">Gem dine egne værdier: <span class="k">Gem laget som eget materiale…</span></div>
+
+<h3>Materialetest</h3>
+<p>Materialetesten laserer et gitter af små felter: mod højre stiger <b>effekten</b>, nedad falder <b>hastigheden</b>. Du vælger det flotteste felt og overtager dets værdier.</p>
+<figure class="half"><img src="bild/04-materialtest.jpg"><figcaption>Opsæt materialetest</figcaption></figure>
+<ol class="steps">
+  <li><b>Værktøjer → Materialetest</b> eller <span class="k">Test</span> til venstre.</li>
+  <li>Kontrollér kolonner, rækker og områderne for effekt og hastighed. Til gravering „Fyld“, til skæretests „Linje“.</li>
+  <li><span class="k">Opret</span>. Gitteret vises på tegnefladen, mærket med værdierne.</li>
+  <li>Lasér det på et reststykke (se kapitlet „Trin 3: Lasering“).</li>
+  <li>Vælg det bedste felt, og skriv værdierne ind i dit lag.</li>
+</ol>
+
+<h2>Trin 1: Design</h2>
+<h3>Tegne</h3>
+<table class="wrap">
+  <tr><th>Værktøj (tast)</th><th>Sådan gør du</th></tr>
+  <tr><td>Linje <kbd>L</kbd></td><td><b>Venstreklik</b> = hjørnepunkt, <b>højreklik</b> = kurvepunkt. <kbd>Enter</kbd> afslutter, et klik på det første punkt lukker figuren. <kbd>Backspace</kbd> fjerner det sidste punkt, <kbd>Esc</kbd> annullerer.</td></tr>
+  <tr><td>Rektangel <kbd>Q</kbd> / Cirkel <kbd>K</kbd></td><td>Træk med museknappen holdt nede. Med <kbd>Shift</kbd> kvadrat eller nøjagtig cirkel.</td></tr>
+  <tr><td>Polygon <kbd>P</kbd> / Stjerne <kbd>S</kbd></td><td>Træk, indstil hjørner eller takker til højre.</td></tr>
+  <tr><td>Tekst <kbd>T</kbd></td><td>Klik, skriv teksten, vælg skrifttype og størrelse. <b>I bue</b>: skriv en radius – f.eks. til runde bordskånere (negativ = bue nedad).</td></tr>
+  <tr><td>Mål <kbd>M</kbd></td><td>Træk fra punkt til punkt – afstand og vinkel vises.</td></tr>
+</table>
+<h3>Markér, flyt, skalér</h3>
+<ol class="steps">
+  <li><b>Markér</b> <kbd>V</kbd>, klik på objektet. Med <kbd>Shift</kbd> flere.</li>
+  <li><b>Flyt:</b> træk eller brug piletasterne (1 mm, med <kbd>Shift</kbd> 10 mm, med <kbd>Alt</kbd> 0,1 mm).</li>
+  <li><b>Størrelse:</b> træk i håndtagene, eller skriv B og H til højre.</li>
+  <li><b>Rotér:</b> træk i det øverste håndtag (med <kbd>Shift</kbd> i trin på 15°).</li>
+  <li><b>Dobbeltklik</b> på tekst: redigér tekst. På et billede: justér billede.</li>
+</ol>
+<h3>Gentag i mønster og serienumre</h3>
+<p><b>Arrangér → Gentag i mønster</b> laver kopier i kolonner og rækker med fast afstand. Med fluebenet „<b>Serienumre</b>“ tæller det sidste tal i teksten op ved hver kopi: „Nr. 001“, „Nr. 002“ …</p>
+<h3>Indlæs tegninger</h3>
+<ul>
+  <li><b>SVG eller DXF:</b> <b>Filer → Importér tegning</b>. Farverne fra filen bliver til lag.</li>
+  <li><b>Vektorisér billede</b> (logo som PNG/JPG → linjer): <b>Filer → Vektorisér billede</b>.</li>
+  <li><b>Tegning fra FräsStudio</b>: <b>Filer → Tegning fra FräsStudio-projekt (.fsp)</b>.</li>
+  <li>Filer kan også trækkes direkte fra Stifinder over på vinduet.</li>
+</ul>
+
+<h3>Gravér fotos</h3>
+<figure><img src="bild/11-bild.jpg"><figcaption>Et indlæst billede ligger på laget „Billede“</figcaption></figure>
+<ol class="steps">
+  <li><b>Filer → Billede til gravering</b> eller <span class="k">Billede</span> til venstre, og vælg et foto.</li>
+  <li>Indstil størrelsen (B og H til højre).</li>
+  <li><b>Dobbeltklik</b> på billedet åbner „Justér billede“.</li>
+</ol>
+<figure class="half"><img src="bild/12-bildeinstellen.jpg"><figcaption>Justér billede: til venstre originalen, til højre sådan som det bliver laseret</figcaption></figure>
+<table class="wrap">
+  <tr><th>Indstilling</th><th>Betydning</th></tr>
+  <tr><td>Rastermetode</td><td><b>Jarvis</b> eller <b>Stucki</b> til fotos (bedste resultater), <b>Tærskel</b> til rene sort-hvide logoer, <b>Gråtoner</b> til træ med varierende effekt, desuden Atkinson, Floyd-Steinberg, raster, avistryk, skitse.</td></tr>
+  <tr><td>Lysstyrke, kontrast, gamma</td><td>Som ved billedbehandling. Træ brænder som regel mørkere end forventet – hæv lysstyrken lidt.</td></tr>
+  <tr><td>Skarphed</td><td>Gør kanterne tydeligere.</td></tr>
+  <tr><td>invertér</td><td>Negativ – til skifer, anodiseret aluminium og mørke materialer, hvor laseren gør lyst.</td></tr>
+</table>
+<div class="tip">Med fluebenet „vis rastereret“ ser du allerede på tegnefladen, hvordan billedet bliver brændt.</div>
+
+<h3>Kamera over laseren</h3>
+<p>Et USB-webcam, der sidder fast over laseren, viser det rigtige materiale under din tegning. Så kan du placere et motiv præcist på en eksisterende del.</p>
+<ol class="steps">
+  <li>Montér kameraet fast over arbejdsområdet (ved Mecpow X5 ca. 500–700 mm højt; et vidvinkelobjektiv hjælper).</li>
+  <li><b>Værktøjer → Kamerajustering</b>. Læg pap på bordet, forbind laseren, og klik på <span class="k">Brænd mærker</span>. Laseren brænder 4 kryds.</li>
+  <li>Klik i kamerabilledet på de 4 krydsmidter i rækkefølge (1–4). Det blå gitter skal ligge på arbejdsområdet. Er linjerne bøjede, så justér <b>linsekalibreringen</b>.</li>
+  <li>Skriv <b>kamerahøjden over bordet</b>.</li>
+  <li>Fra nu af viser tasten <kbd>C</kbd> kamerabilledet under tegningen.</li>
+</ol>
+<div class="note">Skriv <b>materialetykkelsen</b> nederst i statuslinjen. Så forskyder LaserStudio kamerabilledet, så det passer – også ved tykt materiale.</div>
+<p>Flere kamerafunktioner: <b>Værktøjer → Find omrids i kamerabilledet</b> (læg en del på bordet, LaserStudio tegner omridset) og <b>Brug kamerabilledet som billede</b>.</p>
+
+<h2>Trin 2: Forhåndsvisning</h2>
+<figure><img src="bild/05-vorschau.jpg"><figcaption>Forhåndsvisning med køretid pr. lag</figcaption></figure>
+<ul>
+  <li>Forhåndsvisningen viser, hvad der bliver brændt – jo mørkere, jo mere effekt.</li>
+  <li><span class="k">▶ Afspil</span> viser forløbet, <span class="k">⏭ Resultat</span> straks slutresultatet.</li>
+  <li>„<b>Vis tomgangsbevægelser</b>“ viser vejene med slukket laser.</li>
+  <li>Under <b>Rækkefølge</b>: alle lag i rækkefølge med køretid.</li>
+  <li><b>Advarsler</b> vises f.eks., når jobbet stikker uden for arbejdsområdet, eller et lag er hurtigere, end laseren kan.</li>
+</ul>
+
+<h2>Trin 3: Lasering</h2>
+<figure><img src="bild/06-lasern.jpg"><figcaption>Trin 3: til højre laser, jog, job og konsol</figcaption></figure>
+<h3>Sikkerhedsanvisninger</h3>
+<p>Før den første forbindelse viser LaserStudio sikkerhedsanvisningerne. Læs dem, sæt flueben, og klik på <span class="k">Bekræft</span>. Du finder dem altid under <b>Hjælp → Sikkerhedsanvisninger</b>.</p>
+<figure class="half"><img src="bild/07-sicherheit-erst.jpg"><figcaption>Sikkerhedsanvisninger før den første forbindelse</figcaption></figure>
+
+<h3>Forbind laseren</h3>
+<ol class="steps">
+  <li>Tænd laseren, og tilslut den med USB-kablet.</li>
+  <li>Luk LightBurn, LaserGRBL og lignende programmer – kun ét program kan bruge laseren.</li>
+  <li>Tryk <kbd>3</kbd>, og klik på <span class="k">Forbind …</span> → <b>USB-kabel</b> → <span class="k">Forbind</span>.</li>
+  <li>Vælg laserens port – som regel „<b>USB-SERIAL CH340</b>“ eller „<b>CP210x</b>“.</li>
+  <li><b>Første gang:</b> klik på <span class="k">Kontrollér</span>. LaserStudio læser laserens indstillinger, slår om nødvendigt lasertilstanden til og overtager arbejdsområde, maksimal hastighed og S maks.</li>
+</ol>
+<figure class="half"><img src="bild/08-verbinden.jpg"><figcaption>Forbind</figcaption></figure>
+
+<h3>Flyt og sigt med laseren</h3>
+<ul>
+  <li>Pileknapperne eller piletasterne flytter laserhovedet den valgte afstand.</li>
+  <li><kbd>Alt</kbd> + klik på tegnefladen kører laseren præcis hen til dette sted.</li>
+  <li><span class="k">⌂ Home</span> = referencekørsel, <span class="k">Lås op</span> ophæver en alarm.</li>
+  <li><span class="k">Sigtepunkt</span> tænder laseren helt svagt, så du kan se positionen. <span class="k">Testpuls</span> brænder en kort prik.</li>
+</ul>
+<div class="warn">Også sigtepunktet er laserstråling – tag beskyttelsesbrillerne på!</div>
+
+<h3>Hvor jobbet begynder</h3>
+<table class="wrap">
+  <tr><th>Start</th><th>Betydning</th></tr>
+  <tr><td>Arbejdsområde (absolut, som tegnet)</td><td>Præcis dér, hvor det ligger på tegnefladen. Det nemmeste, især med kamera.</td></tr>
+  <tr><td>Fra aktuel laserposition</td><td>Du kører laseren hen til det ønskede sted; <b>referencepunktet</b> (f.eks. nederst til venstre eller midten) ligger så dér.</td></tr>
+  <tr><td>Fra nulpunkt (G54)</td><td>Fra det punkt, du har sat med <span class="k">Nulpunkt her</span>. Praktisk til serier med anslag.</td></tr>
+</table>
+
+<h3>Kør rammen</h3>
+<p>Før du starter: <span class="k">▭ Kør ramme</span> kører et rektangel rundt om jobbet, <span class="k">⬠ Omrids</span> det tætte omrids. Så ser du, om motivet ligger på materialet. Med „lasér svagt under rammekørsel“ bliver vejen synlig som en lysprik.</p>
+
+<h3>Start jobbet</h3>
+<ol class="steps">
+  <li>Indstil <b>fokus</b> (afstand laser – materiale ifølge din lasers vejledning).</li>
+  <li>Beskyttelsesbriller på, udsugning tændt, luftassistance tændt.</li>
+  <li><span class="k">Send projekt</span> (eller <span class="k">Fil…</span> til en G-kode-fil).</li>
+  <li><span class="k">▶ Start</span>.</li>
+</ol>
+<table class="wrap">
+  <tr><th>Knap</th><th>Virkning</th></tr>
+  <tr><td>⏸ Pause</td><td>Stopper, laser slukket. Med ▶ fortsætter det.</td></tr>
+  <tr><td>■ Stop</td><td>Afbryder.</td></tr>
+  <tr><td>Hastighed −10 / 100 / +10</td><td>Langsommere eller hurtigere under kørslen.</td></tr>
+  <tr><td>Effekt −10 / 100 / +10</td><td>Svagere eller kraftigere under kørslen.</td></tr>
+</table>
+
+<h3>Uden kabel: gem G-kode</h3>
+<p><b>Filer → Gem G-kode</b> (<kbd>Ctrl</kbd>+<kbd>E</kbd>) gemmer jobbet som <b>.gcode</b>-fil, f.eks. til SD-kortet eller din lasers wi-fi-overflade.</p>
+<p><b>Wi-fi:</b> Ved lasere med ESP32-styring: forbind én gang via USB, klik på <span class="k">Wi-Fi</span>, og skriv navn og adgangskode til dit wi-fi. Vælg derefter „Wi-Fi direkte“ med IP-adressen. Til lange fotograveringer er USB mere pålideligt.</p>
+
+<h2>Indstil laseren</h2>
+<p><b>Rediger → Maskine…</b>: Her indstiller du din laser. Til Mecpow X5 (22 W) og X5 Pro (33 W) findes færdige profiler.</p>
+<figure class="half"><img src="bild/09-maschine.jpg"><figcaption>Maskineindstillinger</figcaption></figure>
+<table class="wrap">
+  <tr><th>Felt</th><th>Betydning</th></tr>
+  <tr><td>Bredde X / Dybde Y</td><td>Arbejdsområde i mm.</td></tr>
+  <tr><td>Laser</td><td>Optisk effekt i watt. Materialebiblioteket omregner sine værdier til den.</td></tr>
+  <tr><td>S maks. ($30)</td><td>Styringens højeste effektværdi, som regel 1000. <span class="k">Kontrollér</span> læser den.</td></tr>
+  <tr><td>Maks. hastighed, ilgang, acceleration</td><td>Ifølge laserens vejledning eller via „Kontrollér“.</td></tr>
+  <tr><td>Type</td><td>Diodelaser eller CO₂-laser.</td></tr>
+  <tr><td>Maskinens nulpunkt</td><td>Det hjørne, hvor referencekørslen slutter (som regel forrest til venstre). „Ramme“ viser, om det passer.</td></tr>
+</table>
+
+<h2>Opskrifter på typiske opgaver</h2>
+<h3>Bordskåner: gravér og skær ud</h3>
+<ol class="steps">
+  <li>Tegn en cirkel på 100 mm, og læg den på laget <b>Skære</b> (tilstand Linje).</li>
+  <li>Læg tekst „I bue“ og et motiv i en anden farve (tilstand Fyld).</li>
+  <li>Rækkefølge: gravering øverst, skæring nederst.</li>
+  <li>Overtag værdier fra materialebiblioteket, tjek forhåndsvisningen, kør rammen, lasér.</li>
+</ol>
+<h3>Skær dele, der passer præcist (samlinger)</h3>
+<ol class="steps">
+  <li>Lag i tilstand Linje, skriv <b>snitbredden</b> (ved diodelasere som regel 0,1–0,2 mm – find den med en prøvedel).</li>
+  <li>Ved mange små dele: sæt <b>holdebroer</b>.</li>
+</ol>
+<h3>Navneskilte med fortløbende nummer</h3>
+<ol class="steps">
+  <li>Lav et skilt med teksten „Nr. 001“.</li>
+  <li><b>Arrangér → Gentag i mønster</b>, skriv kolonner og rækker, „Serienumre“ til.</li>
+</ol>
+<h3>Foto på træ</h3>
+<ol class="steps">
+  <li>Indlæs fotoet, og giv det den rigtige størrelse.</li>
+  <li>Dobbeltklik → rastermetode <b>Jarvis</b>, lysstyrke lidt højere.</li>
+  <li>Laget „Billede“: linjeafstand 0,1 mm, værdier fra materialebiblioteket („Foto“).</li>
+  <li>Lasér først et lille prøvestykke.</li>
+</ol>
+
+<h2>Gem og filer</h2>
+<table class="wrap">
+  <tr><th>Fil</th><th>Indhold</th></tr>
+  <tr><td>.lsp</td><td>LaserStudio-projekt (tegning, lag, billeder). Gem med <kbd>Ctrl</kbd>+<kbd>S</kbd>.</td></tr>
+  <tr><td>.gcode / .nc</td><td>Job til laseren.</td></tr>
+  <tr><td>.svg</td><td>Tegning med lagfarver – til andre programmer (f.eks. LightBurn).</td></tr>
+  <tr><td>.fsp</td><td>FräsStudio-projekt (kun tegningen overtages).</td></tr>
+</table>
+<p>LaserStudio husker desuden automatisk dit aktuelle projekt. Gem alligevel altid vigtige projekter som fil.</p>
+
+<h2>Tastatur</h2>
+<table>
+  <tr><th>Tast</th><th>Virkning</th></tr>
+  <tr><td>V R L Q K P S T M</td><td>Markér, punkter, linje, rektangel, cirkel, polygon, stjerne, tekst, mål</td></tr>
+  <tr><td>1 2 3</td><td>Skift arbejdstrin</td></tr>
+  <tr><td>F · G · C</td><td>Vis alt · fastgør til gitter · kamerabillede til/fra</td></tr>
+  <tr><td>Piletaster</td><td>Flyt markering (Shift 10 mm, Alt 0,1 mm) · i „Lasering“: kør laseren</td></tr>
+  <tr><td>Alt + klik</td><td>I „Lasering“: kør laseren hen til dette sted</td></tr>
+  <tr><td>Hold mellemrumstasten nede</td><td>Panorér visningen</td></tr>
+  <tr><td>Ctrl + musehjul</td><td>Zoom</td></tr>
+  <tr><td>Dobbeltklik</td><td>Redigér tekst · justér billede · i lagenes liste: markér alle lagets objekter</td></tr>
+  <tr><td>Ctrl+Z / Ctrl+Y</td><td>Fortryd / gentag</td></tr>
+  <tr><td>Ctrl+C / V / D / A</td><td>Kopiér / indsæt / duplikér / vælg alt</td></tr>
+  <tr><td>Ctrl+S / O / E / I</td><td>Gem / åbn / G-kode / importér</td></tr>
+  <tr><td>F1</td><td>Kort vejledning</td></tr>
+</table>
+
+<h2>Hjælp ved problemer</h2>
+<table class="wrap">
+  <tr><th>Problem</th><th>Løsning</th></tr>
+  <tr><td>Laseren vises ikke i listen</td><td>Er laseren tændt? Prøv et andet USB-kabel (nogle kan kun lade). Installér <b>CH340-</b> eller <b>CP210x-driveren</b> på Windows. Luk LightBurn/LaserGRBL.</td></tr>
+  <tr><td>Laseren brænder ikke eller kun svagt</td><td>Klik på <span class="k">Kontrollér</span> (lasertilstand, S maks.). Tjek fokus. Hæv effekten eller sænk hastigheden.</td></tr>
+  <tr><td>Hjørner brænder kraftigere</td><td>Slå „fast effekt (M3)“ fra. Lad <span class="k">Kontrollér</span> slå lasertilstanden til.</td></tr>
+  <tr><td>Motivet ligger det forkerte sted</td><td>Tjek startmåde og referencepunkt. Tjek nulpunktets hjørne under Maskine. Kør „Ramme“ først.</td></tr>
+  <tr><td>Snittet går ikke igennem</td><td>Flere gennemløb, langsommere, luftassistance til, tjek fokus, rens linsen.</td></tr>
+  <tr><td>Fotoet er for mørkt</td><td>Hæv lysstyrken, sænk effekten, større linjeafstand (f.eks. 0,12 mm).</td></tr>
+  <tr><td>Kamerabilledet passer ikke</td><td>Skriv materialetykkelsen nederst til højre. Justér igen, efter at kameraet er flyttet.</td></tr>
+  <tr><td>Tilstand „Alarm“</td><td><span class="k">Lås op</span>, derefter <span class="k">⌂ Home</span>.</td></tr>
+  <tr><td>„Prøveperioden er udløbet“</td><td>Køb en licens, og indtast nøglen under <b>Program → Licens …</b>.</td></tr>
+</table>
+<p>Kommer du ikke videre, så send os en e-mail – helst med et skærmbillede og din programversion (står i licensvinduet).</p>
+
+<h2>Sikkerhed</h2>
+<div class="warn">Laserstråling kan skade øjnene øjeblikkeligt og varigt – også reflekteret lys. Lasering kan starte brande og danne giftige dampe.</div>
+<ul>
+  <li>Bær altid <b>laserbeskyttelsesbriller</b> til din lasers bølgelængde – også tilskuere.</li>
+  <li>Lasér <b>aldrig uden opsyn</b>. En <b>ildslukker</b> skal stå klar ved siden af laseren.</li>
+  <li>Tænd for <b>udsugning</b> eller udluftning til det fri.</li>
+  <li><b>Lasér ikke PVC, vinyl eller kunstlæder</b> – det danner giftig, ætsende klorgas.</li>
+  <li>Kontrollér hvert job i <b>forhåndsvisningen</b> først, og kør <b>rammen</b>.</li>
+  <li>Værdierne i materialebiblioteket er startværdier – lav en <b>materialetest</b> først.</li>
+  <li>Vejledningen til din laser går altid forud.</li>
+</ul>

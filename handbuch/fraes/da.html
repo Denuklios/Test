@@ -1,0 +1,422 @@
+<h2>Velkommen</h2>
+<p><b>FräsStudio</b> er et program til CNC-fræsere. Du tegner dit emne, programmet beregner fræserens veje (<b>værktøjsbanerne</b>), viser dig resultatet i 3D på forhånd og styrer derefter maskinen – alt sammen i ét program.</p>
+<p>FräsStudio er tilpasset <b>Twotrees TTC450</b>, men fungerer med enhver maskine, der forstår <b>GRBL</b>. Det gælder de fleste hobby-CNC-fræsere med USB-tilslutning.</p>
+
+<h3>Det skal du bruge</h3>
+<ul>
+  <li>En computer med <b>Windows 10 eller 11</b>, <b>macOS</b> eller <b>Linux</b>.</li>
+  <li>En CNC-fræser med GRBL-styring og maskinens <b>USB-kabel</b>.</li>
+  <li>Internet én gang til aktiveringen. Du behøver ikke internet for at arbejde.</li>
+</ul>
+
+<h3>Sådan arbejder du med FräsStudio – de 4 trin</h3>
+<p>Øverst i midten af vinduet ser du altid disse fire trin. Du går dem igennem i rækkefølge:</p>
+<table class="wrap">
+  <tr><th>Trin</th><th>Det gør du der</th></tr>
+  <tr><td>1 Design</td><td>Fastlæg emnet (størrelse, tykkelse, materiale). Tegn figurer og tekst, eller indlæs en tegning eller et billede.</td></tr>
+  <tr><td>2 Værktøjsbaner</td><td>Bestem, <b>hvordan</b> der fræses: skære ud, rydde et område, gravere skrift, bore …</td></tr>
+  <tr><td>3 3D-visning</td><td>Se, hvordan emnet ser ud efter fræsningen, og hvor lang tid det tager.</td></tr>
+  <tr><td>4 Fræsning</td><td>Forbind maskinen, sæt nulpunktet, start.</td></tr>
+</table>
+<div class="tip">Du kan til enhver tid springe mellem trinnene – med musen eller med tasterne <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd>.</div>
+
+<h2>Installation og start</h2>
+<h3>Windows</h3>
+<ol class="steps">
+  <li>Hent installationsfilen til Windows på hjemmesiden. Navnet begynder med <b>fraesstudio</b> og slutter på <b>.exe</b>.</li>
+  <li>Åbn filen med et dobbeltklik (som regel i mappen <b>Overførsler</b>).</li>
+  <li>Viser Windows et blåt vindue „<b>Windows har beskyttet din pc</b>“, så klik på <span class="k">Flere oplysninger</span> og derefter <span class="k">Kør alligevel</span>. Det er normalt for nye programmer fra små producenter.</li>
+  <li>Installationen kører af sig selv. Bagefter finder du <b>FräsStudio</b> i startmenuen og på skrivebordet.</li>
+</ol>
+<h3>Mac</h3>
+<ol class="steps">
+  <li>Hent filen til Mac (endelse <b>.dmg</b>) og åbn den.</li>
+  <li>Træk FräsStudio over i mappen <b>Programmer</b>.</li>
+  <li>Første gang: højreklik på programmet, vælg <span class="k">Åbn</span>, og bekræft <span class="k">Åbn</span> en gang til.</li>
+</ol>
+<h3>Linux</h3>
+<ol class="steps">
+  <li>Hent filen til Linux (endelse <b>.AppImage</b>).</li>
+  <li>Højreklik på filen → <span class="k">Egenskaber</span> → slå „Tillad at køre filen som program“ til.</li>
+  <li>Start med et dobbeltklik.</li>
+</ol>
+
+<h3>Første start</h3>
+<p>Første gang beder FräsStudio om licensnøglen (se næste kapitel). Derefter vises velkomstvinduet:</p>
+<figure class="half"><img src="bild/01-willkommen.jpg"><figcaption>Velkomstvinduet</figcaption></figure>
+<ul>
+  <li><span class="k">Nyt projekt</span> – du begynder med et tomt emne.</li>
+  <li><span class="k">Se eksempel</span> – indlæser et færdigt træskilt med skrift. <b>Anbefales til at begynde med</b>: her ser du alle trin.</li>
+  <li><span class="k">Åbn projekt…</span> – åbner et gemt projekt (en fil med endelsen <b>.fsp</b>).</li>
+</ul>
+<p>Du kan altid åbne vinduet igen via <b>Hjælp → Startskærm</b>.</p>
+
+<h2>Prøveversion og licens</h2>
+<h3>Prøv gratis i 14 dage</h3>
+<p>Efter installationen kan du afprøve FräsStudio <b>i 14 dage med alle funktioner</b> – uden tilmelding og uden betalingsoplysninger. En gang om dagen vises dette vindue ved start. Klik på <span class="k">Fortsæt prøveperioden</span> for at arbejde videre.</p>
+<figure class="small"><img src="bild/lizenz-test.jpg"><figcaption>Licensvinduet i prøveperioden</figcaption></figure>
+<p>Efter 14 dage starter programmet kun med en licensnøgle. Dine projekter bevares.</p>
+
+<h3>Indtast licensnøglen</h3>
+<p>Efter købet får du din licensnøgle pr. e-mail. Den ser sådan ud: <b>FRS-7K2QX-M9D4T-HB3WN-R8P6C</b>.</p>
+<ol class="steps">
+  <li>Start FräsStudio. Hvis licensvinduet ikke vises af sig selv: i menuen øverst <b>Program → Licens …</b></li>
+  <li>Kopiér nøglen fra e-mailen, og indsæt den i feltet <b>Licensnøgle</b> (<kbd>Ctrl</kbd>+<kbd>V</kbd>).</li>
+  <li>Klik på <span class="k">Aktivér</span>. Computeren skal være forbundet til internettet.</li>
+  <li>„<b>Aktiveret. Mange tak!</b>“ vises, og programmet åbner.</li>
+</ol>
+<figure class="small"><img src="bild/lizenz-ok.jpg"><figcaption>Sådan ser licensvinduet ud efter aktiveringen</figcaption></figure>
+
+<h3>Det omfatter licensen</h3>
+<ul>
+  <li><b>Køb én gang, brug for altid</b> – intet abonnement.</li>
+  <li><b>2 enheder</b>: f.eks. pc'en i værkstedet og den bærbare.</li>
+  <li><b>1 års opdateringer</b> (nye versioner) inkluderet. Derefter kører din version bare videre. Vil du have nye versioner, kan du forlænge opdateringerne med et år (knappen <span class="k">Forlæng opdateringer</span> i licensvinduet).</li>
+  <li>Programmet kontrollerer licensen i stilhed i baggrunden en gang imellem. <b>Uden internet kører det videre i op til 30 dage</b>.</li>
+</ul>
+
+<h3>Ny computer</h3>
+<ol class="steps">
+  <li>På den gamle computer: <b>Program → Licens …</b> → <span class="k">Frigiv denne enhed</span>.</li>
+  <li>Installér FräsStudio på den nye computer, og indtast nøglen.</li>
+</ol>
+<div class="note">Er den gamle computer gået i stykker, så du ikke kan komme til den? Send os en kort e-mail med din nøgle – så frigiver vi enheden.</div>
+
+<h3>Værkstedscomputer uden internet</h3>
+<ol class="steps">
+  <li>Indtast nøglen i licensvinduet, og klik på <b>Aktivér uden internet</b>.</li>
+  <li>Skriv den viste <b>enhedskode</b> af eller kopiér den, og send den til os pr. e-mail.</li>
+  <li>Du får en <b>aktiveringskode</b> tilbage. Indtast den – færdig.</li>
+</ol>
+
+<h2>Skærmbilledet</h2>
+<figure><img src="bild/02-entwerfen.jpg"><figcaption>FräsStudio med eksemplet indlæst (trin 1 Design)</figcaption></figure>
+<table class="wrap">
+  <tr><th>Område</th><th>Hvad til</th></tr>
+  <tr><td>Menulinje (øverst til venstre)</td><td><b>Filer</b> (ny, åbn, gem, importér, G-kode), <b>Rediger</b> (fortryd, kopiér, emne, værktøjer, maskine), <b>Arrangér</b> (justér, spejlvend, kombinér), <b>Vis</b> (zoom, gitter, kamera), <b>Hjælp</b>.</td></tr>
+  <tr><td>↶ ↷</td><td>Fortryd og gentag.</td></tr>
+  <tr><td>1 2 3 4 (øverst i midten)</td><td>De fire arbejdstrin.</td></tr>
+  <tr><td>DE · EN · DA</td><td>Skift sprog (tysk, engelsk, dansk).</td></tr>
+  <tr><td>Emne-knappen (øverst til højre)</td><td>Viser størrelse og materiale. Et klik åbner „Opsæt emne“.</td></tr>
+  <tr><td>Prikken yderst til højre</td><td>Grå = maskine ikke forbundet, grøn = forbundet.</td></tr>
+  <tr><td>Værktøjslinje (venstre)</td><td>Markér, tegn, mål, importér, Billede → 3D, kamera.</td></tr>
+  <tr><td>Tegneflade (midten)</td><td>Det brune rektangel er dit emne. Tallene i kanten er millimeter. Den lille cirkel med X og Y er <b>nulpunktet</b>.</td></tr>
+  <tr><td>Sidepanel (højre)</td><td>Afhængigt af trinnet: emne, egenskaber for det markerede objekt og listen over alle objekter – eller værktøjsbanerne, simuleringen eller maskinstyringen.</td></tr>
+  <tr><td>Hjælpelinje (nederst)</td><td>Forklarer, hvad det valgte værktøj gør. Nederst til højre: musens position i mm.</td></tr>
+</table>
+
+<h3>Flyt og zoom visningen</h3>
+<ul>
+  <li><b>Zoom:</b> hold <kbd>Ctrl</kbd> nede, og drej på musehjulet – eller spred to fingre på touchpladen.</li>
+  <li><b>Panorér:</b> drej på musehjulet, stryg med to fingre, eller hold <kbd>mellemrumstasten</kbd> nede og bevæg musen.</li>
+  <li><b>Vis alt:</b> tasten <kbd>F</kbd> eller knappen ⤢ nederst til højre.</li>
+  <li>Vil du hellere zoome med musehjulet? <b>Vis → Musehjul: skift mellem zoom / panorering</b>.</li>
+</ul>
+
+<h2>Hurtig start: det første skilt</h2>
+<p>Den hurtigste måde at lære FräsStudio at kende på er eksemplet. Det er et træskilt på 200 × 100 mm med ordet „Værksted“, to borehuller og en pyntekant.</p>
+<ol class="steps">
+  <li><b>Hjælp → Startskærm</b> → <span class="k">Se eksempel</span>.</li>
+  <li>FräsStudio springer til <b>2 Værktøjsbaner</b>. Til højre står fire værktøjsbaner: Gravering (pyntekant), V-gravering (skrift), boring og udskæring. Klik på en – den fremhæves i farve på tegnefladen.</li>
+  <li>Tryk <kbd>3</kbd> for <b>3D-visningen</b> og derefter <span class="k">⏭ Resultat</span>. Du ser det færdige skilt og køretiden (ca. 30 minutter).</li>
+  <li>Spænd et bræt (mindst 220 × 120 × 10 mm, blødt træ) med en offerplade under fast på maskinen.</li>
+  <li>Tryk <kbd>4</kbd> for <b>Fræsning</b>, forbind maskinen, og sæt nulpunktet på brættets <b>nederste venstre hjørne</b> (forklaret nøje i kapitlet „Trin 4: Fræsning“).</li>
+  <li><span class="k">Indlæs aktuelt projekt</span> → <span class="k">▶ Start</span>. Programmet stopper ved hvert værktøjsskift og fortæller dig, hvilken fræser der kommer næste gang.</li>
+</ol>
+<div class="warn">Bliv ved maskinen under hele kørslen, og bær beskyttelsesbriller.</div>
+
+<h2>Trin 1: Design</h2>
+<h3>Opsæt emne</h3>
+<p>Før du tegner, fortæller du FräsStudio, hvilket stykke materiale du fræser. Klik på emne-knappen øverst til højre eller på <span class="k">Ændr</span> til højre.</p>
+<figure class="half"><img src="bild/03-werkstueck.jpg"><figcaption>Opsæt emne</figcaption></figure>
+<table class="wrap">
+  <tr><th>Felt</th><th>Det skriver du</th></tr>
+  <tr><td>Bredde X / Højde Y</td><td>Materialets størrelse i mm (set forfra: X = venstre–højre, Y = forrest–bagerst).</td></tr>
+  <tr><td>Materialetykkelse Z</td><td>Materialets tykkelse i mm. <b>Mål den nøjagtigt</b> – ved udskæring fræser FräsStudio ned til denne dybde.</td></tr>
+  <tr><td>Materiale</td><td>Blødt træ, hårdttræ, MDF, krydsfiner, akryl, PVC, HDPE, printplade, aluminium, messing. Tilspænding, omdrejningstal og skæredybde afhænger af det.</td></tr>
+  <tr><td>Sikkerhedshøjde</td><td>Så højt (i mm over materialet) kører fræseren, når den flytter fra ét sted til det næste. 5 mm passer næsten altid; sæt den højere, hvis du bruger skruetvinger.</td></tr>
+  <tr><td>Nulpunkt X/Y</td><td>Det hjørne (eller midten), hvor du senere sætter nulpunktet på maskinen. Almindeligt: <b>nederst til venstre</b>.</td></tr>
+  <tr><td>Nulpunkt Z</td><td><b>Materialets overflade</b> (anbefales): du prober Z oven på materialet. Alternativt „Maskinbord / offerplade“.</td></tr>
+</table>
+
+<h3>Tegne</h3>
+<p>Vælg et værktøj til venstre, og tegn på tegnefladen. Færdige objekter vises til højre i listen <b>Objekter</b>.</p>
+<table class="wrap">
+  <tr><th>Værktøj (tast)</th><th>Sådan gør du</th></tr>
+  <tr><td>Linje <kbd>L</kbd></td><td><b>Venstreklik</b> sætter et hjørnepunkt, <b>højreklik</b> et kurvepunkt. <kbd>Enter</kbd> afslutter linjen, et klik på det første punkt lukker figuren. <kbd>Backspace</kbd> fjerner det sidste punkt, <kbd>Esc</kbd> annullerer.</td></tr>
+  <tr><td>Rektangel <kbd>Q</kbd></td><td>Træk med museknappen holdt nede. Med <kbd>Shift</kbd> bliver det et kvadrat. Til højre kan du indstille en hjørneradius.</td></tr>
+  <tr><td>Cirkel <kbd>K</kbd></td><td>Træk; med <kbd>Shift</kbd> en nøjagtig cirkel.</td></tr>
+  <tr><td>Polygon <kbd>P</kbd> / Stjerne <kbd>S</kbd></td><td>Træk; indstil antal hjørner eller takker til højre.</td></tr>
+  <tr><td>Tekst <kbd>T</kbd></td><td>Klik på tegnefladen, skriv teksten, vælg skrifttype (9 skrifttyper) og skriftstørrelse i mm.</td></tr>
+  <tr><td>Mål <kbd>M</kbd></td><td>Træk fra ét punkt til et andet – afstand og vinkel vises.</td></tr>
+</table>
+
+<h3>Markér, flyt og skalér objekter</h3>
+<figure><img src="bild/04-objekt.jpg"><figcaption>Teksten er markeret: til højre står position (X, Y) og størrelse (B, H)</figcaption></figure>
+<ol class="steps">
+  <li>Vælg <b>Markér</b> <kbd>V</kbd>, og klik på et objekt (eller i listen til højre). Med <kbd>Shift</kbd> markerer du flere.</li>
+  <li><b>Flyt:</b> træk med musen eller brug piletasterne (1 mm, med <kbd>Shift</kbd> 10 mm, med <kbd>Alt</kbd> 0,1 mm).</li>
+  <li><b>Størrelse:</b> træk i de små firkanter – eller skriv <b>B</b> og <b>H</b> præcist til højre. Er „Bevar højde-bredde-forhold“ slået til, ændres den anden side med.</li>
+  <li><b>Rotér:</b> træk i håndtaget foroven (med <kbd>Shift</kbd> i trin på 15°), eller skriv vinklen til højre.</li>
+  <li><b>Præcis position:</b> skriv <b>X</b> og <b>Y</b> til højre (målt fra nulpunktet).</li>
+</ol>
+<div class="tip"><b>Arrangér → Centrér på emnet</b> sætter markeringen præcis midt på materialet.</div>
+
+<h3>Redigér punkter (Omform)</h3>
+<p>Med <b>Omform</b> <kbd>R</kbd> flytter du enkelte punkter i en figur. Dobbeltklik på en linje indsætter et punkt. <kbd>Delete</kbd> sletter det valgte punkt. <kbd>Mellemrum</kbd> skifter et punkt mellem hjørne og kurve. Rektangler, cirkler og tekst skal først konverteres: <b>Arrangér → Konvertér til kurve (redigér punkter)</b>.</p>
+
+<h3>Menuen „Arrangér“</h3>
+<table class="wrap">
+  <tr><th>Kommando</th><th>Virkning</th></tr>
+  <tr><td>Justér</td><td>Justér flere objekter i forhold til hinanden: venstre, højre, top, bund eller midt.</td></tr>
+  <tr><td>Spejlvend / Rotér 90°</td><td>Spejlvend vandret eller lodret, rotér 90°.</td></tr>
+  <tr><td>Foren</td><td>Smelt flere figurer sammen til én.</td></tr>
+  <tr><td>Fratræk</td><td>Skær de øverste figurer ud af den første.</td></tr>
+  <tr><td>Fællesmængde</td><td>Kun den del, hvor figurerne overlapper, bliver tilbage.</td></tr>
+  <tr><td>Forskydning</td><td>Gør omridset større (+) eller mindre (−) med en fast afstand.</td></tr>
+  <tr><td>Gentag i mønster</td><td>Kopier i en række eller et gitter med fast afstand.</td></tr>
+</table>
+
+<h3>Indlæs tegninger og billeder</h3>
+<ul>
+  <li><b>SVG eller DXF</b> (fra andre tegneprogrammer): <b>Filer → Importér tegning (SVG, DXF)…</b> eller knappen <b>Import</b> til venstre. Løse linjer fra DXF-filer forbindes automatisk til lukkede figurer.</li>
+  <li><b>Vektorisér billede</b> (PNG, JPG – f.eks. et logo): <b>Filer → Vektorisér billede</b>. FräsStudio laver omrids ud af billedet.</li>
+  <li><b>Træk den bare ind:</b> Du kan trække enhver fil (billede, SVG, DXF, STL, G-kode, projekt) direkte fra Stifinder over på vinduet.</li>
+</ul>
+
+<h3>Billede → 3D: et relief ud fra et billede</h3>
+<p>Et sort-hvidt billede bliver til et tredimensionelt relief: <b>sort fræses dybest, hvidt bliver stående, gråtoner ligger midt imellem.</b></p>
+<figure><img src="bild/15-bild3d.jpg"><figcaption>Billede → 3D: billedet til venstre, 3D-visningen af relieffet til højre</figcaption></figure>
+<ol class="steps">
+  <li>Klik på <span class="k">Billede → 3D</span> til venstre, og vælg et billede.</li>
+  <li>Vælg <b>Billedtype</b>: „Højdekort / gråtoner“ til billeder, hvor lysstyrke = højde. „<b>Foto eller rendering – AI anslår dybden</b>“ til almindelige fotos (første gang hentes en AI-model på ca. 27 MB én gang).</li>
+  <li>Skriv <b>bredde, højde</b> og <b>dybde</b> (dybeste sted i mm).</li>
+  <li>Tilpas relieffet med skyderne <b>Gråtoner</b> og <b>Udglatning</b>; „invertér“ bytter om på højt og lavt.</li>
+  <li>Lad fluebenet „<b>Opret værktøjsbaner med det samme</b>“ blive stående, og klik på <span class="k">Opret</span>. FräsStudio opretter „3D-skrubning“ og „3D-finfræsning“ med det samme.</li>
+</ol>
+<p>En færdig 3D-model (STL-fil) indlæser du via <b>Filer → 3D-model som relief (STL)…</b>.</p>
+
+<h3>Kamera over maskinen</h3>
+<p>Med et USB-webcam, der sidder fast over maskinen, ser du det rigtige materiale under din tegning – praktisk, når et motiv skal placeres præcist et bestemt sted.</p>
+<ol class="steps">
+  <li>Klik på <span class="k">Kamera</span> til venstre, og vælg kameraet.</li>
+  <li>Klik i livebilledet på de <b>4 hjørner af det opspændte emne</b>: nederst til venstre, nederst til højre, øverst til højre, øverst til venstre.</li>
+  <li>Billedet rettes op og ligger under tegningen. Tasten <kbd>C</kbd> viser og skjuler det.</li>
+</ol>
+<div class="note">Klik de 4 hjørner igen for hvert nyt emne.</div>
+
+<h2>Trin 2: Værktøjsbaner</h2>
+<p>En værktøjsbane siger, <b>hvad</b> der sker med et objekt, og <b>med hvilken fræser</b>. Et objekt kan have flere værktøjsbaner (f.eks. først gravere skrift, så skære ud).</p>
+<figure><img src="bild/05-fraesbahnen.jpg"><figcaption>Trin 2: øverst til højre bearbejdningerne, nedenunder listen over værktøjsbaner og indstillingerne</figcaption></figure>
+<h3>Opret en værktøjsbane</h3>
+<ol class="steps">
+  <li>Tryk <kbd>2</kbd>, eller klik på <b>2 Værktøjsbaner</b> foroven.</li>
+  <li>Klik på tegnefladen på de objekter, der skal bearbejdes (flere med <kbd>Shift</kbd>).</li>
+  <li>Klik på en bearbejdning til højre, f.eks. <span class="k">Profil</span>.</li>
+  <li>Den nye værktøjsbane vises i listen. Nedenunder indstiller du <b>Værktøj</b>, <b>Dybde</b> og de øvrige værdier.</li>
+  <li>FräsStudio beregner banen med det samme og viser <b>Tid</b>.</li>
+</ol>
+<div class="tip">Har du glemt et objekt? Markér objektet, og klik på <span class="k">Brug markering</span> i værktøjsbanen.</div>
+
+<h3>Bearbejdningerne</h3>
+<figure><img src="bild/05b-kontur.jpg"><figcaption>Eksempel „Udskæring“: profil udvendig med holdetapper (de orange streger)</figcaption></figure>
+<table class="wrap">
+  <tr><th>Bearbejdning</th><th>Hvad til</th><th>Vigtige indstillinger</th></tr>
+  <tr><td>Profil</td><td><b>Skære dele ud</b> eller skære huller ud.</td><td><b>Side:</b> udvendig (skær emnet ud), indvendig (hul), på linjen. Slå <b>holdetapper</b> til, så delen ikke falder ud. <b>Rampe-nedsænkning</b> skåner fræseren.</td></tr>
+  <tr><td>Lomme</td><td><b>Ryd et område</b> (fordybning). Øer som det indre af et „O“ bliver stående.</td><td>Dybde, strategi (spiral eller zigzag), overlap.</td></tr>
+  <tr><td>V-gravering</td><td><b>Skrift og ornamenter</b> med V-fræser – med skarpe hjørner.</td><td>Værktøjet skal være en V-fræser. Maks. dybde (0 = ingen); med en grænse kan en endefræser rydde de flade bunde.</td></tr>
+  <tr><td>Gravering</td><td>Fræs nøjagtigt <b>på linjen</b> (også åbne linjer).</td><td>Dybde.</td></tr>
+  <tr><td>Boring</td><td><b>Huller</b> ved cirkler.</td><td>Med bor: „Spånbrud hver … mm“. Med endefræser: hullet fræses spiralformet.</td></tr>
+  <tr><td>Planfræsning</td><td>Fræs <b>hele overfladen</b> plan (f.eks. offerpladen).</td><td>Afvirkning, overhæng ved kanten.</td></tr>
+  <tr><td>3D-skrubning</td><td><b>Grovbearbejd</b> et relief.</td><td>Endefræser, tillæg (f.eks. 0,5 mm bliver stående til finfræsningen).</td></tr>
+  <tr><td>3D-finfræsning</td><td><b>Finbearbejd</b> relieffet.</td><td>Kuglefræser, retning X, Y eller begge (finere), overlap 10–15 %.</td></tr>
+  <tr><td>3D-rest</td><td>Fine steder (hår, øjne, smalle riller), som den tykke fræser ikke nåede.</td><td>Lille (konisk) kuglefræser. „Forrige værktøj“ = finfræseren.</td></tr>
+</table>
+
+<h3>Skæredata</h3>
+<p>Tilspænding, skæredybde (hvor dybt pr. gennemløb), nedsænkningshastighed og omdrejningstal beregner FräsStudio <b>automatisk</b> ud fra fræser, materiale og maskine. Vil du selv bestemme en værdi, så åbn „<b>Skæredata (tom = automatisk)</b>“ og skriv den. Et tomt felt betyder automatisk igen.</p>
+
+<h3>Værktøjsbibliotek</h3>
+<p>Under <b>Rediger → Værktøjsbibliotek…</b> (eller <span class="k">Værktøjer…</span> i en værktøjsbane) står alle fræsere. Skriv dine egne fræsere ind her med deres rigtige mål: <span class="k">+ Ny</span>, derefter navn, type, diameter (Ø), skær og skærlængde.</p>
+<figure><img src="bild/06-werkzeuge.jpg"><figcaption>Værktøjsbibliotek</figcaption></figure>
+<div class="warn">Diameteren skal være helt nøjagtig – ellers bliver delene for store eller for små.</div>
+
+<h3>Rækkefølge</h3>
+<p>Værktøjsbanerne køres <b>oppefra og ned</b>. Med ▲ flytter du en bane op, med ✕ sletter du den, fluebenet slår den fra. Regel: <b>Udskæring altid til sidst</b> – ellers sidder delen ikke længere fast under graveringen.</p>
+
+<h2>Trin 3: 3D-visning</h2>
+<figure><img src="bild/07-vorschau.jpg"><figcaption>3D-visning med køretid og rækkefølge</figcaption></figure>
+<ul>
+  <li><span class="k">▶ Afspil</span> viser, hvordan fræseren fjerner materialet. Skyderen indstiller hastigheden.</li>
+  <li><span class="k">⏭ Resultat</span> viser straks det færdige emne. <span class="k">⟲ Nulstil</span> starter forfra.</li>
+  <li><b>Rotér:</b> træk med venstre museknap. <b>Panorér:</b> højre museknap eller mellemrumstasten. <b>Zoom:</b> <kbd>Ctrl</kbd> + musehjul. Knapperne <span class="k">Isometrisk</span> <span class="k">Top</span> <span class="k">Front</span> giver faste visninger.</li>
+  <li>Til højre under <b>Rækkefølge</b> står alle værktøjsbaner med tid og antallet af <b>værktøjsskift</b>.</li>
+  <li><b>Advarsler</b> (f.eks. „Ilgang gennem materialet“) vises også der. Tjek dem, før du fræser.</li>
+</ul>
+<div class="tip">Blå linjer er fræsebaner, gule linjer lodret nedsænkning, røde linjer tomgangskørsel over materialet.</div>
+
+<h2>Trin 4: Fræsning</h2>
+<figure><img src="bild/08-fraesen.jpg"><figcaption>Trin 4: til højre maskine, jog, job og konsol</figcaption></figure>
+
+<h3>Sikkerhedsanvisninger</h3>
+<p>Før den første forbindelse til maskinen viser FräsStudio sikkerhedsanvisningerne. Læs dem, sæt flueben ved „Jeg har læst og forstået sikkerhedsanvisningerne …“, og klik på <span class="k">Bekræft</span>. Du finder dem altid igen under <b>Hjælp → Sikkerhedsanvisninger</b>.</p>
+<figure class="half"><img src="bild/09-sicherheit-erst.jpg"><figcaption>Sikkerhedsanvisninger før den første forbindelse</figcaption></figure>
+
+<h3>Forbind maskinen</h3>
+<ol class="steps">
+  <li>Tænd maskinen, og slut den til computeren med USB-kablet.</li>
+  <li>Luk andre fræseprogrammer (Candle, UGS, LaserGRBL) – kun ét program kan bruge maskinen ad gangen.</li>
+  <li>Tryk <kbd>4</kbd>, og klik på <span class="k">Forbind …</span>.</li>
+  <li>Vælg <b>USB-kabel</b>, og klik på <span class="k">Forbind</span>.</li>
+  <li>Der vises en liste over porte. Vælg maskinens port – som regel „<b>USB-SERIAL CH340</b>“ – og klik på <span class="k">Forbind</span>.</li>
+  <li>Prikken øverst til højre bliver grøn, og til højre står maskinens tilstand (f.eks. „Klar“).</li>
+</ol>
+<figure class="half"><img src="bild/10-verbinden.jpg"><figcaption>Forbind: USB-kablet er den sikreste vej</figcaption></figure>
+<div class="note"><b>Wi-fi:</b> TTC450 kan også forbindes via wi-fi. Forbind én gang via USB, klik på <span class="k">Wi-fi</span>, skriv navn og adgangskode til dit wi-fi, og klik på <span class="k">Opsæt</span>. Vælg derefter „Wi-fi direkte“ med maskinens IP-adresse under „Forbind …“. Til lange job er USB mere pålideligt.</div>
+
+<h3>Flyt fræseren (Jog)</h3>
+<ul>
+  <li>Med pileknapperne <span class="k">X−</span> <span class="k">X+</span> <span class="k">Y−</span> <span class="k">Y+</span> <span class="k">Z+</span> <span class="k">Z−</span> kører fræseren den valgte afstand (0,1 / 1 / 10 / 50 mm).</li>
+  <li>På tastaturet: piletasterne til X og Y, <kbd>PgUp</kbd> / <kbd>PgDn</kbd> til Z.</li>
+  <li><span class="k">■</span> i midten stopper med det samme.</li>
+</ul>
+
+<h3>Sæt nulpunktet</h3>
+<p>Nulpunktet fortæller maskinen, hvor dit emne ligger. Det skal passe til det hjørne, du valgte under „Opsæt emne“ (som regel <b>nederst til venstre</b>).</p>
+<ol class="steps">
+  <li>Kør fræseren med pilene præcis hen over materialets nederste venstre hjørne.</li>
+  <li>Klik på <span class="k">X0</span> og <span class="k">Y0</span>.</li>
+  <li><b>Z med probeplade:</b> læg probepladen på materialet, sæt klemmen på fræseren, klik på <span class="k">Z-probe…</span>, kontrollér probepladens tykkelse, og klik på <span class="k">Prob</span>. Maskinen kører langsomt ned, indtil den rører pladen.</li>
+  <li><b>Z med papir (uden probeplade):</b> læg et stykke papir på materialet. Sænk fræseren i trin på 0,1 mm, indtil papiret lige netop sidder fast. Klik så på <span class="k">Z0</span>.</li>
+</ol>
+<div class="warn">Fjern probeplade og klemme igen efter probningen!</div>
+
+<h3>Start jobbet</h3>
+<ol class="steps">
+  <li>Klik på <span class="k">Indlæs aktuelt projekt</span> (eller indlæs en G-kode-fil med <span class="k">Fil…</span>).</li>
+  <li>Kontrollér: rigtig fræser spændt i, materialet sidder fast, offerplade under, beskyttelsesbriller på, udsugning tændt.</li>
+  <li>Klik på <span class="k">▶ Start</span>. Statuslinjen viser, hvor langt jobbet er.</li>
+</ol>
+<table class="wrap">
+  <tr><th>Knap</th><th>Virkning</th></tr>
+  <tr><td>⏸ Pause</td><td>Stopper. Med ▶ fortsætter det samme sted.</td></tr>
+  <tr><td>■ Stop</td><td>Afbryder jobbet og stopper maskinen.</td></tr>
+  <tr><td>Tilspænding −10 / 100 / +10</td><td>Fræser langsommere eller hurtigere, mens jobbet kører (100 % = som beregnet).</td></tr>
+  <tr><td>Omdrejninger −10 / 100 / +10</td><td>Spindel langsommere eller hurtigere.</td></tr>
+</table>
+
+<h3>Værktøjsskift</h3>
+<p>Skal jobbet bruge en anden fræser, stopper FräsStudio og viser, hvilken fræser der kommer næste gang. Maskinen kan stadig betjenes:</p>
+<ol class="steps">
+  <li>Skift fræseren.</li>
+  <li><b>Prob Z igen</b> (den nye fræser har en anden længde). Sæt <b>ikke</b> X og Y igen!</li>
+  <li>Klik på <span class="k">Fortsæt fræsning</span>.</li>
+</ol>
+
+<h3>Konsol</h3>
+<p>Nederst til højre ser du, hvad FräsStudio udveksler med maskinen. Her kan du også selv sende kommandoer, f.eks. <kbd>$$</kbd> (vis maskinens indstillinger). Normalt har du ikke brug for konsollen.</p>
+
+<h2>Fræs uden kabel: gem G-kode</h2>
+<p>Du kan også gemme værktøjsbanerne som fil og f.eks. starte dem fra SD-kortet på TTC450's display.</p>
+<ol class="steps">
+  <li><b>Filer → Gem G-kode</b> (<kbd>Ctrl</kbd>+<kbd>E</kbd>).</li>
+  <li>Vælg „<b>En separat fil pr. værktøj</b>“ – det er det rigtige til SD-kortet, fordi displayet ikke kender værktøjsskift.</li>
+  <li><span class="k">Gem</span>. Kopiér filerne over på SD-kortet, og start dem en efter en på displayet. Skift fræser og prob Z igen efter hver fil.</li>
+</ol>
+<figure class="half"><img src="bild/12-gcode.jpg"><figcaption>Gem G-kode</figcaption></figure>
+
+<h2>Indstil maskinen</h2>
+<p>Under <b>Rediger → Maskine…</b> vælger du din maskine. Til TTC450 findes færdige profiler:</p>
+<figure class="half"><img src="bild/11-maschine.jpg"><figcaption>Maskineindstillinger</figcaption></figure>
+<table class="wrap">
+  <tr><th>Profil</th><th>Det gør FräsStudio med den</th></tr>
+  <tr><td>TTC450 80 W (standard)</td><td>Små skæredybder, omdrejningstal op til 8.000 o/min, styret af programmet.</td></tr>
+  <tr><td>TTC450 500 W</td><td>Omtrent dobbelt skæredybde, hurtigere tilspænding, op til 12.000 o/min.</td></tr>
+  <tr><td>TTC450 800 W</td><td>Større skæredybder. Omdrejningstallet indstiller du <b>på motorens drejeknap</b> – FräsStudio fortæller dig det rigtige trin ved hver værktøjsbane og hvert værktøjsskift.</td></tr>
+</table>
+<p>Til en anden maskine skriver du selv arbejdsområde (X, Y, Z), effekt, omdrejningsområde og maksimale hastigheder. Værdierne står i vejledningen til din maskine.</p>
+
+<h2>Opskrifter på typiske opgaver</h2>
+<h3>Skær en del ud af en plade</h3>
+<ol class="steps">
+  <li>Tegn eller indlæs figuren.</li>
+  <li>I trin 2 markér figuren → <span class="k">Profil</span>.</li>
+  <li>Side: <b>udvendig</b>. Dybde: <b>materialetykkelse + 0,3 mm</b>. Holdetapper: <b>til</b> (f.eks. 4 stk.).</li>
+  <li>Læg altid en offerplade under.</li>
+  <li>Skær holdetapperne over med en hobbykniv efter fræsningen, og slib dem.</li>
+</ol>
+<h3>Skrift med skarpe hjørner</h3>
+<ol class="steps">
+  <li>Skriv teksten, vælg skrifttype.</li>
+  <li>Trin 2 → markér teksten → <span class="k">V-gravering</span>, værktøj: V-fræser 60° eller 90°.</li>
+  <li>Ved stor skrift: sæt „Maks. dybde“ til f.eks. 3 mm, og vælg en endefræser under „Ryd flade bunde med“.</li>
+</ol>
+<h3>Et hul til en skrue</h3>
+<ol class="steps">
+  <li>Tegn en cirkel med huldiameteren (skriv B og H til højre).</li>
+  <li>Trin 2 → <span class="k">Boring</span>. Er hullet større end fræseren, fræses det spiralformet.</li>
+</ol>
+<h3>Relief ud fra et foto</h3>
+<ol class="steps">
+  <li><span class="k">Billede → 3D</span>, billedtype „Foto eller rendering – AI anslår dybden“.</li>
+  <li>Skriv størrelse og dybde (f.eks. 5 mm), „Opret værktøjsbaner med det samme“ til.</li>
+  <li>Rækkefølge: 3D-skrubning (endefræser 3,175 mm) → 3D-finfræsning (kuglefræser) → evt. 3D-rest (konisk kuglefræser R0,25).</li>
+</ol>
+<h3>Planfræs offerpladen</h3>
+<ol class="steps">
+  <li>Emne = offerpladens størrelse.</li>
+  <li>Trin 2 → <span class="k">Planfræsning</span> (kræver ingen markering), afvirkning 0,3–0,5 mm, så bred en fræser som muligt.</li>
+</ol>
+
+<h2>Gem og filer</h2>
+<ul>
+  <li><b>Gem projekt</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) gemmer alt – tegning, værktøjsbaner, værktøjer, emne – i én fil med endelsen <b>.fsp</b>.</li>
+  <li>FräsStudio husker desuden automatisk dit aktuelle projekt. Ved næste start er det der igen. Gem alligevel altid vigtige projekter som fil.</li>
+  <li><b>G-kode</b> (<b>.nc</b>, <b>.gcode</b>, <b>.tap</b>) er filen til maskinen.</li>
+  <li><b>Gem tegning som SVG</b> udlæser tegningen til andre programmer.</li>
+</ul>
+
+<h2>Tastatur</h2>
+<table>
+  <tr><th>Tast</th><th>Virkning</th></tr>
+  <tr><td>V R L Q K P S T M</td><td>Markér, omform, linje, rektangel, cirkel, polygon, stjerne, tekst, mål</td></tr>
+  <tr><td>1 2 3 4</td><td>Skift arbejdstrin</td></tr>
+  <tr><td>Enter · Backspace · Esc</td><td>Afslut linje · fjern sidste punkt · annullér</td></tr>
+  <tr><td>Piletaster</td><td>Flyt markering (Shift 10 mm, Alt 0,1 mm) · i trin 4: kør maskinen</td></tr>
+  <tr><td>PgUp / PgDn</td><td>I trin 4: Z op / ned</td></tr>
+  <tr><td>Hold mellemrumstasten nede</td><td>Panorér visningen</td></tr>
+  <tr><td>Ctrl + musehjul</td><td>Zoom</td></tr>
+  <tr><td>F · G · C</td><td>Vis alt · fastgør til gitter til/fra · kamerabillede til/fra</td></tr>
+  <tr><td>Delete</td><td>Slet markering</td></tr>
+  <tr><td>Ctrl+Z / Ctrl+Y</td><td>Fortryd / gentag</td></tr>
+  <tr><td>Ctrl+C / V / D / A</td><td>Kopiér / indsæt / duplikér / vælg alt</td></tr>
+  <tr><td>Ctrl+S / O / E / I</td><td>Gem / åbn / gem G-kode / importér</td></tr>
+  <tr><td>F1</td><td>Kort vejledning</td></tr>
+</table>
+
+<h2>Hjælp ved problemer</h2>
+<table class="wrap">
+  <tr><th>Problem</th><th>Løsning</th></tr>
+  <tr><td>Maskinen vises ikke i listen</td><td>Er maskinen tændt (strømforsyning!)? Prøv et andet USB-kabel – nogle kabler kan kun lade. Installér <b>CH340-driveren</b> på Windows. Luk Candle, UGS eller LaserGRBL.</td></tr>
+  <tr><td>Forbundet, men intet svar</td><td>Sluk og tænd maskinen, og forbind igen. Konsollen viser, hvad der er modtaget.</td></tr>
+  <tr><td>Tilstand „Alarm“</td><td>Klik på <span class="k">Lås op</span>. Kommer alarmen igen: kør <span class="k">Referencekørsel</span>, eller kontrollér, om en endestopkontakt er udløst.</td></tr>
+  <tr><td>Delen er fræset forskudt</td><td>Nulpunktet passer ikke til hjørnet under „Opsæt emne“. De skal være ens.</td></tr>
+  <tr><td>Fræseren fræser i luften eller for dybt</td><td>Prob Z igen. Sæt Z igen efter hvert fræserskift. Mål materialetykkelsen.</td></tr>
+  <tr><td>Dele for store / for små</td><td>Kontrollér fræserens diameter i værktøjsbiblioteket. Ved profil: kontrollér siden (udvendig/indvendig).</td></tr>
+  <tr><td>Fræseren knækker eller brænder</td><td>Skæredybde eller tilspænding for høj, forkert omdrejningstal. Vælg det rigtige materiale, sænk evt. skæredataene manuelt.</td></tr>
+  <tr><td>„Prøveperioden er udløbet“</td><td>Køb en licens, og indtast nøglen under <b>Program → Licens …</b>.</td></tr>
+  <tr><td>„Licensen skal kontrolleres online“</td><td>Forbind kort computeren til internettet, og klik på <span class="k">Kontrollér nu</span>.</td></tr>
+</table>
+<p>Kommer du ikke videre, så send os en e-mail – helst med et skærmbillede og din programversion (står i licensvinduet).</p>
+
+<h2>Sikkerhed</h2>
+<div class="warn">En CNC-fræser kan forårsage alvorlige skader. FräsStudio beregner banerne ud fra dine indtastninger – om de passer til din maskine, din fræser og dit materiale, skal du selv kontrollere før hver kørsel.</div>
+<ul>
+  <li>Bær <b>beskyttelsesbriller</b> og ved larmende motorer <b>høreværn</b>.</li>
+  <li>Fræs <b>aldrig uden opsyn</b>. Nødstop eller afbryder skal altid være inden for rækkevidde.</li>
+  <li>Hold hænder, hår, tøj og smykker væk fra den roterende fræser.</li>
+  <li><b>Spænd emnet godt fast</b>; opspænding uden for værktøjsbanerne.</li>
+  <li>Brug <b>udsugning</b> – træ- og plaststøv er sundhedsskadeligt.</li>
+  <li>Kontrollér hvert job i <b>3D-visningen</b> først. Lav i tvivlstilfælde et prøvestykke i billigt materiale.</li>
+  <li>Vejledningen til din maskine går altid forud.</li>
+</ul>
