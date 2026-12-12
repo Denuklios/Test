@@ -160,12 +160,33 @@ const LINKS = {
     const ok = !mobile && has(mine);
     const others = Object.keys(FILES).filter((o) => o !== os || mobile)
       .map((o) => has(FILES[o](p)) ? `<a href="${DL + FILES[o](p)}" download>${OSN[o]}</a>` : `<span>${OSN[o]} (${esc(L.soon)})</span>`).join(' ');
-    dialog(`<h3>${esc(fmt(L.dlTitle, name))}</h3><p>${esc(L.dlFree)}</p>`
+    const dlg = dialog(`<h3>${esc(fmt(L.dlTitle, name))}</h3><p>${esc(L.dlFree)}</p>`
       + (mobile ? `<p class="wfh">${esc(L.mobile)}</p>`
         : ok ? `<a class="wfb" href="${DL + mine}" download>${esc(fmt(L.dlBtn, OSN[os]))}</a><p class="wfh">${esc(L.hint[os])}</p>`
           : '')
       + `<p class="oth">${esc(mobile ? L.otherM : L.other)} ${others}</p>`);
-    if (ok && auto !== false) setTimeout(() => { location.href = DL + mine; }, 350);
+    const counted = {};
+    const count = (o) => { if (!counted[o]) { counted[o] = 1; track(p, o); } };
+    dlg.addEventListener('click', (e) => { const a = e.target.closest('a[download]'); if (a) count(Object.keys(FILES).find((o) => a.getAttribute('href') === DL + FILES[o](p)) || ''); });
+    if (ok && auto !== false) setTimeout(() => { count(os); location.href = DL + mine; }, 350);
+  }
+
+  // Download zählen (für die Übersicht im Admin): nur Programm, System, Land und Sprache – keine IP, kein Cookie.
+  const TZ = { 'Europe/Berlin': 'DE', 'Europe/Busingen': 'DE', 'Europe/Vienna': 'AT', 'Europe/Zurich': 'CH', 'Europe/Copenhagen': 'DK', 'Europe/Oslo': 'NO',
+    'Europe/Stockholm': 'SE', 'Europe/Helsinki': 'FI', 'Europe/Amsterdam': 'NL', 'Europe/Brussels': 'BE', 'Europe/Luxembourg': 'LU', 'Europe/Paris': 'FR',
+    'Europe/London': 'GB', 'Europe/Dublin': 'IE', 'Europe/Madrid': 'ES', 'Europe/Lisbon': 'PT', 'Europe/Rome': 'IT', 'Europe/Warsaw': 'PL', 'Europe/Prague': 'CZ',
+    'Europe/Bratislava': 'SK', 'Europe/Budapest': 'HU', 'Europe/Ljubljana': 'SI', 'Europe/Zagreb': 'HR', 'Europe/Bucharest': 'RO', 'Europe/Sofia': 'BG',
+    'Europe/Athens': 'GR', 'Europe/Tallinn': 'EE', 'Europe/Riga': 'LV', 'Europe/Vilnius': 'LT', 'Europe/Malta': 'MT', 'Asia/Nicosia': 'CY', 'Europe/Vaduz': 'LI' };
+  function visitorCountry() {
+    let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* */ }
+    if (TZ[tz]) return TZ[tz];
+    for (const l of navigator.languages || [navigator.language || '']) { const m = /^[a-z]{2,3}-([A-Z]{2})\b/i.exec(l || ''); if (m) return m[1].toUpperCase(); }
+    return '';
+  }
+  function track(p, o) {
+    const body = JSON.stringify({ product: p, os: o, country: visitorCountry(), lang });
+    try { if (navigator.sendBeacon && navigator.sendBeacon(ROOT + 'lizenz/api/dl', body)) return; } catch (e) { /* */ }
+    fetch(ROOT + 'lizenz/api/dl', { method: 'POST', body, keepalive: true }).catch(() => {});
   }
 
   function chooser() {

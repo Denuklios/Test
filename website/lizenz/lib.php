@@ -126,6 +126,15 @@ function lic_tables($db) {
         ip VARCHAR(64) NOT NULL DEFAULT '',
         INDEX idx_key (lkey), INDEX idx_at (at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->query("CREATE TABLE IF NOT EXISTS lic_downloads (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        at BIGINT NOT NULL,
+        product VARCHAR(16) NOT NULL,
+        os VARCHAR(8) NOT NULL DEFAULT '',
+        country CHAR(2) NOT NULL DEFAULT '',
+        lang VARCHAR(4) NOT NULL DEFAULT '',
+        INDEX idx_at (at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->query("CREATE TABLE IF NOT EXISTS lic_log (
         id INT AUTO_INCREMENT PRIMARY KEY,
         at BIGINT NOT NULL,
@@ -487,6 +496,40 @@ function lic_ack($b, $ip = '') {
     lic_q('INSERT INTO lic_acks (at, client_at, product, version, text_version, lang, lkey, machine, install, status, dont_show, ip) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
         'iissssssssis', lic_now(), (int)($b['at'] ?? 0), $product, $c('version', 30), $tv, $c('lang', 4), $key, $c('machine', 128), $c('install', 40), $c('status', 20), !empty($b['dontShow']) ? 1 : 0, $ip);
     return ['ok' => true, 'id' => lic_db()->insert_id];
+}
+
+/** Download von der Verkaufsseite zählen – ohne IP-Adresse, nur Programm, System, Land (vom Browser geschätzt), Sprache. */
+function lic_download($b) {
+    $c = fn($k) => strtolower(trim((string)($b[$k] ?? '')));
+    $product = $c('product');
+    if (!isset(LIC_PRODUCTS[$product])) return ['ok' => false, 'error' => 'product'];
+    $os = in_array($c('os'), ['win', 'mac', 'linux'], true) ? $c('os') : '';
+    $country = preg_match('/^[a-z]{2}$/', $c('country')) ? strtoupper($c('country')) : '';
+    $lang = preg_match('/^[a-z]{2}$/', $c('lang')) ? $c('lang') : '';
+    // grober Schutz gegen Zählerei durch Skripte: höchstens 500 Downloads je Stunde insgesamt
+    $n = lic_one('SELECT COUNT(*) c FROM lic_downloads WHERE at > ?', 'i', lic_now() - 3600000);
+    if ($n && (int)$n['c'] >= 500) return ['ok' => false, 'error' => 'rate'];
+    lic_q('INSERT INTO lic_downloads (at, product, os, country, lang) VALUES (?,?,?,?,?)', 'issss', lic_now(), $product, $os, $country, $lang);
+    return ['ok' => true];
+}
+
+/** Zahlen für die Übersicht im Admin: Downloads und Programmstarts */
+function lic_usage_stats($days = 0) {
+    $since = $days > 0 ? lic_now() - $days * LIC_DAY : 0;
+    $dl = lic_q('SELECT product, COUNT(*) n FROM lic_downloads WHERE at >= ? GROUP BY product', 'i', $since);
+    $dlCountry = lic_q("SELECT country, COUNT(*) n FROM lic_downloads WHERE at >= ? GROUP BY country ORDER BY n DESC", 'i', $since);
+    $dlOs = lic_q('SELECT os, COUNT(*) n FROM lic_downloads WHERE at >= ? GROUP BY os ORDER BY n DESC', 'i', $since);
+    $dlMonth = lic_q("SELECT DATE_FORMAT(FROM_UNIXTIME(at DIV 1000), '%Y-%m') m, product, COUNT(*) n FROM lic_downloads WHERE at >= ? GROUP BY m, product ORDER BY m DESC LIMIT 72", 'i', $since);
+    // Installationen = verschiedene Rechner, die das Programm gestartet und die Sicherheitshinweise bestätigt haben
+    $inst = lic_q("SELECT product, COUNT(DISTINCT IF(machine <> '', machine, install)) n,
+        COUNT(DISTINCT IF(lkey = '' AND status <> 'web', IF(machine <> '', machine, install), NULL)) trial,
+        COUNT(DISTINCT IF(lkey <> '', IF(machine <> '', machine, install), NULL)) licensed,
+        COUNT(DISTINCT IF(status = 'web', IF(machine <> '', machine, install), NULL)) web
+        FROM lic_acks WHERE at >= ? GROUP BY product", 'i', $since);
+    $instLang = lic_q("SELECT lang, COUNT(DISTINCT IF(machine <> '', machine, install)) n FROM lic_acks WHERE at >= ? GROUP BY lang ORDER BY n DESC", 'i', $since);
+    // gekaufte Programme melden sich regelmäßig beim Lizenzserver → Geräte, die im Zeitraum benutzt wurden
+    $used = lic_q('SELECT l.product, COUNT(*) n FROM lic_devices d JOIN lic_licenses l ON l.id = d.license_id WHERE d.last >= ? GROUP BY l.product', 'i', $since);
+    return ['used' => $used, 'downloads' => $dl, 'countries' => $dlCountry, 'os' => $dlOs, 'months' => $dlMonth, 'installs' => $inst, 'installLang' => $instLang];
 }
 
 /** Bestellung bezahlt: Lizenz anlegen, Schlüssel schicken, Bestellung abhaken */

@@ -87,6 +87,8 @@ if ($a !== '') {
             case 'acks':
                 $q = '%' . trim((string)($b['q'] ?? '')) . '%';
                 lic_json(['ok' => true, 'rows' => lic_q('SELECT * FROM lic_acks WHERE lkey LIKE ? OR machine LIKE ? OR install LIKE ? OR ip LIKE ? ORDER BY id DESC LIMIT 300', 'ssss', $q, $q, $q, $q)]);
+            case 'usage':
+                lic_json(['ok' => true] + lic_usage_stats((int)($b['days'] ?? 0)));
             case 'order_paid':
                 $lic = lic_order_paid($b['id'] ?? 0);
                 lic_json(['ok' => true, 'lic' => $lic]);
@@ -185,6 +187,13 @@ pre{background:var(--pan2);border:1px solid var(--line);border-radius:8px;paddin
   </script>
 <?php else: ?>
   <div class="stats" id="stats"></div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:10px"><h2 style="margin:0;flex:1">Downloads &amp; Installationen</h2>
+      <select id="udays"><option value="7">letzte 7 Tage</option><option value="30" selected>letzte 30 Tage</option><option value="365">letztes Jahr</option><option value="0">gesamt</option></select></div>
+    <p class="mut" style="margin-top:-4px">Downloads = Klicks auf „herunterladen“ auf der Website (Land vom Browser geschätzt, ohne IP-Adresse). Installationen = verschiedene Rechner, auf denen das Programm gestartet wurde (Testversion, gekauft oder Browser-Version). „Gekaufte Geräte benutzt“ = Geräte mit Lizenz, die sich im Zeitraum beim Lizenzserver gemeldet haben.</p>
+    <div id="usage"></div>
+  </div>
 
   <div class="card">
     <h2>Bestellungen von der Verkaufsseite</h2>
@@ -293,6 +302,25 @@ pre{background:var(--pan2);border:1px solid var(--line);border-radius:8px;paddin
     } catch (err) { toast(err.message, true); b.disabled = false; }
   };
   orders().catch((e) => toast(e.message, true));
+  async function usage() {
+    const d = await api('usage', { days: +$('#udays').value });
+    const by = (rows) => Object.fromEntries(rows.map((r) => [r.product, r]));
+    const dl = by(d.downloads), ins = by(d.installs), used = by(d.used);
+    let rn = null; try { rn = new Intl.DisplayNames(['de'], { type: 'region' }); } catch (e) { /* */ }
+    const cn = (c) => !c ? 'unbekannt' : (rn ? rn.of(c) : c);
+    const OS = { win: 'Windows', mac: 'Mac', linux: 'Linux', '': 'unbekannt' };
+    const bar = (rows, label, total) => rows.map((r) => `<div class="row" style="gap:8px;margin:3px 0"><span style="width:150px">${esc(label(r))}</span>
+      <span style="flex:1;background:var(--pan2);border-radius:4px;height:10px"><i style="display:block;height:10px;border-radius:4px;background:var(--hot);width:${total ? Math.max(2, Math.round(r.n * 100 / total)) : 0}%"></i></span><b style="width:48px;text-align:right">${r.n}</b></div>`).join('') || '<span class="mut">noch keine</span>';
+    const tot = d.downloads.reduce((a, r) => a + +r.n, 0);
+    $('#usage').innerHTML = `<div class="stats">${Object.keys(P).map((p) => `<div class="stat"><span class="tag ${p}">${P[p]}</span><b>${dl[p] ? dl[p].n : 0}</b><span class="mut">Downloads</span><br>
+      <b>${ins[p] ? ins[p].n : 0}</b><span class="mut">Installationen</span><br><span class="mut" style="font-size:12px">${ins[p] ? `${ins[p].trial} Test · ${ins[p].licensed} gekauft${+ins[p].web ? ' · ' + ins[p].web + ' Browser' : ''}` : ''}</span><br>
+      <b>${used[p] ? used[p].n : 0}</b><span class="mut">gekaufte Geräte benutzt</span></div>`).join('')}</div>
+      <div class="row" style="align-items:flex-start;gap:28px;flex-wrap:wrap"><div style="flex:1;min-width:260px"><h3 style="margin:0 0 6px">Downloads nach Land</h3>${bar(d.countries, (r) => cn(r.country), tot)}</div>
+      <div style="flex:1;min-width:260px"><h3 style="margin:0 0 6px">Downloads nach System</h3>${bar(d.os, (r) => OS[r.os] || r.os, tot)}
+      <h3 style="margin:14px 0 6px">Installationen nach Programmsprache</h3>${bar(d.installLang, (r) => ({ de: 'Deutsch', en: 'Englisch', da: 'Dänisch' }[r.lang] || r.lang || 'unbekannt'), d.installLang.reduce((a, r) => a + +r.n, 0))}</div></div>`;
+  }
+  $('#udays').onchange = () => usage().catch((e) => toast(e.message, true));
+  usage().catch((e) => toast(e.message, true));
   async function acks() {
     const d = await api('acks', { q: $('#aq').value });
     $('#acks').innerHTML = d.rows.map((a) => `<tr><td style="white-space:nowrap">${dt(a.at)}</td><td><span class="tag ${a.product}">${P[a.product] || esc(a.product)}</span><br><span class="mut">${esc(a.version)} · ${esc(a.lang)}</span></td>
