@@ -111,7 +111,9 @@ class TTSEngine:
         try:
             # 使用新的 LlamaModel 类
             self.talker_model = llama.LlamaModel(self.paths["talker_gguf"], n_gpu_layers=-1, use_gpu=llm_use_gpu)
-            self.predictor_model = llama.LlamaModel(self.paths["predictor_gguf"], n_gpu_layers=-1, use_gpu=llm_use_gpu)
+            # JARVIS: RYAN_PRED_GPU=0 -> kleiner Predictor auf dem Prozessor (bei vielen winzigen Schritten oft schneller)
+            pred_gpu = llm_use_gpu and os.environ.get("RYAN_PRED_GPU", "1") != "0"
+            self.predictor_model = llama.LlamaModel(self.paths["predictor_gguf"], n_gpu_layers=-1, use_gpu=pred_gpu)
             
             logger.info("✅ [Engine] GGUF 模型加载完成。")
         except Exception as e:

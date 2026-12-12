@@ -413,6 +413,13 @@ class Mouth:
         self._plock = threading.Lock()
         self.last_end = 0.0
         self.last_play_start = 0.0
+        self.rtf = 1.0                   # Rechenzeit / Sprechdauer (gleitend gemessen, gemerkt)
+        try:
+            self.rtf = max(0.2, min(5.0, float((config.DATA / "stimme_tempo.txt").read_text().strip())))
+        except Exception:  # noqa: BLE001
+            pass
+        self.s_pro_zeichen = 0.075       # Sprechdauer je Buchstabe (gleitend gemessen)
+        self.offen_zeichen = 0           # noch nicht gerechneter Text
         self.out_device = _find_device(config.get("LAUTSPRECHER"), output=True)
         threading.Thread(target=self.voice.load, daemon=True).start()
         threading.Thread(target=self._synth_loop, daemon=True).start()
@@ -432,6 +439,7 @@ class Mouth:
         for teil in _stuecke(s, erstes):
             with self._plock:
                 self.pending += 1
+                self.offen_zeichen += len(teil)
             self.speaking.set()
             self.texts.put((self.gen, teil))
 
@@ -452,6 +460,7 @@ class Mouth:
                     break
         with self._plock:
             self.pending = 0
+            self.offen_zeichen = 0
         self._done()
 
     def filler(self) -> bool:
@@ -503,6 +512,8 @@ class Mouth:
     def _synth_loop(self) -> None:
         while True:
             gen, s = self.texts.get()
+            with self._plock:
+                self.offen_zeichen = max(0, self.offen_zeichen - len(s))
             if gen != self.gen:
                 continue
             if not self.voice.ready.is_set():
@@ -519,7 +530,15 @@ class Mouth:
                 self._finish_one()
                 continue
             dur = len(audio) / self.voice.sr
-            print(f"  [Stimme {time.time() - t:.1f} s für {dur:.1f} s: {s[:50]}]")
+            rechen = time.time() - t
+            if rechen > 0.3 and dur > 0.3:     # nicht aus dem Zwischenspeicher -> Messung zählt
+                self.rtf = 0.7 * self.rtf + 0.3 * (rechen / dur)
+                self.s_pro_zeichen = 0.8 * self.s_pro_zeichen + 0.2 * (dur / max(1, len(s)))
+                try:
+                    (config.DATA / "stimme_tempo.txt").write_text(f"{self.rtf:.3f}")
+                except OSError:
+                    pass
+            print(f"  [Stimme {rechen:.1f} s für {dur:.1f} s: {s[:50]}]")
             if gen == self.gen:
                 self.audio.put((gen, audio, self.voice.sr))
             else:
@@ -533,6 +552,30 @@ class Mouth:
             if gen != self.gen:
                 self._finish_one()
                 continue
+            # Rechnet die Stimme langsamer als Echtzeit, erst so viel vorrechnen, dass der Rest
+            # während des Sprechens fertig wird – lieber kurz warten als abgehackt sprechen.
+            # Was schon fertig ist, wird am Stück abgespielt (keine Lücke zwischen den Teilen).
+            extra = 0
+            t_warte = time.time()
+            while True:
+                try:
+                    g2, a2, _ = self.audio.get(timeout=0.05)
+                except queue.Empty:
+                    g2 = None
+                if g2 is not None:
+                    if g2 == gen:
+                        audio = np.concatenate([audio, np.zeros(int(sr * 0.08), dtype=np.float32), a2])
+                        extra += 1
+                    else:
+                        self._finish_one()
+                    continue
+                if gen != self.gen:
+                    break
+                with self._plock:
+                    rest_s = self.offen_zeichen * self.s_pro_zeichen
+                noetig = rest_s * max(0.0, self.rtf - 1.0) * 1.1
+                if len(audio) / sr >= noetig or time.time() - t_warte > 20:
+                    break
             self.on_state("speaking")
             self.last_play_start = time.time()
             try:
@@ -558,7 +601,8 @@ class Mouth:
                 sd.wait()
             except Exception as e:  # noqa: BLE001
                 print(f"  [Lautsprecher: {e}]")
-            self._finish_one()
+            for _ in range(1 + extra):
+                self._finish_one()
 
 
 def _find_device(name: str, output: bool):

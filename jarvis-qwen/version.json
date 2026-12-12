@@ -1,6 +1,6 @@
 {
-  "build": 19,
-  "version": "1.6.0",
+  "build": 20,
+  "version": "1.6.1",
   "branch": "claude/wonderful-meitner-63rm82",
-  "notes": "Stimmen-Auswahl im Fenster (9 Stimmen, Standard Eric – klingt deutscher als Ryan), schnelle Stimme jetzt auch auf NVIDIA-Grafikkarten (llama.cpp CUDA)"
+  "notes": "Kein Abhacken mehr: JARVIS rechnet genug vor und spielt am Stück; wählt selbst die schnellste Rechenart (Grafikkarte/Prozessor)"
 }

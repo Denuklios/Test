@@ -82,6 +82,67 @@ def kerne_einstellen(st, sprich) -> None:
         pass
 
 
+MODI = {"alles": ("1", "1"), "talker": ("1", "0"), "prozessor": ("0", "0")}   # (Talker-GPU, Predictor-GPU)
+
+
+def _starte(modell, TTSEngine, modus: str, dec: str):
+    gpu, pred = MODI[modus]
+    os.environ["RYAN_DECODER"] = dec
+    os.environ["RYAN_PRED_GPU"] = pred
+    eng = TTSEngine(model_dir=modell, onnx_provider="CPU", llm_use_gpu=gpu == "1", verbose=False,
+                    subprocess_decoder=False)
+    if not eng.ready:
+        raise RuntimeError(fehlertext())
+    return eng, eng.create_stream()
+
+
+def grafik_modus_waehlen(modell, sprich, TTSEngine):
+    """Mit NVIDIA einmal messen, was am schnellsten ist: alles auf der Grafikkarte, nur der große Teil
+    (Talker) dort und der Predictor auf dem Prozessor, oder alles auf dem Prozessor. Ergebnis wird gemerkt."""
+    dec = next((d for d in DECODER if os.path.exists(os.path.join(modell, d))), DECODER[0])
+    datei = os.path.join(ROOT, "data", "ryan_modus.txt")
+    try:
+        gemerkt = open(datei, encoding="utf-8").read().strip()
+        if gemerkt in MODI:
+            eng, st = _starte(modell, TTSEngine, gemerkt, dec)
+            sprich(st, "Sir.")
+            print(f"Ryan-Dienst: Modus {gemerkt} (gemerkt)", file=sys.stderr)
+            return st
+    except Exception as e:  # noqa: BLE001
+        print(f"Ryan-Dienst: gemerkter Modus geht nicht: {e}", file=sys.stderr)
+    test = "Guten Tag, Sir. Das Wetter ist heute mild, und alle Systeme laufen."
+    best, best_rtf, best_st = None, 1e9, None
+    for modus in MODI:
+        try:
+            eng, st = _starte(modell, TTSEngine, modus, dec)
+            sprich(st, "Sir.")
+            t = time.time()
+            a = sprich(st, test)
+            rtf = (time.time() - t) / max(0.1, len(a) / 24000)
+            print(f"Ryan-Dienst: Modus {modus}: {rtf:.2f}-fache Echtzeit", file=sys.stderr)
+            if rtf < best_rtf:
+                if best_st is not None:
+                    try:
+                        best_st.shutdown()
+                    except Exception:  # noqa: BLE001
+                        pass
+                best, best_rtf, best_st = modus, rtf, st
+            else:
+                try:
+                    st.shutdown()
+                except Exception:  # noqa: BLE001
+                    pass
+        except Exception as e:  # noqa: BLE001
+            print(f"Ryan-Dienst: Modus {modus} geht nicht: {e}", file=sys.stderr)
+    if best:
+        try:
+            open(datei, "w", encoding="utf-8").write(best)
+        except Exception:  # noqa: BLE001
+            pass
+        print(f"Ryan-Dienst: gewählt {best} ({best_rtf:.2f}-fache Echtzeit)", file=sys.stderr)
+    return best_st
+
+
 def main() -> None:
     modell = sys.argv[1]
     sprecher = sys.argv[2] if len(sys.argv) > 2 else "Ryan"
@@ -100,7 +161,9 @@ def main() -> None:
 
     st = None
     gruende = []
-    for dec in DECODER:
+    if os.environ.get("RYAN_GPU") == "1":
+        st = grafik_modus_waehlen(modell, sprich, TTSEngine)
+    for dec in ([] if st else DECODER):
         if not os.path.exists(os.path.join(modell, dec)):
             continue
         os.environ["RYAN_DECODER"] = dec
@@ -123,8 +186,7 @@ def main() -> None:
         _proto.write(("ERR " + " || ".join(gruende or ["kein Decoder gefunden"])).replace("\n", " ")
                      .encode("utf-8", "replace")[:3000] + b"\n")
         sys.exit(1)
-    if os.environ.get("RYAN_GPU") != "1":
-        kerne_einstellen(st, sprich)
+    kerne_einstellen(st, sprich)
     _proto.write(b"OK\n")
     for line in sys.stdin.buffer:
         try:
