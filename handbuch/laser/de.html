@@ -1,0 +1,384 @@
+<h2>Willkommen</h2>
+<p><b>LaserStudio</b> ist ein Programm für Lasergravierer und Laserschneider. Du zeichnest oder lädst dein Motiv, legst fest, was geschnitten und was graviert wird, siehst vorher genau, was gebrannt wird, und steuerst danach den Laser – alles in einem Programm.</p>
+<p>LaserStudio funktioniert mit allen Lasern, die <b>GRBL</b> verstehen: die meisten Diodenlaser und viele CO₂-Laser mit GRBL-Steuerung (z. B. MKS DLC32, GRBL-ESP32, Mecpow X5, Twotrees TTC450 mit Lasermodul). Voreingestellt ist der <b>Mecpow X5</b> (22 W, 600 × 600 mm).</p>
+<div class="note">Laser mit eigener Steuerung (Ruida, Trocen, xTool-Protokoll) verstehen kein GRBL. Für sie speicherst du die Zeichnung als SVG und lädst sie im Programm des Herstellers.</div>
+
+<h3>Was du brauchst</h3>
+<ul>
+  <li>Einen Computer mit <b>Windows 10 oder 11</b>, <b>macOS</b> oder <b>Linux</b>.</li>
+  <li>Einen Laser mit GRBL-Steuerung und das <b>USB-Kabel</b> des Lasers.</li>
+  <li>Eine <b>Laserschutzbrille</b> für die Wellenlänge deines Lasers.</li>
+  <li>Für die Freischaltung einmal eine Internetverbindung. Zum Arbeiten brauchst du kein Internet.</li>
+</ul>
+
+<h3>So arbeitest du mit LaserStudio – die 3 Schritte</h3>
+<table class="wrap">
+  <tr><th>Schritt</th><th>Was du dort machst</th></tr>
+  <tr><td>1 Entwerfen</td><td>Zeichnen, Text schreiben, Zeichnungen und Fotos laden. Jede <b>Farbe</b> ist eine <b>Ebene</b> mit eigener Leistung und Geschwindigkeit.</td></tr>
+  <tr><td>2 Vorschau</td><td>Sehen, was gebrannt wird, wie lange es dauert und ob etwas über den Arbeitsbereich hinausragt.</td></tr>
+  <tr><td>3 Lasern</td><td>Laser verbinden, Position festlegen, Rahmen abfahren, starten.</td></tr>
+</table>
+<div class="tip">Zwischen den Schritten springst du mit den Tasten <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> oder oben mit der Maus.</div>
+
+<h2>Installieren und starten</h2>
+<h3>Windows</h3>
+<ol class="steps">
+  <li>Lade auf der Website die Datei <b>laserstudio-setup.exe</b> herunter.</li>
+  <li>Öffne die Datei mit einem Doppelklick (meist im Ordner <b>Downloads</b>).</li>
+  <li>Zeigt Windows ein blaues Fenster „<b>Der Computer wurde durch Windows geschützt</b>“, klicke auf <span class="k">Weitere Informationen</span> und dann auf <span class="k">Trotzdem ausführen</span>. Das ist bei neuen Programmen kleiner Hersteller normal.</li>
+  <li>Die Installation läuft von allein. Danach findest du <b>LaserStudio</b> im Startmenü und auf dem Desktop.</li>
+</ol>
+<h3>Mac</h3>
+<ol class="steps">
+  <li>Lade <b>laserstudio.dmg</b> herunter und öffne die Datei.</li>
+  <li>Ziehe LaserStudio in den Ordner <b>Programme</b>.</li>
+  <li>Beim ersten Start: mit der rechten Maustaste auf das Programm klicken, <span class="k">Öffnen</span> wählen und noch einmal <span class="k">Öffnen</span> bestätigen.</li>
+</ol>
+<h3>Linux</h3>
+<ol class="steps">
+  <li>Lade <b>laserstudio.AppImage</b> herunter.</li>
+  <li>Rechtsklick auf die Datei → <span class="k">Eigenschaften</span> → „Als Programm ausführen“ einschalten.</li>
+  <li>Mit Doppelklick starten.</li>
+</ol>
+
+<h3>Der erste Start</h3>
+<p>Beim ersten Start fragt LaserStudio nach dem Lizenzschlüssel (siehe nächstes Kapitel). Danach erscheint das Willkommensfenster:</p>
+<figure class="half"><img src="bild/01-willkommen.jpg"><figcaption>Das Willkommensfenster</figcaption></figure>
+<ul>
+  <li><span class="k">Maschine einstellen</span> – <b>als Erstes machen</b>: Größe und Leistung deines Lasers eintragen (siehe Kapitel „Laser einstellen“).</li>
+  <li><span class="k">Beispiel ansehen</span> – lädt einen fertigen Untersetzer mit Gravur und Ausschnitt.</li>
+  <li><span class="k">Leeres Projekt</span> – du fängst neu an.</li>
+</ul>
+<p>Das Fenster kannst du jederzeit wieder öffnen über <b>Hilfe → Startbildschirm</b>.</p>
+
+<h2>Testversion und Lizenz</h2>
+<h3>14 Tage kostenlos testen</h3>
+<p>Nach der Installation kannst du LaserStudio <b>14 Tage lang mit allen Funktionen</b> testen – ohne Anmeldung und ohne Zahlungsdaten. Einmal am Tag erscheint beim Start dieses Fenster. Klicke auf <span class="k">Weiter testen</span>, um weiterzuarbeiten.</p>
+<figure class="small"><img src="bild/lizenz-test.jpg"><figcaption>Lizenzfenster während der Testzeit</figcaption></figure>
+<p>Nach 14 Tagen startet das Programm nur noch mit einem Lizenzschlüssel. Deine Projekte bleiben erhalten.</p>
+
+<h3>Lizenzschlüssel eingeben</h3>
+<p>Nach dem Kauf bekommst du deinen Lizenzschlüssel per E-Mail. Er sieht so aus: <b>LSR-7K2QX-M9D4T-HB3WN-R8P6C</b>.</p>
+<ol class="steps">
+  <li>Starte LaserStudio. Wenn das Lizenzfenster nicht von selbst erscheint: oben im Menü <b>Programm → Lizenz …</b></li>
+  <li>Kopiere den Schlüssel aus der E-Mail und füge ihn in das Feld <b>Lizenzschlüssel</b> ein (<kbd>Strg</kbd>+<kbd>V</kbd>).</li>
+  <li>Klicke auf <span class="k">Freischalten</span>. Der Computer muss dafür mit dem Internet verbunden sein.</li>
+  <li>Es erscheint „<b>Freigeschaltet. Vielen Dank!</b>“ und das Programm öffnet sich.</li>
+</ol>
+<figure class="small"><img src="bild/lizenz-ok.jpg"><figcaption>So sieht das Lizenzfenster nach der Freischaltung aus</figcaption></figure>
+
+<h3>Was die Lizenz umfasst</h3>
+<ul>
+  <li><b>Einmal kaufen, dauerhaft nutzen</b> – kein Abo.</li>
+  <li><b>2 Geräte</b>: z. B. der PC am Laser und dein Laptop.</li>
+  <li><b>1 Jahr Updates</b> (neue Versionen) inklusive. Danach läuft deine Version einfach weiter. Wer neue Versionen möchte, kann die Updates um ein Jahr verlängern (Knopf <span class="k">Updates verlängern</span> im Lizenzfenster).</li>
+  <li>Das Programm prüft die Lizenz ab und zu still im Hintergrund. <b>Ohne Internet läuft es bis zu 30 Tage</b> weiter.</li>
+</ul>
+
+<h3>Neuer Computer</h3>
+<ol class="steps">
+  <li>Am alten Computer: <b>Programm → Lizenz …</b> → <span class="k">Dieses Gerät freigeben</span>.</li>
+  <li>Am neuen Computer LaserStudio installieren und den Schlüssel eingeben.</li>
+</ol>
+<div class="note">Der alte Computer ist kaputt und du kommst nicht mehr heran? Schreib uns kurz eine E-Mail mit deinem Schlüssel – wir geben das Gerät frei.</div>
+
+<h3>Computer ohne Internet</h3>
+<ol class="steps">
+  <li>Im Lizenzfenster den Schlüssel eintragen und auf <b>Ohne Internet freischalten</b> klicken.</li>
+  <li>Den angezeigten <b>Gerätecode</b> abschreiben oder kopieren und uns per E-Mail schicken.</li>
+  <li>Du bekommst einen <b>Freischaltcode</b> zurück. Diesen eintragen – fertig.</li>
+</ol>
+
+<h2>Die Oberfläche</h2>
+<figure><img src="bild/02-entwerfen.jpg"><figcaption>LaserStudio mit dem Beispiel-Untersetzer (Schritt 1 Entwerfen)</figcaption></figure>
+<table class="wrap">
+  <tr><th>Bereich</th><th>Wozu</th></tr>
+  <tr><td>Menüleiste (oben)</td><td><b>Datei</b>, <b>Bearbeiten</b> (u. a. Maschine, Materialbibliothek), <b>Anordnen</b>, <b>Werkzeuge</b> (Materialtest, Kamera, Bild einstellen), <b>Ansicht</b>, <b>Hilfe</b>.</td></tr>
+  <tr><td>Knopfleiste darunter</td><td>Neu, Öffnen, Speichern, Rückgängig, die Schritte 1 · 2 · 3, Alles zeigen, Kamera, Materialtest, G-Code speichern und ganz rechts <span class="k">▶ Lasern</span>.</td></tr>
+  <tr><td>DE · EN · DA</td><td>Sprache umschalten.</td></tr>
+  <tr><td>Farbpalette (über der Zeichenfläche)</td><td>Jede Farbe ist eine Ebene. Klick auf eine Farbe legt die ausgewählten Objekte in diese Ebene.</td></tr>
+  <tr><td>Werkzeugleiste (links)</td><td>Auswahl, Umformen, Text, Zeichnen, Importieren, Messen, Materialtest, Kamera.</td></tr>
+  <tr><td>Zeichenfläche (Mitte)</td><td>Das helle Feld ist der <b>Arbeitsbereich</b> deines Lasers, die Zahlen am Rand sind Millimeter.</td></tr>
+  <tr><td>Seitenleiste (rechts)</td><td>Ebenen, Einstellungen der gewählten Ebene, Eigenschaften des Objekts, Liste der Objekte.</td></tr>
+  <tr><td>Statuszeile (unten)</td><td>Hinweise, <b>Materialstärke</b> (wichtig für die Kamera), Raster fangen, Mausposition.</td></tr>
+</table>
+<h3>Ansicht verschieben und zoomen</h3>
+<ul>
+  <li><b>Zoomen:</b> <kbd>Strg</kbd> gedrückt halten und am Mausrad drehen – oder zwei Finger spreizen.</li>
+  <li><b>Verschieben:</b> Mausrad drehen, mit zwei Fingern wischen oder <kbd>Leertaste</kbd> halten und die Maus bewegen.</li>
+  <li><b>Alles zeigen:</b> Taste <kbd>F</kbd>.</li>
+</ul>
+
+<h2>Ebenen: Farbe = Einstellung</h2>
+<p>Das Wichtigste an LaserStudio: <b>Jede Farbe ist eine Ebene.</b> Alles in derselben Farbe wird mit denselben Werten gelasert. So kannst du z. B. in Rot ausschneiden und in Blau gravieren.</p>
+<figure class="small"><img src="bild/02b-ebenen.jpg"><figcaption>Rechts oben: Ebenen und die Einstellungen der gewählten Ebene</figcaption></figure>
+<h3>Objekte einer Ebene zuordnen</h3>
+<ol class="steps">
+  <li>Objekt(e) auswählen.</li>
+  <li>Oben in der Farbpalette auf eine Farbe klicken. Die Objekte nehmen die Farbe an und gehören jetzt zu dieser Ebene.</li>
+  <li>Ist nichts ausgewählt, kommen neue Objekte in die angeklickte Farbe.</li>
+</ol>
+<h3>Die Modi einer Ebene</h3>
+<table class="wrap">
+  <tr><th>Modus</th><th>Wofür</th></tr>
+  <tr><td>Linie</td><td><b>Schneiden oder Ritzen</b> genau auf der Linie. Innere Formen werden vor äußeren geschnitten, damit nichts verrutscht.</td></tr>
+  <tr><td>Füllen</td><td><b>Flächen gravieren</b>, Zeile für Zeile (z. B. Schrift, Logos).</td></tr>
+  <tr><td>Versatzfüllung</td><td>Füllt mit Umrisslinien von außen nach innen – gut für schmale Formen.</td></tr>
+  <tr><td>Bild</td><td><b>Fotos und Graustufenbilder</b> Pixel für Pixel gravieren.</td></tr>
+</table>
+<h3>Die Einstellungen einer Ebene</h3>
+<table class="wrap">
+  <tr><th>Feld</th><th>Bedeutung</th></tr>
+  <tr><td>Geschwindigkeit</td><td>Wie schnell der Laserkopf fährt (mm/min). Langsamer = dunkler bzw. tiefer.</td></tr>
+  <tr><td>Leistung</td><td>Laserleistung in %. Mehr = dunkler bzw. tiefer.</td></tr>
+  <tr><td>Durchgänge</td><td>Wie oft die Ebene gelasert wird. Dickes Material schneidest du lieber in 2–3 Durchgängen.</td></tr>
+  <tr><td>Zeilenabstand</td><td>(Füllen/Bild) Abstand der Zeilen, z. B. 0,1 mm. Darunter steht die Auflösung in DPI.</td></tr>
+  <tr><td>Winkel / Kreuzschraffur</td><td>(Füllen) Richtung der Zeilen; Kreuzschraffur lasert ein zweites Mal um 90° gedreht.</td></tr>
+  <tr><td>Überfahrt</td><td>Der Kopf fährt etwas über die Fläche hinaus, damit die Ränder nicht dunkler werden.</td></tr>
+  <tr><td>Schnittspalt</td><td>(Linie) Gleicht die Breite des Laserstrahls aus, damit Teile genau passen.</td></tr>
+  <tr><td>Haltestege</td><td>(Linie) Kleine Stellen bleiben stehen, damit das Teil nicht herausfällt.</td></tr>
+  <tr><td>Z tiefer je Durchgang</td><td>Bei mehreren Durchgängen fährt der Laser jedes Mal etwas tiefer (nur mit Z-Achse).</td></tr>
+  <tr><td>Luftunterstützung (M8)</td><td>Schaltet die Luftpumpe ein – beim Schneiden fast immer an.</td></tr>
+  <tr><td>in beide Richtungen</td><td>Graviert hin und zurück – doppelt so schnell.</td></tr>
+  <tr><td>feste Leistung (M3)</td><td>Nur für Sonderfälle. Normal (aus) passt GRBL die Leistung an die Geschwindigkeit an, damit Ecken nicht stärker brennen.</td></tr>
+</table>
+<h3>Reihenfolge</h3>
+<p>Ebenen <b>oben in der Liste werden zuerst</b> gelasert. Mit ▲ änderst du die Reihenfolge. Regel: <b>erst gravieren, dann ausschneiden</b>. ◉/○ schließt eine Ebene vom Lasern aus, ●/◌ blendet sie nur aus.</p>
+
+<h2>Materialbibliothek und Materialtest</h2>
+<h3>Startwerte aus der Materialbibliothek</h3>
+<p><b>Bearbeiten → Materialbibliothek</b> (oder <span class="k">Material wählen…</span> in der Ebene) zeigt Startwerte für viele Materialien – umgerechnet auf die Leistung deines Lasers.</p>
+<figure><img src="bild/03-material.jpg"><figcaption>Materialbibliothek</figcaption></figure>
+<ol class="steps">
+  <li>Ebene auswählen (rechts in der Ebenenliste).</li>
+  <li>Materialbibliothek öffnen, Zeile anklicken (z. B. „Sperrholz 3 mm – Schneiden“).</li>
+  <li><span class="k">Auf Ebene anwenden</span>. Geschwindigkeit, Leistung und Durchgänge werden übernommen.</li>
+</ol>
+<div class="warn">Das sind Startwerte. Jedes Holz und jeder Laser ist anders – mach vorher einen Materialtest.</div>
+<div class="tip">Eigene Werte merken: <span class="k">Ebene als eigenes Material speichern…</span></div>
+
+<h3>Materialtest</h3>
+<p>Der Materialtest lasert ein Raster aus kleinen Feldern: nach rechts steigt die <b>Leistung</b>, nach unten sinkt die <b>Geschwindigkeit</b>. Du suchst das schönste Feld aus und übernimmst seine Werte.</p>
+<figure class="half"><img src="bild/04-materialtest.jpg"><figcaption>Materialtest einrichten</figcaption></figure>
+<ol class="steps">
+  <li><b>Werkzeuge → Materialtest</b> oder links <span class="k">Test</span>.</li>
+  <li>Spalten, Zeilen und die Bereiche für Leistung und Geschwindigkeit prüfen. Für Gravur „Füllen“, für Schneidetests „Linie“.</li>
+  <li><span class="k">Erzeugen</span>. Das Raster erscheint auf der Zeichenfläche, beschriftet mit den Werten.</li>
+  <li>Auf einem Reststück lasern (siehe Kapitel „Schritt 3: Lasern“).</li>
+  <li>Das beste Feld aussuchen und die Werte in deine Ebene eintragen.</li>
+</ol>
+
+<h2>Schritt 1: Entwerfen</h2>
+<h3>Zeichnen</h3>
+<table class="wrap">
+  <tr><th>Werkzeug (Taste)</th><th>So geht es</th></tr>
+  <tr><td>Linie <kbd>L</kbd></td><td><b>Linksklick</b> = Eckpunkt, <b>Rechtsklick</b> = Kurvenpunkt. <kbd>Enter</kbd> beendet, Klick auf den ersten Punkt schließt die Form. <kbd>Rücktaste</kbd> nimmt den letzten Punkt weg, <kbd>Esc</kbd> bricht ab.</td></tr>
+  <tr><td>Rechteck <kbd>Q</kbd> / Kreis <kbd>K</kbd></td><td>Mit gedrückter Maustaste aufziehen. Mit <kbd>Umschalt</kbd> Quadrat bzw. genauer Kreis.</td></tr>
+  <tr><td>Vieleck <kbd>P</kbd> / Stern <kbd>S</kbd></td><td>Aufziehen, Ecken bzw. Zacken rechts einstellen.</td></tr>
+  <tr><td>Text <kbd>T</kbd></td><td>Klicken, Text eingeben, Schrift und Größe wählen. <b>Im Bogen</b>: Radius eintragen – z. B. für runde Untersetzer (negativ = Bogen nach unten).</td></tr>
+  <tr><td>Messen <kbd>M</kbd></td><td>Von Punkt zu Punkt ziehen – Abstand und Winkel werden angezeigt.</td></tr>
+</table>
+<h3>Auswählen, verschieben, Größe ändern</h3>
+<ol class="steps">
+  <li><b>Auswahl</b> <kbd>V</kbd>, Objekt anklicken. Mit <kbd>Umschalt</kbd> mehrere.</li>
+  <li><b>Verschieben:</b> ziehen oder Pfeiltasten (1 mm, mit <kbd>Umschalt</kbd> 10 mm, mit <kbd>Alt</kbd> 0,1 mm).</li>
+  <li><b>Größe:</b> an den Griffen ziehen oder rechts B und H eintragen.</li>
+  <li><b>Drehen:</b> am oberen Griff ziehen (mit <kbd>Umschalt</kbd> 15°-Schritte).</li>
+  <li><b>Doppelklick</b> auf Text: Text bearbeiten. Auf ein Bild: Bild einstellen.</li>
+</ol>
+<h3>Mehrfach anordnen und Seriennummern</h3>
+<p><b>Anordnen → Mehrfach anordnen</b> legt Kopien in Spalten und Zeilen mit festem Abstand an. Mit dem Häkchen „<b>Seriennummern</b>“ zählt die letzte Zahl im Text bei jeder Kopie hoch: „Nr. 001“, „Nr. 002“ …</p>
+<h3>Zeichnungen laden</h3>
+<ul>
+  <li><b>SVG oder DXF:</b> <b>Datei → Zeichnung importieren</b>. Die Farben aus der Datei werden zu Ebenen.</li>
+  <li><b>Bild nachzeichnen</b> (Logo als PNG/JPG → Linien): <b>Datei → Bild nachzeichnen</b>.</li>
+  <li><b>Zeichnung aus FräsStudio</b>: <b>Datei → Zeichnung aus FräsStudio-Projekt (.fsp)</b>.</li>
+  <li>Dateien lassen sich auch direkt aus dem Explorer auf das Fenster ziehen.</li>
+</ul>
+
+<h3>Fotos gravieren</h3>
+<figure><img src="bild/11-bild.jpg"><figcaption>Ein geladenes Bild liegt in der Ebene „Bild“</figcaption></figure>
+<ol class="steps">
+  <li><b>Datei → Bild zum Gravieren</b> oder links <span class="k">Bild</span> und ein Foto wählen.</li>
+  <li>Größe einstellen (rechts B und H).</li>
+  <li><b>Doppelklick</b> aufs Bild öffnet „Bild einstellen“.</li>
+</ol>
+<figure class="half"><img src="bild/12-bildeinstellen.jpg"><figcaption>Bild einstellen: links das Original, rechts so, wie es gelasert wird</figcaption></figure>
+<table class="wrap">
+  <tr><th>Einstellung</th><th>Bedeutung</th></tr>
+  <tr><td>Rastermodus</td><td><b>Jarvis</b> oder <b>Stucki</b> für Fotos (beste Ergebnisse), <b>Schwelle</b> für reine Schwarz-Weiß-Logos, <b>Graustufen</b> für Holz mit veränderlicher Leistung, dazu Atkinson, Floyd-Steinberg, Raster, Zeitungsdruck, Skizze.</td></tr>
+  <tr><td>Helligkeit, Kontrast, Gamma</td><td>Wie bei der Bildbearbeitung. Holz brennt meist dunkler als erwartet – Helligkeit etwas erhöhen.</td></tr>
+  <tr><td>Schärfen</td><td>Macht Kanten deutlicher.</td></tr>
+  <tr><td>umkehren</td><td>Negativ – für Schiefer, eloxiertes Aluminium und dunkle Materialien, bei denen der Laser hell macht.</td></tr>
+</table>
+<div class="tip">Mit dem Häkchen „gerastert anzeigen“ siehst du schon auf der Zeichenfläche, wie das Bild gebrannt wird.</div>
+
+<h3>Kamera über dem Laser</h3>
+<p>Eine USB-Webcam, fest über dem Laser montiert, zeigt das echte Material unter deiner Zeichnung. So setzt du ein Motiv genau auf ein vorhandenes Teil.</p>
+<ol class="steps">
+  <li>Kamera fest über dem Arbeitsbereich montieren (beim Mecpow X5 etwa 500–700 mm hoch, ein Weitwinkel hilft).</li>
+  <li><b>Werkzeuge → Kamera einrichten</b>. Pappe auf die Auflage legen, Laser verbinden und <span class="k">Marken brennen</span> klicken. Der Laser brennt 4 Kreuze.</li>
+  <li>Im Kamerabild die 4 Kreuzmitten der Reihe nach (1–4) anklicken. Das blaue Raster muss auf dem Arbeitsbereich liegen. Sind die Linien gebogen, die <b>Linsenkorrektur</b> verstellen.</li>
+  <li>Die <b>Kamerahöhe über der Auflage</b> eintragen.</li>
+  <li>Ab jetzt zeigt Taste <kbd>C</kbd> das Kamerabild unter der Zeichnung.</li>
+</ol>
+<div class="note">Trage unten in der Statuszeile die <b>Materialstärke</b> ein. LaserStudio rückt das Kamerabild dann passend zurecht – auch bei dickem Material.</div>
+<p>Weitere Kamera-Funktionen: <b>Werkzeuge → Umriss aus dem Kamerabild erkennen</b> (ein Teil auf die Auflage legen, LaserStudio zeichnet den Umriss nach) und <b>Kamerabild als Bild übernehmen</b>.</p>
+
+<h2>Schritt 2: Vorschau</h2>
+<figure><img src="bild/05-vorschau.jpg"><figcaption>Vorschau mit Laufzeit je Ebene</figcaption></figure>
+<ul>
+  <li>Die Vorschau zeigt, was gebrannt wird – je dunkler, desto mehr Leistung.</li>
+  <li><span class="k">▶ Abspielen</span> zeigt den Ablauf, <span class="k">⏭ Ergebnis</span> sofort das Ende.</li>
+  <li>„<b>Leerfahrten zeigen</b>“ zeigt die Wege mit ausgeschaltetem Laser.</li>
+  <li>Unter <b>Ablauf</b>: alle Ebenen in der Reihenfolge, mit Laufzeit.</li>
+  <li><b>Warnungen</b> erscheinen z. B., wenn der Auftrag über den Arbeitsbereich hinausragt oder eine Ebene schneller ist, als der Laser kann.</li>
+</ul>
+
+<h2>Schritt 3: Lasern</h2>
+<figure><img src="bild/06-lasern.jpg"><figcaption>Schritt 3: rechts Laser, Verfahren, Auftrag und Konsole</figcaption></figure>
+<h3>Sicherheitshinweise</h3>
+<p>Vor der ersten Verbindung zeigt LaserStudio die Sicherheitshinweise. Lies sie, setze das Häkchen und klicke <span class="k">Bestätigen</span>. Du findest sie jederzeit unter <b>Hilfe → Sicherheitshinweise</b>.</p>
+<figure class="half"><img src="bild/07-sicherheit-erst.jpg"><figcaption>Sicherheitshinweise vor der ersten Verbindung</figcaption></figure>
+
+<h3>Laser verbinden</h3>
+<ol class="steps">
+  <li>Laser einschalten und per USB-Kabel anschließen.</li>
+  <li>LightBurn, LaserGRBL und ähnliche Programme schließen – nur ein Programm kann den Laser nutzen.</li>
+  <li>Drücke <kbd>3</kbd> und klicke <span class="k">Verbinden …</span> → <b>USB-Kabel</b> → <span class="k">Verbinden</span>.</li>
+  <li>Den Anschluss des Lasers wählen – meist „<b>USB-SERIAL CH340</b>“ oder „<b>CP210x</b>“.</li>
+  <li><b>Beim ersten Mal:</b> <span class="k">Prüfen</span> klicken. LaserStudio liest die Einstellungen des Lasers, schaltet bei Bedarf den Lasermodus ein und übernimmt Arbeitsbereich, Höchstgeschwindigkeit und S-Max.</li>
+</ol>
+<figure class="half"><img src="bild/08-verbinden.jpg"><figcaption>Verbinden</figcaption></figure>
+
+<h3>Laser bewegen und zielen</h3>
+<ul>
+  <li>Pfeilknöpfe bzw. Pfeiltasten bewegen den Laserkopf um die gewählte Schrittweite.</li>
+  <li><kbd>Alt</kbd> + Klick auf die Zeichenfläche fährt den Laser genau an diese Stelle.</li>
+  <li><span class="k">⌂ Home</span> = Referenzfahrt, <span class="k">Entsperren</span> löst einen Alarm.</li>
+  <li><span class="k">Zielpunkt</span> schaltet den Laser ganz schwach ein, damit du die Position siehst. <span class="k">Testpuls</span> brennt einen kurzen Punkt.</li>
+</ul>
+<div class="warn">Auch der Zielpunkt ist Laserstrahlung – Schutzbrille auf!</div>
+
+<h3>Wo der Auftrag beginnt</h3>
+<table class="wrap">
+  <tr><th>Start</th><th>Bedeutung</th></tr>
+  <tr><td>Arbeitsbereich (absolut)</td><td>Genau dort, wo es auf der Zeichenfläche liegt. Am einfachsten, vor allem mit Kamera.</td></tr>
+  <tr><td>ab aktueller Laserposition</td><td>Du fährst den Laser an die gewünschte Stelle; der <b>Bezugspunkt</b> (z. B. links unten oder Mitte) liegt dann dort.</td></tr>
+  <tr><td>ab Nullpunkt</td><td>Ab dem Punkt, den du mit <span class="k">Nullpunkt hier</span> gesetzt hast. Praktisch für Serien mit Anschlag.</td></tr>
+</table>
+
+<h3>Rahmen abfahren</h3>
+<p>Bevor du startest: <span class="k">▭ Rahmen</span> fährt ein Rechteck um den Auftrag ab, <span class="k">⬠ Umriss</span> den engen Umriss. So siehst du, ob das Motiv auf dem Material liegt. Mit „beim Rahmen schwach lasern“ wird der Weg als Lichtpunkt sichtbar.</p>
+
+<h3>Auftrag starten</h3>
+<ol class="steps">
+  <li><b>Fokus</b> einstellen (Abstand Laser – Material laut Anleitung deines Lasers).</li>
+  <li>Schutzbrille auf, Absaugung an, Luftunterstützung an.</li>
+  <li><span class="k">Projekt senden</span> (oder <span class="k">Datei…</span> für eine G-Code-Datei).</li>
+  <li><span class="k">▶ Start</span>.</li>
+</ol>
+<table class="wrap">
+  <tr><th>Knopf</th><th>Wirkung</th></tr>
+  <tr><td>⏸ Pause</td><td>Hält an, Laser aus. Mit ▶ geht es weiter.</td></tr>
+  <tr><td>■ Stopp</td><td>Bricht ab.</td></tr>
+  <tr><td>Geschwindigkeit −10 / 100 / +10</td><td>Während des Laufs langsamer oder schneller.</td></tr>
+  <tr><td>Leistung −10 / 100 / +10</td><td>Während des Laufs schwächer oder stärker.</td></tr>
+</table>
+
+<h3>Ohne Kabel: G-Code speichern</h3>
+<p><b>Datei → G-Code speichern</b> (<kbd>Strg</kbd>+<kbd>E</kbd>) speichert den Auftrag als <b>.gcode</b>-Datei, z. B. für die SD-Karte oder die WLAN-Oberfläche deines Lasers.</p>
+<p><b>WLAN:</b> Bei Lasern mit ESP32-Steuerung einmal per USB verbinden, <span class="k">WLAN</span> klicken, Name und Passwort deines WLANs eintragen. Danach „WLAN direkt“ mit der IP-Adresse wählen. Für lange Fotogravuren ist USB zuverlässiger.</p>
+
+<h2>Laser einstellen</h2>
+<p><b>Bearbeiten → Maschine…</b>: Hier stellst du deinen Laser ein. Für den Mecpow X5 (22 W) und X5 Pro (33 W) gibt es fertige Profile.</p>
+<figure class="half"><img src="bild/09-maschine.jpg"><figcaption>Maschineneinstellungen</figcaption></figure>
+<table class="wrap">
+  <tr><th>Feld</th><th>Bedeutung</th></tr>
+  <tr><td>Breite X / Tiefe Y</td><td>Arbeitsbereich in mm.</td></tr>
+  <tr><td>Laser</td><td>Optische Leistung in Watt. Die Materialbibliothek rechnet ihre Werte darauf um.</td></tr>
+  <tr><td>S max ($30)</td><td>Höchster Leistungswert der Steuerung, meist 1000. <span class="k">Prüfen</span> liest ihn aus.</td></tr>
+  <tr><td>Max. Geschw., Eilgang, Beschleun.</td><td>Laut Anleitung des Lasers bzw. per „Prüfen“.</td></tr>
+  <tr><td>Art</td><td>Diodenlaser oder CO₂-Laser.</td></tr>
+  <tr><td>Nullpunkt der Maschine</td><td>Die Ecke, an der die Referenzfahrt endet (meist vorne links). Ob es stimmt, zeigt „Rahmen“.</td></tr>
+</table>
+
+<h2>Rezepte für typische Aufgaben</h2>
+<h3>Untersetzer: gravieren und ausschneiden</h3>
+<ol class="steps">
+  <li>Kreis 100 mm zeichnen und in die Ebene <b>Schneiden</b> (Modus Linie) legen.</li>
+  <li>Text mit „Im Bogen“ und ein Motiv in eine zweite Farbe (Modus Füllen) legen.</li>
+  <li>Reihenfolge: Gravur oben, Schneiden unten.</li>
+  <li>Werte aus der Materialbibliothek übernehmen, Vorschau prüfen, Rahmen fahren, lasern.</li>
+</ol>
+<h3>Teile genau passend ausschneiden (Steckverbindungen)</h3>
+<ol class="steps">
+  <li>Ebene im Modus Linie, <b>Schnittspalt</b> eintragen (bei Diodenlasern meist 0,1–0,2 mm – mit einem Testteil ermitteln).</li>
+  <li>Bei vielen kleinen Teilen <b>Haltestege</b> setzen.</li>
+</ol>
+<h3>Namensschilder mit fortlaufender Nummer</h3>
+<ol class="steps">
+  <li>Ein Schild mit dem Text „Nr. 001“ anlegen.</li>
+  <li><b>Anordnen → Mehrfach anordnen</b>, Spalten und Zeilen eintragen, „Seriennummern“ an.</li>
+</ol>
+<h3>Foto auf Holz</h3>
+<ol class="steps">
+  <li>Foto laden, auf Größe bringen.</li>
+  <li>Doppelklick → Rastermodus <b>Jarvis</b>, Helligkeit etwas höher.</li>
+  <li>Ebene „Bild“: Zeilenabstand 0,1 mm, Werte aus der Materialbibliothek („Foto“).</li>
+  <li>Erst ein kleines Probestück lasern.</li>
+</ol>
+
+<h2>Speichern und Dateien</h2>
+<table class="wrap">
+  <tr><th>Datei</th><th>Inhalt</th></tr>
+  <tr><td>.lsp</td><td>LaserStudio-Projekt (Zeichnung, Ebenen, Bilder). Speichern mit <kbd>Strg</kbd>+<kbd>S</kbd>.</td></tr>
+  <tr><td>.gcode / .nc</td><td>Auftrag für den Laser.</td></tr>
+  <tr><td>.svg</td><td>Zeichnung mit Ebenenfarben – für andere Programme (z. B. LightBurn).</td></tr>
+  <tr><td>.fsp</td><td>FräsStudio-Projekt (nur die Zeichnung wird übernommen).</td></tr>
+</table>
+<p>LaserStudio merkt sich außerdem automatisch dein aktuelles Projekt. Wichtige Projekte trotzdem immer als Datei speichern.</p>
+
+<h2>Tastatur</h2>
+<table>
+  <tr><th>Taste</th><th>Wirkung</th></tr>
+  <tr><td>V R L Q K P S T M</td><td>Auswahl, Umformen, Linie, Rechteck, Kreis, Vieleck, Stern, Text, Messen</td></tr>
+  <tr><td>1 2 3</td><td>Arbeitsschritt wechseln</td></tr>
+  <tr><td>F · G · C</td><td>Alles zeigen · Raster fangen · Kamerabild ein/aus</td></tr>
+  <tr><td>Pfeiltasten</td><td>Auswahl verschieben (Umschalt 10 mm, Alt 0,1 mm) · in „Lasern“: Laser verfahren</td></tr>
+  <tr><td>Alt + Klick</td><td>In „Lasern“: Laser an diese Stelle fahren</td></tr>
+  <tr><td>Leertaste halten</td><td>Ansicht verschieben</td></tr>
+  <tr><td>Strg + Mausrad</td><td>Zoomen</td></tr>
+  <tr><td>Doppelklick</td><td>Text bearbeiten · Bild einstellen · in der Ebenenliste: alle Objekte der Ebene wählen</td></tr>
+  <tr><td>Strg+Z / Strg+Y</td><td>Rückgängig / Wiederholen</td></tr>
+  <tr><td>Strg+C / V / D / A</td><td>Kopieren / Einfügen / Duplizieren / Alles</td></tr>
+  <tr><td>Strg+S / O / E / I</td><td>Speichern / Öffnen / G-Code / Importieren</td></tr>
+  <tr><td>F1</td><td>Kurzanleitung</td></tr>
+</table>
+
+<h2>Hilfe bei Problemen</h2>
+<table class="wrap">
+  <tr><th>Problem</th><th>Lösung</th></tr>
+  <tr><td>Laser erscheint nicht in der Liste</td><td>Laser eingeschaltet? Anderes USB-Kabel (manche laden nur). Unter Windows den <b>CH340-</b> bzw. <b>CP210x-Treiber</b> installieren. LightBurn/LaserGRBL schließen.</td></tr>
+  <tr><td>Laser brennt nicht oder nur schwach</td><td><span class="k">Prüfen</span> klicken (Lasermodus, S-Max). Fokus prüfen. Leistung erhöhen oder Geschwindigkeit verringern.</td></tr>
+  <tr><td>Ecken brennen stärker</td><td>„feste Leistung (M3)“ ausschalten. Mit <span class="k">Prüfen</span> den Lasermodus einschalten lassen.</td></tr>
+  <tr><td>Motiv liegt an der falschen Stelle</td><td>Start-Art und Bezugspunkt prüfen. Unter Maschine die Ecke des Nullpunkts prüfen. Vorher „Rahmen“ fahren.</td></tr>
+  <tr><td>Schnitt geht nicht durch</td><td>Mehr Durchgänge, langsamer, Luftunterstützung an, Fokus prüfen, Linse reinigen.</td></tr>
+  <tr><td>Foto zu dunkel</td><td>Helligkeit erhöhen, Leistung senken, Zeilenabstand größer (z. B. 0,12 mm).</td></tr>
+  <tr><td>Kamerabild passt nicht</td><td>Materialstärke unten rechts eintragen. Nach Verstellen der Kamera neu ausrichten.</td></tr>
+  <tr><td>Zustand „Alarm“</td><td><span class="k">Entsperren</span>, dann <span class="k">⌂ Home</span>.</td></tr>
+  <tr><td>„Testzeit abgelaufen“</td><td>Lizenz kaufen und den Schlüssel unter <b>Programm → Lizenz …</b> eingeben.</td></tr>
+</table>
+<p>Kommst du nicht weiter, schreib uns eine E-Mail – am besten mit einem Bildschirmfoto und deiner Programmversion (steht im Lizenzfenster).</p>
+
+<h2>Sicherheit</h2>
+<div class="warn">Laserstrahlung kann die Augen sofort und dauerhaft schädigen – auch reflektiertes Licht. Lasern kann Brände auslösen und giftige Dämpfe erzeugen.</div>
+<ul>
+  <li>Immer eine <b>Laserschutzbrille</b> für die Wellenlänge deines Lasers tragen – auch Zuschauer.</li>
+  <li><b>Nie unbeaufsichtigt</b> lasern. Ein <b>Feuerlöscher</b> gehört griffbereit neben den Laser.</li>
+  <li><b>Absaugung</b> bzw. Lüftung nach draußen einschalten.</li>
+  <li><b>Kein PVC, Vinyl oder Kunstleder</b> lasern – dabei entsteht giftiges, ätzendes Chlorgas.</li>
+  <li>Jeden Auftrag vorher in der <b>Vorschau</b> prüfen und den <b>Rahmen</b> fahren.</li>
+  <li>Die Werte der Materialbibliothek sind Startwerte – vorher einen <b>Materialtest</b> machen.</li>
+  <li>Die Bedienungsanleitung deines Lasers geht immer vor.</li>
+</ul>

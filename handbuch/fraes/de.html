@@ -1,0 +1,422 @@
+<h2>Willkommen</h2>
+<p><b>FräsStudio</b> ist ein Programm für CNC-Fräsen. Du zeichnest darin dein Werkstück, das Programm berechnet die Wege des Fräsers (die <b>Fräsbahnen</b>), zeigt dir das Ergebnis vorher in 3D und steuert danach die Fräse – alles in einem Programm.</p>
+<p>FräsStudio ist auf die <b>Twotrees TTC450</b> abgestimmt, funktioniert aber mit jeder Fräse, die <b>GRBL</b> versteht. Das sind die meisten Hobby-Fräsen mit USB-Anschluss.</p>
+
+<h3>Was du brauchst</h3>
+<ul>
+  <li>Einen Computer mit <b>Windows 10 oder 11</b>, <b>macOS</b> oder <b>Linux</b>.</li>
+  <li>Eine CNC-Fräse mit GRBL-Steuerung und das <b>USB-Kabel</b> der Fräse.</li>
+  <li>Für die Freischaltung einmal eine Internetverbindung. Zum Arbeiten brauchst du kein Internet.</li>
+</ul>
+
+<h3>So arbeitest du mit FräsStudio – die 4 Schritte</h3>
+<p>Oben in der Mitte des Fensters siehst du immer diese vier Schritte. Du gehst sie der Reihe nach durch:</p>
+<table class="wrap">
+  <tr><th>Schritt</th><th>Was du dort machst</th></tr>
+  <tr><td>1 Entwerfen</td><td>Werkstück festlegen (Größe, Stärke, Material). Formen und Text zeichnen oder eine Zeichnung bzw. ein Bild laden.</td></tr>
+  <tr><td>2 Fräsbahnen</td><td>Festlegen, <b>wie</b> gefräst wird: ausschneiden, eine Fläche ausräumen, Schrift gravieren, bohren …</td></tr>
+  <tr><td>3 3D-Vorschau</td><td>Ansehen, wie das Werkstück nach dem Fräsen aussieht, und wie lange es dauert.</td></tr>
+  <tr><td>4 Fräsen</td><td>Fräse verbinden, Nullpunkt setzen, starten.</td></tr>
+</table>
+<div class="tip">Du kannst jederzeit zwischen den Schritten hin- und herspringen – mit der Maus oder mit den Tasten <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd>.</div>
+
+<h2>Installieren und starten</h2>
+<h3>Windows</h3>
+<ol class="steps">
+  <li>Lade auf der Website die Datei <b>fraesstudio-setup.exe</b> herunter.</li>
+  <li>Öffne die Datei mit einem Doppelklick (meist im Ordner <b>Downloads</b>).</li>
+  <li>Zeigt Windows ein blaues Fenster „<b>Der Computer wurde durch Windows geschützt</b>“, klicke auf <span class="k">Weitere Informationen</span> und dann auf <span class="k">Trotzdem ausführen</span>. Das ist bei neuen Programmen kleiner Hersteller normal.</li>
+  <li>Die Installation läuft von allein. Danach findest du <b>FräsStudio</b> im Startmenü und auf dem Desktop.</li>
+</ol>
+<h3>Mac</h3>
+<ol class="steps">
+  <li>Lade <b>fraesstudio.dmg</b> herunter und öffne die Datei.</li>
+  <li>Ziehe FräsStudio in den Ordner <b>Programme</b>.</li>
+  <li>Beim ersten Start: mit der rechten Maustaste auf das Programm klicken, <span class="k">Öffnen</span> wählen und noch einmal <span class="k">Öffnen</span> bestätigen.</li>
+</ol>
+<h3>Linux</h3>
+<ol class="steps">
+  <li>Lade <b>fraesstudio.AppImage</b> herunter.</li>
+  <li>Rechtsklick auf die Datei → <span class="k">Eigenschaften</span> → „Als Programm ausführen“ einschalten.</li>
+  <li>Mit Doppelklick starten.</li>
+</ol>
+
+<h3>Der erste Start</h3>
+<p>Beim ersten Start fragt FräsStudio nach dem Lizenzschlüssel (siehe nächstes Kapitel). Danach erscheint das Willkommensfenster:</p>
+<figure class="half"><img src="bild/01-willkommen.jpg"><figcaption>Das Willkommensfenster</figcaption></figure>
+<ul>
+  <li><span class="k">Neues Projekt</span> – du fängst mit einem leeren Werkstück an.</li>
+  <li><span class="k">Beispiel ansehen</span> – lädt ein fertiges Holzschild mit Schrift. <b>Für den Anfang empfohlen</b>: Daran siehst du alle Schritte.</li>
+  <li><span class="k">Projekt öffnen…</span> – öffnet ein gespeichertes Projekt (Datei mit der Endung <b>.fsp</b>).</li>
+</ul>
+<p>Das Fenster kannst du jederzeit wieder öffnen über <b>Hilfe → Startbildschirm</b>.</p>
+
+<h2>Testversion und Lizenz</h2>
+<h3>14 Tage kostenlos testen</h3>
+<p>Nach der Installation kannst du FräsStudio <b>14 Tage lang mit allen Funktionen</b> testen – ohne Anmeldung und ohne Zahlungsdaten. Einmal am Tag erscheint beim Start dieses Fenster. Klicke auf <span class="k">Weiter testen</span>, um weiterzuarbeiten.</p>
+<figure class="small"><img src="bild/lizenz-test.jpg"><figcaption>Lizenzfenster während der Testzeit</figcaption></figure>
+<p>Nach 14 Tagen startet das Programm nur noch mit einem Lizenzschlüssel. Deine Projekte bleiben erhalten.</p>
+
+<h3>Lizenzschlüssel eingeben</h3>
+<p>Nach dem Kauf bekommst du deinen Lizenzschlüssel per E-Mail. Er sieht so aus: <b>FRS-7K2QX-M9D4T-HB3WN-R8P6C</b>.</p>
+<ol class="steps">
+  <li>Starte FräsStudio. Wenn das Lizenzfenster nicht von selbst erscheint: oben im Menü <b>Programm → Lizenz …</b></li>
+  <li>Kopiere den Schlüssel aus der E-Mail und füge ihn in das Feld <b>Lizenzschlüssel</b> ein (<kbd>Strg</kbd>+<kbd>V</kbd>).</li>
+  <li>Klicke auf <span class="k">Freischalten</span>. Der Computer muss dafür mit dem Internet verbunden sein.</li>
+  <li>Es erscheint „<b>Freigeschaltet. Vielen Dank!</b>“ und das Programm öffnet sich.</li>
+</ol>
+<figure class="small"><img src="bild/lizenz-ok.jpg"><figcaption>So sieht das Lizenzfenster nach der Freischaltung aus</figcaption></figure>
+
+<h3>Was die Lizenz umfasst</h3>
+<ul>
+  <li><b>Einmal kaufen, dauerhaft nutzen</b> – kein Abo.</li>
+  <li><b>2 Geräte</b>: Du kannst FräsStudio z. B. am PC in der Werkstatt und am Laptop nutzen.</li>
+  <li><b>1 Jahr Updates</b> (neue Versionen) inklusive. Danach läuft deine Version einfach weiter. Wer neue Versionen möchte, kann die Updates um ein Jahr verlängern (Knopf <span class="k">Updates verlängern</span> im Lizenzfenster).</li>
+  <li>Das Programm prüft die Lizenz ab und zu still im Hintergrund. <b>Ohne Internet läuft es bis zu 30 Tage</b> weiter.</li>
+</ul>
+
+<h3>Neuer Computer</h3>
+<ol class="steps">
+  <li>Am alten Computer: <b>Programm → Lizenz …</b> → <span class="k">Dieses Gerät freigeben</span>.</li>
+  <li>Am neuen Computer FräsStudio installieren und den Schlüssel eingeben.</li>
+</ol>
+<div class="note">Der alte Computer ist kaputt und du kommst nicht mehr heran? Schreib uns kurz eine E-Mail mit deinem Schlüssel – wir geben das Gerät frei.</div>
+
+<h3>Werkstatt-Computer ohne Internet</h3>
+<ol class="steps">
+  <li>Im Lizenzfenster den Schlüssel eintragen und auf <b>Ohne Internet freischalten</b> klicken.</li>
+  <li>Den angezeigten <b>Gerätecode</b> abschreiben oder kopieren und uns per E-Mail schicken.</li>
+  <li>Du bekommst einen <b>Freischaltcode</b> zurück. Diesen eintragen – fertig.</li>
+</ol>
+
+<h2>Die Oberfläche</h2>
+<figure><img src="bild/02-entwerfen.jpg"><figcaption>FräsStudio mit dem geladenen Beispiel (Schritt 1 Entwerfen)</figcaption></figure>
+<table class="wrap">
+  <tr><th>Bereich</th><th>Wozu</th></tr>
+  <tr><td>Menüleiste (oben links)</td><td><b>Datei</b> (neu, öffnen, speichern, importieren, G-Code), <b>Bearbeiten</b> (rückgängig, kopieren, Werkstück, Werkzeuge, Maschine), <b>Anordnen</b> (ausrichten, spiegeln, verrechnen), <b>Ansicht</b> (zoomen, Raster, Kamera), <b>Hilfe</b>.</td></tr>
+  <tr><td>↶ ↷</td><td>Rückgängig und Wiederholen.</td></tr>
+  <tr><td>1 2 3 4 (oben Mitte)</td><td>Die vier Arbeitsschritte.</td></tr>
+  <tr><td>DE · EN · DA</td><td>Sprache umschalten (Deutsch, Englisch, Dänisch).</td></tr>
+  <tr><td>Werkstück-Knopf (oben rechts)</td><td>Zeigt Größe und Material. Ein Klick öffnet „Werkstück einrichten“.</td></tr>
+  <tr><td>Punkt ganz rechts</td><td>Grau = Fräse nicht verbunden, grün = verbunden.</td></tr>
+  <tr><td>Werkzeugleiste (links)</td><td>Auswählen, Zeichnen, Messen, Importieren, Bild → 3D, Kamera.</td></tr>
+  <tr><td>Zeichenfläche (Mitte)</td><td>Das braune Rechteck ist dein Werkstück. Die Zahlen am Rand sind Millimeter. Der kleine Kreis mit X und Y ist der <b>Nullpunkt</b>.</td></tr>
+  <tr><td>Seitenleiste (rechts)</td><td>Je nach Schritt: Werkstück, Eigenschaften des gewählten Objekts und die Liste aller Objekte – oder die Fräsbahnen, die Simulation bzw. die Maschinensteuerung.</td></tr>
+  <tr><td>Hinweiszeile (unten)</td><td>Erklärt, was das gerade gewählte Werkzeug macht. Ganz unten rechts: Mausposition in mm.</td></tr>
+</table>
+
+<h3>Ansicht verschieben und zoomen</h3>
+<ul>
+  <li><b>Zoomen:</b> <kbd>Strg</kbd> gedrückt halten und am Mausrad drehen – oder auf dem Touchpad zwei Finger spreizen.</li>
+  <li><b>Verschieben:</b> Mausrad drehen, mit zwei Fingern wischen oder die <kbd>Leertaste</kbd> gedrückt halten und die Maus bewegen.</li>
+  <li><b>Alles zeigen:</b> Taste <kbd>F</kbd> oder der Knopf ⤢ unten rechts.</li>
+  <li>Lieber mit dem Mausrad zoomen? <b>Ansicht → Mausrad: Zoom / Verschieben umschalten</b>.</li>
+</ul>
+
+<h2>Schnellstart: das erste Schild</h2>
+<p>Am schnellsten lernst du FräsStudio mit dem Beispiel kennen. Es ist ein Holzschild 200 × 100 mm mit dem Wort „Werkstatt“, zwei Bohrungen und einem Zierrahmen.</p>
+<ol class="steps">
+  <li><b>Hilfe → Startbildschirm</b> → <span class="k">Beispiel ansehen</span>.</li>
+  <li>FräsStudio springt zu <b>2 Fräsbahnen</b>. Rechts stehen vier Fräsbahnen: Gravieren (Zierrahmen), V-Carving (Schrift), Bohrungen und Ausschneiden. Klicke eine an – auf der Zeichenfläche wird sie farbig hervorgehoben.</li>
+  <li>Drücke <kbd>3</kbd> für die <b>3D-Vorschau</b> und dann <span class="k">⏭ Ergebnis</span>. Du siehst das fertige Schild und die Laufzeit (etwa 30 Minuten).</li>
+  <li>Spanne ein Brett (mindestens 220 × 120 × 10 mm, Weichholz) mit einer Opferplatte darunter auf die Fräse.</li>
+  <li>Drücke <kbd>4</kbd> für <b>Fräsen</b>, verbinde die Fräse und setze den Nullpunkt auf die <b>linke untere Ecke</b> des Bretts (genau erklärt im Kapitel „Schritt 4: Fräsen“).</li>
+  <li><span class="k">Aktuelles Projekt laden</span> → <span class="k">▶ Start</span>. Das Programm hält beim Werkzeugwechsel an und sagt dir, welcher Fräser als Nächstes kommt.</li>
+</ol>
+<div class="warn">Bleib während des ganzen Laufs an der Maschine und trage eine Schutzbrille.</div>
+
+<h2>Schritt 1: Entwerfen</h2>
+<h3>Werkstück einrichten</h3>
+<p>Bevor du zeichnest, sagst du FräsStudio, welches Stück Material du fräst. Klicke oben rechts auf den Werkstück-Knopf oder rechts auf <span class="k">Ändern</span>.</p>
+<figure class="half"><img src="bild/03-werkstueck.jpg"><figcaption>Werkstück einrichten</figcaption></figure>
+<table class="wrap">
+  <tr><th>Feld</th><th>Was du einträgst</th></tr>
+  <tr><td>Breite X / Höhe Y</td><td>Größe des Materials in mm (von vorne gesehen: X = links–rechts, Y = vorne–hinten).</td></tr>
+  <tr><td>Materialstärke Z</td><td>Dicke des Materials in mm. <b>Genau nachmessen</b> – beim Ausschneiden fräst FräsStudio bis zu dieser Tiefe.</td></tr>
+  <tr><td>Material</td><td>Weichholz, Hartholz, MDF, Sperrholz, Acryl, PVC, HDPE, Leiterplatte, Aluminium, Messing. Davon hängen Vorschub, Drehzahl und Zustellung ab.</td></tr>
+  <tr><td>Sicherheitshöhe</td><td>So hoch (in mm über dem Material) fährt der Fräser, wenn er von einer Stelle zur nächsten fährt. 5 mm passt fast immer; bei Schraubzwingen höher stellen.</td></tr>
+  <tr><td>Nullpunkt X/Y</td><td>Die Ecke (oder Mitte), auf die du später an der Fräse den Nullpunkt setzt. Üblich: <b>links unten</b>.</td></tr>
+  <tr><td>Nullpunkt Z</td><td><b>Materialoberfläche</b> (empfohlen): Du tastest Z oben auf dem Material an. Alternativ „Tischoberfläche“.</td></tr>
+</table>
+
+<h3>Zeichnen</h3>
+<p>Wähle links ein Werkzeug und zeichne auf der Zeichenfläche. Fertige Objekte erscheinen rechts in der Liste <b>Objekte</b>.</p>
+<table class="wrap">
+  <tr><th>Werkzeug (Taste)</th><th>So geht es</th></tr>
+  <tr><td>Linie <kbd>L</kbd></td><td><b>Linksklick</b> setzt einen Eckpunkt, <b>Rechtsklick</b> einen Kurvenpunkt. <kbd>Enter</kbd> beendet die Linie, ein Klick auf den ersten Punkt schließt die Form. <kbd>Rücktaste</kbd> nimmt den letzten Punkt weg, <kbd>Esc</kbd> bricht ab.</td></tr>
+  <tr><td>Rechteck <kbd>Q</kbd></td><td>Mit gedrückter Maustaste aufziehen. Mit <kbd>Umschalt</kbd> wird es ein Quadrat. Rechts kannst du einen Eckenradius einstellen.</td></tr>
+  <tr><td>Kreis <kbd>K</kbd></td><td>Aufziehen; mit <kbd>Umschalt</kbd> ein genauer Kreis.</td></tr>
+  <tr><td>Vieleck <kbd>P</kbd> / Stern <kbd>S</kbd></td><td>Aufziehen; Anzahl der Ecken bzw. Zacken rechts einstellen.</td></tr>
+  <tr><td>Text <kbd>T</kbd></td><td>Auf die Zeichenfläche klicken, Text eingeben, Schrift (9 Schriften) und Schriftgröße in mm wählen.</td></tr>
+  <tr><td>Messen <kbd>M</kbd></td><td>Von einem Punkt zum anderen ziehen – Abstand und Winkel werden angezeigt.</td></tr>
+</table>
+
+<h3>Objekte auswählen, verschieben, Größe ändern</h3>
+<figure><img src="bild/04-objekt.jpg"><figcaption>Der Text ist ausgewählt: Rechts stehen Lage (X, Y) und Größe (B, H)</figcaption></figure>
+<ol class="steps">
+  <li>Wähle <b>Auswahl</b> <kbd>V</kbd> und klicke ein Objekt an (oder rechts in der Liste). Mit <kbd>Umschalt</kbd> wählst du mehrere.</li>
+  <li><b>Verschieben:</b> mit der Maus ziehen oder mit den Pfeiltasten (1 mm, mit <kbd>Umschalt</kbd> 10 mm, mit <kbd>Alt</kbd> 0,1 mm).</li>
+  <li><b>Größe:</b> an den kleinen Quadraten ziehen – oder rechts <b>B</b> und <b>H</b> genau eintragen. Ist „Seitenverhältnis beibehalten“ an, ändert sich die andere Seite mit.</li>
+  <li><b>Drehen:</b> am Griff oberhalb ziehen (mit <kbd>Umschalt</kbd> in 15°-Schritten) oder rechts den Winkel eintragen.</li>
+  <li><b>Genaue Lage:</b> rechts <b>X</b> und <b>Y</b> eintragen (gemessen vom Nullpunkt).</li>
+</ol>
+<div class="tip"><b>Anordnen → Auf Werkstück zentrieren</b> setzt die Auswahl genau in die Mitte des Materials.</div>
+
+<h3>Punkte bearbeiten (Umformen)</h3>
+<p>Mit <b>Umformen</b> <kbd>R</kbd> verschiebst du einzelne Punkte einer Form. Doppelklick auf eine Linie fügt einen Punkt ein. <kbd>Entf</kbd> löscht den gewählten Punkt. <kbd>Leertaste</kbd> wechselt einen Punkt zwischen Ecke und Kurve. Rechtecke, Kreise und Text wandelst du dafür vorher um: <b>Anordnen → In Kurve umwandeln</b>.</p>
+
+<h3>Das Menü „Anordnen“</h3>
+<table class="wrap">
+  <tr><th>Befehl</th><th>Wirkung</th></tr>
+  <tr><td>Ausrichten</td><td>Mehrere Objekte links, rechts, oben, unten oder mittig zueinander ausrichten.</td></tr>
+  <tr><td>Spiegeln / 90° drehen</td><td>Waagrecht oder senkrecht spiegeln, um 90° drehen.</td></tr>
+  <tr><td>Vereinen</td><td>Mehrere Formen zu einer verschmelzen.</td></tr>
+  <tr><td>Abziehen</td><td>Die oberen Formen aus der ersten herausschneiden.</td></tr>
+  <tr><td>Schnittmenge</td><td>Nur der Teil, in dem sich die Formen überlappen, bleibt.</td></tr>
+  <tr><td>Versatz</td><td>Umriss um einen festen Abstand vergrößern (+) oder verkleinern (−).</td></tr>
+  <tr><td>Mehrfach anordnen</td><td>Kopien in einer Reihe oder im Gitter mit festem Abstand.</td></tr>
+</table>
+
+<h3>Zeichnungen und Bilder laden</h3>
+<ul>
+  <li><b>SVG oder DXF</b> (aus anderen Zeichenprogrammen): <b>Datei → Zeichnung importieren</b> oder den Knopf <b>Import</b> links. Lose Linien aus DXF-Dateien werden automatisch zu geschlossenen Formen verbunden.</li>
+  <li><b>Bild nachzeichnen</b> (PNG, JPG – z. B. ein Logo): <b>Datei → Bild nachzeichnen</b>. FräsStudio macht aus dem Bild Umrisslinien.</li>
+  <li><b>Einfach hineinziehen:</b> Du kannst jede Datei (Bild, SVG, DXF, STL, G-Code, Projekt) direkt aus dem Explorer auf das Fenster ziehen.</li>
+</ul>
+
+<h3>Bild → 3D: ein Relief aus einem Bild</h3>
+<p>Aus einem Schwarz-Weiß-Bild wird ein dreidimensionales Relief: <b>Schwarz wird am tiefsten gefräst, Weiß bleibt stehen, Grautöne liegen dazwischen.</b></p>
+<figure><img src="bild/15-bild3d.jpg"><figcaption>Bild → 3D: links das Bild, rechts die 3D-Vorschau des Reliefs</figcaption></figure>
+<ol class="steps">
+  <li>Links auf <span class="k">Bild → 3D</span> klicken und ein Bild wählen.</li>
+  <li><b>Bildart</b> wählen: „Höhenbild / Graustufen“ für Bilder, bei denen Helligkeit = Höhe bedeutet. „<b>Foto oder Render – KI schätzt die Tiefe</b>“ für normale Fotos (beim ersten Mal wird dafür einmalig ein KI-Modell von etwa 27 MB geladen).</li>
+  <li><b>Breite, Höhe</b> und <b>Tiefe</b> (tiefste Stelle in mm) eintragen.</li>
+  <li>Mit den Reglern <b>Grautöne</b> und <b>Glätten</b> das Relief anpassen; „umkehren“ vertauscht hoch und tief.</li>
+  <li>Häkchen „<b>Fräsbahnen gleich anlegen</b>“ lassen und <span class="k">Erstellen</span> klicken. FräsStudio legt „3D schruppen“ und „3D schlichten“ gleich mit an.</li>
+</ol>
+<p>Ein fertiges 3D-Modell (STL-Datei) lädst du über <b>Datei → 3D-Modell als Relief (STL)</b>.</p>
+
+<h3>Kamera über der Fräse</h3>
+<p>Mit einer USB-Webcam, die fest über der Fräse hängt, siehst du das echte Material unter deiner Zeichnung – praktisch, um ein Motiv genau auf eine bestimmte Stelle zu setzen.</p>
+<ol class="steps">
+  <li>Links auf <span class="k">Kamera</span> klicken und die Kamera wählen.</li>
+  <li>Im Livebild die <b>4 Ecken des eingespannten Werkstücks</b> anklicken: links unten, rechts unten, rechts oben, links oben.</li>
+  <li>Das Bild wird gerade gerückt und liegt unter der Zeichnung. Taste <kbd>C</kbd> blendet es ein und aus.</li>
+</ol>
+<div class="note">Nach jedem neuen Werkstück die 4 Ecken neu anklicken.</div>
+
+<h2>Schritt 2: Fräsbahnen</h2>
+<p>Eine Fräsbahn sagt, <b>was</b> mit einem Objekt passiert und <b>mit welchem Fräser</b>. Ein Objekt kann mehrere Fräsbahnen haben (z. B. erst Schrift gravieren, dann ausschneiden).</p>
+<figure><img src="bild/05-fraesbahnen.jpg"><figcaption>Schritt 2: oben rechts die Bearbeitungen, darunter die Liste der Fräsbahnen und die Einstellungen</figcaption></figure>
+<h3>Eine Fräsbahn anlegen</h3>
+<ol class="steps">
+  <li>Drücke <kbd>2</kbd> oder klicke oben auf <b>2 Fräsbahnen</b>.</li>
+  <li>Klicke auf der Zeichenfläche die Objekte an, die bearbeitet werden sollen (mehrere mit <kbd>Umschalt</kbd>).</li>
+  <li>Klicke rechts auf eine Bearbeitung, z. B. <span class="k">Kontur</span>.</li>
+  <li>Die neue Fräsbahn erscheint in der Liste. Darunter stellst du <b>Werkzeug</b>, <b>Tiefe</b> und die übrigen Werte ein.</li>
+  <li>FräsStudio berechnet die Bahn sofort und zeigt die <b>Dauer</b> an.</li>
+</ol>
+<div class="tip">Du hast ein Objekt vergessen? Objekt auswählen und in der Fräsbahn auf <span class="k">Auswahl übernehmen</span> klicken.</div>
+
+<h3>Die Bearbeitungen</h3>
+<figure><img src="bild/05b-kontur.jpg"><figcaption>Beispiel „Ausschneiden“: Kontur außen mit Haltestegen (die orangen Striche)</figcaption></figure>
+<table class="wrap">
+  <tr><th>Bearbeitung</th><th>Wofür</th><th>Wichtige Einstellungen</th></tr>
+  <tr><td>Kontur</td><td>Teile <b>ausschneiden</b> oder Löcher ausschneiden.</td><td><b>Seite:</b> außen (Teil ausschneiden), innen (Loch), auf der Linie. <b>Haltestege</b> an, damit das Teil nicht herausfällt. <b>Rampe</b> schont den Fräser.</td></tr>
+  <tr><td>Tasche</td><td>Eine <b>Fläche ausräumen</b> (Vertiefung). Inseln wie das Innere eines „O“ bleiben stehen.</td><td>Tiefe, Strategie (Spirale oder Zickzack), Überlappung.</td></tr>
+  <tr><td>V-Carving</td><td><b>Schrift und Ornamente</b> mit dem V-Fräser – mit scharfen Ecken.</td><td>Werkzeug muss ein V-Fräser sein. Max. Tiefe (0 = ohne Grenze); bei Grenze kann ein Schaftfräser die flachen Böden ausräumen.</td></tr>
+  <tr><td>Gravieren</td><td>Genau <b>auf der Linie</b> fräsen (auch offene Linien).</td><td>Tiefe.</td></tr>
+  <tr><td>Bohren</td><td><b>Löcher</b> an Kreisen.</td><td>Mit Bohrer: „Entspänen alle … mm“. Mit Schaftfräser: Das Loch wird spiralförmig gefräst.</td></tr>
+  <tr><td>Planfräsen</td><td>Die <b>ganze Oberfläche</b> eben fräsen (z. B. Opferplatte).</td><td>Abtrag, Überstand am Rand.</td></tr>
+  <tr><td>3D schruppen</td><td>Ein Relief <b>grob vorarbeiten</b>.</td><td>Schaftfräser, Aufmaß (z. B. 0,5 mm bleibt für das Schlichten stehen).</td></tr>
+  <tr><td>3D schlichten</td><td>Das Relief <b>fein nacharbeiten</b>.</td><td>Kugelfräser, Richtung X, Y oder beide (feiner), Überlappung 10–15 %.</td></tr>
+  <tr><td>3D Rest</td><td>Feine Stellen (Haare, Augen, enge Rillen), an die der dicke Fräser nicht kam.</td><td>Kleiner (konischer) Kugelfräser. „Vorheriges Werkzeug“ = der Schlichtfräser.</td></tr>
+</table>
+
+<h3>Schnittwerte</h3>
+<p>Vorschub, Zustellung (wie tief pro Durchgang), Eintauchgeschwindigkeit und Drehzahl berechnet FräsStudio <b>automatisch</b> aus Fräser, Material und Maschine. Willst du einen Wert selbst festlegen, öffne „<b>Schnittwerte (leer = automatisch)</b>“ und trage ihn ein. Ein leeres Feld bedeutet wieder automatisch.</p>
+
+<h3>Werkzeugbibliothek</h3>
+<p>Unter <b>Bearbeiten → Werkzeugbibliothek</b> (oder <span class="k">Werkzeuge…</span> in einer Fräsbahn) stehen alle Fräser. Trage hier deine eigenen Fräser mit ihren echten Maßen ein: <span class="k">+ Neu</span>, dann Name, Art, Durchmesser (Ø), Schneiden und Schneidenlänge.</p>
+<figure><img src="bild/06-werkzeuge.jpg"><figcaption>Werkzeugbibliothek</figcaption></figure>
+<div class="warn">Der Durchmesser muss genau stimmen – sonst werden Teile zu groß oder zu klein.</div>
+
+<h3>Reihenfolge</h3>
+<p>Die Fräsbahnen werden <b>von oben nach unten</b> abgearbeitet. Mit ▲ schiebst du eine Bahn nach oben, mit ✕ löschst du sie, das Häkchen schaltet sie aus. Regel: <b>Ausschneiden immer zuletzt</b> – sonst liegt das Teil beim Gravieren nicht mehr fest.</p>
+
+<h2>Schritt 3: 3D-Vorschau</h2>
+<figure><img src="bild/07-vorschau.jpg"><figcaption>3D-Vorschau mit Laufzeit und Ablauf</figcaption></figure>
+<ul>
+  <li><span class="k">▶ Abspielen</span> zeigt, wie der Fräser das Material abträgt. Der Regler stellt die Geschwindigkeit ein.</li>
+  <li><span class="k">⏭ Ergebnis</span> zeigt sofort das fertige Werkstück. <span class="k">⟲ Neu</span> setzt zurück.</li>
+  <li><b>Drehen:</b> mit der linken Maustaste ziehen. <b>Verschieben:</b> rechte Maustaste oder Leertaste. <b>Zoomen:</b> <kbd>Strg</kbd> + Mausrad. Knöpfe <span class="k">Schräg</span> <span class="k">Oben</span> <span class="k">Vorne</span> für feste Ansichten.</li>
+  <li>Rechts unter <b>Ablauf</b> stehen alle Fräsbahnen mit Dauer und die Zahl der <b>Werkzeugwechsel</b>.</li>
+  <li><b>Warnungen</b> (z. B. „Eilgang im Material“) erscheinen ebenfalls dort. Prüfe sie, bevor du fräst.</li>
+</ul>
+<div class="tip">Blaue Linien sind Fräswege, gelbe Linien senkrechtes Eintauchen, rote Linien Leerfahrten über dem Material.</div>
+
+<h2>Schritt 4: Fräsen</h2>
+<figure><img src="bild/08-fraesen.jpg"><figcaption>Schritt 4: rechts Maschine, Verfahren, Auftrag und Konsole</figcaption></figure>
+
+<h3>Sicherheitshinweise</h3>
+<p>Vor der ersten Verbindung mit der Fräse zeigt FräsStudio die Sicherheitshinweise. Lies sie, setze das Häkchen „Ich habe die Sicherheitshinweise gelesen …“ und klicke <span class="k">Bestätigen</span>. Du findest sie jederzeit wieder unter <b>Hilfe → Sicherheitshinweise</b>.</p>
+<figure class="half"><img src="bild/09-sicherheit-erst.jpg"><figcaption>Sicherheitshinweise vor der ersten Verbindung</figcaption></figure>
+
+<h3>Fräse verbinden</h3>
+<ol class="steps">
+  <li>Fräse einschalten und mit dem USB-Kabel an den Computer anschließen.</li>
+  <li>Andere Fräsprogramme (Candle, UGS, LaserGRBL) schließen – nur ein Programm kann die Fräse gleichzeitig nutzen.</li>
+  <li>Drücke <kbd>4</kbd> und klicke auf <span class="k">Verbinden …</span>.</li>
+  <li><b>USB-Kabel</b> wählen und <span class="k">Verbinden</span> klicken.</li>
+  <li>Es erscheint eine Liste der Anschlüsse. Wähle den der Fräse – meist „<b>USB-SERIAL CH340</b>“ – und klicke <span class="k">Verbinden</span>.</li>
+  <li>Oben rechts wird der Punkt grün, rechts steht der Zustand der Maschine (z. B. „Bereit“).</li>
+</ol>
+<figure class="half"><img src="bild/10-verbinden.jpg"><figcaption>Verbinden: USB-Kabel ist der sicherste Weg</figcaption></figure>
+<div class="note"><b>WLAN:</b> Die TTC450 kann auch per WLAN verbunden werden. Dazu einmal per USB verbinden, auf <span class="k">WLAN</span> klicken, Name und Passwort deines WLANs eintragen und <span class="k">Einrichten</span> klicken. Danach unter „Verbinden …“ „WLAN direkt“ mit der IP-Adresse der Maschine wählen. Für lange Aufträge ist USB zuverlässiger.</div>
+
+<h3>Fräser bewegen (Verfahren)</h3>
+<ul>
+  <li>Mit den Pfeilknöpfen <span class="k">X−</span> <span class="k">X+</span> <span class="k">Y−</span> <span class="k">Y+</span> <span class="k">Z+</span> <span class="k">Z−</span> fährt der Fräser um die gewählte Schrittweite (0,1 / 1 / 10 / 50 mm).</li>
+  <li>Auf der Tastatur: Pfeiltasten für X und Y, <kbd>Bild↑</kbd> / <kbd>Bild↓</kbd> für Z.</li>
+  <li><span class="k">■</span> in der Mitte hält sofort an.</li>
+</ul>
+
+<h3>Nullpunkt setzen</h3>
+<p>Der Nullpunkt sagt der Fräse, wo dein Werkstück liegt. Er muss zu der Ecke passen, die du unter „Werkstück einrichten“ gewählt hast (meist <b>links unten</b>).</p>
+<ol class="steps">
+  <li>Fahre den Fräser mit den Pfeilen genau über die linke untere Ecke des Materials.</li>
+  <li>Klicke <span class="k">X0</span> und <span class="k">Y0</span>.</li>
+  <li><b>Z mit Messplatte:</b> Messplatte auf das Material legen, Klemme an den Fräser, <span class="k">Z antasten…</span> klicken, die Dicke der Messplatte prüfen und <span class="k">Antasten</span> klicken. Die Fräse fährt langsam herunter, bis sie die Platte berührt.</li>
+  <li><b>Z mit Papier (ohne Messplatte):</b> Ein Blatt Papier auf das Material legen. Fräser in 0,1-mm-Schritten absenken, bis das Papier gerade klemmt. Dann <span class="k">Z0</span> klicken.</li>
+</ol>
+<div class="warn">Messplatte und Klemme nach dem Antasten wieder entfernen!</div>
+
+<h3>Auftrag starten</h3>
+<ol class="steps">
+  <li><span class="k">Aktuelles Projekt laden</span> klicken (oder mit <span class="k">Datei…</span> eine G-Code-Datei laden).</li>
+  <li>Prüfe: richtiger Fräser eingespannt, Material fest, Opferplatte darunter, Schutzbrille auf, Absaugung an.</li>
+  <li><span class="k">▶ Start</span> klicken. Der Fortschrittsbalken zeigt, wie weit der Auftrag ist.</li>
+</ol>
+<table class="wrap">
+  <tr><th>Knopf</th><th>Wirkung</th></tr>
+  <tr><td>⏸ Pause</td><td>Hält an. Mit ▶ geht es an derselben Stelle weiter.</td></tr>
+  <tr><td>■ Stopp</td><td>Bricht den Auftrag ab und hält die Maschine an.</td></tr>
+  <tr><td>Vorschub −10 / 100 / +10</td><td>Fräst langsamer oder schneller, während der Auftrag läuft (100 % = wie berechnet).</td></tr>
+  <tr><td>Drehzahl −10 / 100 / +10</td><td>Spindel langsamer oder schneller.</td></tr>
+</table>
+
+<h3>Werkzeugwechsel</h3>
+<p>Braucht der Auftrag einen anderen Fräser, hält FräsStudio an und zeigt, welcher Fräser als Nächstes kommt. Die Maschine bleibt bedienbar:</p>
+<ol class="steps">
+  <li>Fräser wechseln.</li>
+  <li><b>Z neu antasten</b> (der neue Fräser ist anders lang). X und Y <b>nicht</b> neu setzen!</li>
+  <li><span class="k">Weiter fräsen</span> klicken.</li>
+</ol>
+
+<h3>Konsole</h3>
+<p>Unten rechts siehst du, was FräsStudio mit der Fräse austauscht. Hier kannst du auch selbst Befehle senden, z. B. <kbd>$$</kbd> (Einstellungen der Fräse anzeigen). Normalerweise brauchst du die Konsole nicht.</p>
+
+<h2>Ohne Kabel fräsen: G-Code speichern</h2>
+<p>Du kannst die Fräsbahnen auch als Datei speichern und z. B. von der SD-Karte am Display der TTC450 starten.</p>
+<ol class="steps">
+  <li><b>Datei → G-Code speichern</b> (<kbd>Strg</kbd>+<kbd>E</kbd>).</li>
+  <li>Wähle „<b>Je Werkzeug eine eigene Datei</b>“ – das ist für die SD-Karte richtig, weil das Display keinen Werkzeugwechsel kennt.</li>
+  <li><span class="k">Speichern</span>. Die Dateien auf die SD-Karte kopieren und nacheinander am Display starten. Nach jeder Datei Fräser wechseln und Z neu antasten.</li>
+</ol>
+<figure class="half"><img src="bild/12-gcode.jpg"><figcaption>G-Code speichern</figcaption></figure>
+
+<h2>Maschine einstellen</h2>
+<p>Unter <b>Bearbeiten → Maschine…</b> wählst du deine Fräse. Für die TTC450 gibt es fertige Profile:</p>
+<figure class="half"><img src="bild/11-maschine.jpg"><figcaption>Maschineneinstellungen</figcaption></figure>
+<table class="wrap">
+  <tr><th>Profil</th><th>Was FräsStudio daraus macht</th></tr>
+  <tr><td>TTC450 80 W (Standard)</td><td>Kleine Zustellungen, Drehzahl bis 8.000 U/min, vom Programm gesteuert.</td></tr>
+  <tr><td>TTC450 500 W</td><td>Etwa doppelte Zustellung, schnellerer Vorschub, bis 12.000 U/min.</td></tr>
+  <tr><td>TTC450 800 W</td><td>Größere Zustellungen. Die Drehzahl stellst du <b>am Drehregler</b> des Motors ein – FräsStudio sagt dir bei jeder Fräsbahn und beim Werkzeugwechsel die passende Stufe.</td></tr>
+</table>
+<p>Für eine andere Fräse trägst du Arbeitsbereich (X, Y, Z), Leistung, Drehzahlbereich und Höchstgeschwindigkeiten selbst ein. Die Werte findest du in der Anleitung deiner Fräse.</p>
+
+<h2>Rezepte für typische Aufgaben</h2>
+<h3>Ein Teil aus einer Platte ausschneiden</h3>
+<ol class="steps">
+  <li>Form zeichnen oder laden.</li>
+  <li>In Schritt 2 die Form auswählen → <span class="k">Kontur</span>.</li>
+  <li>Seite: <b>außen</b>. Tiefe: <b>Materialstärke + 0,3 mm</b>. Haltestege: <b>an</b> (z. B. 4 Stück).</li>
+  <li>Unbedingt eine Opferplatte unterlegen.</li>
+  <li>Nach dem Fräsen die Haltestege mit einem Cuttermesser durchtrennen und schleifen.</li>
+</ol>
+<h3>Schrift mit scharfen Ecken</h3>
+<ol class="steps">
+  <li>Text schreiben, Schrift wählen.</li>
+  <li>Schritt 2 → Text auswählen → <span class="k">V-Carving</span>, Werkzeug: V-Fräser 60° oder 90°.</li>
+  <li>Bei großer Schrift „Max. Tiefe“ z. B. 3 mm und „Flache Böden ausräumen mit“ einen Schaftfräser wählen.</li>
+</ol>
+<h3>Ein Loch für eine Schraube</h3>
+<ol class="steps">
+  <li>Kreis mit dem Lochdurchmesser zeichnen (rechts B und H eintragen).</li>
+  <li>Schritt 2 → <span class="k">Bohren</span>. Ist das Loch größer als der Fräser, wird es spiralförmig gefräst.</li>
+</ol>
+<h3>Relief aus einem Foto</h3>
+<ol class="steps">
+  <li><span class="k">Bild → 3D</span>, Bildart „Foto oder Render – KI schätzt die Tiefe“.</li>
+  <li>Größe und Tiefe (z. B. 5 mm) eintragen, „Fräsbahnen gleich anlegen“ an.</li>
+  <li>Reihenfolge: 3D schruppen (Schaftfräser 3,175 mm) → 3D schlichten (Kugelfräser) → optional 3D Rest (konischer Kugelfräser R0,25).</li>
+</ol>
+<h3>Opferplatte eben fräsen</h3>
+<ol class="steps">
+  <li>Werkstück = Größe der Opferplatte.</li>
+  <li>Schritt 2 → <span class="k">Planfräsen</span> (braucht keine Auswahl), Abtrag 0,3–0,5 mm, möglichst breiter Fräser.</li>
+</ol>
+
+<h2>Speichern und Dateien</h2>
+<ul>
+  <li><b>Projekt speichern</b> (<kbd>Strg</kbd>+<kbd>S</kbd>) speichert alles – Zeichnung, Fräsbahnen, Werkzeuge, Werkstück – in einer Datei mit der Endung <b>.fsp</b>.</li>
+  <li>FräsStudio merkt sich außerdem automatisch dein aktuelles Projekt. Beim nächsten Start ist es wieder da. Wichtige Projekte trotzdem immer als Datei speichern.</li>
+  <li><b>G-Code</b> (<b>.nc</b>, <b>.gcode</b>, <b>.tap</b>) ist die Datei für die Fräse.</li>
+  <li><b>Zeichnung als SVG speichern</b> gibt die Zeichnung für andere Programme aus.</li>
+</ul>
+
+<h2>Tastatur</h2>
+<table>
+  <tr><th>Taste</th><th>Wirkung</th></tr>
+  <tr><td>V R L Q K P S T M</td><td>Auswahl, Umformen, Linie, Rechteck, Kreis, Vieleck, Stern, Text, Messen</td></tr>
+  <tr><td>1 2 3 4</td><td>Arbeitsschritt wechseln</td></tr>
+  <tr><td>Enter · Rücktaste · Esc</td><td>Linie fertig · letzten Punkt weg · abbrechen</td></tr>
+  <tr><td>Pfeiltasten</td><td>Auswahl verschieben (Umschalt 10 mm, Alt 0,1 mm) · in Schritt 4: Fräse verfahren</td></tr>
+  <tr><td>Bild↑ / Bild↓</td><td>In Schritt 4: Z hoch / runter</td></tr>
+  <tr><td>Leertaste halten</td><td>Ansicht verschieben</td></tr>
+  <tr><td>Strg + Mausrad</td><td>Zoomen</td></tr>
+  <tr><td>F · G · C</td><td>Alles zeigen · Raster fangen ein/aus · Kamerabild ein/aus</td></tr>
+  <tr><td>Entf</td><td>Auswahl löschen</td></tr>
+  <tr><td>Strg+Z / Strg+Y</td><td>Rückgängig / Wiederholen</td></tr>
+  <tr><td>Strg+C / V / D / A</td><td>Kopieren / Einfügen / Duplizieren / Alles auswählen</td></tr>
+  <tr><td>Strg+S / O / E / I</td><td>Speichern / Öffnen / G-Code speichern / Importieren</td></tr>
+  <tr><td>F1</td><td>Kurzanleitung</td></tr>
+</table>
+
+<h2>Hilfe bei Problemen</h2>
+<table class="wrap">
+  <tr><th>Problem</th><th>Lösung</th></tr>
+  <tr><td>Die Fräse erscheint nicht in der Liste</td><td>Fräse eingeschaltet (Netzteil!)? Anderes USB-Kabel probieren – manche Kabel laden nur. Unter Windows den <b>CH340-Treiber</b> installieren. Candle, UGS oder LaserGRBL schließen.</td></tr>
+  <tr><td>Verbunden, aber keine Antwort</td><td>Fräse aus- und wieder einschalten und neu verbinden. Die Konsole zeigt, was empfangen wurde.</td></tr>
+  <tr><td>Zustand „Alarm“</td><td><span class="k">Entsperren</span> klicken. Kommt der Alarm wieder: <span class="k">Referenzfahrt</span> machen bzw. prüfen, ob ein Endschalter ausgelöst hat.</td></tr>
+  <tr><td>Das Teil ist versetzt gefräst</td><td>Nullpunkt passt nicht zur Ecke unter „Werkstück einrichten“. Beide müssen gleich sein.</td></tr>
+  <tr><td>Fräser fräst in die Luft oder zu tief</td><td>Z neu antasten. Nach jedem Fräserwechsel Z neu setzen. Materialstärke nachmessen.</td></tr>
+  <tr><td>Teile zu groß / zu klein</td><td>Durchmesser des Fräsers in der Werkzeugbibliothek prüfen. Bei Kontur die Seite prüfen (außen/innen).</td></tr>
+  <tr><td>Fräser bricht oder brennt</td><td>Zustellung oder Vorschub zu hoch, Drehzahl falsch. Richtiges Material wählen, ggf. Schnittwerte von Hand verringern.</td></tr>
+  <tr><td>„Testzeit abgelaufen“</td><td>Lizenz kaufen und den Schlüssel unter <b>Programm → Lizenz …</b> eingeben.</td></tr>
+  <tr><td>„Die Lizenz muss online geprüft werden“</td><td>Computer kurz mit dem Internet verbinden und <span class="k">Jetzt prüfen</span> klicken.</td></tr>
+</table>
+<p>Kommst du nicht weiter, schreib uns eine E-Mail – am besten mit einem Bildschirmfoto und deiner Programmversion (steht im Lizenzfenster).</p>
+
+<h2>Sicherheit</h2>
+<div class="warn">Eine CNC-Fräse kann schwer verletzen. FräsStudio berechnet die Bahnen aus deinen Eingaben – ob sie zu deiner Maschine, deinem Fräser und deinem Material passen, musst du vor jedem Lauf selbst prüfen.</div>
+<ul>
+  <li><b>Schutzbrille</b> und bei lauten Motoren <b>Gehörschutz</b> tragen.</li>
+  <li><b>Nie unbeaufsichtigt</b> fräsen. Not-Aus bzw. Netzschalter muss jederzeit erreichbar sein.</li>
+  <li>Hände, Haare, Kleidung und Schmuck vom drehenden Fräser fernhalten.</li>
+  <li>Werkstück <b>fest einspannen</b>; Spannmittel außerhalb der Fräsbahnen.</li>
+  <li><b>Absaugung</b> verwenden – Holz- und Kunststoffstaub ist gesundheitsschädlich.</li>
+  <li>Jeden Auftrag vorher in der <b>3D-Vorschau</b> prüfen. Im Zweifel erst ein Probestück aus billigem Material.</li>
+  <li>Die Bedienungsanleitung deiner Fräse geht immer vor.</li>
+</ul>

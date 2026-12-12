@@ -1,0 +1,153 @@
+[
+ {
+  "eval": "document.querySelector('[data-lang-btn=LANG]').click()",
+  "wait": 600
+ },
+ {
+  "eval": "localStorage.removeItem('fs.welcomed')"
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=welcome]').click()",
+  "wait": 400,
+  "shot": "01-willkommen",
+  "sel": "#modal .box"
+ },
+ {
+  "eval": "document.querySelectorAll('#modalBtns button')[1].click()",
+  "wait": 1500
+ },
+ {
+  "eval": "document.querySelector('[data-mode=design]').click()",
+  "wait": 600,
+  "shot": "02-entwerfen"
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=stock]').click()",
+  "wait": 400,
+  "shot": "03-werkstueck",
+  "sel": "#modal .box"
+ },
+ {
+  "key": "Escape",
+  "wait": 300
+ },
+ {
+  "eval": "[...document.querySelectorAll('#objlist *')].find(e=>/Werkstatt/.test(e.textContent)&&e.children.length<6&&e.closest('#objlist')).click()",
+  "wait": 600,
+  "shot": "04-objekt"
+ },
+ {
+  "eval": "document.querySelector('[data-mode=cam]').click()",
+  "wait": 2500,
+  "shot": "05-fraesbahnen"
+ },
+ {
+  "eval": "document.querySelectorAll('#oplist .op')[3].querySelector('.name, b, span, div').click()",
+  "wait": 1500,
+  "shot": "05b-kontur"
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=toolLib]').click()",
+  "wait": 400,
+  "shot": "06-werkzeuge",
+  "sel": "#modal .box"
+ },
+ {
+  "key": "Escape",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('[data-mode=sim]').click()",
+  "wait": 2500
+ },
+ {
+  "eval": "document.querySelector('#simEnd').click()",
+  "wait": 4000,
+  "shot": "07-vorschau"
+ },
+ {
+  "eval": "document.querySelector('[data-mode=machine]').click()",
+  "wait": 800,
+  "shot": "08-fraesen"
+ },
+ {
+  "eval": "document.querySelector('#mConnect').click()",
+  "wait": 800,
+  "shot": "09-sicherheit-erst"
+ },
+ {
+  "eval": "document.querySelector('.wfs .wfs-ok').click()",
+  "wait": 200
+ },
+ {
+  "eval": "document.querySelector('.wfs .wfs-y').click()",
+  "wait": 800,
+  "shot": "10-verbinden",
+  "sel": "#modal .box"
+ },
+ {
+  "key": "Escape",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('[data-mode=design]').click()",
+  "wait": 400
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=machineSettings]').click()",
+  "wait": 400,
+  "shot": "11-maschine",
+  "sel": "#modal .box"
+ },
+ {
+  "key": "Escape",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=exportGcode]').click()",
+  "wait": 600,
+  "shot": "12-gcode",
+  "sel": "#modal .box"
+ },
+ {
+  "key": "Escape",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=safety]').click()",
+  "wait": 600,
+  "shot": "13-sicherheit"
+ },
+ {
+  "eval": "document.querySelector('.wfs .wfs-y') && document.querySelector('.wfs .wfs-y').click()",
+  "wait": 400
+ },
+ {
+  "key": "Escape",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=array]').click()",
+  "wait": 400
+ },
+ {
+  "key": "Escape",
+  "wait": 200
+ },
+ {
+  "feval": "document.querySelector('[data-cmd=importRelief]').click()",
+  "file": "@relief",
+  "wait": 2500,
+  "shot": "15-bild3d"
+ },
+ {
+  "key": "Escape",
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('[data-cmd=help]').click()",
+  "wait": 400,
+  "shot": "14-kurzanleitung",
+  "sel": "#modal .box"
+ }
+]
