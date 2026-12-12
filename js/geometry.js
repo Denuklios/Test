@@ -38,23 +38,35 @@
     if (n === 0) return { pts: [], idx: [] };
     if (n === 1) return { pts: [{ x: cps[0].x, y: cps[0].y }], idx: [0] };
     const get = (i) => (closed ? cps[(i + n) % n] : cps[Math.max(0, Math.min(n - 1, i))]);
+    // Tangente am Punkt p eines Kreises durch a, p, b (Richtung von a nach b); null, wenn fast gerade
+    const circTan = (a, p, b) => {
+      const ux = a.x - p.x, uy = a.y - p.y, wx = b.x - p.x, wy = b.y - p.y;
+      const uu = ux * ux + uy * uy, ww = wx * wx + wy * wy;
+      let tx = wx * uu - ux * ww, ty = wy * uu - uy * ww;
+      const l = Math.hypot(tx, ty);
+      if (l < 1e-12) return null;
+      tx /= l; ty /= l;
+      // Richtung: von a weg, zu b hin
+      if (tx * (b.x - a.x) + ty * (b.y - a.y) < 0 && p !== b && p !== a) { tx = -tx; ty = -ty; }
+      return { x: tx, y: ty };
+    };
     // Einheitstangente; Länge wird pro Segment angepasst (verhindert Überschwingen)
     const tangent = (i, dirNext) => {
       const p = get(i);
       let v;
       const isEnd = !closed && (i === 0 || i === n - 1);
       if (isEnd && n > 2) {
-        // offenes Ende neben einem Kurvenpunkt: Bogen läuft so aus, wie die Rundung davor es vorgibt
-        // (Spiegelung der Nachbartangente an der Sehne) – sonst schlägt die Linie am Ende als Haken zurück
+        // offenes Ende neben einem Kurvenpunkt: Bogen läuft auf dem Kreis durch die letzten drei Punkte weiter
         const j = i === 0 ? 1 : n - 2, nb = get(j);
         if (nb.c) {
-          const t = tangent(j, i === 0 ? false : true);
-          const d = i === 0 ? { x: nb.x - p.x, y: nb.y - p.y } : { x: p.x - nb.x, y: p.y - nb.y };
-          const dl = Math.hypot(d.x, d.y) || 1, ux = d.x / dl, uy = d.y / dl;
-          const dot = ux * t.x + uy * t.y;
-          v = { x: 2 * dot * ux - t.x, y: 2 * dot * uy - t.y };
-          const l = Math.hypot(v.x, v.y) || 1;
-          return { x: v.x / l, y: v.y / l };
+          const far = get(i === 0 ? 2 : n - 3);
+          // Tangente am Endpunkt: Kreis durch far, nb, p – Laufrichtung von nb nach p
+          const t = circTan(far, p, nb);
+          if (t) {
+            const d = i === 0 ? { x: nb.x - p.x, y: nb.y - p.y } : { x: p.x - nb.x, y: p.y - nb.y };
+            const s2 = t.x * d.x + t.y * d.y < 0 ? -1 : 1;
+            return { x: t.x * s2, y: t.y * s2 };
+          }
         }
       }
       if (!p.c || isEnd) {
@@ -64,7 +76,9 @@
         return { x: v.x / l, y: v.y / l, corner: true };
       }
       const a = get(i - 1), b = get(i + 1);
-      // Richtung nach Segmentlänge gewichtet: lange Kanten bleiben gerade
+      // Kreis durch die Nachbarn: rund auch bei ungleichen Abständen
+      const t = circTan(a, p, b);
+      if (t) return t;
       v = { x: b.x - a.x, y: b.y - a.y };
       const l = Math.hypot(v.x, v.y) || 1;
       return { x: v.x / l, y: v.y / l };
