@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Gassirunde – die schönsten Hunderunden in deiner Nähe</title>
+  <meta name="description" content="Gassirunde: kostenlose App für Hundehalter. Runden finden, Spaziergänge aufzeichnen, sehen wer unterwegs ist und Treffen ausmachen.">
+  <meta name="theme-color" content="#77458a">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../fonts/fonts.css">
+  <style>
+    :root {
+      --bg: #f7f3f8; --surface: #fff; --surface-2: #efe7f2; --ink: #2a1f2d; --muted: #6e6073; --line: #e3d9e6;
+      --accent: #77458a; --accent-2: #9a5cb1; --accent-soft: #eee2f3; --rec: #d94f45; --ok: #3b9a5a; --warn: #e5b10f;
+      --shadow: 0 10px 34px rgb(42 31 45 / 0.14);
+      --font-body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #151118; --surface: #1f1923; --surface-2: #2a2230; --ink: #eee6f1; --muted: #a998ae; --line: #3a2f40;
+        --accent: #c592d8; --accent-2: #d7aee6; --accent-soft: #3b2846; --shadow: 0 10px 34px rgb(0 0 0 / 0.4); color-scheme: dark; }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 var(--font-body); overflow-x: hidden; }
+    a { color: var(--accent); }
+    img { max-width: 100%; height: auto; display: block; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+    h1, h2, h3 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; line-height: 1.05; margin: 0; }
+    h2 { font-size: clamp(30px, 5vw, 44px); color: var(--accent); }
+    h3 { font-size: 22px; }
+    .eyebrow { font: 600 15px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+
+    /* Kopfzeile */
+    header.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 60px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font: 700 24px var(--font-display); text-transform: uppercase; }
+    .brand img { width: 34px; height: 34px; }
+    .langs { display: flex; gap: 2px; background: var(--surface-2); border-radius: 999px; padding: 3px; }
+    .langs button { border: 0; background: none; color: var(--muted); font: 700 14px var(--font-display); padding: 5px 10px; border-radius: 999px; cursor: pointer; }
+    .langs button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgb(0 0 0 / 0.12); }
+
+    /* Start */
+    .hero { padding: 48px 0 28px; }
+    .hero .wrap { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; align-items: center; }
+    .hero h1 { font-size: clamp(44px, 8vw, 78px); }
+    .hero h1 span { color: var(--accent); display: block; }
+    .hero p.lead { font-size: 20px; color: var(--muted); margin: 18px 0 26px; max-width: 34em; }
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .btn { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; padding: 14px 24px; font: 700 20px var(--font-display); text-transform: uppercase; text-decoration: none; letter-spacing: 0.02em; }
+    .btn.primary { background: var(--accent); color: #fff; box-shadow: 0 6px 18px rgb(119 69 138 / 0.35); }
+    @media (prefers-color-scheme: dark) { .btn.primary { color: #22102b; } }
+    .btn.ghost { border: 2px solid var(--accent); color: var(--accent); }
+    .btn svg { width: 22px; height: 22px; }
+    .meta { font-size: 14px; color: var(--muted); margin-top: 12px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; padding: 0; list-style: none; }
+    .badges li { background: var(--accent-soft); color: var(--ink); border-radius: 999px; padding: 6px 14px; font-size: 15px; }
+    .badges li::before { content: "✓ "; color: var(--accent); font-weight: 700; }
+    .phones { position: relative; height: 560px; }
+    .phone { position: absolute; width: 260px; border-radius: 34px; overflow: hidden; border: 8px solid #231a27; box-shadow: var(--shadow); background: #231a27; }
+    .phone img { border-radius: 26px; }
+    .phone.a { right: 120px; top: 0; transform: rotate(-4deg); }
+    .phone.b { right: 6px; top: 50px; transform: rotate(5deg); }
+    .hero { overflow-x: clip; }
+
+    /* Abschnitte */
+    section.block { padding: 56px 0; }
+    section.alt { background: var(--surface); border-block: 1px solid var(--line); }
+    .head { max-width: 680px; margin-bottom: 30px; }
+    .head p { color: var(--muted); margin: 10px 0 0; }
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .feature { background: var(--bg); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+    section.alt .feature { background: var(--bg); }
+    .feature .ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); font-size: 24px; margin-bottom: 12px; }
+    .feature p { margin: 6px 0 0; color: var(--muted); font-size: 16px; }
+
+    .shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    .shots figure { margin: 0; }
+    .shots img { border-radius: 22px; border: 6px solid #231a27; box-shadow: var(--shadow); }
+    .shots figcaption { text-align: center; font: 600 17px var(--font-display); text-transform: uppercase; color: var(--muted); margin-top: 10px; }
+
+    .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+    section.alt .card { background: var(--bg); }
+    .card ol { margin: 10px 0 0; padding-left: 22px; }
+    .card li { margin: 6px 0; }
+    .card .btn { margin-top: 14px; font-size: 18px; padding: 11px 20px; }
+
+    .privacy { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 28px; list-style: none; padding: 0; margin: 0; }
+    .privacy li { padding-left: 34px; position: relative; }
+    .privacy li::before { content: "✓"; position: absolute; left: 0; top: 2px; width: 24px; height: 24px; border-radius: 50%; background: var(--ok); color: #fff; font-weight: 700; font-size: 15px; line-height: 24px; text-align: center; }
+    .privacy b { display: block; }
+
+    /* Wunsch-Fabrik */
+    .wf { background: linear-gradient(135deg, #150724, #3e1170 60%, #8b2be2); color: #f3eaf8; border-radius: 26px; padding: 34px; display: grid; grid-template-columns: auto 1fr auto; gap: 28px; align-items: center; box-shadow: var(--shadow); }
+    .wf img { width: 130px; filter: drop-shadow(0 4px 14px rgb(0 0 0 / 0.4)); }
+    .wf h2 { color: #fff; }
+    .wf p { margin: 10px 0 0; color: #e2d0ee; max-width: 36em; }
+    .wf .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; padding: 0; list-style: none; }
+    .wf .tags li { border: 1px solid rgb(255 255 255 / 0.3); border-radius: 999px; padding: 3px 12px; font-size: 14px; }
+    .wf .btn { background: #fff; color: #3e1170; white-space: nowrap; }
+
+    .faq details { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin-bottom: 10px; }
+    .faq summary { cursor: pointer; font-weight: 700; }
+    .faq p { margin: 10px 0 0; color: var(--muted); }
+
+    footer { padding: 34px 0 44px; color: var(--muted); font-size: 15px; }
+    footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
+    footer nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+
+    @media (max-width: 900px) {
+      .hero .wrap { grid-template-columns: 1fr; }
+      .phones { height: 470px; max-width: 420px; margin: 0 auto; width: 100%; }
+      .phone { width: 210px; }
+      .phone.a { left: 0; right: auto; }
+      .features { grid-template-columns: 1fr 1fr; }
+      .shots { grid-template-columns: repeat(2, 1fr); }
+      .wf { grid-template-columns: 1fr; text-align: left; padding: 26px; }
+      .wf img { width: 96px; }
+    }
+    @media (max-width: 600px) {
+      body { font-size: 16px; }
+      .hero { padding-top: 30px; }
+      .phones { height: 400px; }
+      .phone { width: 180px; border-width: 6px; border-radius: 26px; }
+      .phone.b { top: 40px; right: 14px; }
+      .features, .steps, .privacy { grid-template-columns: 1fr; }
+      .shots { gap: 12px; }
+      .btn { font-size: 18px; padding: 12px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="#"><img src="img/icon.svg" alt="" width="34" height="34">Gassirunde</a>
+      <div class="langs" role="group" aria-label="Sprache">
+        <button type="button" data-lang="de">DE</button><button type="button" data-lang="da">DA</button><button type="button" data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <p class="eyebrow" data-t="eyebrow">Die App für Hundehalter</p>
+          <h1><span data-t="h1a">Die schönsten Hunderunden</span><span data-t="h1b">in deiner Nähe</span></h1>
+          <p class="lead" data-t="lead">Finde Runden mit Wasser, Schatten und Freilauf, zeichne deine Spaziergänge auf und sieh, wer gerade mit Hund unterwegs ist.</p>
+          <div class="cta">
+            <a class="btn primary" href="../app/gassirunde.apk" download id="dl">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.4 11.4 0 0 0-9.84 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
+              <span data-t="dl">Für Android laden</span>
+            </a>
+            <a class="btn ghost" href="../" data-t="web">Im Browser öffnen</a>
+          </div>
+          <p class="meta" id="meta" data-t="meta">Kostenlos · Android 7 oder neuer</p>
+          <ul class="badges">
+            <li data-t="b1">Kostenlos</li><li data-t="b2">Ohne Tracking</li><li data-t="b3">Ohne fremde Werbung</li><li data-t="b4">Deutsch · Dansk · English</li>
+          </ul>
+        </div>
+        <div class="phones" aria-hidden="true">
+          <div class="phone a"><img src="img/karte.webp" alt="" width="540" height="1080"></div>
+          <div class="phone b"><img src="img/live.webp" alt="" width="540" height="1080"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block alt" id="funktionen">
+      <div class="wrap">
+        <div class="head">
+          <p class="eyebrow" data-t="f_eyebrow">Was die App kann</p>
+          <h2 data-t="f_h">Alles für die nächste Gassirunde</h2>
+        </div>
+        <div class="features">
+          <div class="feature"><div class="ic">🗺️</div><h3 data-t="f1h">Runden finden</h3><p data-t="f1p">Tausende Hundeauslaufflächen und Rundwege aus OpenStreetMap, dazu Runden anderer Hundehalter. Mit Filtern für Schatten, Wasser und Freilauf.</p></div>
+          <div class="feature"><div class="ic">🐾</div><h3 data-t="f2h">Hunde-Score</h3><p data-t="f2p">Jede Runde bekommt Punkte von 0 bis 100: für Wasser, Schatten, weichen Boden, wenige Straßen, Freilauf und Mülleimer.</p></div>
+          <div class="feature"><div class="ic">⏺️</div><h3 data-t="f3h">Aufzeichnen</h3><p data-t="f3p">Starte die Aufnahme, steck das Handy ein. Die App misst Strecke und Zeit – auch mit ausgeschaltetem Bildschirm.</p></div>
+          <div class="feature"><div class="ic">👋</div><h3 data-t="f4h">Live unterwegs</h3><p data-t="f4p">Sieh, wer gerade mit Hund unterwegs ist: grün für „gern zusammen“, gelb für „bitte Abstand“. Winken inklusive.</p></div>
+          <div class="feature"><div class="ic">📅</div><h3 data-t="f5h">Treffen</h3><p data-t="f5p">Verabrede dich zur gemeinsamen Runde und sprich dich im Chat ab. Mit Sprache und Hunderasse im Profil.</p></div>
+          <div class="feature"><div class="ic">🌦️</div><h3 data-t="f6h">Wetter &amp; Weg</h3><p data-t="f6p">Wetter für die nächsten Stunden und der Weg zum Startpunkt mit deiner Navigations-App.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="bilder">
+      <div class="wrap">
+        <div class="head">
+          <p class="eyebrow" data-t="s_eyebrow">So sieht es aus</p>
+          <h2 data-t="s_h">Einfach, klar, draußen gut lesbar</h2>
+        </div>
+        <div class="shots">
+          <figure><img src="img/karte.webp" alt="" loading="lazy" width="540" height="1080"><figcaption data-t="s1">Karte</figcaption></figure>
+          <figure><img src="img/liste.webp" alt="" loading="lazy" width="540" height="1080"><figcaption data-t="s2">Runden</figcaption></figure>
+          <figure><img src="img/detail.webp" alt="" loading="lazy" width="540" height="1080"><figcaption data-t="s3">Details</figcaption></figure>
+          <figure><img src="img/live.webp" alt="" loading="lazy" width="540" height="1080"><figcaption data-t="s4">Live</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="block alt" id="installieren">
+      <div class="wrap">
+        <div class="head">
+          <p class="eyebrow" data-t="i_eyebrow">Installieren</p>
+          <h2 data-t="i_h">In zwei Minuten startklar</h2>
+        </div>
+        <div class="steps">
+          <div class="card">
+            <h3 data-t="i1h">Android</h3>
+            <ol>
+              <li data-t="i1a">Auf „Für Android laden“ tippen.</li>
+              <li data-t="i1b">Die geladene Datei öffnen. Fragt das Handy nach „Unbekannte Apps installieren“, für den Browser einmal erlauben.</li>
+              <li data-t="i1c">Installieren, öffnen, Standort erlauben – fertig.</li>
+            </ol>
+            <a class="btn primary" href="../app/gassirunde.apk" download data-t="dl">Für Android laden</a>
+          </div>
+          <div class="card">
+            <h3 data-t="i2h">iPhone &amp; Computer</h3>
+            <ol>
+              <li data-t="i2a">Gassirunde im Browser öffnen.</li>
+              <li data-t="i2b">Auf dem iPhone in Safari „Teilen“ → „Zum Home-Bildschirm“ wählen.</li>
+              <li data-t="i2c">Runden suchen, Treffen und Live funktionieren genauso. Für Aufnahmen im Hintergrund ist die Android-App zuverlässiger.</li>
+            </ol>
+            <a class="btn ghost" href="../" data-t="web">Im Browser öffnen</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="datenschutz">
+      <div class="wrap">
+        <div class="head">
+          <p class="eyebrow" data-t="p_eyebrow">Datenschutz</p>
+          <h2 data-t="p_h">Deine Spaziergänge gehören dir</h2>
+        </div>
+        <ul class="privacy">
+          <li><b data-t="p1h">Ohne Konto nutzbar</b><span data-t="p1p">Runden suchen und aufzeichnen geht ohne Anmeldung. Aufnahmen bleiben auf deinem Handy.</span></li>
+          <li><b data-t="p2h">Live nur, wenn du willst</b><span data-t="p2p">Deine Position wird nur geteilt, wenn du es einschaltest, und nach 2 Minuten ohne Signal gelöscht.</span></li>
+          <li><b data-t="p3h">Kein Tracking</b><span data-t="p3p">Keine Analyse-Werkzeuge, keine Werbenetzwerke, keine Google-Schriften. Wir verkaufen keine Daten.</span></li>
+          <li><b data-t="p4h">Server in Europa</b><span data-t="p4p">Die Daten liegen bei one.com in Dänemark. Beim Löschen des Kontos wird alles entfernt.</span></li>
+        </ul>
+        <p style="margin-top:22px"><a href="../rechtliches.html#datenschutz" data-legal data-t="p_more">Ganze Datenschutzerklärung lesen ›</a></p>
+      </div>
+    </section>
+
+    <section class="block" id="wunsch-fabrik" style="padding-top:8px">
+      <div class="wrap">
+        <div class="wf">
+          <img src="../img/wf-logo.png" alt="Wunsch-Fabrik" width="160" height="88">
+          <div>
+            <p class="eyebrow" style="color:#d9c2e8" data-t="wf_eyebrow">Von den Machern der App</p>
+            <h2 data-t="wf_h">Dein Hund auf Hoodie, Halstuch &amp; Co.</h2>
+            <p data-t="wf_p">Gassirunde kommt aus der Wunsch-Fabrik in Vilsbæk bei Padborg. Dort wird gestickt, gedruckt und graviert: Halstücher mit Hundenamen, Leckerli-Beutel, Hoodies mit Pfotenabdruck oder Fotos deines Lieblings. Die App bleibt kostenlos – wer uns unterstützen möchte, schaut einfach mal vorbei.</p>
+            <ul class="tags"><li data-t="wf1">Sticken</li><li data-t="wf2">DTF-Druck</li><li data-t="wf3">Plotten</li><li data-t="wf4">Lasergravur</li><li data-t="wf5">Siebdruck</li></ul>
+          </div>
+          <a class="btn" href="https://www.wunsch-fabrik.dk/" target="_blank" rel="noopener" data-t="wf_btn">Zur Wunsch-Fabrik</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="block alt faq" id="fragen">
+      <div class="wrap">
+        <div class="head"><p class="eyebrow" data-t="q_eyebrow">Fragen</p><h2 data-t="q_h">Gut zu wissen</h2></div>
+        <details><summary data-t="q1">Kostet die App etwas?</summary><p data-t="a1">Nein. Gassirunde ist kostenlos, ohne Abo und ohne In-App-Käufe.</p></details>
+        <details><summary data-t="q2">Warum ist die App nicht im Play Store?</summary><p data-t="a2">Gassirunde ist noch jung. Bis zum Play Store gibt es die App direkt hier. Neue Versionen meldet die App beim Start selbst.</p></details>
+        <details><summary data-t="q3">Woher kommen die Runden?</summary><p data-t="a3">Aus OpenStreetMap (Hundeauslaufflächen und Rundwanderwege) und von Hundehaltern, die ihre Runden teilen.</p></details>
+        <details><summary data-t="q4">Die Aufnahme bricht im Hintergrund ab.</summary><p data-t="a4">Nimm Gassirunde von der Akku-Optimierung aus: Einstellungen → Apps → Gassirunde → Akku → „Nicht einschränken“.</p></details>
+        <details><summary data-t="q5">Ich habe einen Fehler gefunden oder eine Idee.</summary><p><span data-t="a5">Schreib uns gern:</span> <a href="mailto:hej@wunsch-fabrik.dk">hej@wunsch-fabrik.dk</a></p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>© <span id="year">2026</span> Wunsch-Fabrik.dk · Teglgård 1, Vilsbæk · 6330 Padborg · <span data-t="dk">Dänemark</span></span>
+      <nav>
+        <a href="../rechtliches.html#impressum" data-legal data-t="l1">Impressum</a>
+        <a href="../rechtliches.html#datenschutz" data-legal data-t="l2">Datenschutz</a>
+        <a href="../rechtliches.html#nutzung" data-legal data-t="l3">Nutzungsbedingungen</a>
+        <a href="../rechtliches.html#lizenzen" data-legal data-t="l4">Lizenzen</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    const T = {
+      da: {
+        eyebrow: 'Appen til hundeejere', h1a: 'De smukkeste hundeture', h1b: 'i nærheden',
+        lead: 'Find ture med vand, skygge og fri løb, optag dine gåture og se, hvem der er ude med hund lige nu.',
+        dl: 'Hent til Android', web: 'Åbn i browseren', meta: 'Gratis · Android 7 eller nyere',
+        b1: 'Gratis', b2: 'Ingen sporing', b3: 'Ingen fremmede reklamer', b4: 'Deutsch · Dansk · English',
+        f_eyebrow: 'Det kan appen', f_h: 'Alt til den næste gåtur',
+        f1h: 'Find ture', f1p: 'Tusindvis af hundeskove og rundture fra OpenStreetMap plus ture fra andre hundeejere. Med filtre for skygge, vand og fri løb.',
+        f2h: 'Hunde-score', f2p: 'Hver tur får 0 til 100 point: for vand, skygge, blødt underlag, få veje, fri løb og skraldespande.',
+        f3h: 'Optag', f3p: 'Start optagelsen og put telefonen i lommen. Appen måler distance og tid – også med slukket skærm.',
+        f4h: 'Live ude', f4p: 'Se, hvem der er ude med hund: grøn for „gerne sammen“, gul for „hold afstand“. Med vink.',
+        f5h: 'Møder', f5p: 'Aftal en fælles tur og snak sammen i chatten. Med sprog og hunderace i profilen.',
+        f6h: 'Vejr & vej', f6p: 'Vejret de næste timer og vejen til startpunktet med din navigationsapp.',
+        s_eyebrow: 'Sådan ser det ud', s_h: 'Enkel, klar og let at læse udenfor', s1: 'Kort', s2: 'Ture', s3: 'Detaljer', s4: 'Live',
+        i_eyebrow: 'Installér', i_h: 'Klar på to minutter',
+        i1h: 'Android', i1a: 'Tryk på „Hent til Android“.', i1b: 'Åbn filen. Spørger telefonen om „Installer ukendte apps“, så tillad det én gang for browseren.', i1c: 'Installér, åbn, tillad placering – færdig.',
+        i2h: 'iPhone & computer', i2a: 'Åbn Gassirunde i browseren.', i2b: 'På iPhone i Safari: „Del“ → „Føj til hjemmeskærm“.', i2c: 'Søg ture, møder og live virker på samme måde. Til optagelse i baggrunden er Android-appen mere pålidelig.',
+        p_eyebrow: 'Privatliv', p_h: 'Dine gåture er dine',
+        p1h: 'Kan bruges uden konto', p1p: 'Søg og optag ture uden at logge ind. Optagelser bliver på din telefon.',
+        p2h: 'Live kun, hvis du vil', p2p: 'Din position deles kun, når du slår det til, og slettes efter 2 minutter uden signal.',
+        p3h: 'Ingen sporing', p3p: 'Ingen analyseværktøjer, ingen reklamenetværk, ingen Google-skrifttyper. Vi sælger ingen data.',
+        p4h: 'Server i Europa', p4p: 'Data ligger hos one.com i Danmark. Når du sletter din konto, fjernes alt.',
+        p_more: 'Læs hele privatlivspolitikken ›',
+        wf_eyebrow: 'Fra holdet bag appen', wf_h: 'Din hund på hoodie, halstørklæde & co.',
+        wf_p: 'Gassirunde kommer fra Wunsch-Fabrik i Vilsbæk ved Padborg. Her broderes, trykkes og graveres: halstørklæder med hundens navn, godbidsposer, hoodies med poteaftryk eller billeder af din firbenede ven. Appen forbliver gratis – vil du støtte os, så kig forbi.',
+        wf1: 'Broderi', wf2: 'DTF-tryk', wf3: 'Plot', wf4: 'Lasergravering', wf5: 'Serigrafi', wf_btn: 'Til Wunsch-Fabrik',
+        q_eyebrow: 'Spørgsmål', q_h: 'Godt at vide',
+        q1: 'Koster appen noget?', a1: 'Nej. Gassirunde er gratis, uden abonnement og uden køb i appen.',
+        q2: 'Hvorfor er appen ikke i Play Butik?', a2: 'Gassirunde er stadig ung. Indtil Play Butik findes appen direkte her. Appen giver selv besked om nye versioner.',
+        q3: 'Hvor kommer turene fra?', a3: 'Fra OpenStreetMap (hundeskove og rundture) og fra hundeejere, der deler deres ture.',
+        q4: 'Optagelsen stopper i baggrunden.', a4: 'Undtag Gassirunde fra batterioptimering: Indstillinger → Apps → Gassirunde → Batteri → „Ubegrænset“.',
+        q5: 'Jeg har fundet en fejl eller har en idé.', a5: 'Skriv gerne til os:',
+        dk: 'Danmark', l1: 'Kolofon', l2: 'Privatliv', l3: 'Vilkår', l4: 'Licenser',
+        title: 'Gassirunde – de smukkeste hundeture i nærheden',
+      },
+      en: {
+        eyebrow: 'The app for dog owners', h1a: 'The best dog walks', h1b: 'near you',
+        lead: 'Find walks with water, shade and off-leash areas, record your walks and see who is out with their dog right now.',
+        dl: 'Get it for Android', web: 'Open in browser', meta: 'Free · Android 7 or newer',
+        b1: 'Free', b2: 'No tracking', b3: 'No third-party ads', b4: 'Deutsch · Dansk · English',
+        f_eyebrow: 'What it does', f_h: 'Everything for your next walk',
+        f1h: 'Find walks', f1p: 'Thousands of dog parks and circular trails from OpenStreetMap, plus walks shared by other dog owners. Filter by shade, water and off-leash.',
+        f2h: 'Dog score', f2p: 'Every walk gets 0 to 100 points: for water, shade, soft ground, few roads, off-leash rules and bins.',
+        f3h: 'Record', f3p: 'Start recording and pocket your phone. The app measures distance and time – even with the screen off.',
+        f4h: 'Live', f4p: 'See who is out with a dog: green for “happy to meet”, yellow for “please keep distance”. Waving included.',
+        f5h: 'Meetups', f5p: 'Arrange a walk together and chat about it. Profiles show languages and dog breed.',
+        f6h: 'Weather & route', f6p: 'Weather for the next hours and directions to the start with your navigation app.',
+        s_eyebrow: 'Screenshots', s_h: 'Simple, clear, easy to read outdoors', s1: 'Map', s2: 'Walks', s3: 'Details', s4: 'Live',
+        i_eyebrow: 'Install', i_h: 'Ready in two minutes',
+        i1h: 'Android', i1a: 'Tap “Get it for Android”.', i1b: 'Open the downloaded file. If your phone asks about “Install unknown apps”, allow it once for your browser.', i1c: 'Install, open, allow location – done.',
+        i2h: 'iPhone & computer', i2a: 'Open Gassirunde in your browser.', i2b: 'On iPhone in Safari: “Share” → “Add to Home Screen”.', i2c: 'Finding walks, meetups and live work the same. For background recording the Android app is more reliable.',
+        p_eyebrow: 'Privacy', p_h: 'Your walks belong to you',
+        p1h: 'Works without an account', p1p: 'Find and record walks without signing in. Recordings stay on your phone.',
+        p2h: 'Live only if you want', p2p: 'Your position is only shared when you turn it on, and deleted after 2 minutes without signal.',
+        p3h: 'No tracking', p3p: 'No analytics, no ad networks, no Google Fonts. We do not sell data.',
+        p4h: 'Servers in Europe', p4p: 'Data is stored with one.com in Denmark. Deleting your account removes everything.',
+        p_more: 'Read the full privacy policy ›',
+        wf_eyebrow: 'From the makers of this app', wf_h: 'Your dog on hoodies, bandanas & more',
+        wf_p: 'Gassirunde is made by Wunsch-Fabrik in Vilsbæk near Padborg, Denmark. We embroider, print and engrave: bandanas with your dog’s name, treat bags, hoodies with paw prints or photos of your best friend. The app stays free – if you would like to support us, come and have a look.',
+        wf1: 'Embroidery', wf2: 'DTF printing', wf3: 'Vinyl cutting', wf4: 'Laser engraving', wf5: 'Screen printing', wf_btn: 'Visit Wunsch-Fabrik',
+        q_eyebrow: 'Questions', q_h: 'Good to know',
+        q1: 'Does the app cost anything?', a1: 'No. Gassirunde is free, with no subscription and no in-app purchases.',
+        q2: 'Why is it not on Google Play?', a2: 'Gassirunde is still young. Until it is on Google Play you can get it right here. The app tells you about new versions itself.',
+        q3: 'Where do the walks come from?', a3: 'From OpenStreetMap (dog parks and circular trails) and from dog owners who share their walks.',
+        q4: 'Recording stops in the background.', a4: 'Exclude Gassirunde from battery optimisation: Settings → Apps → Gassirunde → Battery → “Unrestricted”.',
+        q5: 'I found a bug or have an idea.', a5: 'Just write to us:',
+        dk: 'Denmark', l1: 'Legal notice', l2: 'Privacy', l3: 'Terms', l4: 'Licences',
+        title: 'Gassirunde – the best dog walks near you',
+      },
+    };
+    const DE = {};
+    for (const el of document.querySelectorAll('[data-t]')) DE[el.dataset.t] = el.innerHTML;
+    DE.title = document.title;
+    const pick = () => {
+      const q = new URLSearchParams(location.search).get('lang');
+      let saved = null; try { saved = localStorage.getItem('gassi.lang'); } catch { /* privat */ }
+      const nav = (navigator.language || 'de').slice(0, 2);
+      return [q, saved, nav].find((l) => ['de', 'da', 'en'].includes(l)) || 'de';
+    };
+    let version = '';
+    function apply(lang) {
+      const d = T[lang] || {};
+      for (const el of document.querySelectorAll('[data-t]')) el.innerHTML = d[el.dataset.t] ?? DE[el.dataset.t];
+      document.title = d.title || DE.title;
+      document.documentElement.lang = lang;
+      for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+      for (const a of document.querySelectorAll('a[data-legal]')) a.href = a.getAttribute('href').replace(/(\?lang=\w+)?(#.*)?$/, (m, q, h) => `?lang=${lang}${h || ''}`);
+      if (version) document.getElementById('meta').textContent += ` · Version ${version}`;
+    }
+    for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { try { localStorage.setItem('gassi.lang', b.dataset.lang); } catch { /* egal */ } apply(b.dataset.lang); };
+    document.getElementById('year').textContent = new Date().getFullYear();
+    apply(pick());
+    fetch('../app/version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => { version = v.version; apply(document.documentElement.lang); }).catch(() => {});
+  </script>
+</body>
+</html>

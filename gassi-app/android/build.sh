@@ -3,8 +3,8 @@
 # Ergebnis: dist/gassirunde.apk und dist/version.json (werden mit der Testversion auf den Server geladen).
 # Neue Version: VERSION und CODE erhöhen.
 set -e
-VERSION=1.5.0
-CODE=20
+VERSION=1.6.0
+CODE=21
 cd "$(dirname "$0")"
 SDK=${ANDROID_SDK:-/opt/android-sdk}
 BT=$SDK/build-tools/35.0.0
@@ -46,6 +46,12 @@ cp $B/base.apk $B/unsigned.apk
 (cd $B && zip -q -j unsigned.apk classes.dex)
 $BT/zipalign -f -p 4 $B/unsigned.apk $B/aligned.apk
 KS=keystore/gassirunde.jks
+# Der Schlüssel liegt verschlüsselt im Repo (öffentlich!). Entschlüsseln mit dem Passwort aus GASSI_KEY_PASS.
+if [ ! -f $KS ] && [ -f keystore/gassirunde.jks.enc ]; then
+  [ -n "${GASSI_KEY_PASS:-}" ] || { echo "Signierschlüssel ist verschlüsselt: GASSI_KEY_PASS setzen (Passwort hat Robert)."; exit 1; }
+  openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in keystore/gassirunde.jks.enc -out $KS -pass env:GASSI_KEY_PASS
+  printf '%s' "$GASSI_KEY_PASS" > keystore/password.txt
+fi
 if [ ! -f $KS ]; then
   mkdir -p keystore
   head -c 24 /dev/urandom | base64 | tr -d '/+=' > keystore/password.txt

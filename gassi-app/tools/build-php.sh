@@ -14,6 +14,9 @@ if [ -f android/dist/version.json ]; then
   mkdir -p "$OUT/app"
   cp android/dist/gassirunde*.apk android/dist/version.json "$OUT/app/"
 fi
+# Website zur App (Vorstellung, Download, Rechtliches) unter seite/
+mkdir -p "$OUT/seite" && cp -r website/. "$OUT/seite/"
+test -f "$OUT/seite/index.html"
 # Testversion: nicht in Suchmaschinen aufnehmen
 sed -i 's#<meta name="theme-color"#<meta name="robots" content="noindex, nofollow">\n  <meta name="theme-color"#' "$OUT/index.html"
 grep -q 'name="robots"' "$OUT/index.html"

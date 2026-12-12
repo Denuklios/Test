@@ -17,3 +17,15 @@ Braucht das Android SDK in `/opt/android-sdk` (`platforms;android-34`, `build-to
 Neue Version: `VERSION` und `CODE` in `build.sh` erhöhen.
 
 **Signatur:** `keystore/gassirunde.jks` mit dem Passwort in `keystore/password.txt` liegt bewusst nicht im Repository. Ohne denselben Schlüssel lässt sich ein Update nicht über die installierte App installieren. Beide Dateien sicher aufbewahren und zum Bauen eines Updates wieder nach `keystore/` legen.
+
+## Signierschlüssel
+
+Updates lassen sich nur installieren, wenn jede Version mit demselben Schlüssel signiert ist.
+Der Schlüssel liegt **verschlüsselt** in `keystore/gassirunde.jks.enc` (das Repo ist öffentlich).
+Zum Bauen das Passwort mitgeben:
+
+```bash
+GASSI_KEY_PASS='…' bash build.sh
+```
+
+Das Passwort hat Robert. Ohne Passwort bricht der Build ab, statt einen neuen Schlüssel zu erzeugen.

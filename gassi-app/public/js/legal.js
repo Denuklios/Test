@@ -1,16 +1,16 @@
 // Rechtliche Texte der Gassirunde: Impressum, Datenschutz, Nutzungsbedingungen, Lizenzen.
 // Eine Quelle für das Fenster in der App und für die eigene Seite rechtliches.html (später: Website der App).
-// Platzhalter in <span class="todo">…</span> vor der Veröffentlichung ausfüllen.
+// Anbieterangaben wie im Impressum von www.wunsch-fabrik.dk.
 
-export const LEGAL_STAND = '2026-11-08';
+export const LEGAL_STAND = '2026-12-12';
 
 const C = {
-  firm: 'Wunsch-Fabrik',
-  owner: '<span class="todo">[Name des Inhabers]</span>',
+  firm: 'Wunsch-Fabrik.dk',
+  owner: 'Jeannine Fuhlbrügge',
   street: 'Teglgård 1, Vilsbæk',
-  city: '6330 Padborg',
+  city: '6330 Vilsbæk (Padborg)',
   mail: '<a href="mailto:hej@wunsch-fabrik.dk">hej@wunsch-fabrik.dk</a>',
-  cvr: '<span class="todo">[CVR-Nummer]</span>',
+  cvr: '46733428',
   web: '<a href="https://www.wunsch-fabrik.dk" target="_blank" rel="noopener">www.wunsch-fabrik.dk</a>',
 };
 
@@ -46,13 +46,14 @@ const SERVICES = {
 const table = (l, head) => `<table class="legal-table"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${
   SERVICES[l].map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
-const address = `${C.firm}<br>${C.owner}<br>${C.street}<br>${C.city}`;
+const address = (role, kind) => `${C.firm}<br>${role}: ${C.owner} (${kind})<br>${C.street}<br>${C.city}`;
+const inline = `${C.firm}, ${C.owner}, ${C.street}, ${C.city}`;
 
 const TEXT = {
   // ---------------------------------------------------------------- Deutsch
   de: {
     impressum: `
-<p>${address}<br>Dänemark</p>
+<p>${address("Inhaberin", "Einzelunternehmen")}<br>Dänemark</p>
 <p>E-Mail: ${C.mail}<br>CVR-Nr.: ${C.cvr}<br>Web: ${C.web}</p>
 <p>Verantwortlich für den Inhalt: ${C.owner}, Anschrift wie oben.</p>
 <h4>Inhalte von Nutzern</h4>
@@ -63,7 +64,7 @@ const TEXT = {
     datenschutz: `
 <p>Gassirunde soll beim Gassigehen helfen – nicht Daten sammeln. Hier steht, welche Daten die App verarbeitet, wozu und wie lange.</p>
 <h4>1. Verantwortlich</h4>
-<p>${address}, Dänemark · ${C.mail}</p>
+<p>${inline}, Dänemark · ${C.mail}</p>
 <h4>2. Ohne Konto</h4>
 <p>Du kannst Runden und die Karte ohne Konto ansehen. Dabei werden keine persönlichen Daten auf unserem Server gespeichert. Der Webserver verarbeitet technisch deine IP-Adresse, um die Seite auszuliefern. Einstellungen wie die Sprache speichert die App nur auf deinem Gerät.</p>
 <h4>3. Konto</h4>
@@ -82,7 +83,7 @@ const TEXT = {
 <h4>7. Dienste anderer Anbieter</h4>
 <p>Für einzelne Funktionen ruft die App Dienste auf, die dabei technisch deine IP-Adresse erhalten:</p>
 ${table('de', ['Funktion', 'Anbieter', 'Übermittelt'])}
-<p>Es gibt keine Werbung, kein Tracking und keine Analyse-Werkzeuge. Wir verkaufen keine Daten.</p>
+<p>Es gibt keine fremde Werbung, kein Tracking und keine Analyse-Werkzeuge. Wir verkaufen keine Daten. An wenigen Stellen (Info, nach dem Spaziergang) zeigen wir einen Hinweis auf die Wunsch-Fabrik. Das ist ein einfacher Link: Es wird nichts gezählt oder übertragen. Erst wenn du ihn antippst, öffnet sich www.wunsch-fabrik.dk in deinem Browser, für die dann deren eigene Datenschutzerklärung gilt.</p>
 <h4>8. Hosting</h4>
 <p>Server und Datenbank liegen bei one.com Group AB bzw. deren Rechenzentren in der EU (Auftragsverarbeitung nach Art. 28 DSGVO).</p>
 <h4>9. Speicherdauer</h4>
@@ -123,7 +124,7 @@ ${table('de', ['Funktion', 'Anbieter', 'Übermittelt'])}
   // ---------------------------------------------------------------- Dansk
   da: {
     impressum: `
-<p>${address}<br>Danmark</p>
+<p>${address("Indehaver", "enkeltmandsvirksomhed")}<br>Danmark</p>
 <p>E-mail: ${C.mail}<br>CVR-nr.: ${C.cvr}<br>Web: ${C.web}</p>
 <p>Ansvarlig for indholdet: ${C.owner}, adresse som ovenfor.</p>
 <h4>Brugernes indhold</h4>
@@ -134,7 +135,7 @@ ${table('de', ['Funktion', 'Anbieter', 'Übermittelt'])}
     datenschutz: `
 <p>Gassirunde skal hjælpe dig på gåturen med hunden – ikke indsamle data. Her kan du se, hvilke data appen behandler, hvorfor og hvor længe.</p>
 <h4>1. Dataansvarlig</h4>
-<p>${address}, Danmark · ${C.mail}</p>
+<p>${inline}, Danmark · ${C.mail}</p>
 <h4>2. Uden konto</h4>
 <p>Du kan se ruter og kortet uden konto. Der gemmes ingen personoplysninger på vores server. Webserveren behandler teknisk din IP-adresse for at levere siden. Indstillinger som sprog gemmer appen kun på din enhed.</p>
 <h4>3. Konto</h4>
@@ -153,7 +154,7 @@ ${table('de', ['Funktion', 'Anbieter', 'Übermittelt'])}
 <h4>7. Tjenester fra andre udbydere</h4>
 <p>Til enkelte funktioner kalder appen tjenester, som teknisk modtager din IP-adresse:</p>
 ${table('da', ['Funktion', 'Udbyder', 'Overføres'])}
-<p>Der er ingen reklamer, ingen sporing og ingen analyseværktøjer. Vi sælger ingen data.</p>
+<p>Der er ingen fremmede reklamer, ingen sporing og ingen analyseværktøjer. Vi sælger ingen data. Nogle få steder (Info, efter gåturen) viser vi en henvisning til Wunsch-Fabrik. Det er et almindeligt link: Intet tælles eller overføres. Først når du trykker på det, åbnes www.wunsch-fabrik.dk i din browser, og så gælder deres egen privatlivspolitik.</p>
 <h4>8. Hosting</h4>
 <p>Server og database ligger hos one.com Group AB og deres datacentre i EU (databehandling efter GDPR art. 28).</p>
 <h4>9. Opbevaring</h4>
@@ -194,7 +195,7 @@ ${table('da', ['Funktion', 'Udbyder', 'Overføres'])}
   // ---------------------------------------------------------------- English
   en: {
     impressum: `
-<p>${address}<br>Denmark</p>
+<p>${address("Owner", "sole proprietorship")}<br>Denmark</p>
 <p>Email: ${C.mail}<br>CVR no.: ${C.cvr}<br>Web: ${C.web}</p>
 <p>Responsible for content: ${C.owner}, address as above.</p>
 <h4>User content</h4>
@@ -205,7 +206,7 @@ ${table('da', ['Funktion', 'Udbyder', 'Overføres'])}
     datenschutz: `
 <p>Gassirunde is meant to help with dog walks – not to collect data. This page explains which data the app processes, why and for how long.</p>
 <h4>1. Controller</h4>
-<p>${address}, Denmark · ${C.mail}</p>
+<p>${inline}, Denmark · ${C.mail}</p>
 <h4>2. Without an account</h4>
 <p>You can browse walks and the map without an account. No personal data is stored on our server. The web server technically processes your IP address to deliver the page. Settings such as the language are stored only on your device.</p>
 <h4>3. Account</h4>
@@ -224,7 +225,7 @@ ${table('da', ['Funktion', 'Udbyder', 'Overføres'])}
 <h4>7. Third-party services</h4>
 <p>For some features the app calls services that technically receive your IP address:</p>
 ${table('en', ['Feature', 'Provider', 'Data sent'])}
-<p>There are no ads, no tracking and no analytics tools. We do not sell data.</p>
+<p>There are no third-party ads, no tracking and no analytics tools. We do not sell data. In a few places (Info, after a walk) we show a note about Wunsch-Fabrik. It is a plain link: nothing is counted or transmitted. Only when you tap it does www.wunsch-fabrik.dk open in your browser, where their own privacy policy applies.</p>
 <h4>8. Hosting</h4>
 <p>Server and database are hosted by one.com Group AB in data centres in the EU (processing under Art. 28 GDPR).</p>
 <h4>9. Retention</h4>

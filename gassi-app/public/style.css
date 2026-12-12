@@ -583,3 +583,13 @@ legend, .label { font-weight: 700; margin: 0 0 6px; padding: 0; }
 .login-cta p { margin: 0; }
 .route-owner { margin-top: 10px; }
 .me-btn.logged-out { width: auto; padding: 0 16px; border-radius: 999px; font-size: 18px; text-transform: uppercase; letter-spacing: 0.03em; }
+
+/* Eigenwerbung Wunsch-Fabrik */
+.wf-ad { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--accent-soft, #f3eaf6); }
+.wf-ad img { flex: none; width: 58px; height: auto; margin-top: 2px; }
+.wf-ad-text { min-width: 0; font-size: 14px; line-height: 1.4; }
+.wf-ad-label { display: block; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.wf-ad-text b { display: block; font-size: 15px; }
+.wf-ad-text p { margin: 3px 0 6px; color: var(--ink); }
+.wf-ad-text a { color: var(--accent); font-weight: 700; text-decoration: none; }
+#save-ad .wf-ad { margin: 4px 0 12px; }

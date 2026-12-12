@@ -1,1 +1,6 @@
 /data/
+
+# Signierschlüssel nur verschlüsselt (gassirunde.jks.enc) einchecken
+android/keystore/gassirunde.jks
+android/keystore/password.txt
+android/build/

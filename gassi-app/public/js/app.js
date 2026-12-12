@@ -7,6 +7,7 @@ import { createBackend, LS } from './backend.js';
 import { t, lang, locale, setLang, startI18n } from './i18n.js';
 import { legalHtml, LEGAL_TITLES, LEGAL_SECTIONS, LEGAL_STAND } from './legal.js';
 import { setDecimal } from './core.js';
+import { wfAdHtml } from './wf-ad.js';
 
 // Sprache der Oberfläche
 if (lang === 'en') setDecimal('.');
@@ -1135,6 +1136,7 @@ function showSaveForm() {
   }
   const { ms, meters, guide } = rec.result;
   $('#save-summary').innerHTML = `<b>${formatKm(meters)} km</b> in <b>${formatDuration(ms)}</b>${guide ? ` auf „${esc(guide.name)}“` : ''}.`;
+  $('#save-ad').innerHTML = wfAdHtml(lang);
   $('#sv-share').checked = !guide; // nachgelaufene Runden nicht doppelt anlegen
   $('#sv-name').value = '';
   $('#sv-trim').checked = false;
@@ -1595,6 +1597,8 @@ function openLegal(section = 'impressum') {
   for (const b of $$('[data-legal-tab]')) b.onclick = () => openLegal(b.dataset.legalTab);
   if (!dlg.open) showFromTop(dlg, '#legal-title'); else dlg.scrollTop = 0;
 }
+// Eigenwerbung der Wunsch-Fabrik im Info-Fenster (ohne Tracking)
+for (const box of $$('#info-dialog .info-legal')) box.insertAdjacentHTML('beforebegin', wfAdHtml(lang));
 for (const box of $$('.legal-links')) {
   box.innerHTML = LEGAL_SECTIONS.map((k) => `<button type="button" data-legal="${k}">${LT[k]}</button>`).join('');
 }
