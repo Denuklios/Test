@@ -281,6 +281,13 @@
       for (const i of px) m[i] = 1;
       narrow.push(m);
     }
+    // Große Fläche nicht zerreißen: Ist der schmale Anteil nur ein kleiner Teil der Form (Dachsäulen am Auto,
+    // Ohren, Zipfel), bleibt die ganze Form EIN Flächenstich. Getrennt wird nur, wenn die Form überwiegend
+    // aus Strichen besteht (Strichmännchen, Schriftzug mit Punkt o. ä.).
+    let narA = 0, allA = 0;
+    for (const m of narrow) for (let i = 0; i < m.length; i++) narA += m[i];
+    for (let i = 0; i < mask.length; i++) allA += mask[i];
+    if (!narrow.length || narA < 0.3 * allA) return null;
     // Kern mit Überstand unter die Säulen (gegen Lücken am Übergang)
     const ci = new Uint8Array(cw * ch);
     for (let i = 0; i < ci.length; i++) ci[i] = core[i] ? 0 : 1;
