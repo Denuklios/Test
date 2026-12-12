@@ -92,6 +92,20 @@ fun SettingsScreen(vm: MainViewModel) {
                 ListItem(headlineContent = { Text(tr("Konto hinzufügen")) }, leadingContent = { Icon(Icons.Outlined.Add, null) },
                     modifier = Modifier.clickable { vm.push(Screen.AccountSetup()) })
 
+                SectionTitle(tr("Hervorheben"))
+                Text(tr("Neue Mails für diese Postfächer erscheinen groß mit blinkendem Logo und einer auffälligen Benachrichtigung. Das Logo legst du beim Konto unter „Signatur“ fest."),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
+                accounts.forEach { a ->
+                    Toggle(a.name.ifBlank { a.email }, a.email + if (a.logoPath == null) tr(" · noch kein Logo") else "", p.isHighlighted(a)) { on ->
+                        val cur = p.highlightAccounts ?: accounts.filter { p.isHighlighted(it) }.map { it.id }.toSet()
+                        p.highlightAccounts = if (on) cur + a.id else cur - a.id; changed()
+                    }
+                }
+                if (accounts.any { p.isHighlighted(it) }) TextButton(onClick = {
+                    val a = accounts.first { p.isHighlighted(it) }
+                    vm.db.listMessages(null, null, null).firstOrNull { it.accountId == a.id }?.let { vm.highlight.value = MainViewModel.Highlight(a, listOf(it)) }
+                }, modifier = Modifier.padding(horizontal = 8.dp)) { Text(tr("Vorschau zeigen")) }
+
                 SectionTitle(tr("Posteingang"))
                 Toggle(tr("Smart Inbox"), tr("Mails automatisch in Wichtig / Newsletter / Benachrichtigungen sortieren"), p.smartInbox) {
                     p.smartInbox = it; vm.category.value = if (it) app.mailwerk.data.Category.PEOPLE else null; changed()

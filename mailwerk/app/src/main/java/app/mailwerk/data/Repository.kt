@@ -192,8 +192,11 @@ class Repository private constructor(private val ctx: Context) {
                 }
                 db.setFolderSyncState(f.id, maxUid, res.uidValidity)
                 if (notify && fresh.isNotEmpty()) {
-                    val show = if (prefs.notifyOnlyImportant) fresh.filter { it.category == Category.PEOPLE } else fresh
-                    if (show.isNotEmpty()) Notifier.newMail(ctx, acc, show)
+                    if (prefs.isHighlighted(acc)) Notifier.highlightMail(ctx, acc, fresh) // hervorgehoben: immer, groß, mit Logo
+                    else {
+                        val show = if (prefs.notifyOnlyImportant) fresh.filter { it.category == Category.PEOPLE } else fresh
+                        if (show.isNotEmpty()) Notifier.newMail(ctx, acc, show)
+                    }
                 }
             }
         }

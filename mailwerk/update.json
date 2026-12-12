@@ -1,6 +1,6 @@
 {
-  "versionCode": 36,
-  "versionName": "1.29",
+  "versionCode": 37,
+  "versionName": "1.30",
   "apk": "Mailwerk.apk",
-  "notes": "Neu: Große Lösch-Leiste unten beim Markieren und Abfrage „Nur diese“ oder „Alle von diesen Absendern“"
+  "notes": "Neu: Hervorgehobene Postfächer – neue Mails erscheinen groß mit blinkendem Firmenlogo"
 }

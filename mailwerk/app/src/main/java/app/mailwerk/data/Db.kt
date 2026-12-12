@@ -382,6 +382,16 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "mailwerk.db"
         arrayOf(address.trim().lowercase())
     ).use { c -> c.map { it.toMessage(withBody = false) } }
 
+    fun maxMessageId(): Long = readableDatabase.rawQuery("SELECT IFNULL(MAX(id),0) FROM messages", null).use { if (it.moveToFirst()) it.getLong(0) else 0 }
+
+    /** neue, ungelesene Mails der letzten 12 Stunden im Posteingang dieser Konten (für die große Einblendung) – alte Mails beim ersten Abruf blinken nicht */
+    fun freshInbox(accountIds: Collection<Long>, afterId: Long): List<Message> {
+        if (accountIds.isEmpty()) return emptyList()
+        return readableDatabase.rawQuery(
+            "$msgSelectLight WHERE f.role='inbox' AND m.seen=0 AND m.id>? AND m.date>? AND m.account_id IN (${accountIds.joinToString(",")}) ORDER BY m.id DESC LIMIT 20",
+            arrayOf("$afterId", "${System.currentTimeMillis() - 12 * 3600_000L}")).use { c -> c.map { it.toMessage(withBody = false) } }
+    }
+
     /** Volltextsuche über alle Ordner aller Konten. */
     fun search(query: String): List<Message> {
         val q = "%${query.trim()}%"

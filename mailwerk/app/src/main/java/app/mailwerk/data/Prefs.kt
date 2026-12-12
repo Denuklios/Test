@@ -125,6 +125,18 @@ class Prefs(ctx: Context) {
         get() = p.getString("last_mailbox", "unified")!!
         set(v) = p.edit().putString("last_mailbox", v).apply()
 
+    /** Postfächer, deren neue Mails groß mit Logo eingeblendet werden; null = Standard (Postfächer mit Logo) */
+    var highlightAccounts: Set<Long>?
+        get() = p.getStringSet("highlight_accounts", null)?.mapNotNull { it.toLongOrNull() }?.toSet()
+        set(v) = p.edit().putStringSet("highlight_accounts", v?.map { "$it" }?.toSet()).apply()
+    /** bis zu welcher Mail-ID schon eingeblendet wurde (-1 = noch nie) */
+    var highlightShownUpTo: Long
+        get() = p.getLong("highlight_upto", -1)
+        set(v) = p.edit().putLong("highlight_upto", v).apply()
+
+    fun isHighlighted(a: Account): Boolean =
+        highlightAccounts?.contains(a.id) ?: (a.logoPath != null && java.io.File(a.logoPath).exists())
+
     var initialSyncDays: Int
         get() = p.getInt("sync_days", 60)
         set(v) = p.edit().putInt("sync_days", v).apply()

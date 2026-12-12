@@ -87,6 +87,7 @@ class MainActivity : ComponentActivity() {
                         Screen.FamilyCalendar -> FamilyCalendarScreen(vm)
                     }
                 }
+                HighlightOverlay(vm)
                 StartOverlay(coldStart)
             }
         }

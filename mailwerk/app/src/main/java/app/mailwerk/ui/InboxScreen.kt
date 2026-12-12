@@ -609,22 +609,27 @@ private fun ThreadRow(t: ThreadSummary, showAccount: Boolean, vm: MainViewModel,
     val shape = RoundedCornerShape(16.dp)
     // Ungelesen: helle Karte, farbiger Rand und Streifen links. Gelesen: zurückhaltend, ohne Akzent.
     // Jede Mail als klar abgegrenzte Karte: hell = weiß mit Rand und leichtem Schatten, dunkel = hellere Fläche mit Rand
+    val vip = vm.accounts.value.firstOrNull { it.id == m.accountId }?.takeIf { vm.prefs.isHighlighted(it) }
+    val vipColor = vip?.let { accountColor(it) }
     val cardColor = if (selected) cs.primaryContainer else if (dark) { if (unread) cs.surfaceContainerHigh else cs.surfaceContainer } else cs.surfaceContainerLowest
-    val edge = if (selected) cs.primary else if (unread) cs.primary.copy(alpha = if (dark) 0.6f else 0.38f)
+    val edge = if (selected) cs.primary else if (vipColor != null) vipColor.copy(alpha = if (unread) 0.9f else 0.45f) else if (unread) cs.primary.copy(alpha = if (dark) 0.6f else 0.38f)
                else if (dark) cs.outline.copy(alpha = 0.55f) else Color(0xFFD9DCE8)
     Row(Modifier.fillMaxWidth()
         .then(if (!dark) Modifier.shadow(2.dp, shape, ambientColor = Color(0x22151827), spotColor = Color(0x33151827)) else Modifier)
         .clip(shape)
         .background(cardColor)
-        .border(if (selected) 2.dp else 1.dp, edge, shape)
-        .drawBehind { if (unread) drawRect(Brand.gradient, size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height)) }
+        .border(if (selected || (vipColor != null && unread)) 2.dp else 1.dp, edge, shape)
+        .drawBehind {
+            if (vipColor != null) drawRect(vipColor, size = androidx.compose.ui.geometry.Size(6.dp.toPx(), size.height))
+            else if (unread) drawRect(Brand.gradient, size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height))
+        }
         .combinedClickable(onClick = onClick, onLongClick = onLong).padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box {
             if (selected) Box(Modifier.size(38.dp).clip(CircleShape).background(cs.primary), contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.Check, tr("Ausgewählt"), tint = cs.onPrimary)
             } else Avatar(m.fromName, if (sent) m.toAddrs else m.fromAddr, 38.dp)
-            if (showAccount) vm.accounts.value.firstOrNull { it.id == m.accountId }?.let { a ->
+            if (showAccount && vip == null) vm.accounts.value.firstOrNull { it.id == m.accountId }?.let { a ->
                 Box(Modifier.size(12.dp).align(Alignment.BottomEnd).clip(CircleShape).background(cs.surfaceContainerLowest).padding(2.dp)
                     .clip(CircleShape).background(Color(a.color)))
             }
@@ -641,6 +646,7 @@ private fun ThreadRow(t: ThreadSummary, showAccount: Boolean, vm: MainViewModel,
                         modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(cs.surfaceContainerHighest).padding(horizontal = 5.dp, vertical = 1.dp))
                 }
                 Spacer(Modifier.weight(1f))
+                if (vip != null) { Spacer(Modifier.width(6.dp)); AccountLogoTag(vip) }
                 if (m.snoozedUntil > 0) Icon(Icons.Outlined.AccessTime, null, Modifier.size(15.dp), tint = cs.tertiary)
                 Text("  " + shortTime(m.date), style = MaterialTheme.typography.labelSmall, color = if (unread) cs.primary else cs.onSurfaceVariant)
             }
@@ -768,7 +774,8 @@ private fun Drawer(vm: MainViewModel, close: () -> Unit) {
             entry(tr("Markiert"), Icons.Outlined.Star, current is Mailbox.Flagged) { vm.selectMailbox(Mailbox.Flagged) }
             entry(tr("Zurückgestellt"), Icons.Outlined.Snooze, current is Mailbox.Snoozed) { vm.selectMailbox(Mailbox.Snoozed) }
             entry(tr("Postausgang & Entwürfe"), Icons.Outlined.Outbox, false, vm.db.outbox().size) { vm.push(Screen.Outbox) }
-            var expanded by remember { mutableStateOf(vm.prefs.drawerExpanded ?: if (accounts.size == 1) accounts.map { it.id }.toSet() else emptySet()) }
+            // neu berechnen, sobald die Konten geladen sind (sonst bleibt ein einzelnes Konto beim schnellen Öffnen zugeklappt)
+            var expanded by remember(accounts.map { it.id }) { mutableStateOf(vm.prefs.drawerExpanded ?: if (accounts.size == 1) accounts.map { it.id }.toSet() else emptySet()) }
             accounts.forEach { a ->
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 val open = a.id in expanded

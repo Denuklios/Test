@@ -22,11 +22,16 @@ object Notifier {
     private const val CH_MAIL = "mail"
     private const val CH_REMIND = "reminder"
     private const val CH_ERROR = "errors"
+    private const val CH_VIP = "highlight"
 
     fun createChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH_MAIL, tr("Neue E-Mails"), NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_REMIND, tr("Erinnerungen & Zurückgestellt"), NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CH_VIP, tr("Hervorgehobene Postfächer"), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = tr("Neue Mails für hervorgehobene Postfächer – mit Logo, Ton und Licht")
+            enableLights(true); lightColor = 0xFF3D4FE0.toInt(); enableVibration(true); vibrationPattern = longArrayOf(0, 300, 150, 300, 150, 300)
+        })
         nm.createNotificationChannel(NotificationChannel(CH_ERROR, tr("Versandfehler"), NotificationManager.IMPORTANCE_HIGH))
     }
 
@@ -64,6 +69,27 @@ object Notifier {
                 .setSubText(acc.email).setGroup(group).setGroupSummary(true).setAutoCancel(true)
                 .setContentIntent(open(ctx, null)).build())
         }
+    }
+
+    /** Hervorgehobenes Postfach: auffällige Benachrichtigung (erscheint oben auf dem Bildschirm) mit dem Logo groß */
+    @Suppress("MissingPermission")
+    fun highlightMail(ctx: Context, acc: Account, msgs: List<Message>) {
+        if (!allowed(ctx) || msgs.isEmpty()) return
+        val logo = acc.logoPath?.let { android.graphics.BitmapFactory.decodeFile(it) }
+        val m = msgs.last()
+        val title = if (msgs.size == 1) tr("Neue Mail für {0}", acc.name.ifBlank { acc.email }) else tr("{0} neue Mails für {1}", msgs.size, acc.name.ifBlank { acc.email })
+        val text = "${m.fromName.ifBlank { m.fromAddr }}: ${m.subject}"
+        val b = NotificationCompat.Builder(ctx, CH_VIP)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title).setContentText(text)
+            .setSubText(acc.email).setColor(if (acc.color != 0) acc.color else 0xFF3D4FE0.toInt())
+            .setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_EMAIL)
+            .setWhen(m.date).setShowWhen(true).setAutoCancel(true)
+            .setContentIntent(open(ctx, m.id))
+        if (logo != null) b.setLargeIcon(logo).setStyle(NotificationCompat.BigPictureStyle().bigPicture(logo).bigLargeIcon(null as android.graphics.Bitmap?)
+            .setSummaryText(text))
+        else b.setStyle(NotificationCompat.BigTextStyle().bigText("$text\n${m.snippet}"))
+        NotificationManagerCompat.from(ctx).notify(-acc.id.toInt() - 2000, b.build())
     }
 
     @Suppress("MissingPermission")

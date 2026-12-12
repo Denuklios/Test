@@ -50,7 +50,7 @@ class BulkTest {
         // nichts für andere Tests hinterlassen (Konten, Sperrliste, zuletzt gewähltes Postfach)
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()
         Db.get(app).let { db -> db.accounts().forEach { db.deleteAccount(it.id) }; db.blocklist().forEach { db.unblock(it.pattern) } }
-        Prefs(app).lastMailbox = "unified"; Prefs(app).drawerExpanded = null
+        Repository.get(app).prefs.let { it.lastMailbox = "unified"; it.drawerExpanded = null }
     }
 
     private fun deliver(from: String, name: String, subject: String) {
@@ -69,7 +69,7 @@ class BulkTest {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()
         val db = Db.get(app); db.accounts().forEach { db.deleteAccount(it.id) }
         val repo = Repository.get(app); repo.passwordOf = { "pw" }
-        Prefs(app).lastMailbox = "unified"
+        repo.prefs.lastMailbox = "unified"
         val acc = Account(0, "Ich", "ich@test.de", "127.0.0.1", 3151, Security.NONE, "127.0.0.1", 3033, Security.NONE, "ich@test.de", "x")
         db.saveAccount(acc)
         val c = MailClient(acc, "pw")

@@ -63,13 +63,15 @@ class SwipeAndDrawerTest {
 
     @Test fun drawerAccountCollapses() {
         Db.get(ApplicationProvider.getApplicationContext<android.content.Context>()).let { db -> db.accounts().forEach { db.deleteAccount(it.id) } }
-        app.mailwerk.data.Prefs(ApplicationProvider.getApplicationContext()).drawerExpanded = null
+        app.mailwerk.data.Repository.get(ApplicationProvider.getApplicationContext()).prefs.drawerExpanded = null
         ScreenshotTest.seed()
         val sc = ActivityScenario.launch(MainActivity::class.java)
         rule.waitForIdle()
         rule.waitUntil(10_000) { rule.onAllNodes(hasContentDescription("Menü")).fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodes(hasContentDescription("Menü")).onFirst().performClick()
         rule.waitForIdle()
+        // Schublade fährt animiert auf – warten statt sofort prüfen
+        runCatching { rule.waitUntil(5_000) { rule.onAllNodesWithText("Gesendet", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() } }
         assertTrue(rule.onAllNodesWithText("Gesendet", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         rule.onAllNodes(hasContentDescription("Einklappen"), useUnmergedTree = true).onFirst().performClick()
         rule.waitForIdle()
@@ -77,7 +79,7 @@ class SwipeAndDrawerTest {
         rule.onAllNodes(hasContentDescription("Aufklappen"), useUnmergedTree = true).onFirst().performClick()
         rule.waitForIdle()
         assertTrue(rule.onAllNodesWithText("Gesendet", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
-        ApplicationProvider.getApplicationContext<android.content.Context>().let { app.mailwerk.data.Prefs(it).drawerExpanded = null }
+        ApplicationProvider.getApplicationContext<android.content.Context>().let { app.mailwerk.data.Repository.get(it).prefs.drawerExpanded = null }
         sc.close()
     }
 }

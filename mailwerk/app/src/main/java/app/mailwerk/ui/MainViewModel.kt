@@ -185,7 +185,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** große Einblendung „Neue Mail für …“ mit Logo */
+    data class Highlight(val account: Account, val messages: List<Message>)
+    val highlight = MutableStateFlow<Highlight?>(null)
+
+    /** neue Mails in hervorgehobenen Postfächern suchen, die noch nicht eingeblendet wurden */
+    fun checkHighlight() {
+        val max = db.maxMessageId()
+        val upTo = prefs.highlightShownUpTo
+        if (upTo < 0) { prefs.highlightShownUpTo = max; return } // beim ersten Mal: alte Mails nicht einblenden
+        if (max <= upTo) return
+        val accs = db.accounts().filter { prefs.isHighlighted(it) }
+        val fresh = db.freshInbox(accs.map { it.id }, upTo)
+        prefs.highlightShownUpTo = max
+        val newest = fresh.firstOrNull() ?: return
+        val acc = accs.first { it.id == newest.accountId }
+        highlight.value = Highlight(acc, fresh.filter { it.accountId == acc.id })
+    }
+
     init {
+        viewModelScope.launch(Dispatchers.IO) { db.changes.collect { runCatching { checkHighlight() } } }
         // nach einem Update kurz Bescheid geben
         val last = prefs.lastSeenVersion
         if (last in 1 until BuildConfig.VERSION_CODE) viewModelScope.launch {
