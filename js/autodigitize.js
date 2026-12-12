@@ -271,6 +271,9 @@
       let far = 0;
       for (const i of px) far = Math.max(far, dCore[i]);
       if (far < 1.6 * r) { for (const i of px) core[i] = 1; continue; }
+      // nur echte Arme/Beine/Striche werden Säule: deutlich länger als breit. Breite, kurze Ausläufer
+      // (Motorhaube, Schnauze, Ecken einer Fläche) bleiben Teil der Fläche
+      if (far < 5 * maxD) { for (const i of px) core[i] = 1; continue; }
       // mit Satinrand: kurze Ausläufer (Mundwinkel, kleine Spitzen) gehören zur Fläche, damit der Rand
       // ohne Unterbrechung um die ganze Form läuft statt an jedem Ansatz abzubrechen
       if (mergeLimb && far * mm <= mergeLimb) { for (const i of px) core[i] = 1; continue; }
@@ -497,6 +500,31 @@
           const fm = precise ? fillRings(allRings, cw, ch, mm, opts.originX + x0 * mm, opts.originY + y0 * mm) : mask;
           const ox = opts.originX + x0 * mm, oy = opts.originY + y0 * mm;
           curInside = (p) => { const x = Math.floor((p.x - ox) / mm), y = Math.floor((p.y - oy) / mm); return x >= 0 && y >= 0 && x < cw && y < ch && !!fm[y * cw + x]; };
+        }
+        // Ringe (Rad, Kreis mit Loch, Rahmen): gleichmäßig breiter Ring -> eine geschlossene Satinlinie auf der Mitte,
+        // statt ihn in Säulen mit Querbalken zu zerlegen
+        if (mode !== 'tatami' && allRings.length === 2) {
+          const ro = allRings[0], rh = allRings[1];
+          const L = (r) => { let t = 0; for (let i = 0; i < r.length; i++) t += G.dist(r[i], r[(i + 1) % r.length]); return t; };
+          const sample = (r, n) => { const tot = L(r), out = []; let acc = 0, k = 0; for (let i = 0; i < n; i++) { const want = (i / n) * tot; while (k < r.length && acc + G.dist(r[k], r[(k + 1) % r.length]) < want) { acc += G.dist(r[k], r[(k + 1) % r.length]); k++; } const a2 = r[k % r.length], b2 = r[(k + 1) % r.length], d = G.dist(a2, b2) || 1; out.push(G.lerp(a2, b2, Math.max(0, Math.min(1, (want - acc) / d)))); } return out; };
+          const N = Math.max(72, Math.ceil(L(ro) / 0.6));
+          const so = sample(ro, N), sh = sample(rh, N * 2);
+          const pairs = so.map((q) => { let bq = sh[0], bd = Infinity; for (const h of sh) { const d = G.dist(q, h); if (d < bd) { bd = d; bq = h; } } return { m: G.lerp(q, bq, 0.5), w: bd }; });
+          const ws = pairs.map((q) => q.w), mw = ws.reduce((t, v) => t + v, 0) / N;
+          const sd = Math.sqrt(ws.reduce((t, v) => t + (v - mw) ** 2, 0) / N);
+          const holeArea = Math.abs(G.signedArea(rh));
+          if (mw <= satinMax * 1.15 && sd / mw < 0.3 && holeArea > mw * mw) {
+            const md = G.rdp(pairs.map((q) => q.m).concat([pairs[0].m]), 0.06).slice(0, -1);
+            // Ecken (Rahmen) bleiben Ecken, sonst Kurvenpunkte
+            const mid = md.map((q, i) => {
+              const a2 = md[(i - 1 + md.length) % md.length], b2 = md[(i + 1) % md.length];
+              const t1 = Math.atan2(q.y - a2.y, q.x - a2.x), t2 = Math.atan2(b2.y - q.y, b2.x - q.x);
+              let d = Math.abs(t2 - t1); if (d > Math.PI) d = 2 * Math.PI - d;
+              return { x: q.x, y: q.y, c: d < (35 * Math.PI) / 180 && G.dist(q, a2) < 6 && G.dist(q, b2) < 6 };
+            });
+            items.push({ type: 'colC', colorKey, points: mid, params: { ...HW.stitch.DEFAULTS.satin, width: Math.round(mw * 1.04 * 100) / 100, closed: true, underlay: mw < 1.4 ? 'none' : mw < 3 ? 'center' : 'edge+zigzag', pull: mw < 1.5 ? 0.1 : 0.2 }, s: mid[0], e: mid[0] });
+            continue;
+          }
         }
         // Schmale Formen (Schrift, Linien, Bögen) -> drehende Satinsäulen
         let cols = null;
