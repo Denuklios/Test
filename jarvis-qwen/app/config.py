@@ -12,8 +12,12 @@ DATA.mkdir(exist_ok=True)
 LOG = DATA / "jarvis.log"
 
 
-def _load_env() -> None:
-    env = ROOT / ".env"
+# Zweite Ablage im Benutzerprofil: Schlüssel überleben Neuinstallation, neuen Ordner und Updates.
+DAUERHAFT = Path.home() / ".jarvis" / "zugang.env"
+DAUERHAFT_KEYS = ("ANTHROPIC_API_KEY", "FK_CODE", "FK_URL")
+
+
+def _read_env(env: Path) -> None:
     if not env.exists():
         return
     for line in env.read_text(encoding="utf-8-sig").splitlines():
@@ -21,7 +25,13 @@ def _load_env() -> None:
         if not line or line.startswith("#") or "=" not in line:
             continue
         k, v = line.split("=", 1)
-        os.environ.setdefault(k.strip(), v.strip())
+        if v.strip():
+            os.environ.setdefault(k.strip(), v.strip())
+
+
+def _load_env() -> None:
+    _read_env(ROOT / ".env")
+    _read_env(DAUERHAFT)
 
 
 _load_env()
@@ -65,3 +75,26 @@ def save_env_value(key: str, value: str) -> None:
         out.append(f"{key}={value}")
     env.write_text("\n".join(out) + "\n", encoding="utf-8")
     os.environ[key] = value
+    if key in DAUERHAFT_KEYS:
+        try:
+            DAUERHAFT.parent.mkdir(parents=True, exist_ok=True)
+            alt = DAUERHAFT.read_text(encoding="utf-8").splitlines() if DAUERHAFT.exists() else []
+            neu = [z for z in alt if z.split("=", 1)[0].strip() != key] + [f"{key}={value}"]
+            DAUERHAFT.write_text("\n".join(neu) + "\n", encoding="utf-8")
+        except OSError:
+            pass
+
+
+def _sichern() -> None:
+    """Vorhandene Zugänge aus .env einmalig ins Benutzerprofil übernehmen."""
+    try:
+        da = DAUERHAFT.read_text(encoding="utf-8") if DAUERHAFT.exists() else ""
+        for k in DAUERHAFT_KEYS:
+            v = os.environ.get(k, "").strip()
+            if v and f"{k}={v}" not in da:
+                save_env_value(k, v)
+    except OSError:
+        pass
+
+
+_sichern()

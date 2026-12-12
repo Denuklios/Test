@@ -1,6 +1,6 @@
 {
-  "build": 16,
-  "version": "1.5.6",
+  "build": 17,
+  "version": "1.5.7",
   "branch": "claude/wonderful-meitner-63rm82",
-  "notes": "Verbindung zu Anthropic auch hinter Virenscanner/Firewall (Windows-Zertifikate), genaue Fehlerursache, Schlüssel bleibt gespeichert"
+  "notes": "Schlüssel wird dauerhaft im Benutzerprofil gespeichert – nie wieder neu eintragen"
 }
