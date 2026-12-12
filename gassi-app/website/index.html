@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Gassirunde – die schönsten Hunderunden in deiner Nähe</title>
   <meta name="description" content="Gassirunde: kostenlose App für Hundehalter. Runden finden, Spaziergänge aufzeichnen, sehen wer unterwegs ist und Treffen ausmachen.">
-  <meta name="theme-color" content="#77458a">
+  <meta name="theme-color" content="#2b0a4a">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../fonts/fonts.css">
   <style>
@@ -130,6 +130,53 @@
       .shots { gap: 12px; }
       .btn { font-size: 18px; padding: 12px 20px; }
     }
+
+    /* ---------- Kräftigere Farben (ein Farbton: Lila) ---------- */
+    :root { --bg: #ffffff; --surface: #ffffff; --line: #e6d4f7; --ink: #1f0d2e; --muted: #5a4470;
+      --p-deep: #2b0a4a; --p: #6a1fb5; --p-bright: #8b2be2; --p-glow: #b46cff; --p-soft: #f1e4ff; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #140a1f; --surface: #1f1230; --line: #3b2456; --ink: #f3eafc; --muted: #c4abdd; --p-soft: #2a1640; } }
+    header.top { background: rgb(43 10 74 / 0.94); border-bottom: 0; }
+    .brand { color: #fff; }
+    .langs { background: rgb(255 255 255 / 0.14); }
+    .langs button { color: #e3cdfa; }
+    .langs button[aria-pressed="true"] { background: #fff; color: var(--p); }
+    .hero { position: relative; color: #fff; padding: 56px 0 70px;
+      background: radial-gradient(circle at 85% 15%, rgb(180 108 255 / 0.55), transparent 40%),
+                  linear-gradient(140deg, var(--p-deep) 0%, var(--p) 55%, var(--p-bright) 100%); }
+    .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 46px; background: var(--bg); clip-path: ellipse(70% 100% at 50% 100%); }
+    .hero .eyebrow { color: #e2c4ff; }
+    .hero h1, .hero h1 span:first-child { color: #fff; }
+    .hero h1 span:last-child { color: #d9b3ff; }
+    .hero p.lead { color: #efe0ff; }
+    .hero .meta { color: #d8bff2; }
+    .hero .btn.primary { background: #fff; color: var(--p); box-shadow: 0 8px 26px rgb(20 0 40 / 0.35); }
+    .hero .btn.ghost { border-color: #fff; color: #fff; }
+    .hero .badges li { background: rgb(255 255 255 / 0.16); color: #fff; }
+    .hero .badges li::before { color: #e2c4ff; }
+    .phone { border-color: #12051f; box-shadow: 0 24px 60px rgb(10 0 25 / 0.55); }
+    h2 { color: var(--p); }
+    .eyebrow { color: var(--p-bright); }
+    @media (prefers-color-scheme: dark) { h2 { color: #cf9dff; } .eyebrow { color: var(--p-glow); } }
+    section.alt { background: var(--p-soft); border: 0; }
+    .feature { background: var(--surface) !important; border: 0; border-top: 5px solid var(--p-bright); box-shadow: 0 8px 24px rgb(106 31 181 / 0.14); }
+    .feature .ic { background: linear-gradient(135deg, var(--p), var(--p-bright)); box-shadow: 0 6px 14px rgb(139 43 226 / 0.35); }
+    .feature h3 { color: var(--p); }
+    @media (prefers-color-scheme: dark) { .feature h3 { color: #d9b3ff; } }
+    .shots img { border-color: var(--p-deep); }
+    .shots figcaption { color: var(--p); }
+    .card { background: var(--surface) !important; border: 0; border-top: 5px solid var(--p-bright); box-shadow: 0 8px 24px rgb(106 31 181 / 0.14); }
+    .card h3 { color: var(--p); }
+    .card li::marker { color: var(--p-bright); font-weight: 700; }
+    .btn.primary { background: var(--p-bright); color: #fff; box-shadow: 0 6px 18px rgb(139 43 226 / 0.4); }
+    .btn.ghost { border-color: var(--p-bright); color: var(--p-bright); }
+    @media (prefers-color-scheme: dark) { .btn.primary { color: #fff; } .btn.ghost { color: #d9b3ff; border-color: #d9b3ff; } }
+    .privacy li { background: var(--p-soft); border-radius: 14px; padding: 14px 16px 14px 52px; }
+    .privacy li::before { left: 16px; top: 16px; background: var(--p-bright); }
+    a { color: var(--p-bright); }
+    .faq details { border: 0; box-shadow: 0 3px 14px rgb(106 31 181 / 0.12); }
+    .faq summary::marker { color: var(--p-bright); }
+    footer { background: var(--p-deep); color: #dcc6f2; }
+    footer a { color: #fff; }
   </style>
 </head>
 <body>
