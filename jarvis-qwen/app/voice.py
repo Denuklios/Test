@@ -130,6 +130,27 @@ def _pick_device():
     return "cpu", torch.float32, False
 
 
+STIL_STANDARD = ("Spricht klares, akzentfreies Hochdeutsch wie ein deutscher Muttersprachler. "
+                 "Ruhiger, souveräner Butler, trocken und leicht ironisch, zügiges natürliches Sprechtempo.")
+
+
+def _stuecke(satz: str, erstes: bool) -> list[str]:
+    """Lange Sätze an Komma/Semikolon/Gedankenstrich teilen: der erste Teil ist schneller fertig
+    gerechnet, Ryan fängt früher an zu sprechen, der Rest rechnet währenddessen weiter."""
+    grenze = 45 if erstes else 110
+    if len(satz) <= grenze:
+        return [satz]
+    teile = re.split(r"(?<=[,;:–—])\s+", satz)
+    out: list[str] = []
+    for t in teile:
+        lim = 25 if erstes and len(out) == 1 else 60
+        if out and (len(out[-1]) < lim or len(t) < 15):
+            out[-1] += " " + t
+        else:
+            out.append(t)
+    return out
+
+
 class QwenVoice:
     """Lädt Qwen3-TTS einmal und erzeugt Audio (numpy float32, Abtastrate sr)."""
 
@@ -141,7 +162,9 @@ class QwenVoice:
         self.info = "Stimme wird geladen …"
         self.speaker = config.get("QWEN_SPRECHER", "Ryan")
         self.tempo = config.get_float("QWEN_TEMPO", 1.12)
-        self.style = config.get("QWEN_STIL", "")
+        self.style = config.get("QWEN_STIL", STIL_STANDARD)
+        if "britisch" in self.style.lower() or "british" in self.style.lower():
+            self.style = STIL_STANDARD     # „britisch“ ließ Ryan englisch klingen
         self.use_style = False
         self.gpu = False
         self._lock = threading.Lock()
@@ -388,10 +411,12 @@ class Mouth:
         s = speakable(sentence)
         if not s or not re.search(r"\w", s):
             return
-        with self._plock:
-            self.pending += 1
-        self.speaking.set()
-        self.texts.put((self.gen, s))
+        erstes = not self.speaking.is_set()
+        for teil in _stuecke(s, erstes):
+            with self._plock:
+                self.pending += 1
+            self.speaking.set()
+            self.texts.put((self.gen, teil))
 
     def stop(self) -> None:
         """Sofort verstummen (z. B. wenn man „Jarvis“ dazwischenruft)."""
