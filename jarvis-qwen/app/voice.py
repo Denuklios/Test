@@ -230,6 +230,89 @@ class QwenVoice:
         return audio
 
 
+# --------------------------------------------------------- DIE Stimme: Klon „stimme_041“
+# Robert, 13.12.: „Ab jetzt für Jarvis NUR diese Stimme, exakt so“ – Qwen3-TTS 1.7B-Base,
+# generate_voice_clone(language="German", ref_audio, ref_text), Seed 41, danach Tempo ×1,2.
+# Vorlage aus Denuklios/videostudio (kanal/stimme_vorlage.wav/.txt, engine/qwen_stimme.py).
+KLON_MODELL = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+KLON_VORLAGE = config.ROOT / "stimme" / "stimme_vorlage.wav"
+KLON_TEXT = config.ROOT / "stimme" / "stimme_vorlage.txt"
+KLON_SEED = 41
+KLON_TEMPO = 1.2
+
+
+class KlonVoice:
+    """Stimm-Klon stimme_041 – die einzige Stimme von JARVIS."""
+
+    def __init__(self) -> None:
+        self.model = None
+        self.prompt = None
+        self.sr = 24000
+        self.ready = threading.Event()
+        self.error: str | None = None
+        self.speaker = "stimme_041"
+        self.tempo = KLON_TEMPO
+        self.gpu = False
+        self.info = "Stimme 041 wird geladen …"
+        self._lock = threading.Lock()
+
+    def set_speaker(self, name: str) -> None:   # es gibt nur diese eine Stimme
+        pass
+
+    def load(self) -> None:
+        try:
+            import torch
+            from qwen_tts import Qwen3TTSModel
+
+            if torch.cuda.is_available():
+                device, dtype, self.gpu = "cuda:0", (torch.bfloat16 if torch.cuda.is_bf16_supported()
+                                                     else torch.float16), True
+            else:
+                import os
+
+                torch.set_num_threads(max(1, (os.cpu_count() or 4) - 1))
+                device, dtype = "cpu", torch.float32
+            t = time.time()
+            self.model = Qwen3TTSModel.from_pretrained(KLON_MODELL, device_map=device, dtype=dtype)
+            # Vorlage einmal einlesen (gleiche Rechnung wie ref_audio/ref_text bei jedem Aufruf, nur schneller)
+            self.prompt = self.model.create_voice_clone_prompt(
+                ref_audio=str(KLON_VORLAGE), ref_text=KLON_TEXT.read_text(encoding="utf-8").strip())
+            self.info = f"Stimm-Klon 041 · 1.7B-Base · {'Grafikkarte' if self.gpu else 'Prozessor'}"
+            print(f"  [Stimme geladen in {time.time() - t:.0f} s: {self.info}]")
+            self.synth("Sir.")
+            self.ready.set()
+        except Exception as e:  # noqa: BLE001
+            self.model = None
+            self.error = f"Stimme konnte nicht geladen werden: {e}"
+            self.info = "Stimme gestört"
+            print("  [" + self.error + "]")
+            self.ready.set()
+
+    def _cache_file(self, text: str) -> Path:
+        key = f"klon041|{KLON_SEED}|{self.tempo}|{text}"
+        return CACHE / (hashlib.sha1(key.encode("utf-8")).hexdigest()[:20] + ".npy")
+
+    def synth(self, text: str) -> np.ndarray:
+        f = self._cache_file(text)
+        if f.exists():
+            try:
+                return np.load(f)
+            except Exception:  # noqa: BLE001
+                f.unlink(missing_ok=True)
+        import torch
+
+        with self._lock:
+            torch.manual_seed(KLON_SEED)
+            wavs, sr = self.model.generate_voice_clone(text=text, language="German",
+                                                       voice_clone_prompt=self.prompt, max_new_tokens=4096)
+        self.sr = sr
+        audio = _trim_silence(np.asarray(wavs[0], dtype=np.float32), sr)
+        audio = _time_stretch(audio, self.tempo)
+        if len(text) <= 60:
+            np.save(f, audio)
+        return audio
+
+
 RYAN_MODELL = config.ROOT / "modelle" / "ryan-gguf"
 
 
@@ -362,7 +445,11 @@ class GgufVoice:
 
 
 def make_voice():
-    """Bevorzugt die schnelle llama.cpp-Variante (mit Grafikkarte über CUDA, sonst Prozessor), sonst PyTorch."""
+    """JARVIS spricht ausschließlich mit dem Stimm-Klon 041 (Roberts Vorgabe)."""
+    return KlonVoice()
+
+
+def _alte_stimmen():   # nicht mehr benutzt – nur noch als Referenz
     art = config.get("STIMME", "auto").lower()
     if art not in ("qwen", "gguf"):
         art = "auto"

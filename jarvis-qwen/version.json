@@ -1,6 +1,6 @@
 {
-  "build": 20,
-  "version": "1.6.1",
+  "build": 21,
+  "version": "1.7.0",
   "branch": "claude/wonderful-meitner-63rm82",
-  "notes": "Kein Abhacken mehr: JARVIS rechnet genug vor und spielt am Stück; wählt selbst die schnellste Rechenart (Grafikkarte/Prozessor)"
+  "notes": "Einzige Stimme: Stimm-Klon 041 (Qwen3-TTS 1.7B-Base, Vorlage aus dem Videostudio, Seed 41, Tempo ×1,2)"
 }

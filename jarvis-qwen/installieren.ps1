@@ -54,7 +54,7 @@ Write-Host "Lade Stimme und Spracherkennung (ca. 1 GB, 10-30 Minuten) ..." -Fore
 
 # 3b) Ohne NVIDIA-Grafikkarte: Ryan über llama.cpp (gleiche Stimme, um ein Vielfaches schneller).
 #     Auf ARM-Laptops läuft dieser Teil nativ (ARM64-Python), nicht emuliert.
-if ($true) {
+if ($false) {   # alte llama.cpp-Stimme, seit Stimm-Klon 041 nicht mehr gebraucht
   Write-Host "Die Stimme wird für schnelles Sprechen vorbereitet ..." -ForegroundColor Cyan
   & $P -m pip install -q onnx onnxscript gguf sentencepiece einops accelerate; Ok "Umwandel-Werkzeuge installieren"
   $bin = Join-Path $Root "ryan\qwen3_tts_gguf\inference\bin"
