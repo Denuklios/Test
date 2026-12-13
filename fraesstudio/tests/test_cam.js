@@ -360,6 +360,22 @@ for (const rot of [0, 0.3]) {
   ok(FS.ttf.names().length >= 57, `${FS.ttf.names().length} Schriften eingebaut`);
 }
 
+// V-Carving: keine „Fransen“ (kurze Ausreißer der Bahn zum Rand) an glatten Kurven
+{
+  let spikes = 0;
+  for (const font of ['Cinzel', 'Playfair Display', 'Lora']) {
+    const ts = S.make('text', { text: 'AS', font, size: 40, align: 'left', spacing: 0 }); ts.tf = FS.M.translate(10, 10);
+    const rs = FS.cam.compute(FS.cam.makeOp('vcarve', [ts.id], 't7'), { ...ctx, objects: [ts] });
+    for (const c of rs.chains) for (let i = 1; i < c.pts.length - 1; i++) {
+      const a = c.pts[i - 1], b = c.pts[i], d = c.pts[i + 1];
+      if (a.rapid || d.rapid || b.z === 0) continue;
+      const da = G.dist(a, b), db = G.dist(b, d);
+      if (da > 0.3 && db > 0.3 && G.dist(a, d) < 0.5 * (da + db)) spikes++;
+    }
+  }
+  ok(spikes === 0, `V-Carving an Kurven ohne Fransen (${spikes} Ausreißer in Cinzel, Playfair, Lora)`);
+}
+
 // Simulation
 const sim = FS.sim.create(stock, 0.5);
 FS.sim.run(sim, gc.moves, null, Infinity);

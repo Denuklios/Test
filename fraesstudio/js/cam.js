@@ -561,9 +561,46 @@
       };
       const inside = (p) => { let c = 0; for (const r of rings) if (geo.pointInPoly(p, r)) c ^= 1; return c === 1; };
       const depthAt = (p) => (inside(p) ? -Math.min(maxD, Math.max(0, distB(p.x, p.y) - tip) / tn) : 0);
-      const inscribed = (px, py, nx, ny) => {
+      // Krümmung je Randpunkt (Richtungsänderung), um glatte Kurven von echten Ecken zu unterscheiden
+      const off = [], turn = new Float64Array(nq), ringOf = new Int32Array(nq);
+      {
+        let g0 = 0;
+        rings.forEach((r, ri) => {
+          off.push(g0);
+          const m = r.length;
+          for (let i = 0; i < m; i++) {
+            const a = r[(i - 1 + m) % m], b = r[i], c = r[(i + 1) % m];
+            turn[g0 + i] = Math.atan2((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x), (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y));
+            ringOf[g0 + i] = ri;
+          }
+          g0 += m;
+        });
+      }
+      // Nachbarpunkte auf derselben glatten Kurve überspringen: Eine Kurve ist intern aus kurzen Geraden gebaut, jeder
+      // kleine Knick würde sonst wie eine Ecke wirken und die Bahn als feiner „Strich“ zum Rand ausreißen lassen.
+      // Bis 15° Gesamtkrümmung oder 1,5 mm Bogen; echte Ecken (stärkerer Knick) beenden das Überspringen sofort.
+      const skipOf = (g) => {
+        const set = new Set([g]);
+        if (g < 0) return set;
+        const ri = ringOf[g], m = rings[ri].length, o = off[ri];
+        for (const dir of [1, -1]) {
+          let acc = 0, len = 0, k = g - o;
+          for (let t = 0; t < m; t++) {
+            const kn = (k + dir + m) % m;
+            len += Math.hypot(qx[o + kn] - qx[o + k], qy[o + kn] - qy[o + k]);
+            acc += turn[o + (dir > 0 ? kn : k)];
+            if (Math.abs(acc) > (15 * Math.PI) / 180 || len > 1.5) break;
+            set.add(o + kn);
+            k = kn;
+          }
+        }
+        return set;
+      };
+      const inscribed = (px, py, nx, ny, g = -1) => {
         let best = rCap;
+        const skip = skipOf(g);
         for (let i = 0; i < nq; i++) {
+          if (skip.has(i)) continue;
           const dx = qx[i] - px, dy = qy[i] - py, d2 = dx * dx + dy * dy;
           if (d2 < 1e-12 || d2 >= 4 * best * best) continue;
           const dot = nx * dx + ny * dy;
@@ -573,15 +610,17 @@
         }
         return best;
       };
-      for (const P of rings) {
+      for (const [ri, P] of rings.entries()) {
         const n = P.length, pts = [];
+        let gi = -1;
         const pushC = (p, nx, ny) => {
-          const r = inscribed(p.x, p.y, nx, ny);
+          const r = inscribed(p.x, p.y, nx, ny, gi);
           if (r >= rCap - 1e-6) shCapped = true;
           const z = -Math.min(maxD, Math.max(0, r - tip) / tn);
           pts.push({ x: p.x + nx * r, y: p.y + ny * r, z });
         };
         for (let i = 0; i < n; i++) {
+          gi = off[ri] + i;
           const a = P[(i - 1 + n) % n], b = P[i], c = P[(i + 1) % n];
           let e1x = b.x - a.x, e1y = b.y - a.y, e2x = c.x - b.x, e2y = c.y - b.y;
           const l1 = Math.hypot(e1x, e1y) || 1, l2 = Math.hypot(e2x, e2y) || 1;
