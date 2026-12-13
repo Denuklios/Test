@@ -4,7 +4,7 @@
 // verteilt Live-Positionen per Server-Sent Events an angemeldete Nutzer.
 //
 // Start: node server.js
-//   PORT=8080  DATA_DIR=./data  DEMO_WALKERS=0 (Demo-Spaziergänger aus)
+//   PORT=8080  DATA_DIR=./data  DEMO_WALKERS=1 (Demo-Spaziergänger zum Testen an)
 //   COOKIE_SECURE=1 erzwingt das Secure-Flag (sonst automatisch hinter https-Proxy)
 
 import http from 'node:http';
@@ -22,7 +22,7 @@ const PUBLIC = path.join(ROOT, 'public');
 const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
 const STORE = path.join(DATA_DIR, 'store.json');
 const PORT = Number(process.env.PORT || 8080);
-const DEMO = process.env.DEMO_WALKERS !== '0';
+const DEMO = process.env.DEMO_WALKERS === '1';   // Demo-Spaziergänger nur zum Testen
 const LIVE_TTL_MS = 2 * 60 * 1000; // ohne neues Signal verschwindet man nach 2 Minuten
 const SESSION_DAYS = 60;
 const COOKIE = 'gassi_session';

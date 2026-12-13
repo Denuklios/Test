@@ -28,6 +28,9 @@ const ROWS = [
   ['Runden und Live', 'Ruter og live', 'Routes and live'],
   ['Fenster vergrößern oder verkleinern', 'Gør vinduet større eller mindre', 'Enlarge or shrink window'],
   ['Runden anzeigen', 'Vis ruter', 'Show routes'],
+  ['Dieses Gerät liefert keinen Standort.', 'Denne enhed giver ingen position.', 'This device provides no location.'],
+  ['GPS funktioniert nur über eine sichere Verbindung (https).', 'GPS virker kun over en sikker forbindelse (https).', 'GPS only works over a secure connection (https).'],
+  ['Standortzugriff wurde abgelehnt. Erlaube ihn in den Browser-Einstellungen.', 'Adgang til position blev afvist. Tillad det i browserindstillingerne.', 'Location access was denied. Allow it in your browser settings.'],
   ['Auf dem iPhone bitte den Bildschirm anlassen und Gassirunde geöffnet lassen, sonst pausiert die Aufnahme.', 'På iPhone skal skærmen være tændt og Gassirunde åben, ellers sætter optagelsen på pause.', 'On iPhone, keep the screen on and Gassirunde open, otherwise recording pauses.'],
   ['Tipp: Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“ – dann startet Gassirunde wie eine App.', 'Tip: Tryk på „Del“ i Safari og derefter „Føj til hjemmeskærm“ – så starter Gassirunde som en app.', 'Tip: In Safari tap “Share” and then “Add to Home Screen” – Gassirunde will then open like an app.'],
   ['Web-Version.', 'Webversion.', 'Web version.'],
@@ -485,7 +488,6 @@ const GUIDE = {
       <details><summary>Profil &amp; konto</summary><ul>
         <li>Øverst til højre: fornavn, hundens navn, <b>race</b> (blandinger med to racer), <b>alder</b>, de <b>sprog</b> du taler og <b>appens sprog</b> (dansk, tysk, engelsk).</li>
         <li>Under <b>Mine ture</b> finder du alle optagede ture. Du kan også skifte adgangskode, logge ud eller slette din konto.</li>
-        <li><b>Demotilstand</b> simulerer GPS til at prøve ved skrivebordet.</li>
       </ul></details>
       <details><summary>Betjening</summary><ul>
         <li>Det <b>nederste vindue</b> gøres større eller mindre med den grå streg: tryk eller stryg. Under optagelsen bliver det til en smal bjælke.</li>
@@ -541,7 +543,6 @@ const GUIDE = {
       <details><summary>Profile &amp; account</summary><ul>
         <li>Top right: first name, dog’s name, <b>breed</b> (mixed breeds with two breeds), <b>age</b>, the <b>languages</b> you speak and the <b>app language</b> (English, German, Danish).</li>
         <li><b>My walks</b> lists all recorded walks. You can also change your password, log out or delete your account.</li>
-        <li><b>Demo mode</b> simulates GPS to try the app at your desk.</li>
       </ul></details>
       <details><summary>Controls</summary><ul>
         <li>The <b>bottom panel</b> can be enlarged or shrunk with the grey bar: tap or swipe. While recording it becomes a slim bar.</li>

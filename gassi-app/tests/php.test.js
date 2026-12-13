@@ -115,7 +115,7 @@ test('PHP: Profil und Spaziergänge', opts, async () => {
 
 test('PHP: Live per Abfrage, Winken nur an die gemeinte Person', opts, async () => {
   const first = (await anna.get('live/poll')).data;
-  assert.ok(first.people.some((p) => p.demo));
+  assert.ok(!first.people.some((p) => p.demo), 'im Live-Betrieb keine Demo-Spaziergänger');
   await ben.post('live', { status: 'offen', lat: 52.47, lng: 13.26, name: 'Gefälscht' });
   const seen = (await anna.get('live/poll')).data.people.find((p) => p.id === benId);
   assert.equal(seen.name, 'Ben');

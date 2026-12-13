@@ -339,7 +339,7 @@ function liveSnapshot(): array {
         $people[] = ['id' => $r['user_id'], 'name' => $r['name'], 'dog' => $r['dog'], 'status' => $r['status'], 'lat' => (float) $r['lat'], 'lng' => (float) $r['lng'], 'at' => (int) $r['at'] * 1000,
             'dogBreed' => $show ? $r['dog_breed'] : '', 'dogYears' => $show && $r['dog_years'] !== null ? (int) $r['dog_years'] : null, 'languages' => langList($r['languages'])];
     }
-    if (getenv('GASSI_DEMO_WALKERS') !== '0') {
+    if (getenv('GASSI_DEMO_WALKERS') === '1') {   // im Live-Betrieb keine Demo-Spaziergänger
         $now = microtime(true);
         foreach (DEMO_WALKERS as $w) {
             foreach (demoRoutes() as $route) {

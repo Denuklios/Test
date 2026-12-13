@@ -21,7 +21,7 @@ before(async () => {
     attrs: { water: null, shade: null, surface: 'natur', crossings: 0, leash: 'frei', bins: null }, busyness: new Array(24).fill(10) });
   await writeFile(path.join(osmDir, '109_18.json'), JSON.stringify([mk('osm-w1', 54.845), mk('osm-w2', 54.99)]));
   await writeFile(path.join(osmDir, 'index.json'), JSON.stringify({ cells: ['109_18'] }));
-  proc = spawn(process.execPath, ['server.js'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, OSM_DIR: osmDir }, stdio: 'pipe' });
+  proc = spawn(process.execPath, ['server.js'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, OSM_DIR: osmDir, DEMO_WALKERS: '1' }, stdio: 'pipe' });
   for (let i = 0; i < 50; i++) {
     try { if ((await fetch(`${BASE}/api/health`)).ok) return; } catch { /* startet noch */ }
     await new Promise((r) => setTimeout(r, 100));

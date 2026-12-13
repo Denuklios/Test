@@ -3,7 +3,7 @@ import {
   estimateMinutes, dogScore, busyLevel, quietestHour, averageRating, matchRoute,
   formatKm, formatDuration, formatDistanceShort, STATUS, LABELS, DOG_BREEDS, ageGroup, dogInfo, composeBreed, splitBreed, langFlags, langNames,
 } from './core.js';
-import { createBackend, LS } from './backend.js';
+import { createBackend, LS, DEV } from './backend.js';
 import { t, lang, locale, setLang, startI18n } from './i18n.js';
 import { legalHtml, LEGAL_TITLES, LEGAL_SECTIONS, LEGAL_STAND } from './legal.js';
 import { setDecimal } from './core.js';
@@ -32,6 +32,7 @@ const me = {
   status: savedPrefs.status || 'neutral', shareLive: savedPrefs.shareLive ?? true, simulate: !!savedPrefs.simulate,
 };
 const saveMe = () => LS.set('gassi.me', { status: me.status, shareLive: me.shareLive, simulate: me.simulate });
+if (!DEV) me.simulate = false;   // Simuliertes GPS gibt es nur zum Testen – nie erfundene Positionen im Live-Betrieb
 
 const state = {
   user: null,
@@ -958,8 +959,8 @@ function nearestRoute() {
 async function startWalk(guide = null, resume = false) {
   if (rec.active) return;
   if (!me.simulate && !NATIVE) {
-    if (!('geolocation' in navigator)) return toast('Dieses Gerät liefert keinen Standort. Zum Ausprobieren im Profil den Demo-Modus einschalten.', { label: 'Profil', fn: openProfile });
-    if (!window.isSecureContext) return toast('GPS funktioniert nur über eine sichere Verbindung (https). Zum Ausprobieren im Profil den Demo-Modus einschalten.', { label: 'Profil', fn: openProfile });
+    if (!('geolocation' in navigator)) return DEV ? toast('Dieses Gerät liefert keinen Standort. Zum Ausprobieren im Profil den Demo-Modus einschalten.', { label: 'Profil', fn: openProfile }) : toast('Dieses Gerät liefert keinen Standort.');
+    if (!window.isSecureContext) return DEV ? toast('GPS funktioniert nur über eine sichere Verbindung (https). Zum Ausprobieren im Profil den Demo-Modus einschalten.', { label: 'Profil', fn: openProfile }) : toast('GPS funktioniert nur über eine sichere Verbindung (https).');
   }
   Object.assign(rec, {
     active: true, paused: false, segments: [[]], startedAt: resume ? NATIVE.startedAt() : Date.now(), pausedTotal: 0, last: null,
@@ -1050,7 +1051,7 @@ function shareMyPosition(force = false) {
 
 function onGeoError(err) {
   const msg = err.code === 1
-    ? 'Standortzugriff wurde abgelehnt. Erlaube ihn in den Browser-Einstellungen, oder nutze im Profil den Demo-Modus.'
+    ? (DEV ? 'Standortzugriff wurde abgelehnt. Erlaube ihn in den Browser-Einstellungen, oder nutze im Profil den Demo-Modus.' : 'Standortzugriff wurde abgelehnt. Erlaube ihn in den Browser-Einstellungen.')
     : 'Kein GPS-Signal. Geh ein paar Schritte ins Freie, die Aufnahme läuft weiter.';
   $('#rec-info').textContent = msg;
   if (err.code === 1) { stopWalk(true); toast(msg, { label: 'Profil', fn: openProfile }); }
@@ -1230,6 +1231,7 @@ function syncStatusInputs() {
 async function openProfile() {
   if (backend.accounts && !state.user) return openAuth();
   $('#me-name').value = me.name; $('#me-dog').value = me.dog; $('#me-simulate').checked = me.simulate;
+  $('#me-simulate').closest('label').style.display = DEV ? '' : 'none';
   showBreed('me', me.dogBreed); $('#me-years').value = me.dogYears ?? ''; showLangs('me', me.languages);
   $('#me-lang').value = lang; $('#me-show').checked = me.showDog !== false;
   $('#me-simulate').disabled = rec.active;
@@ -1265,7 +1267,7 @@ async function saveProfile(e) {
     const user = await backend.updateProfile({
       name, dog: $('#me-dog').value.trim(), dogBreed: readBreed('me'), dogYears, dogAge: ageGroup(dogYears), showDog: $('#me-show').checked, languages: readLangs('me'),
     });
-    if (!rec.active) me.simulate = $('#me-simulate').checked;
+    if (!rec.active) me.simulate = DEV && $('#me-simulate').checked;
     saveMe();
     setUser(user);
     $('#me-dialog').close();

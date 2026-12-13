@@ -5,6 +5,9 @@
 
 import { DEMO_WALKERS, demoWalkerPosition } from './core.js';
 
+// Testumgebung: eigener Rechner oder Adresse mit ?test. Nur dort gibt es Demo-Spaziergänger und den Demo-Modus.
+export const DEV = typeof location !== 'undefined' && (['localhost', '127.0.0.1'].includes(location.hostname) || /[?&]test\b/.test(location.search));
+
 export async function createBackend() {
   // 1. Node-Server (server.js): /api/…   2. PHP-Webspace (php/api.php): api.php?p=…
   for (const [url, toUrl] of [
@@ -185,7 +188,7 @@ class LocalBackend {
     for (const [id, p] of this.others) if (now - p.at > 120000) this.others.delete(id);
     const people = [...this.others.values()];
     if (this.mine) people.push(this.mine);
-    for (const w of DEMO_WALKERS) {
+    for (const w of DEV ? DEMO_WALKERS : []) {
       const route = this.demo.find((r) => r.id === w.route);
       if (!route) continue;
       const [lat, lng] = demoWalkerPosition(w, route, now);
