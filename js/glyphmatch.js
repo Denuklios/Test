@@ -151,7 +151,7 @@
    * Rückgabe: Map compIndex -> {ch, font, score, tpl, bb (Pixel)}
    */
   function recognize(comps, w, prepared, opts = {}) {
-    const thr = opts.threshold ?? 0.8;
+    const thr = opts.threshold ?? 0.9;
     const box = (px) => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of px) { const x = p % w, y = (p / w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return { x0, y0, x1: x1 + 1, y1: y1 + 1 }; };
     const boxes = comps.map((c) => box(c.pixels));
     // 1) kleine Teile (i-Punkt, Umlautpunkte) dem Zeichen darunter zuordnen
@@ -220,7 +220,9 @@
     // (sonst würden Kreise, Augen oder Punkte als „O“ ersetzt)
     for (const ln of lines) {
       const hits = ln.g.filter((g2) => res.has(g2.main) && !res.get(g2.main).skip);
-      if (hits.length >= (opts.minPerLine ?? 2)) continue;
+      // Alles oder nichts je Zeile: nur wenn praktisch jedes Zeichen sicher erkannt ist, wird ersetzt.
+      // Sonst bleibt die Zeile, wie sie im Bild steht (falsche Buchstaben sind schlimmer als nachgezeichnete).
+      if (hits.length >= (opts.minPerLine ?? 2) && hits.length >= Math.ceil(ln.g.length * 0.9)) continue;
       for (const g2 of hits) for (const k of g2.parts) res.delete(k);
     }
     // Text in Lesereihenfolge (für die Anzeige)

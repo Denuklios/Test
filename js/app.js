@@ -4193,7 +4193,7 @@
       sec('Stichart',
         field('Stichart', '<select id="aMode"><option value="auto">Automatisch: schmale Formen = Satin, breite = Tatami</option><option value="tatami">Nur Tatami</option></select>') +
         field('Satin bis Strichbreite (mm)', '<input id="aSat" type="number" step="0.5" value="7">') +
-        field('Schrift erkennen (Buchstaben durch Stickschrift ersetzen)', '<input type="checkbox" id="aTxt" checked>') +
+        field('Schrift erkennen (Buchstaben durch Stickschrift ersetzen)', '<input type="checkbox" id="aTxt">') +
         field('Dünner als … mm = Laufstich (0 = aus)', '<input id="aLine" type="number" step="0.1" min="0" max="2" value="0">') +
         field('Satin: Stützpunkt-Abstand (mm, kleiner = runder)', '<input id="aSt" type="number" step="0.1" min="0.5" max="4" value="1.4">') +
         field('Satin: Knickwinkel für Stützpunkt (°)', '<input id="aTu" type="number" min="2" max="30" value="8">') +
