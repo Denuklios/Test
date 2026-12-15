@@ -23,9 +23,11 @@ class AlarmReceiver : BroadcastReceiver() {
                 if (i.action == Actions.ALARM) { p.snoozeCountKey = key; p.snoozeCount = 0 }
                 AlarmService.start(ctx, key, label, if (i.action == Actions.ALARM) "Wecker" else "Schlummern vorbei")
             }
+            Actions.WAKE_CHECK -> if (p.wakeCheck) WakeCheck.show(ctx, key, label) else WakeCheck.close(ctx)
+            Actions.WAKE_CONFIRM -> WakeCheck.confirm(ctx, key)
             Actions.WAKE_CHECK_FAIL -> {
-                ctx.getSystemService(NotificationManager::class.java).cancel(Notif.ID_WAKE)
-                AlarmService.start(ctx, key, label, "Wach-Kontrolle nicht bestätigt")
+                WakeCheck.close(ctx)
+                if (p.wakeCheck && !AlarmService.running) AlarmService.start(ctx, key, label, "Bist du wach? nicht beantwortet")
             }
             Actions.SILENT_ON -> {
                 SilentManager.begin(ctx, key)
@@ -45,14 +47,6 @@ class AlarmReceiver : BroadcastReceiver() {
                 }
             }
             Actions.EVENING -> background { Scheduler.syncAndReschedule(ctx); evening(ctx) }
-            Actions.WAKE_CHECK -> {
-                wakeCheck(ctx, key, label)
-                Scheduler.scheduleWakeCheckFail(ctx, key, label)
-            }
-            Actions.WAKE_CONFIRM -> {
-                Scheduler.cancel(ctx, Actions.WAKE_CHECK_FAIL, key)
-                ctx.getSystemService(NotificationManager::class.java).cancel(Notif.ID_WAKE)
-            }
             Actions.SKIP_NEXT -> {
                 val next = Scheduler.nextActive(ctx)
                 if (next != null) p.skipped = p.skipped + next.key
@@ -97,23 +91,6 @@ class AlarmReceiver : BroadcastReceiver() {
             else -> "Morgen ${s.type.name} ${hm.format(Date(s.start))}–${hm.format(Date(s.end))} (ohne Wecker)."
         }
         info(ctx, Notif.ID_EVENING, "Schicht morgen", text, skipAction = s.alarmAt != null && !s.skipped && !p.vacationActive)
-    }
-
-    private fun wakeCheck(ctx: Context, key: String, label: String) {
-        val confirm = PendingIntent.getBroadcast(
-            ctx, 3, Intent(ctx, AlarmReceiver::class.java).setAction(Actions.WAKE_CONFIRM).putExtra("key", key),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val n = Notification.Builder(ctx, Notif.CH_WAKE)
-            .setSmallIcon(R.drawable.ic_alarm)
-            .setContentTitle("Bist du wach?")
-            .setContentText("Tippe innerhalb von 2 Minuten, sonst klingelt der Wecker erneut.")
-            .setCategory(Notification.CATEGORY_ALARM)
-            .setContentIntent(confirm)
-            .addAction(Notification.Action.Builder(null, "Ich bin wach", confirm).build())
-            .setAutoCancel(true)
-            .build()
-        ctx.getSystemService(NotificationManager::class.java).notify(Notif.ID_WAKE, n)
     }
 
     companion object {

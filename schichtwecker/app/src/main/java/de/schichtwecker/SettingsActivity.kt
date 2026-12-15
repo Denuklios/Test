@@ -161,9 +161,11 @@ class SettingsActivity : Activity() {
             number("Wie viele Aufgaben?", p.mathCount, 1, 10) { p.mathCount = it; render() }
         })
         a.addView(divider())
-        a.addView(switchRow("Wach-Kontrolle", "${p.wakeCheckMin} Min nach dem Ausschalten fragt die App „Bist du wach?“ – ohne Antwort klingelt es erneut", p.wakeCheck) { p.wakeCheck = it; render() })
-        if (p.wakeCheck) a.addView(valueRow("Wach-Kontrolle nach", "${p.wakeCheckMin} Min") {
-            number("Minuten nach dem Ausschalten", p.wakeCheckMin, 1, 30) { p.wakeCheckMin = it; render() }
+        a.addView(switchRow("Bist du wach?",
+            "${p.wakeCheckMin} Min nach „Aus“ kommt einmal ein großer Bildschirm mit Ton. Nicht innerhalb 90 Sek. bestätigt → Wecker klingelt noch ein letztes Mal.",
+            p.wakeCheck) { p.wakeCheck = it; render() })
+        if (p.wakeCheck) a.addView(valueRow("Nachfragen nach", "${p.wakeCheckMin} Min") {
+            number("Wie viele Minuten nach „Aus“ nachfragen?", p.wakeCheckMin, 1, 30) { p.wakeCheckMin = it; render() }
         })
         content.addView(a)
 

@@ -156,7 +156,7 @@ class AlarmService : Service() {
 
     private fun snooze(auto: Boolean = false) {
         val p = Prefs(this)
-        if (p.snoozeCount < p.snoozeMax || auto) {
+        if (p.snoozeCount < p.snoozeMax) {
             p.snoozeCount = p.snoozeCount + 1
             Scheduler.scheduleSnooze(this, key, label, p.snoozeMin)
             finishAll()
@@ -167,12 +167,11 @@ class AlarmService : Service() {
         val p = Prefs(this)
         // Alles, was für diesen Wecker noch aussteht, löschen – sonst klingelt es wieder
         Scheduler.cancel(this, Actions.SNOOZE_FIRE, key)
-        Scheduler.cancel(this, Actions.WAKE_CHECK_FAIL, key)
-        Scheduler.cancel(this, Actions.WAKE_CHECK, key)
+        WakeCheck.cancelAll(this, key)
         Scheduler.markDismissed(this, key)
-        if (p.wakeCheck && key.isNotEmpty()) Scheduler.scheduleWakeCheck(this, key, label, p.wakeCheckMin)
         p.snoozeCount = 0
         finishAll()
+        WakeCheck.scheduleAfterDismiss(this, key, label)
         try { Scheduler.rescheduleAll(this) } catch (e: Exception) { Protokoll.add(this, "Neu planen fehlgeschlagen: $e") }
     }
 

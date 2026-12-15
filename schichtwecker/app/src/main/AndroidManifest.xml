@@ -38,6 +38,15 @@
         </activity>
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity
+            android:name=".WakeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:taskAffinity="de.schichtwecker.wake"
+            android:theme="@style/AlarmTheme" />
+        <activity
             android:name=".AlarmActivity"
             android:exported="false"
             android:excludeFromRecents="true"

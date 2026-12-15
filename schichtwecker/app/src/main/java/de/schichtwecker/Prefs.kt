@@ -82,8 +82,12 @@ class Prefs(ctx: Context) {
     var vibrate by BoolPref("vibrate", true)
     var mathTask by BoolPref("mathTask", false)
     var mathCount by IntPref("mathCount", 2)
-    var wakeCheck by BoolPref("wakeCheck", false)
+    /** Neue, gut sichtbare „Bist du wach?“-Frage (eigener Schlüssel: alte Einstellung gilt nicht mehr) */
+    var wakeCheck by BoolPref("wakeCheck2", false)
     var wakeCheckMin by IntPref("wakeCheckMin", 5)
+    var wakeCheckDoneKey: String?
+        get() = sp.getString("wakeCheckDoneKey", null)
+        set(v) { sp.edit().putString("wakeCheckDoneKey", v).apply() }
     var bedtimeOn by BoolPref("bedtimeOn", true)
     var sleepMin by IntPref("sleepMin", 8 * 60)
     var eveningSummary by BoolPref("eveningSummary", true)

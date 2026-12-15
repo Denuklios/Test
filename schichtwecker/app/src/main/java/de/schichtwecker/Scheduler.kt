@@ -32,6 +32,7 @@ object Notif {
     const val CH_ALARM = "alarm"
     const val CH_INFO = "info"
     const val CH_WAKE = "wake"
+    const val CH_WAKECHECK = "wakecheck"
     const val ID_ALARM = 1
     const val ID_BEDTIME = 2
     const val ID_EVENING = 3
@@ -44,8 +45,12 @@ object Notif {
             setSound(null, null); enableVibration(false); setBypassDnd(true)
             description = "Klingelnder Wecker"
         })
-        nm.createNotificationChannel(NotificationChannel(CH_WAKE, "Wach-Kontrolle", NotificationManager.IMPORTANCE_HIGH).apply {
-            setBypassDnd(true); description = "Fragt nach dem Wecker, ob du wirklich wach bist"
+        try { nm.deleteNotificationChannel(CH_WAKE) } catch (_: Exception) {}
+        nm.createNotificationChannel(NotificationChannel(CH_WAKECHECK, "Bist du wach?", NotificationManager.IMPORTANCE_HIGH).apply {
+            setSound(android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM),
+                android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
+            enableVibration(true); vibrationPattern = longArrayOf(0, 600, 400, 600, 400, 600)
+            setBypassDnd(true); description = "Fragt kurz nach dem Wecker, ob du wirklich wach bist"
         })
         nm.createNotificationChannel(NotificationChannel(CH_INFO, "Hinweise", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "Schlafenszeit, Abendübersicht, Lautlos-Status"
@@ -199,13 +204,6 @@ object Scheduler {
         setAlarmClock(ctx, System.currentTimeMillis() + minutes * 60_000L, Actions.SNOOZE_FIRE, key, label)
     }
 
-    fun scheduleWakeCheck(ctx: Context, key: String, label: String, minutes: Int) {
-        setExact(ctx, System.currentTimeMillis() + minutes * 60_000L, Actions.WAKE_CHECK, key, label)
-    }
-
-    fun scheduleWakeCheckFail(ctx: Context, key: String, label: String) {
-        setExact(ctx, System.currentTimeMillis() + 2 * 60_000L, Actions.WAKE_CHECK_FAIL, key, label)
-    }
 }
 
 /** Schaltet das Handy lautlos und stellt danach den vorherigen Zustand wieder her. */
