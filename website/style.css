@@ -241,6 +241,9 @@ p { margin: 0; }
 .plate-p .btn.line::before { background: #15171a; }
 .plate-p .btn.line:hover { color: #fff; border-color: #15171a; }
 .renew { font-size: 11px; color: rgba(0,0,0,.6); text-align: center; }
+.plate-p .manual { display: block; text-align: center; font-size: 12px; color: #15171a; text-decoration: underline; text-underline-offset: 3px; margin: 2px 0 4px; }
+.plate-p .manual::before { content: '📄 '; }
+.faq-list p a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .stamp { position: absolute; right: 22px; top: 36px; transform: rotate(8deg); border: 2px solid #8e1d0c; color: #8e1d0c; padding: 5px 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; border-radius: 4px; background: rgba(255,240,230,.35); }
 
 /* ---------- Ablauf ---------- */

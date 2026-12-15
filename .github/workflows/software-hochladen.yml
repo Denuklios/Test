@@ -20,11 +20,21 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      # Handbücher (PDF, DE/EN/DA) aus den Programm-Zweigen – landen unter /software/handbuch/
+      - uses: actions/checkout@v4
+        with: { ref: ccr-fcb45d70-uyytid, path: _prog, sparse-checkout: "fraesstudio/docs\nlaserstudio/docs", sparse-checkout-cone-mode: false }
+      - uses: actions/checkout@v4
+        with: { ref: claude/stick-software-wilkom-hatch-776cwy, path: _stick, sparse-checkout: docs, sparse-checkout-cone-mode: false }
       - name: Paket zusammenstellen
         run: |
           set -e
           mkdir -p _upload
           rsync -a --exclude 'README.md' website/ _upload/
+          mkdir -p _upload/handbuch
+          for n in Handbuch Manual Vejledning; do
+            cp "_stick/docs/StickStudio-$n.pdf" "_prog/fraesstudio/docs/FraesStudio-$n.pdf" "_prog/laserstudio/docs/LaserStudio-$n.pdf" _upload/handbuch/
+          done
+          ls -la _upload/handbuch
           test -f _upload/index.html && test -f _upload/app.js && test -f _upload/media/stitches.json
           echo "Dateien: $(find _upload -type f | wc -l), Größe: $(du -sh _upload | cut -f1)"
       - name: Per SFTP hochladen
