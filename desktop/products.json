@@ -11,7 +11,8 @@
       "js",
       "fonts",
       "docs/StickStudio-Handbuch.pdf",
-      "docs/StickStudio-Manual.pdf"
+      "docs/StickStudio-Manual.pdf",
+      "docs/StickStudio-Vejledning.pdf"
     ],
     "data": [
       "js/fonts.js",
@@ -30,7 +31,10 @@
     "files": [
       "index.html",
       "css",
-      "js"
+      "js",
+      "docs/FraesStudio-Handbuch.pdf",
+      "docs/FraesStudio-Manual.pdf",
+      "docs/FraesStudio-Vejledning.pdf"
     ],
     "data": [
       "js/fonts.js",
@@ -47,7 +51,10 @@
     "files": [
       "index.html",
       "css",
-      "js"
+      "js",
+      "docs/LaserStudio-Handbuch.pdf",
+      "docs/LaserStudio-Manual.pdf",
+      "docs/LaserStudio-Vejledning.pdf"
     ],
     "data": [
       "js/fonts.js",

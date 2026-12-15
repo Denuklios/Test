@@ -29,6 +29,7 @@ const T = {
     cancel: 'Abbrechen', release: 'Freigeben', releaseQ: 'Dieses Gerät abmelden?', releaseDetail: 'Danach kann der Schlüssel auf einem anderen Computer benutzt werden. Hier ist das Programm dann gesperrt, bis es wieder freigeschaltet wird.',
     valid: (n) => `Lizenz gültig${n ? ' für ' + n : ''}.`, trialLeft: (d) => `Testversion: noch ${d} ${d === 1 ? 'Tag' : 'Tage'}.`, noLicense: 'Keine gültige Lizenz.',
     about: (n) => `Über ${n}`, hide: 'Ausblenden', quit: 'Beenden', program: 'Programm', license: 'Lizenz …', checkNow: 'Lizenz jetzt prüfen', closeWin: 'Fenster schließen',
+    help: 'Hilfe', manual: 'Handbuch (PDF)', manualOnline: 'Handbuch online', noManual: 'Das Handbuch konnte nicht geöffnet werden. Es steht auch auf der Website zum Herunterladen bereit.',
     edit: 'Bearbeiten', undo: 'Rückgängig', redo: 'Wiederholen', cut: 'Ausschneiden', copy: 'Kopieren', paste: 'Einfügen', selectAll: 'Alles auswählen',
     view: 'Ansicht', resetZoom: 'Originalgröße', zoomIn: 'Größer', zoomOut: 'Kleiner', fullscreen: 'Vollbild', language: 'Sprache',
   },
@@ -40,6 +41,7 @@ const T = {
     cancel: 'Cancel', release: 'Release', releaseQ: 'Sign out this device?', releaseDetail: 'The key can then be used on another computer. The program will be locked here until it is activated again.',
     valid: (n) => `License valid${n ? ' for ' + n : ''}.`, trialLeft: (d) => `Trial: ${d} ${d === 1 ? 'day' : 'days'} left.`, noLicense: 'No valid license.',
     about: (n) => `About ${n}`, hide: 'Hide', quit: 'Quit', program: 'Program', license: 'License …', checkNow: 'Check license now', closeWin: 'Close window',
+    help: 'Help', manual: 'Manual (PDF)', manualOnline: 'Manual online', noManual: 'The manual could not be opened. It can also be downloaded from the website.',
     edit: 'Edit', undo: 'Undo', redo: 'Redo', cut: 'Cut', copy: 'Copy', paste: 'Paste', selectAll: 'Select all',
     view: 'View', resetZoom: 'Actual size', zoomIn: 'Zoom in', zoomOut: 'Zoom out', fullscreen: 'Full screen', language: 'Language',
   },
@@ -51,6 +53,7 @@ const T = {
     cancel: 'Annuller', release: 'Frigiv', releaseQ: 'Log denne enhed af?', releaseDetail: 'Derefter kan nøglen bruges på en anden computer. Her er programmet så låst, indtil det aktiveres igen.',
     valid: (n) => `Licensen er gyldig${n ? ' for ' + n : ''}.`, trialLeft: (d) => `Prøveversion: ${d} ${d === 1 ? 'dag' : 'dage'} tilbage.`, noLicense: 'Ingen gyldig licens.',
     about: (n) => `Om ${n}`, hide: 'Skjul', quit: 'Afslut', program: 'Program', license: 'Licens …', checkNow: 'Kontrollér licens nu', closeWin: 'Luk vindue',
+    help: 'Hjælp', manual: 'Vejledning (PDF)', manualOnline: 'Vejledning online', noManual: 'Vejledningen kunne ikke åbnes. Den kan også hentes på hjemmesiden.',
     edit: 'Rediger', undo: 'Fortryd', redo: 'Gentag', cut: 'Klip', copy: 'Kopiér', paste: 'Sæt ind', selectAll: 'Vælg alt',
     view: 'Vis', resetZoom: 'Faktisk størrelse', zoomIn: 'Zoom ind', zoomOut: 'Zoom ud', fullscreen: 'Fuld skærm', language: 'Sprog',
   },
@@ -188,6 +191,24 @@ function setupSession() {
   ses.on('serial-port-removed', (e, port, wc) => wc.send('serial:removed', port.portId));
 }
 
+/* ---- Handbuch: PDF in der gewählten Sprache (liegt im Programm unter app/docs; aus dem Archiv in den Temp-Ordner kopieren, damit der PDF-Betrachter es öffnen kann) ---- */
+const MANUAL = { de: 'Handbuch', en: 'Manual', da: 'Vejledning' };
+const docBase = () => cfg.product.charAt(0).toUpperCase() + cfg.product.slice(1) + 'Studio'; // StickStudio, FraesStudio, LaserStudio
+const manualUrl = () => `https://www.wunsch-fabrik.dk/software/handbuch/${docBase()}-${MANUAL[lang]}.pdf`;
+async function openManual() {
+  for (const l of [lang, 'en', 'de']) {
+    const name = `${docBase()}-${MANUAL[l]}.pdf`;
+    const src = path.join(__dirname, 'app', 'docs', name);
+    try {
+      const dst = path.join(app.getPath('temp'), name);
+      fs.writeFileSync(dst, fs.readFileSync(src));
+      if (!(await shell.openPath(dst))) return;
+    } catch (e) { /* nächste Sprache */ }
+  }
+  dialog.showMessageBox(win, { type: 'info', title: cfg.name, message: t().noManual });
+  shell.openExternal(manualUrl());
+}
+
 function setupMenu() {
   const mac = process.platform === 'darwin';
   const x = t();
@@ -209,6 +230,7 @@ function setupMenu() {
     { label: x.view, submenu: [{ role: 'resetZoom', label: x.resetZoom }, { role: 'zoomIn', label: x.zoomIn }, { role: 'zoomOut', label: x.zoomOut }, { type: 'separator' }, { role: 'togglefullscreen', label: x.fullscreen },
       { type: 'separator' }, { label: x.language, submenu: [langItem('de', 'Deutsch'), langItem('en', 'English'), langItem('da', 'Dansk')] },
       ...(app.isPackaged ? [] : [{ type: 'separator' }, { role: 'toggleDevTools' }, { role: 'reload' }])] },
+    { label: x.help, submenu: [{ label: x.manual, click: () => openManual() }, { label: x.manualOnline, click: () => shell.openExternal(manualUrl()) }] },
   ]));
 }
 

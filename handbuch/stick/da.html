@@ -1,0 +1,555 @@
+<h2>Velkommen</h2>
+<p><b>StickStudio</b> er et program til at lave broderifiler til broderimaskiner. Du tegner eller indlæser et motiv, StickStudio beregner stingene, viser dig på forhånd præcis, hvordan broderiet kommer til at se ud, og gemmer en fil, som din broderimaskine kan læse (f.eks. <b>DST</b> eller <b>PES</b>).</p>
+<p>StickStudio er tilpasset industrimaskiner med flere nåle som <b>Texi 1501</b> (Tajima-kompatibel), men fungerer med alle almindelige maskiner – Tajima, Brother, Janome, Bernina, Husqvarna/Pfaff og mange flere.</p>
+
+<h3>Det skal du bruge</h3>
+<ul>
+  <li>En computer med <b>Windows 10 eller 11</b>, <b>macOS</b> eller <b>Linux</b>.</li>
+  <li>En mus med musehjul (touchpad virker også, men med mus er det meget mere behageligt).</li>
+  <li>Et <b>USB-stik</b> eller et kabel til at få den færdige fil over til broderimaskinen.</li>
+  <li>Internet én gang til aktiveringen. Du behøver ikke internet for at arbejde.</li>
+</ul>
+
+<h3>Sådan arbejder du med StickStudio – i 5 trin</h3>
+<table class="wrap">
+  <tr><th>Trin</th><th>Det gør du</th></tr>
+  <tr><td>1 Lav motivet</td><td>Skriv tekst, indlæs en grafik (SVG/PDF), lad et billede digitalisere automatisk, eller tegn selv.</td></tr>
+  <tr><td>2 Vælg stof og ramme</td><td>Indstil <b>Stof</b> (f.eks. T-shirt) og <b>Ramme</b> i linjen øverst. StickStudio tilpasser tæthed og understing automatisk.</td></tr>
+  <tr><td>3 Vælg farverne</td><td>Tildel trådfarver – gerne direkte fra farvekortet for dit trådmærke.</td></tr>
+  <tr><td>4 Kontrollér</td><td>Se i <b>simuleringen</b>, hvordan der broderes, og læg mærke til <b>broderikontrollen</b>.</td></tr>
+  <tr><td>5 Output</td><td>Gem filen med <span class="k">Brodér (DST)</span>, kopiér den til USB-stikket, og brodér den på maskinen.</td></tr>
+</table>
+<div class="tip">Vil du bare hurtigt brodere et navn, så læs først kapitlet <b>Hurtig start</b>. Om 5 minutter har du din første broderifil.</div>
+
+<div class="note">Du kan altid åbne denne vejledning i programmet: i menuen øverst <b>Hjælp → Vejledning (PDF)</b>. Den kan også hentes på hjemmesiden.</div>
+
+<h2>Installation og start</h2>
+<h3>Windows</h3>
+<ol class="steps">
+  <li>Hent installationsfilen til Windows på hjemmesiden. Navnet begynder med <b>stickstudio</b> og slutter på <b>.exe</b>.</li>
+  <li>Åbn filen med et dobbeltklik (som regel i mappen <b>Overførsler</b>).</li>
+  <li>Viser Windows et blåt vindue „<b>Windows har beskyttet din pc</b>“, så klik på <span class="k">Flere oplysninger</span> og derefter <span class="k">Kør alligevel</span>. Det er normalt for nye programmer fra små producenter.</li>
+  <li>Installationen kører af sig selv. Bagefter finder du <b>StickStudio</b> i startmenuen og på skrivebordet.</li>
+</ol>
+<h3>Mac</h3>
+<ol class="steps">
+  <li>Hent filen til Mac (endelse <b>.dmg</b>) og åbn den.</li>
+  <li>Træk StickStudio over i mappen <b>Programmer</b>.</li>
+  <li>Første gang: højreklik på programmet, vælg <span class="k">Åbn</span>, og bekræft <span class="k">Åbn</span> en gang til.</li>
+</ol>
+<h3>Linux</h3>
+<ol class="steps">
+  <li>Hent filen til Linux (endelse <b>.AppImage</b>).</li>
+  <li>Højreklik på filen → <span class="k">Egenskaber</span> → slå „Tillad at køre filen som program“ til.</li>
+  <li>Start med et dobbeltklik.</li>
+</ol>
+
+<h3>Første start</h3>
+<p>Første gang beder StickStudio om licensnøglen (se næste kapitel). Derefter åbner en tom arbejdsflade med den valgte broderiramme:</p>
+<figure><img src="bild/01-leer.jpg"><figcaption>StickStudio efter start – den tomme arbejdsflade med ramme</figcaption></figure>
+<p>Øverst til højre skifter du sprog: <span class="k">DE</span> (tysk), <span class="k">EN</span> (engelsk) eller <span class="k">DA</span> (dansk).</p>
+
+<h2>Prøveversion og licens</h2>
+<h3>Prøv gratis i 14 dage</h3>
+<p>Efter installationen kan du afprøve StickStudio <b>i 14 dage med alle funktioner</b> – uden tilmelding og uden betalingsoplysninger. En gang om dagen vises dette vindue ved start. Klik på <span class="k">Fortsæt prøveperioden</span> for at arbejde videre.</p>
+<figure class="small"><img src="bild/lizenz-test.jpg"><figcaption>Licensvinduet i prøveperioden</figcaption></figure>
+<p>Efter 14 dage starter programmet kun med en licensnøgle. Dine designs bevares.</p>
+
+<h3>Indtast licensnøglen</h3>
+<p>Efter købet får du din licensnøgle pr. e-mail. Den ser sådan ud: <b>STK-7K2QX-M9D4T-HB3WN-R8P6C</b>.</p>
+<ol class="steps">
+  <li>Start StickStudio. Hvis licensvinduet ikke vises af sig selv: i menuen øverst <b>Program → Licens …</b></li>
+  <li>Kopiér nøglen fra e-mailen, og indsæt den i feltet <b>Licensnøgle</b> (<kbd>Ctrl</kbd>+<kbd>V</kbd>).</li>
+  <li>Klik på <span class="k">Aktivér</span>. Computeren skal være forbundet til internettet.</li>
+  <li>„<b>Aktiveret. Mange tak!</b>“ vises, og programmet åbner.</li>
+</ol>
+<figure class="small"><img src="bild/lizenz-ok.jpg"><figcaption>Sådan ser licensvinduet ud efter aktiveringen</figcaption></figure>
+
+<h3>Det omfatter licensen</h3>
+<ul>
+  <li><b>Køb én gang, brug for altid</b> – intet abonnement.</li>
+  <li><b>2 enheder</b>: f.eks. pc'en ved maskinen og den bærbare.</li>
+  <li><b>1 års opdateringer</b> (nye versioner) inkluderet. Derefter kører din version bare videre. Vil du have nye versioner, kan du forlænge opdateringerne med et år (knappen <span class="k">Forlæng opdateringer</span> i licensvinduet).</li>
+  <li>Programmet kontrollerer licensen i stilhed i baggrunden en gang imellem. <b>Uden internet kører det videre i op til 30 dage</b>.</li>
+</ul>
+
+<h3>Ny computer</h3>
+<ol class="steps">
+  <li>På den gamle computer: <b>Program → Licens …</b> → <span class="k">Frigiv denne enhed</span>.</li>
+  <li>Installér StickStudio på den nye computer, og indtast nøglen.</li>
+</ol>
+<div class="note">Er den gamle computer gået i stykker, så du ikke kan komme til den? Send os en kort e-mail med din nøgle – så frigiver vi enheden.</div>
+
+<h3>Computer uden internet</h3>
+<ol class="steps">
+  <li>Indtast nøglen i licensvinduet, og klik på <b>Aktivér uden internet</b>.</li>
+  <li>Skriv den viste <b>enhedskode</b> af eller kopiér den, og send den til os pr. e-mail.</li>
+  <li>Du får en <b>aktiveringskode</b> tilbage. Indtast den – færdig.</li>
+</ol>
+
+<h2>Skærmbilledet</h2>
+<figure><img src="bild/04-oberflaeche.jpg"><figcaption>Hovedvinduet med et færdigt design (våbenskjold + navn)</figcaption></figure>
+<table class="wrap">
+  <tr><th>Område</th><th>Hvor</th><th>Til hvad</th></tr>
+  <tr><td>Menulinje</td><td>øverst</td><td>Alle kommandoer: <b>Filer, Rediger, Arrangér, Billede, Vis, Indstillinger</b>. Til højre sproget DE/EN/DA.</td></tr>
+  <tr><td>Værktøjslinje</td><td>under den</td><td>De vigtigste kommandoer som knapper (forklaret nedenfor). Helt til højre den orange knap <span class="k">Brodér (DST)</span>.</td></tr>
+  <tr><td>Kontekstlinje</td><td>under den</td><td><span class="k">Markér</span>, <span class="k">Omform</span>, hånd (flyt visning), <b>Stof</b>, <b>Ramme</b>, <b>Tråd</b> (40 standard, 60 fin, 30 kraftig). Her vises også de vigtigste værdier for det markerede objekt. Til højre viser eller skjuler <span class="k">Egenskaber</span> panelet i højre side.</td></tr>
+  <tr><td>Værktøjskasse</td><td>venstre</td><td>Værktøjer i grupper (skrift, billede, digitalisering …). Et klik på en gruppe åbner dens værktøjer ved siden af.</td></tr>
+  <tr><td>Arbejdsflade</td><td>midten</td><td>Dit design i broderirammen. Nederst til venstre står korte tips til det valgte værktøj.</td></tr>
+  <tr><td>Rækkefølge</td><td>øverst til højre</td><td>Den rækkefølge, der broderes i – sorteret efter <b>Farver</b> eller <b>Objekter</b> (øverst = broderes først). Flyt med ▲ ▼ ⤒ ⤓, 🗑 sletter. Øjet 👁 skjuler et objekt.</td></tr>
+  <tr><td>Egenskaber</td><td>højre, midten</td><td>Alle stingindstillinger for det markerede objekt.</td></tr>
+  <tr><td>Stof, stabilisator &amp; nål</td><td>nederst til højre</td><td>Anbefalinger til det valgte stof.</td></tr>
+  <tr><td>Farvepalet</td><td>nederst</td><td>Dine trådfarver. Tallet i cirklen er <b>nålenummeret</b>. Ved siden af <span class="k">+ Farve</span>, <span class="k">Rediger</span>, <span class="k">Fjern</span>, <span class="k">Trådmærke…</span></td></tr>
+  <tr><td>Statuslinje</td><td>nederst</td><td>▶ simulering med skyder og hastighed, derefter stingantal, farver, klip, størrelse og omtrentlig broderitid. Til højre <b>kontrollen</b> (grøn = OK, gul = bemærkning) og musens position i mm.</td></tr>
+</table>
+
+<h3>Knapperne på værktøjslinjen (fra venstre mod højre)</h3>
+<table class="wrap">
+  <tr><th>Knap</th><th>Betydning</th></tr>
+  <tr><td>🗋 📂 💾 🖨</td><td>Ny, Åbn projekt, Gem projekt, Udskriv arbejdsark</td></tr>
+  <tr><td>↶ ↷</td><td>Fortryd, Gentag</td></tr>
+  <tr><td>⧉ ⇋ ↻ 🗑</td><td>Duplikér, Spejl, Rotér, Slet</td></tr>
+  <tr><td>🧵</td><td><b>Trådvisning</b> (TrueView): viser stingene som rigtig tråd. Slået fra ser du kun tynde linjer – godt til præcist arbejde.</td></tr>
+  <tr><td>⤳ # ◱ 👕</td><td>Vis spring, Gitter, Vælg ramme, Beklædningsskabelon</td></tr>
+  <tr><td>▶ ✔</td><td>Afspil simulering, Broderikontrol</td></tr>
+  <tr><td>⤢ 🔍</td><td>Tilpas (tilpas designet til rammen), Vis alt</td></tr>
+  <tr><td>✨ ◎</td><td>Autodigitalisér, Hurtighjul</td></tr>
+  <tr><td>Brodér (DST)</td><td>Gem den færdige broderifil</td></tr>
+</table>
+<div class="tip">Holder du musen over en knap eller et felt, forklarer et lille hjælpevindue, hvad den gør. Du kan slå det fra under <b>Indstillinger → Hjælpetekster ved mouseover</b>.</div>
+
+<h2>Mus og tastatur</h2>
+<h3>Flyt visningen</h3>
+<table class="wrap">
+  <tr><th>Hvad</th><th>Sådan</th></tr>
+  <tr><td>Zoom ind / ud</td><td><kbd>Ctrl</kbd> + musehjul, eller tasterne <kbd>+</kbd> og <kbd>−</kbd></td></tr>
+  <tr><td>Vis alt</td><td>Tasten <kbd>0</kbd> (nul)</td></tr>
+  <tr><td>Rul op / ned</td><td>Musehjul</td></tr>
+  <tr><td>Rul til venstre / højre</td><td><kbd>Shift</kbd> + musehjul</td></tr>
+  <tr><td>Flyt frit</td><td>Hold <kbd>mellemrumstasten</kbd> nede og træk med musen – eller træk med midterste museknap nede</td></tr>
+</table>
+<h3>Tegning</h3>
+<table class="wrap">
+  <tr><th>Tast / mus</th><th>Virkning</th></tr>
+  <tr><td>Venstreklik</td><td>Sæt hjørnepunkt (lige linje)</td></tr>
+  <tr><td>Højreklik</td><td>Sæt kurvepunkt (buet linje)</td></tr>
+  <tr><td><kbd>Enter</kbd></td><td>Afslut objektet eller gå til næste trin</td></tr>
+  <tr><td><kbd>Backspace</kbd></td><td>Fjern det sidste punkt igen</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>Annuller, eller tilbage til værktøjet Markér</td></tr>
+</table>
+<h3>Redigering</h3>
+<table class="wrap">
+  <tr><th>Tast</th><th>Virkning</th></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Fortryd / Gentag</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Gem / åbn projekt</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Eksportér broderifil</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplikér</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Markér alt</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>G</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></td><td>Gruppér / ophæv gruppering</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd></td><td>Designbibliotek</td></tr>
+  <tr><td><kbd>Delete</kbd></td><td>Slet det markerede objekt (eller punkt)</td></tr>
+  <tr><td>Piletaster</td><td>Flyt det markerede objekt 0,1 mm, med <kbd>Shift</kbd> 1 mm</td></tr>
+  <tr><td><kbd>R</kbd></td><td>Omform (redigér punkter)</td></tr>
+  <tr><td><kbd>T</kbd> / <kbd>J</kbd></td><td>Vis/skjul trådvisning / spring</td></tr>
+  <tr><td><kbd>G</kbd></td><td>Fastgør til gitter til/fra</td></tr>
+  <tr><td><kbd>Q</kbd></td><td>Åbn hurtighjulet</td></tr>
+</table>
+<h3>Hurtighjulet</h3>
+<p>Hurtighjulet er en rund ring med 8 værktøjer lige rundt om musemarkøren. Åbn det med tasten <kbd>Q</kbd>, et højreklik på en tom del af arbejdsfladen eller den runde knap ◎ nederst til højre. Klik så på værktøjet. Tip: hold <kbd>Q</kbd> nede, bevæg musen mod værktøjet, og slip. Hvilke værktøjer der ligger i hjulet, bestemmer du under <b>Indstillinger → Indstil hurtighjul…</b></p>
+
+<h2>Hurtig start: våbenskjold med navn</h2>
+<p>I dette eksempel indlæser du en færdig grafik, skriver et navn over den og gemmer broderifilen. Sådan lærer du hele forløbet på få minutter.</p>
+
+<h3>Trin 1: Indstil stof og ramme</h3>
+<ol class="steps">
+  <li>Vælg i kontekstlinjen øverst under <b>Stof</b> det stof, du broderer på, f.eks. <b>T-shirt / jersey</b>.</li>
+  <li>Vælg under <b>Ramme</b> den broderiramme, du vil spænde op i.</li>
+</ol>
+<div class="tip">Indstil helst stoffet <b>først</b>. Så vælger StickStudio passende tæthed, understing og trækkompensation for alle objekter.</div>
+
+<h3>Trin 2: Indlæs grafikken</h3>
+<ol class="steps">
+  <li>Klik til venstre på <span class="k">Billede &amp; vektor</span> og vælg <span class="k">Vektorgrafik (SVG, PDF)…</span> (eller menuen <b>Filer → Importér vektorgrafik</b>).</li>
+  <li>Vælg filen. Dette vindue åbner:</li>
+</ol>
+<figure class="half"><img src="bild/02-vektorimport.jpg"><figcaption>Importér vektorgrafik</figcaption></figure>
+<ul>
+  <li><b>Bredde i broderimotivet (mm)</b>: hvor bredt motivet broderes. Nedenunder står det maksimale, din ramme tillader.</li>
+  <li><b>Smalle former som satin</b>: former op til denne bredde broderes med blank satinsting, bredere som fyld (tatami).</li>
+  <li><b>Udelad hvide flader</b>: udelader hvid baggrund – næsten altid rigtigt.</li>
+  <li><b>Medtag linjer (konturer)</b>: også tynde linjer i grafikken broderes.</li>
+  <li><b>Fjern overlap bagefter</b>: skjulte dele broderes ikke dobbelt. Sparer sting og undgår hårde steder.</li>
+</ul>
+<ol class="steps" start="3">
+  <li>Klik på <span class="k">Importér</span>. Hver farve i grafikken bliver sit eget objekt med sin egen trådfarve.</li>
+</ol>
+
+<h3>Trin 3: Skriv navnet</h3>
+<ol class="steps">
+  <li>Klik til venstre på <span class="k">Skrift &amp; monogram</span> → <span class="k">Tekst</span>.</li>
+  <li>Klik på arbejdsfladen, hvor teksten skal stå. Vinduet <b>Indsæt tekst</b> åbner.</li>
+  <li>Skriv navnet, vælg en skrifttype, og indtast <b>Højde store bogstaver</b>.</li>
+  <li>Klik på <span class="k">Indsæt</span>.</li>
+</ol>
+<figure class="half"><img src="bild/03-text.jpg"><figcaption>Indsæt tekst – med forhåndsvisning</figcaption></figure>
+<p>Under skrifttypen står, om det er en <b>færdigdigitaliseret broderiskrift</b>, og hvilken højde der anbefales. Hold dig til den: for lille skrift bliver ulæselig.</p>
+
+<h3>Trin 4: Kontrollér og gem</h3>
+<ol class="steps">
+  <li>Tryk på <kbd>0</kbd> for at se alt. Træk teksten eller våbenskjoldet med musen på plads.</li>
+  <li>Klik på ▶ nederst til venstre, og se, hvordan der broderes.</li>
+  <li>Læg mærke til <b>kontrollen</b> nederst til højre. Grøn = alt i orden.</li>
+  <li>Klik øverst til højre på <span class="k">Brodér (DST)</span>, indtast et filnavn, og klik på <span class="k">Gem</span>. Allerførste gang vises sikkerhedsanvisningerne (se kapitlet <b>Output</b>).</li>
+  <li>Kopiér filen til USB-stikket, og åbn den på maskinen. Færdig!</li>
+</ol>
+<div class="note">Gem også <b>projektet</b> (💾 eller <kbd>Ctrl</kbd>+<kbd>S</kbd>). Kun projektfilen (<b>.stick.json</b>) kan redigeres fuldt ud senere – broderifilen indeholder kun stingene.</div>
+
+<h2>Værktøjerne</h2>
+<p>Værktøjerne til venstre er sorteret i grupper. Et klik på en gruppe åbner dens værktøjer ved siden af; <kbd>Esc</kbd> lukker dem igen.</p>
+<figure class="small"><img src="bild/05-werkzeuge.jpg"><figcaption>Værktøjskassen</figcaption></figure>
+
+<h3>Markér, Omform, Vis</h3>
+<ul>
+  <li><b>Markér</b> (<kbd>Esc</kbd>): klik på et objekt, og flyt det med musen. Hold <kbd>Shift</kbd> nede for at markere flere, eller træk en ramme rundt om flere. Ændr størrelse og rotér med håndtagene. Dobbeltklik på en tekst åbner den til redigering.</li>
+  <li><b>Omform</b> (<kbd>R</kbd>): flyt enkelte punkter på et objekt. Dobbeltklik = indsæt punkt, <kbd>Delete</kbd> = slet punkt, <kbd>Ctrl</kbd>+klik eller <kbd>mellemrum</kbd> = hjørne ↔ kurve.</li>
+  <li><b>Vis</b> (hånd, <kbd>H</kbd>): flyt visningen med museknappen nede.</li>
+</ul>
+
+<h3>Administrér designs</h3>
+<p><b>Ny</b>, <b>Åbn projekt…</b>, <b>Designbibliotek…</b>, <b>Gem i bibliotek</b> og <b>Åbn broderifil…</b> (indlæs og redigér færdige DST-, PES-, JEF-, EXP-, VP3-, HUS-, XXX-, SEW- eller PEC-filer).</p>
+
+<h3>Skrift &amp; monogram</h3>
+<p><b>Tekst</b>, <b>Tekst på linje…</b>, <b>Monogram…</b> og <b>Holdnavne…</b> – se kapitlet <b>Tekst, monogram og holdnavne</b>.</p>
+
+<h3>Billede &amp; vektor</h3>
+<p><b>Indsæt billede…</b> (foto eller logo som skabelon), <b>Billedindstillinger…</b>, <b>Billede til/fra</b>, <b>Vektorgrafik (SVG, PDF)…</b></p>
+
+<h3>Autodigitalisér</h3>
+<p><b>Auto-digitalisér…</b>, <b>PhotoStitch…</b>, <b>Løbestingstegning…</b>, <b>Trådmaleri (foto)…</b>, <b>Sæt øje</b>, <b>Sæt næse</b> – se kapitlet <b>Brodér ud fra billeder</b>.</p>
+
+<h3>Digitalisér (tegn selv)</h3>
+<table class="wrap">
+  <tr><th>Værktøj</th><th>Til hvad og hvordan</th></tr>
+  <tr><td>Løbesting</td><td>En enkel stinglinje til konturer og fine detaljer. Venstreklik = hjørne, højreklik = kurve, <kbd>Enter</kbd> = færdig.</td></tr>
+  <tr><td>Tredobbelt løbesting</td><td>Som løbesting, men hvert sting tre gange – en kraftig, tydelig linje.</td></tr>
+  <tr><td>Satinlinje (C)</td><td>En blank satinsøjle med <b>fast bredde</b> langs en linje – ideel til kanter. Tegn midterlinjen, indstil bredden til højre under Egenskaber.</td></tr>
+  <tr><td>Fri satin (A)</td><td>Satin med <b>skiftende bredde</b>: sæt altid punkter skiftevis på begge kanter (blå side, orange side, blå, orange …). Hvert par bestemmer bredde og stingretning.</td></tr>
+  <tr><td>Satin to kanter (B)</td><td>Tegn først den ene kant helt, <kbd>Enter</kbd>, derefter den anden kant. Stingretningen drejer automatisk med.</td></tr>
+  <tr><td>Fyld</td><td>Fylder en lukket form med rækker af sting (tatami). Tegn konturen → <kbd>Enter</kbd> → tegn evt. huller (<kbd>Enter</kbd> springer over) → sæt stingvinklen med 2 klik eller <kbd>Enter</kbd>.</td></tr>
+  <tr><td>Rektangel, Cirkel / ellipse</td><td>Træk ud med museknappen nede. Med <kbd>Shift</kbd> bliver ellipsen en cirkel.</td></tr>
+  <tr><td>Enkeltsting</td><td>Hvert klik sætter præcis ét sting, et højreklik et spring. Til meget fint håndarbejde.</td></tr>
+</table>
+
+<h3>Redigér objekter</h3>
+<table class="wrap">
+  <tr><th>Værktøj</th><th>Virkning</th></tr>
+  <tr><td>Stingvinkel</td><td>Fastlæg en ny stingretning i et fyld.</td></tr>
+  <tr><td>Kniv</td><td>Del et fyld i to dele langs en linje.</td></tr>
+  <tr><td>Forén former / Klip ud</td><td>Saml flere former til én, eller klip den øverste form ud af den nederste.</td></tr>
+  <tr><td>Fjern overlap</td><td>Skjulte dele af underliggende objekter broderes ikke længere.</td></tr>
+  <tr><td>Udfyld huller</td><td>Lukker huller i et fyld.</td></tr>
+  <tr><td>Kontur med afstand…</td><td>Lægger en kant i den ønskede afstand rundt om markeringen – som løbesting, tredobbelt sting, satinkant eller baggrundsfyld. Ideel til en sammenhængende kant rundt om en skrift.</td></tr>
+  <tr><td>Til enkeltsting</td><td>Omdanner et objekt til enkeltsting, som du kan redigere sting for sting.</td></tr>
+  <tr><td>Optimér rækkefølge</td><td>Sorterer objekterne i hver farve, så vejene imellem bliver så korte som muligt – færre spring og klip.</td></tr>
+</table>
+
+<h3>Applikation &amp; effekter</h3>
+<table class="wrap">
+  <tr><th>Værktøj</th><th>Virkning</th></tr>
+  <tr><td>Applikation…</td><td>Gør en form til en applikation: placeringslinje → stop → hæftesting → stop → satindækning. Sparer rigtig mange sting på store flader.</td></tr>
+  <tr><td>Trapunto…</td><td>Polstret form: placeringslinje, stop for at lægge vat under, hæftelinje, stop for at klippe, derefter konturen. Formen hvælver sig.</td></tr>
+  <tr><td>Kaleido-spejling…</td><td>Gentager markeringen rundt om en midte (4 til 16 dele) – til mandalaer, rosetter, snefnug.</td></tr>
+  <tr><td>Arrangér kopier…</td><td>Kopier i en cirkel eller som et gitter i rækker og kolonner.</td></tr>
+  <tr><td>Knockdown-sting…</td><td>Et løst gitter under motivet trykker luven flad (frotté, fleece, strik), så fine detaljer ikke synker ned.</td></tr>
+</table>
+
+<h3>Opspænding &amp; kasket</h3>
+<p><b>Flere opspændinger…</b> (motiv større end rammen), <b>Sortér til kasket…</b> (fra midten og udad og nedefra og op – forhindrer forvridning på kasketter), <b>Flyt beklædning</b>.</p>
+
+<h3>Output</h3>
+<p><b>Eksportér broderifil…</b>, <b>Udskriv arbejdsark</b>, <b>Produktvisning…</b>, <b>Pris &amp; tilbud…</b> – se kapitlet <b>Output</b>.</p>
+
+<h2>Markér objekter og egenskaber</h2>
+<p>Klik på et objekt med værktøjet <b>Markér</b>. Det får håndtag til at ændre størrelse og rotere, det fremhæves i rækkefølgen til højre, og dets <b>Egenskaber</b> vises nedenunder.</p>
+<figure><img src="bild/06-auswahl.jpg"><figcaption>Hjertet er markeret</figcaption></figure>
+<figure class="small"><img src="bild/06b-eigenschaften.jpg"><figcaption>Rækkefølge og egenskaber for det markerede objekt</figcaption></figure>
+<p>De vigtigste egenskaber:</p>
+<table class="wrap">
+  <tr><th>Egenskab</th><th>Betydning</th></tr>
+  <tr><td>Forbindelse før</td><td>Hvordan maskinen kommer hen til dette objekt: <b>Automatisk</b>, som sting, som spring eller med klip. „Automatisk“ er næsten altid rigtigt.</td></tr>
+  <tr><td>Maskinen stopper før</td><td>Maskinen stopper før dette objekt – f.eks. for at lægge applikationsstof på.</td></tr>
+  <tr><td>Kant / Satinkant</td><td>Lægger en satinkant rundt om et fyld. Kantbredde, stingafstand og kantfarve indstilles her.</td></tr>
+  <tr><td>Tæthed / stingafstand</td><td>Afstanden mellem stingrækkerne. Mindre = tættere (dækker bedre, men stivere). Tomt felt = automatisk, passende til stoffet.</td></tr>
+  <tr><td>Stingvinkel</td><td>Stingrækkernes retning i et fyld.</td></tr>
+  <tr><td>Understing</td><td>Sting under selve motivet. De holder stoffet fast og giver rene kanter.</td></tr>
+  <tr><td>Trækkompensation</td><td>Satin og fyld trækker stoffet sammen. Trækkompensationen gør objektet lidt bredere, så det til sidst får den rigtige størrelse.</td></tr>
+  <tr><td>Tilpas til stof</td><td>Overtager automatisk værdierne fra det valgte stof.</td></tr>
+</table>
+<div class="tip">Usikker? Lad værdierne stå på <b>automatisk</b>, og indstil kun det rigtige <b>Stof</b> øverst. Det giver gode resultater i de fleste tilfælde.</div>
+
+<h2>Tekst, monogram og holdnavne</h2>
+<h3>Tekst</h3>
+<p>StickStudio har <b>28 færdigdigitaliserede broderiskrifter</b> med – fra blokbogstaver over skråskrift til pynteskrift. Dertil kommer 13 skrifttyper, der automatisk omdannes til sting. Med <span class="k">Indlæs egen skrifttype… (TTF, OTF, WOFF)</span> kan du bruge enhver skrifttype på din computer.</p>
+<ul>
+  <li><b>Højde store bogstaver (mm)</b>: så højt bliver et stort bogstav. Under 5 mm bliver skrift svær at læse.</li>
+  <li><b>Tegnafstand (%)</b>: afstanden mellem bogstaverne.</li>
+  <li><b>Bueradius (mm)</b>: 0 = lige, positivt tal = bue opad, negativt = bue nedad.</li>
+  <li><b>Konvolutform</b> og <b>Konvolutformens styrke</b>: forvrænger teksten, f.eks. buet eller som en bølge.</li>
+</ul>
+<p>Ændre senere: <b>dobbeltklik på teksten</b>, så åbner vinduet igen.</p>
+<h3>Tekst på linje</h3>
+<p>Tegn en linje med løbesting (f.eks. en bue), markér tekst og linje sammen, og klik på <b>Tekst på linje…</b>. Teksten følger så linjen.</p>
+
+<h3>Monogram</h3>
+<figure class="half"><img src="bild/13-monogramm.jpg"><figcaption>Opret monogram</figcaption></figure>
+<p>Indtast 2–3 initialer, vælg en <b>Skabelon</b> (f.eks. „Klassisk – stor i midten“), en <b>Skrifttype</b>, <b>Højde</b> og <b>Rammebredde</b>. <span class="k">Opret</span> indsætter monogrammet.</p>
+
+<h3>Holdnavne / serienavne</h3>
+<p>Til klubtrøjer, navneskilte eller gaver med mange navne:</p>
+<figure class="half"><img src="bild/14-teamnamen.jpg"><figcaption>Holdnavne – én fil pr. navn</figcaption></figure>
+<ol class="steps">
+  <li>Lav et design med en tekst som pladsholder (f.eks. „Anna“).</li>
+  <li>Åbn <b>Filer → Holdnavne / serienavne…</b>, og vælg denne tekst under <b>Pladsholdertekst</b>.</li>
+  <li>Skriv alle navne, ét pr. linje.</li>
+  <li>Indtast under <b>Maksimal bredde</b> en bredde i mm, hvis lange navne automatisk skal gøres mindre (0 = ubegrænset).</li>
+  <li>Vælg <b>Format</b>, og klik på <span class="k">Opret filer</span>. Du får en ZIP-fil med én broderifil pr. navn og en liste.</li>
+</ol>
+
+<h2>Brodér ud fra billeder</h2>
+<h3>Vektorgrafik (SVG, PDF, AI) – det bedste valg</h3>
+<p>Har du et logo som <b>SVG</b>, <b>PDF</b> eller <b>AI</b>, så brug altid den fil. Formerne overtages præcist (se Hurtig start, trin 2).</p>
+
+<h3>Autodigitalisering (logo som foto eller PNG)</h3>
+<ol class="steps">
+  <li>Til venstre <span class="k">Billede &amp; vektor</span> → <span class="k">Indsæt billede…</span>, og vælg billedet (PNG eller JPG).</li>
+  <li>Til venstre <span class="k">Autodigitalisér</span> → <span class="k">Auto-digitalisér…</span> (eller ✨ i værktøjslinjen øverst).</li>
+  <li>Klik først på <span class="k">Indstil automatisk</span>. Programmet analyserer farver og stregbredder og indstiller passende værdier.</li>
+  <li>Tilpas efter behov <b>Antal farver</b> og <b>Broderimotivets bredde (mm)</b>, og bekræft.</li>
+</ol>
+<figure class="half"><img src="bild/19-autodigit.jpg"><figcaption>Autodigitalisering – de vigtigste indstillinger</figcaption></figure>
+<table class="wrap">
+  <tr><th>Indstilling</th><th>Betydning</th></tr>
+  <tr><td>Antal farver</td><td>Hvor mange trådfarver der bruges. Så få som muligt – hver farve er et farveskift.</td></tr>
+  <tr><td>Udelad baggrund</td><td>Hvid eller ensfarvet baggrund broderes ikke.</td></tr>
+  <tr><td>Mindste flade (mm²)</td><td>Mindre pletter udelades.</td></tr>
+  <tr><td>Præcisionsscanning</td><td>Hvor præcist kanterne genkendes. Ved uskarpe billeder: hæv „Kantudglatning“.</td></tr>
+  <tr><td>Satin op til stregbredde (mm)</td><td>Satin op til denne bredde, fyld over den.</td></tr>
+  <tr><td>Genkend skrift</td><td>Genkendte bogstaver erstattes med en rigtig broderiskrift – ser meget renere ud.</td></tr>
+  <tr><td>Oprydning</td><td>Fjern overlap, og ryd små rester op.</td></tr>
+</table>
+<div class="tip">Jo klarere billede, jo bedre resultat: få farver, skarpe kanter, ingen farveforløb. Et sløret mobilfoto af et logo giver aldrig et rent broderi.</div>
+
+<h3>PhotoStitch, løbestingstegning og trådmaleri (fotos)</h3>
+<table class="wrap">
+  <tr><th>Kommando</th><th>Resultat</th><th>Godt til</th></tr>
+  <tr><td>PhotoStitch…</td><td>Mørke områder bliver til brede zigzagrækker, lyse til smalle. En- eller flerfarvet (2 til 8 tråde).</td><td>Kontrastrige portrætter og dyrefotos</td></tr>
+  <tr><td>Løbestingstegning…</td><td>Billedet skraveres med løbesting som med blyant, efter ønske med kontur.</td><td>Tegninger, skitser, bygninger</td></tr>
+  <tr><td>Trådmaleri (foto)…</td><td>Mange korte strøg i flere trådfarver følger pels, hår og kanter. Stil „Pelsdesign“ eller „Skitsesting“.</td><td>Dyreportrætter</td></tr>
+</table>
+<p>Efter trådmaleriet kan du sætte klare øjne og en næse ovenpå med <b>Sæt øje</b> og <b>Sæt næse</b>: vælg værktøjet, og træk en ramme over øjet eller næsen.</p>
+
+<h2>Stof, farver og ramme</h2>
+<h3>Stof, stabilisator og nål</h3>
+<p>Stoffet indstiller du i kontekstlinjen øverst. Der er 12 stoffer at vælge imellem: vævet bomuld, T-shirt/jersey, sweatshirt/hættetrøje/fleece, polo/piqué, jeans/denim/canvas, læder, frotté, kasket, silke, softshell, strik/hue og filt.</p>
+<figure class="small"><img src="bild/10b-stoff.jpg"><figcaption>Anbefalinger til det valgte stof</figcaption></figure>
+<p>Til højre under <b>Stof, stabilisator &amp; nål</b> står, hvilken <b>stabilisator</b>, hvilken <b>topfilm</b> (vandopløselig film oven på luvede stoffer), hvilken <b>nål</b> og hvilken hastighed der anbefales.</p>
+
+<h3>Trådfarver</h3>
+<p>Paletten nederst viser alle farver. Tallet er <b>nålenummeret</b> på din maskine.</p>
+<ul>
+  <li><b>Tildel farve</b>: markér et objekt, og klik derefter på en farve i paletten.</li>
+  <li><b>Ændr farve</b>: dobbeltklik på farven eller <span class="k">Rediger</span>.</li>
+  <li><b>Ny farve</b>: <span class="k">+ Farve</span>.</li>
+</ul>
+<figure class="half"><img src="bild/09-farbe.jpg"><figcaption>Redigér farve – vælg tråd fra farvekortet</figcaption></figure>
+<p>I vinduet kan du angive <b>Navn / trådnummer</b> og <b>Nål (1–15)</b>. Under <b>Vælg tråd fra farvekort</b> vælger du dit trådmærke og søger efter nummer eller navn (f.eks. „1800“ eller „rød“).</p>
+
+<h3>Tildel trådmærke</h3>
+<p>Med <span class="k">Trådmærke…</span> under paletten tildeler StickStudio <b>alle</b> farver på én gang den nærmeste tråd fra dit mærke (f.eks. Madeira Polyneon):</p>
+<figure class="half"><img src="bild/09b-garnmarke.jpg"><figcaption>Tildel trådmærke</figcaption></figure>
+<p><b>ΔE</b> er farveafstanden: under 5 næsten ikke synlig, over 12 tydeligt anderledes. Overtag med <span class="k">Tildel til alle farver</span>. Er „Tildel nye farver automatisk“ sat til, får farver, der importeres senere, straks en passende tråd.</p>
+<div class="note">Skærmfarver er altid kun en tilnærmelse. Det er trådproducentens rigtige farvekort, der gælder.</div>
+
+<h3>Broderirækkefølge</h3>
+<p>Til højre under <b>Rækkefølge</b> ser du, hvad der broderes efter hinanden (øverst = broderes først). Med fanen <b>Farver</b> er objekterne grupperet efter farve, med <b>Objekter</b> enkeltvis. ▲ ▼ flytter en post ét trin, ⤒ ⤓ helt op eller ned. Regel: <b>det, der ligger bagerst, broderes først</b> – f.eks. først fyldet, så skriften ovenpå.</p>
+
+<h3>Broderiramme</h3>
+<p>Klik på ◱ i værktøjslinjen (eller <b>Indstillinger → Broderirammer…</b>):</p>
+<figure class="half"><img src="bild/10-rahmen.jpg"><figcaption>Vælg ramme og opret egne rammer</figcaption></figure>
+<ul>
+  <li>Øverst ser du designets størrelse, og om det passer i den <b>aktive ramme</b>.</li>
+  <li><b>Passende rammer</b>: et klik vælger en mindre ramme, der stadig passer. Mindre rammer holder stoffet strammere.</li>
+  <li><span class="k">Placér designet midt i rammen</span> og <span class="k">Indpas i rammen</span>.</li>
+  <li><b>Opret egen ramme</b>: indtast navn, form, bredde, højde og sikkerhedsafstand til kanten, og klik på <span class="k">Opret ramme</span>.</li>
+</ul>
+<div class="note">DST-filen tager udgangspunkt i <b>designets midte</b>. Lad maskinen køre til rammens midte, før du broderer.</div>
+
+<h2>Simulering og broderikontrol</h2>
+<h3>Simulering</h3>
+<p>Med ▶ nederst til venstre (eller i værktøjslinjen) ser du maskinen brodere sting for sting. Med skyderen springer du til et hvilket som helst sted; ved siden af indstiller du hastigheden.</p>
+<figure><img src="bild/07-simulation.jpg"><figcaption>Simuleringen – her cirka halvt broderet</figcaption></figure>
+<p>Læg især mærke til: <b>rækkefølgen</b> (broderes det, der ligger bagerst, først?), lange <b>spring</b> hen over motivet og steder, hvor nålen rammer det samme sted meget ofte.</p>
+
+<h3>Broderikontrol</h3>
+<p>StickStudio kontrollerer dit design hele tiden. Nederst til højre står <b>✓ Kontrol OK</b> (grøn) eller en bemærkning (gul). Klik på den for at se detaljerne:</p>
+<figure class="half"><img src="bild/08-pruefung.jpg"><figcaption>Broderikontrollen forklarer hvert problem</figcaption></figure>
+<p>Hver bemærkning forklarer problemet, og hvad du kan gøre. <span class="k">Vis</span> springer præcis hen til stedet. Typiske bemærkninger:</p>
+<table class="wrap">
+  <tr><th>Bemærkning</th><th>Det gør du</th></tr>
+  <tr><td>For mange stinglag oven på hinanden</td><td>Gør overlappet mindre, brug <b>Fjern overlap</b>, eller sænk tætheden. Ellers risikerer du nålebrud, trådbrud og hårde knuder.</td></tr>
+  <tr><td>Sting for langt</td><td>Satin for bred → brug Fri satin (A) eller fyld.</td></tr>
+  <tr><td>Sting for kort</td><td>Objektet er for lille eller for fint → gør det større eller enklere.</td></tr>
+  <tr><td>Designet passer ikke i rammen</td><td>Vælg en større ramme, gør det mindre, eller brug flere opspændinger.</td></tr>
+</table>
+<p>Grænseværdierne afhænger af din maskine (se kapitlet <b>Indstil maskinen</b>).</p>
+
+<h2>Beklædningsskabelon og produktvisning</h2>
+<h3>Beklædningsskabelon</h3>
+<p>Med 👕 i værktøjslinjen viser du et stykke tøj bag rammen. Så ser du, hvor stort motivet virker på en T-shirt, polo eller kasket, og hvor det sidder.</p>
+<figure><img src="bild/11-kleidung.jpg"><figcaption>Beklædningsskabelon bag rammen</figcaption></figure>
+<p>I vinduet ved siden af vælger du <b>beklædningsstykke</b>, <b>visning</b> (forside, bagside …), <b>størrelse</b>, <b>placering</b> (f.eks. venstre bryst) og <b>farve</b>. Du kan også bruge dit eget foto af et stykke tøj. Med værktøjet <b>Flyt beklædning</b> skubber du tøjet under rammen (piletaster: 1 mm, med <kbd>Shift</kbd> 10 mm). Vinduet viser de præcise afstande, f.eks. fra kraven. ✕ skjuler skabelonen igen.</p>
+
+<h3>Produktvisning (mockup) til kunder</h3>
+<figure class="half"><img src="bild/12-mockup.jpg"><figcaption>Produktvisning – til at vise eller sende til kunder</figcaption></figure>
+<p>Under <b>Filer → Produktvisning (mockup)…</b> vælger du <b>Produkt</b>, <b>Placering</b> (f.eks. venstre bryst) og <b>Stoffarve</b>. Designet placeres målfast på produktet. Nedenunder står almindelige størrelser for den valgte placering. <span class="k">Gem som billede</span> gemmer visningen, så du kan sende den til kunden.</p>
+
+<h2>Output</h2>
+<h3>Gem broderifilen</h3>
+<ol class="steps">
+  <li>Klik øverst til højre på <span class="k">Brodér (DST)</span> (eller <kbd>Ctrl</kbd>+<kbd>E</kbd>).</li>
+  <li>Indtast et <b>Filnavn</b>.</li>
+  <li>Vælg <b>Format</b> til din maskine (tabellen nedenfor).</li>
+  <li>Klik på <span class="k">Gem</span>. Filen gemmes, som regel i mappen <b>Overførsler</b>.</li>
+  <li>Kopiér filen til et USB-stik, og åbn den på maskinen.</li>
+</ol>
+<figure class="half"><img src="bild/17-export.jpg"><figcaption>Eksportér broderifil</figcaption></figure>
+<table class="wrap">
+  <tr><th>Format</th><th>Til maskiner fra</th></tr>
+  <tr><td>DST</td><td>Tajima, Texi, Ricoma, Barudan, ZSK og næsten alle industrimaskiner</td></tr>
+  <tr><td>PES / PEC</td><td>Brother, Babylock, Bernette</td></tr>
+  <tr><td>JEF</td><td>Janome, Elna</td></tr>
+  <tr><td>EXP</td><td>Melco, Bernina</td></tr>
+  <tr><td>VP3 / HUS</td><td>Husqvarna Viking, Pfaff</td></tr>
+  <tr><td>XXX</td><td>Singer</td></tr>
+  <tr><td>SEW</td><td>Janome (ældre modeller)</td></tr>
+</table>
+<div class="note">DST indeholder ingen trådfarver – du tildeler selv nålene på maskinen. <b>Arbejdsarket</b> viser, hvilken farve der hører til hvilken nål.</div>
+
+<h3>Sikkerhedsanvisninger ved første eksport</h3>
+<p>Allerførste gang du gemmer en broderifil, vises sikkerhedsanvisningerne. Læs dem venligst, sæt flueben ved „Jeg har læst sikkerhedsanvisningerne …“, og klik på <span class="k">Bekræft</span>. Du finder dem igen senere under <b>Indstillinger → Sikkerhedsanvisninger</b>.</p>
+<figure><img src="bild/18-sicherheit.jpg"><figcaption>Sikkerhedsanvisninger og ansvar</figcaption></figure>
+
+<h3>Udskriv arbejdsark</h3>
+<p>Med 🖨 (eller <b>Filer → Udskriv arbejdsark</b>) udskriver du et ark til maskinen: forhåndsvisning, farverækkefølge med nålenumre, stingantal, størrelse, anbefalet stabilisator og stop. Læg det ved maskinen – så bliver intet byttet om.</p>
+
+<h3>Flere opspændinger</h3>
+<p>Er dit motiv større end rammen, deler <b>Filer → Fordel på flere opspændinger…</b> designet op i flere filer. Hver fil får <b>pasmærker</b>, så du kan rette stoffet præcist ind, når du har spændt om.</p>
+
+<h3>Pris og tilbud</h3>
+<figure class="half"><img src="bild/15-preis.jpg"><figcaption>Priskalkulation &amp; tilbud</figcaption></figure>
+<p>Under <b>Filer → Priskalkulation &amp; tilbud…</b> beregner StickStudio prisen på din opgave. Du indtaster: beregningsmåde (f.eks. efter stingantal), pris pr. 1000 sting, maskinens timepris, tillæg pr. farve, minimumspris, opspændingstid, tekstil, opsætning, digitalisering, mængderabat og moms. Tabellen viser straks stykpris, samlet pris uden og med moms og maskintid for forskellige antal. <span class="k">Udskriv tilbud</span> udskriver et tilbud til kunden. Værdierne gemmes i projektet.</p>
+
+<h2>Indstil maskinen</h2>
+<p>Under <b>Indstillinger → Maskine, klip &amp; spring…</b> indstiller du StickStudio til din maskine. Det skal du kun gøre én gang.</p>
+<figure class="half"><img src="bild/16-maschine.jpg"><figcaption>Maskine &amp; ramme</figcaption></figure>
+<table class="wrap">
+  <tr><th>Indstilling</th><th>Betydning</th></tr>
+  <tr><td>Maskintype</td><td>Industrimaskine (Tajima-kompatibel) eller hjemmemaskine. Broderikontrollens grænseværdier retter sig efter den.</td></tr>
+  <tr><td>Længste / korteste sting</td><td>Din maskines grænser. Ved DST er 12,1 mm maksimum.</td></tr>
+  <tr><td>Satin uden opdeling højst</td><td>Bredere satinsting deles automatisk.</td></tr>
+  <tr><td>Stoffarve, trådtykkelse</td><td>Til den realistiske visning og tætheden.</td></tr>
+  <tr><td>Automatisk ind-/udgang</td><td>Hvert objekt begynder og slutter, så vejene bliver korte.</td></tr>
+  <tr><td>Skjulte forbindelsessting i stedet for klip</td><td>I stedet for at klippe løber tråden skjult videre under senere sting – sparer klip og tid.</td></tr>
+  <tr><td>Forbind direkte med et sting op til</td><td>Korte afstande forbindes bare med et sting.</td></tr>
+  <tr><td>Spring uden klip op til</td><td>Mellemlange afstande springes uden klip. Længere væk klippes der. 0 = klip altid.</td></tr>
+  <tr><td>Hæftning</td><td>Små sikringssting i starten og slutningen, så intet går op.</td></tr>
+  <tr><td>Klip efter hvor mange spring</td><td><b>Skal passe til indstillingen på din maskine</b> (Texi 1501: standard 3).</td></tr>
+  <tr><td>Hastighed</td><td>Sting pr. minut – til den beregnede broderitid.</td></tr>
+</table>
+
+<h2>Filer og bibliotek</h2>
+<table class="wrap">
+  <tr><th>Fil</th><th>Endelse</th><th>Til hvad</th></tr>
+  <tr><td>Projekt</td><td>.stick.json</td><td>Dit redigerbare design med alle objekter, farver og indstillinger. <b>Gem det altid!</b></td></tr>
+  <tr><td>Broderifil</td><td>.dst, .pes, .jef …</td><td>Kun til maskinen. Kan godt åbnes igen, men indeholder kun enkeltsting.</td></tr>
+  <tr><td>Skabelon</td><td>.svg, .pdf, .ai, .png, .jpg</td><td>Logoer, grafik og fotos, du laver et design ud fra.</td></tr>
+</table>
+<h3>Designbibliotek</h3>
+<p>Med <b>Gem i bibliotek</b> gemmer du et design med forhåndsbillede, nøgleord og kundenavn. <b>Designbibliotek…</b> (<kbd>Ctrl</kbd>+<kbd>B</kbd>) viser alle gemte designs; du kan søge efter navn, kunde eller nøgleord og åbne dem med ét klik. Biblioteket ligger på denne computer – gem vigtige designs også som projektfil.</p>
+
+<h2>Opskrifter på typiske opgaver</h2>
+<h3>Navn på håndklæde (frotté)</h3>
+<ol class="steps">
+  <li>Vælg stoffet <b>frotté</b>.</li>
+  <li>Tekst med en kraftig skrifttype, mindst 15 mm høj.</li>
+  <li>Læg <b>Knockdown-sting…</b> under, eller læg vandopløselig topfilm ovenpå, så skriften ikke synker ned i løkkerne.</li>
+</ol>
+<h3>Logo på polo, venstre bryst</h3>
+<ol class="steps">
+  <li>Stof <b>polo/piqué</b>, indlæs logoet som SVG, bredde 70–100 mm.</li>
+  <li>Kontrollér placeringen med beklædningsskabelonen.</li>
+  <li>Tildel trådmærke, læg mærke til broderikontrollen, eksportér.</li>
+</ol>
+<h3>Kasket</h3>
+<ol class="steps">
+  <li>Vælg stoffet <b>kasket</b> og en kasketramme. Højden er som regel højst 50–55 mm.</li>
+  <li><b>Sortér til kasket…</b> – broderer fra midten og udad og nedefra og op.</li>
+</ol>
+<h3>Mærke (patch)</h3>
+<ol class="steps">
+  <li>Lav motivet, og vælg derefter <b>Kontur med afstand…</b> som baggrundsfyld.</li>
+  <li>Tilføj en bred satinkant som afslutning.</li>
+  <li>Brodér på twill eller filt med fast stabilisator, og klip det ud bagefter.</li>
+</ol>
+<h3>Applikation</h3>
+<ol class="steps">
+  <li>Tegn eller indlæs en stor form, markér den, og vælg <b>Applikation…</b>.</li>
+  <li>På maskinen: brodér placeringslinjen → stop: læg stoffet på → hæftesting → stop: klip stoffet tæt af → satinkant.</li>
+</ol>
+
+<h2>Hjælp ved problemer</h2>
+<table class="wrap">
+  <tr><th>Problem</th><th>Årsag og løsning</th></tr>
+  <tr><td>Stoffet bølger / trækker sig sammen</td><td>Forkert stof valgt eller for lidt stabilisator. Vælg det rigtige stof, brug en fastere stabilisator, spænd stoffet stramt op.</td></tr>
+  <tr><td>Mellemrum mellem fyld og kant</td><td>Trækkompensationen er for lille. Hæv den i egenskaberne, eller brug „Tilpas til stof“.</td></tr>
+  <tr><td>Trådbrud / nålebrud</td><td>For mange stinglag oven på hinanden. Følg broderikontrollen, fjern overlap, sænk tætheden. Skift nålen.</td></tr>
+  <tr><td>Skriften er ulæselig</td><td>For lille. Mindst 5 mm høj, på frotté 15 mm. Brug en færdig broderiskrift.</td></tr>
+  <tr><td>Maskinen klipper for ofte eller for sjældent</td><td>„Klip efter hvor mange spring“ passer ikke til maskinen (kapitlet <b>Indstil maskinen</b>).</td></tr>
+  <tr><td>Motivet sidder forskudt</td><td>Maskinen kørte ikke til rammens midte. Filen tager udgangspunkt i designets midte.</td></tr>
+  <tr><td>Forkerte farver på maskinen</td><td>DST indeholder ingen farver. Tildel nålene efter arbejdsarket.</td></tr>
+  <tr><td>Maskinen kan ikke læse filen</td><td>Forkert format valgt, eller designet er for stort til maskinens ramme. Kontrollér formatet, og indstil rammen korrekt.</td></tr>
+  <tr><td>Autodigitaliseringen ser urolig ud</td><td>Billedet er for lille eller uskarpt. Brug et større, klart billede, indstil færre farver – helst en SVG-fil.</td></tr>
+  <tr><td>Noget er slettet ved en fejl</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> fortryder det.</td></tr>
+</table>
+
+<h2>Lille broderileksikon</h2>
+<table class="wrap">
+  <tr><th>Begreb</th><th>Betydning</th></tr>
+  <tr><td>Digitalisering</td><td>At omdanne et motiv til sting, som en maskine kan brodere.</td></tr>
+  <tr><td>Løbesting</td><td>En enkel linje af sting efter hinanden.</td></tr>
+  <tr><td>Satin(sting)</td><td>Zigzagsting, der ligger tæt side om side, blanke – til skrift og kanter.</td></tr>
+  <tr><td>Tatami / fyld</td><td>Udfyldning af store flader med forskudte stingrækker.</td></tr>
+  <tr><td>Understing</td><td>Sting under motivet, der stabiliserer stoffet.</td></tr>
+  <tr><td>Trækkompensation</td><td>At brodere lidt bredere, fordi tråden trækker stoffet sammen.</td></tr>
+  <tr><td>Tæthed</td><td>Afstanden mellem stingrækkerne.</td></tr>
+  <tr><td>Spring</td><td>Maskinen flytter sig uden at brodere.</td></tr>
+  <tr><td>Klip</td><td>Maskinen klipper tråden over.</td></tr>
+  <tr><td>Hæftning</td><td>Små sikringssting i starten og slutningen.</td></tr>
+  <tr><td>Stabilisator</td><td>Materiale under stoffet (afrivning, afklipning …).</td></tr>
+  <tr><td>Topfilm</td><td>Vandopløselig film oven på luvede stoffer.</td></tr>
+  <tr><td>Applikation</td><td>Et stykke stof broderes på i stedet for en stor stingflade.</td></tr>
+  <tr><td>DST</td><td>Det mest udbredte broderiformat (Tajima).</td></tr>
+  <tr><td>TrueView / trådvisning</td><td>Visning af stingene som rigtig tråd.</td></tr>
+</table>
+
+<h2>Sikkerhed</h2>
+<div class="warn">
+<ul>
+  <li>Stik aldrig hånden ind i nåleområdet eller under rammen, mens der broderes.</li>
+  <li>Kontrollér størrelse, ramme, farver og stingantal i forhåndsvisningen, før du giver filen til maskinen. Er du i tvivl, så brodér først et prøvestykke.</li>
+  <li>Du er ansvarlig for, at maskine, materiale og alle indstillinger passer sammen. Programmet beregner stingene ud fra dine indtastninger – det kan ikke opdage fejl på maskinen eller materialet.</li>
+  <li>Bliv ved maskinen, mens den broderer. Nødstop eller afbryder skal altid være inden for rækkevidde.</li>
+  <li>Følg brugsanvisningen og sikkerhedsreglerne for din maskine.</li>
+  <li>Hold børn og dyr væk.</li>
+</ul>
+</div>
