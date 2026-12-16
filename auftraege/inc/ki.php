@@ -242,7 +242,7 @@ function wf_ki_ai_call(string $key, string $model, string $system, string $promp
 function wf_ki_diag(PDO $db): array
 {
     $key = wf_ai_key();
-    $out = ['has_key' => $key !== '', 'key_from' => wf_cfg('anthropic_key') ? 'config' : 'db', 'key_len' => strlen($key),
+    $out = ['has_key' => $key !== '', 'key_from' => wf_cfg('anthropic_key') ? 'config' : 'db', 'key_len' => strlen($key), 'key_hint' => $key === '' ? '' : substr($key, 0, 14) . '…' . substr($key, -4),
         'error' => wf_ki_meta($db, 'ki_error'), 'model' => wf_ki_settings($db)['model'], 'has_mailbox' => wf_imap_cfg() !== null,
         'imap_host' => (string)(wf_imap_cfg()['host'] ?? ''), 'smtp_host' => (string)(wf_smtp_cfg()['host'] ?? ''), 'models' => []];
     if ($key !== '') {
