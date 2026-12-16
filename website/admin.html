@@ -1,0 +1,3939 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin – Wunsch-Fabrik.dk</title>
+<link rel="icon" type="image/png" href="wf-logo.png">
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root {
+  /* Farben wie im Auftragsprogramm (auftraege/assets/app.css): hellgrau mit lila Akzenten */
+  --purple: #8B2BE2;
+  --purple-bright: #7E22CE;
+  --purple-soft: rgba(139,43,226,0.10);
+  --bg-deep: #ebe9f0;
+  --bg-card: #f8f7fb;
+  --bg-card2: #f1eef7;
+  --text-white: #1f1a2b;
+  --text-muted: #5f5872;
+  --text-dim: #8a83a0;
+  --border: rgba(124,34,201,0.16);
+  --green: #059669;
+  --orange: #b45309;
+  --red: #dc2626;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg-deep);
+  color: var(--text-white);
+  font-family: 'Outfit', sans-serif;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ─── LOGIN ─── */
+.login-screen {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  padding: 1rem;
+}
+.login-box {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 2.5rem; width: 100%; max-width: 380px;
+  text-align: center;
+}
+.login-box img { height: 50px; margin-bottom: 1rem; }
+.login-box h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.6rem; font-weight: 700; margin-bottom: 0.3rem;
+}
+.login-box p { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.8rem; }
+.login-field { margin-bottom: 1rem; text-align: left; }
+.login-field label {
+  display: block; font-size: 0.72rem; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;
+}
+.login-field input {
+  width: 100%; background: var(--bg-card2);
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 0.75rem 1rem; color: var(--text-white);
+  font-family: 'Outfit', sans-serif; font-size: 0.92rem;
+  outline: none; transition: border-color 0.2s;
+}
+.login-field input:focus { border-color: var(--purple); }
+.login-btn {
+  width: 100%; background: var(--purple); color: #fff;
+  border: none; cursor: pointer; padding: 0.85rem;
+  border-radius: 8px; font-family: 'Outfit', sans-serif;
+  font-size: 0.95rem; font-weight: 600; margin-top: 0.5rem;
+  transition: background 0.2s;
+}
+.login-btn:hover { background: var(--purple-bright); }
+.login-error {
+  color: #b91c1c; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 10px; padding: 0.7rem 0.9rem;
+  font-size: 0.9rem; font-weight: 600; margin-top: 1rem; display: none;
+}
+.login-error.show { display: block; }
+
+/* ─── DASHBOARD LAYOUT ─── */
+.dashboard { display: none; }
+.dashboard.show { display: block; }
+
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.2rem 2rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(9,9,9,0.9);
+  position: sticky; top: 0; z-index: 50;
+}
+.header-left { display: flex; align-items: center; gap: 0.8rem; }
+.header-left img { height: 32px; }
+.header-left h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.2rem; font-weight: 700;
+}
+.header-right { display: flex; align-items: center; gap: 1rem; }
+.header-user { font-size: 0.82rem; color: var(--text-muted); }
+.btn-secondary {
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text-white); cursor: pointer;
+  padding: 0.5rem 1rem; border-radius: 7px;
+  font-family: 'Outfit', sans-serif; font-size: 0.82rem; font-weight: 600;
+  transition: border-color 0.2s;
+}
+.btn-secondary:hover { border-color: var(--purple); }
+
+.container { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+/* ─── STAT CARDS ─── */
+.stat-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem; margin-bottom: 2rem;
+}
+.stat-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1.2rem 1.4rem;
+}
+.stat-label {
+  font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text-muted); margin-bottom: 0.4rem;
+}
+.stat-value {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2.2rem; font-weight: 700; line-height: 1;
+  display: flex; align-items: baseline; gap: 0.5rem;
+}
+.stat-value .dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--green); display: inline-block;
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+/* ─── PANELS ─── */
+.panel {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 1.5rem; margin-bottom: 1.5rem;
+}
+.panel-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.3rem; font-weight: 700; margin-bottom: 1.2rem;
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+/* ─── LIVE MONITOR ─── */
+.live-monitor-row {
+  display: flex; align-items: baseline; gap: 0.8rem; margin-bottom: 1rem;
+}
+.live-monitor-number {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2.4rem; font-weight: 700; line-height: 1;
+  display: flex; align-items: baseline; gap: 0.5rem;
+}
+.live-monitor-label { font-size: 0.8rem; color: var(--text-muted); }
+.live-monitor-chart-wrap { width: 100%; overflow-x: auto; }
+.live-monitor-bars {
+  display: flex; align-items: flex-end; gap: 3px;
+  height: 80px; min-width: 100%;
+}
+.live-monitor-bar {
+  flex: 1; background: var(--purple);
+  border-radius: 2px 2px 0 0; min-height: 2px;
+  transition: height 0.3s, background 0.2s;
+}
+.live-monitor-bar.high { background: var(--green); }
+.online-locations {
+  display: flex; flex-wrap: wrap; gap: 0.5rem;
+  margin-top: 1rem;
+}
+.online-location-chip {
+  display: flex; align-items: center; gap: 0.4rem;
+  background: var(--bg-card2); border: 1px solid var(--border);
+  border-radius: 50px; padding: 0.35rem 0.8rem;
+  font-size: 0.78rem; color: var(--text-muted);
+}
+.online-location-chip img { width: 18px; height: 13px; border-radius: 2px; }
+.online-locations-empty { color: var(--text-dim); font-size: 0.8rem; }
+
+/* ─── COUNTRY LIST ─── */
+.country-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.country-row {
+  background: var(--bg-card2); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden;
+}
+.country-row-header {
+  display: flex; align-items: center; gap: 0.7rem;
+  padding: 0.7rem 1rem; cursor: pointer;
+}
+.country-row-header:hover { background: rgba(255,255,255,0.02); }
+.country-row-header img { width: 24px; height: 18px; border-radius: 2px; flex-shrink: 0; }
+.country-row-name { flex: 1; font-size: 0.88rem; font-weight: 600; }
+.country-row-count {
+  font-size: 0.8rem; color: var(--text-muted);
+  background: var(--bg-card); border-radius: 50px;
+  padding: 0.2rem 0.7rem;
+}
+.country-row-chevron { color: var(--purple); font-size: 0.85rem; transition: transform 0.2s; }
+.country-row.open .country-row-chevron { transform: rotate(180deg); }
+.country-row-regions {
+  display: none; padding: 0 1rem 0.8rem 3.2rem;
+  flex-direction: column; gap: 0.3rem;
+}
+.country-row.open .country-row-regions { display: flex; }
+.country-region-item {
+  display: flex; justify-content: space-between;
+  font-size: 0.78rem; color: var(--text-muted);
+}
+.country-region-item b { color: var(--text-white); font-weight: 500; }
+
+/* ─── CHART ─── */
+.chart-wrap { width: 100%; overflow-x: auto; }
+.chart-bars {
+  display: flex; align-items: flex-end; gap: 0.5rem;
+  height: 160px; min-width: 500px; padding-bottom: 1.5rem;
+  position: relative;
+}
+.chart-bar-col {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  justify-content: flex-end; gap: 0.4rem; height: 100%; position: relative;
+}
+.chart-bar {
+  width: 100%; max-width: 32px; background: var(--purple);
+  border-radius: 4px 4px 0 0;
+  transition: background 0.2s;
+  min-height: 2px;
+}
+.chart-bar:hover { background: var(--purple-bright); }
+.chart-label {
+  position: absolute; bottom: -1.5rem; font-size: 0.65rem; color: var(--text-dim);
+  white-space: nowrap;
+}
+.chart-value {
+  font-size: 0.7rem; color: var(--text-muted); font-weight: 600;
+}
+
+/* ─── TOP PRODUCTS ─── */
+.top-products { display: flex; flex-direction: column; gap: 0.6rem; }
+.tp-row { display: flex; align-items: center; gap: 0.8rem; }
+.tp-name { flex: 1; font-size: 0.85rem; }
+.tp-bar-wrap { flex: 2; background: var(--bg-card2); border-radius: 50px; height: 8px; overflow: hidden; }
+.tp-bar { height: 100%; background: var(--purple); border-radius: 50px; }
+.tp-count { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; width: 2.5rem; text-align: right; }
+
+/* ─── INQUIRIES TABLE ─── */
+.filter-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+.filter-tab {
+  background: var(--bg-card2); border: 1px solid var(--border);
+  border-radius: 50px; padding: 0.4rem 1rem;
+  color: var(--text-muted); font-size: 0.78rem; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+}
+.filter-tab:hover { border-color: var(--purple); color: var(--text-white); }
+.filter-tab.active { background: var(--purple); border-color: var(--purple); color: #fff; }
+
+.inquiry-list { display: flex; flex-direction: column; gap: 0.8rem; }
+.inquiry-card {
+  background: var(--bg-card2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 1rem 1.2rem;
+}
+.inquiry-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 1rem; margin-bottom: 0.6rem; flex-wrap: wrap;
+}
+.inquiry-name { font-weight: 700; font-size: 0.95rem; }
+.inquiry-email { color: var(--purple-bright); font-size: 0.8rem; }
+.inquiry-date { color: var(--text-dim); font-size: 0.75rem; white-space: nowrap; }
+.inquiry-body { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.8rem; line-height: 1.6; }
+.inquiry-meta {
+  display: flex; gap: 1.2rem; flex-wrap: wrap;
+  font-size: 0.78rem; color: var(--text-dim); margin-bottom: 0.8rem;
+}
+.inquiry-meta b { color: var(--text-muted); }
+.inquiry-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.status-select {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 6px; padding: 0.35rem 0.7rem; color: var(--text-white);
+  font-family: 'Outfit', sans-serif; font-size: 0.78rem; cursor: pointer;
+}
+.status-badge {
+  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; padding: 0.2rem 0.6rem;
+  border-radius: 50px;
+}
+.status-new { background: rgba(168,85,247,0.2); color: var(--purple-bright); }
+.status-in_progress { background: rgba(245,158,11,0.2); color: var(--orange); }
+.status-done { background: rgba(34,197,94,0.2); color: var(--green); }
+.status-archived { background: rgba(255,255,255,0.08); color: var(--text-dim); }
+.status-pending { background: rgba(245,158,11,0.2); color: var(--orange); }
+.status-approved { background: rgba(34,197,94,0.2); color: var(--green); }
+.status-rejected { background: rgba(248,113,113,0.2); color: var(--red); }
+.btn-delete {
+  background: none; border: 1px solid var(--border); color: var(--text-dim);
+  cursor: pointer; padding: 0.35rem 0.7rem; border-radius: 6px;
+  font-size: 0.75rem; transition: all 0.2s;
+}
+.btn-delete:hover { border-color: var(--red); color: var(--red); }
+.empty-state {
+  text-align: center; padding: 3rem 1rem; color: var(--text-dim); font-size: 0.9rem;
+}
+
+/* ─── SETTINGS ─── */
+.settings-form { display: flex; flex-direction: column; gap: 1rem; max-width: 360px; }
+.settings-msg {
+  font-size: 0.82rem; padding: 0.6rem 1rem; border-radius: 8px;
+  display: none; margin-top: 0.5rem;
+}
+.settings-msg.show { display: block; }
+.settings-msg.ok { background: rgba(34,197,94,0.15); color: var(--green); }
+.settings-msg.error { background: rgba(248,113,113,0.15); color: var(--red); }
+
+/* ─── SHOP PUBLISH STATUS ─── */
+.shop-status-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1.5rem; flex-wrap: wrap;
+}
+.shop-status-info { flex: 1; min-width: 240px; }
+.shop-status-badge {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  font-size: 0.95rem; font-weight: 700; margin-bottom: 0.5rem;
+}
+.dot-status {
+  width: 10px; height: 10px; border-radius: 50%;
+  display: inline-block;
+}
+.dot-status.live { background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,0.7); animation: pulse 2s ease-in-out infinite; }
+.dot-status.hidden { background: var(--text-dim); }
+.shop-status-desc { color: var(--text-muted); font-size: 0.82rem; line-height: 1.6; }
+.btn-publish {
+  background: var(--purple); color: #fff; border: none; cursor: pointer;
+  padding: 0.9rem 1.8rem; border-radius: 9px;
+  font-family: 'Outfit', sans-serif; font-size: 0.92rem; font-weight: 700;
+  transition: background 0.2s, transform 0.15s; white-space: nowrap;
+}
+.btn-publish:hover { transform: translateY(-1px); }
+.btn-publish.is-live { background: #b91c1c; }
+.btn-publish.is-live:hover { background: #dc2626; }
+.btn-publish.is-hidden { background: var(--purple); }
+.btn-publish.is-hidden:hover { background: var(--purple-bright); }
+
+/* ─── MAIN TABS ─── */
+.main-tabs {
+  display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border); padding-bottom: 0.8rem;
+}
+.main-tab {
+  background: none; border: 1px solid var(--border);
+  color: var(--text-muted); cursor: pointer;
+  padding: 0.6rem 1.3rem; border-radius: 50px;
+  font-family: 'Outfit', sans-serif; font-size: 0.85rem; font-weight: 600;
+  transition: all 0.2s;
+}
+.main-tab:hover { border-color: var(--purple); color: var(--text-white); }
+.main-tab.active { background: var(--purple); border-color: var(--purple); color: #fff; }
+
+.legal-subtab {
+  background: none; border: 1px solid var(--border);
+  color: var(--text-muted); cursor: pointer;
+  padding: 0.5rem 1.1rem; border-radius: 50px;
+  font-family: 'Outfit', sans-serif; font-size: 0.8rem; font-weight: 600;
+  transition: all 0.2s;
+}
+.legal-subtab:hover { border-color: var(--purple); color: var(--text-white); }
+.legal-subtab.active { background: var(--purple); border-color: var(--purple); color: #fff; }
+
+.sitetext-subtab {
+  background: none; border: 1px solid var(--border);
+  color: var(--text-muted); cursor: pointer;
+  padding: 0.5rem 1.1rem; border-radius: 50px;
+  font-family: 'Outfit', sans-serif; font-size: 0.8rem; font-weight: 600;
+  transition: all 0.2s;
+}
+.sitetext-subtab:hover { border-color: var(--purple); color: var(--text-white); }
+.sitetext-subtab.active { background: var(--purple); border-color: var(--purple); color: #fff; }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ─── PRODUCT LIST ─── */
+.product-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+.product-admin-card {
+  background: var(--bg-card2); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+  transition: border-color 0.2s;
+}
+.product-admin-card.inactive { opacity: 0.45; }
+.product-admin-img {
+  width: 100%; aspect-ratio: 4/3;
+  background: var(--bg-card); display: flex;
+  align-items: center; justify-content: center;
+  font-size: 2.5rem; position: relative; overflow: hidden;
+}
+.product-admin-img img { width: 100%; height: 100%; object-fit: cover; }
+.product-admin-badge {
+  position: absolute; top: 0.5rem; left: 0.5rem;
+  background: var(--purple); color: #fff;
+  font-size: 0.6rem; font-weight: 700; letter-spacing: 0.06em;
+  padding: 0.15rem 0.5rem; border-radius: 50px; text-transform: uppercase;
+}
+.product-admin-body { padding: 0.9rem; }
+.product-admin-cat {
+  font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--purple-bright); margin-bottom: 0.3rem;
+}
+.product-admin-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.05rem; font-weight: 700; margin-bottom: 0.3rem; line-height: 1.25;
+}
+.product-admin-price {
+  font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.7rem;
+}
+.product-admin-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.btn-mini {
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text-white); cursor: pointer;
+  padding: 0.35rem 0.7rem; border-radius: 6px;
+  font-size: 0.72rem; font-weight: 600; transition: border-color 0.2s;
+}
+.btn-mini:hover { border-color: var(--purple); }
+.btn-mini.danger:hover { border-color: var(--red); color: var(--red); }
+
+
+/* ─── NEWSLETTER ─── */
+.nl-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.8rem; margin-bottom: 1rem; }
+.nl-stat { background: var(--bg-card2); border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 1rem; }
+.nl-stat b { display: block; font-family: 'Cormorant Garamond', serif; font-size: 2rem; line-height: 1.1; }
+.nl-stat span { font-size: 0.78rem; color: var(--text-muted); }
+.nl-list { display: grid; gap: 0.6rem; }
+.nl-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 1rem; align-items: center; background: var(--bg-card2); border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 1rem; }
+.nl-item .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nl-item .m { font-size: 0.8rem; color: var(--text-muted); }
+.nl-item .a { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 640px) { .nl-item { grid-template-columns: minmax(0, 1fr); } .nl-item .a { justify-content: flex-start; } }
+.nl-st { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.15rem 0.55rem; border-radius: 50px; margin-left: 0.4rem; vertical-align: 1px; }
+.nl-st.draft { background: rgba(0,0,0,0.06); color: var(--text-muted); }
+.nl-st.scheduled { background: rgba(2,132,199,0.14); color: #0369a1; }
+.nl-st.sending { background: rgba(245,158,11,0.18); color: var(--orange); }
+.nl-st.sent { background: rgba(5,150,105,0.15); color: var(--green); }
+.nl-st.cancelled { background: rgba(220,38,38,0.12); color: var(--red); }
+.nl-langs { display: flex; gap: 0.4rem; margin-bottom: 0.8rem; flex-wrap: wrap; }
+.nl-langs button { border: 1px solid var(--border); background: var(--bg-card); border-radius: 999px; padding: 0.35rem 0.9rem; cursor: pointer; font-family: inherit; font-size: 0.85rem; }
+.nl-langs button.on { background: var(--purple); border-color: var(--purple); color: #fff; }
+.nl-editor textarea { width: 100%; min-height: 320px; font-family: inherit; font-size: 0.92rem; line-height: 1.55; padding: 0.8rem; background: #fff; border: 1px solid var(--border); border-radius: 10px; color: var(--text-white); resize: vertical; }
+.nl-help { font-size: 0.8rem; color: var(--text-muted); background: var(--bg-card2); border: 1px dashed var(--border); border-radius: 10px; padding: 0.7rem 0.9rem; margin: 0.6rem 0 1rem; line-height: 1.6; }
+.nl-help code { background: #fff; border-radius: 4px; padding: 0 4px; font-size: 0.78rem; }
+.nl-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-top: 1rem; }
+.nl-btn { border: 1px solid var(--border); background: var(--bg-card); color: var(--text-white); border-radius: 10px; padding: 0.6rem 1rem; cursor: pointer; font-family: inherit; font-size: 0.88rem; font-weight: 600; }
+.nl-btn.primary { background: var(--purple); border-color: var(--purple); color: #fff; }
+.nl-btn.danger { color: var(--red); }
+.nl-preview { width: 100%; height: 640px; border: 1px solid var(--border); border-radius: 12px; background: #f3f0f8; }
+.nl-subs { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.nl-subs th, .nl-subs td { text-align: left; padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--border); }
+.nl-subs th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+.nl-subs-wrap { max-height: 420px; overflow: auto; }
+
+/* ─── PRODUCT FORM MODAL ─── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 500;
+  background: rgba(0,0,0,0.75); backdrop-filter: blur(6px);
+  align-items: center; justify-content: center; padding: 1rem;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 16px; max-width: 520px; width: 100%;
+  max-height: 90vh; overflow-y: auto; padding: 1.8rem;
+  position: relative;
+}
+.modal-close {
+  position: absolute; top: 1rem; right: 1.2rem;
+  background: none; border: none; cursor: pointer;
+  color: var(--text-muted); font-size: 1.3rem; transition: color 0.2s;
+}
+.modal-close:hover { color: var(--text-white); }
+.form-row-2 {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
+}
+.checkbox-field label {
+  display: flex; align-items: center; gap: 0.5rem;
+  text-transform: none; font-size: 0.85rem; color: var(--text-white);
+  cursor: pointer;
+}
+.checkbox-field input { width: auto; }
+textarea#prodDescription {
+  width: 100%; background: var(--bg-card2);
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 0.7rem 1rem; color: var(--text-white);
+  font-family: 'Outfit', sans-serif; font-size: 0.88rem;
+  resize: vertical; outline: none;
+}
+select#prodCategory {
+  width: 100%; background: var(--bg-card2);
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 0.7rem 1rem; color: var(--text-white);
+  font-family: 'Outfit', sans-serif; font-size: 0.9rem;
+  outline: none; cursor: pointer;
+}
+input[type="file"] {
+  width: 100%; font-size: 0.82rem; color: var(--text-muted);
+}
+.image-preview { margin-top: 0.6rem; }
+.image-preview img {
+  max-width: 100%; max-height: 140px; border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+@media (max-width: 600px) {
+  .container { padding: 1.2rem 1rem; }
+  header { padding: 1rem 1.2rem; }
+  .header-user { display: none; }
+  .stat-value { font-size: 1.7rem; }
+  .form-row-2 { grid-template-columns: 1fr; }
+  .main-tabs { gap: 0.4rem; }
+  .main-tab { padding: 0.5rem 1rem; font-size: 0.78rem; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   NEUES LAYOUT: Seitenleiste, Kopfzeile, Begrüßung, Mitarbeiter
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  --sidebar-w: 248px;
+  --bg-glass: rgba(22,22,22,0.72);
+  --shadow-lg: 0 20px 60px rgba(0,0,0,0.45);
+  --radius: 14px;
+}
+body { background: radial-gradient(1200px 600px at 85% -10%, rgba(139,43,226,0.16), transparent 60%), var(--bg-deep); background-attachment: fixed; }
+:focus-visible { outline: 2px solid var(--purple-bright); outline-offset: 2px; }
+
+/* Login mit Canvas-Hintergrund */
+.login-screen { position: relative; overflow: hidden; }
+#loginCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+.login-box {
+  position: relative; z-index: 1;
+  background: var(--bg-glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-lg);
+}
+.login-box img { height: 56px; filter: drop-shadow(0 6px 18px rgba(168,85,247,0.45)); }
+.login-pass-wrap { position: relative; }
+.login-pass-wrap button {
+  position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.95rem; padding: 0.3rem;
+}
+.login-foot { margin-top: 1.4rem; font-size: 0.72rem; color: var(--text-dim); }
+
+/* Rahmen */
+.dashboard.show { display: flex; min-height: 100vh; }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  background: linear-gradient(180deg, rgba(20,14,28,0.96), rgba(12,12,12,0.96));
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; padding: 1.1rem 0.8rem; z-index: 60;
+}
+.sb-brand { display: flex; align-items: center; gap: 0.7rem; padding: 0.3rem 0.6rem 1.1rem; }
+.sb-brand img { height: 30px; }
+.sb-brand b { font-family: 'Cormorant Garamond', serif; font-size: 1.15rem; letter-spacing: 0.02em; line-height: 1.1; }
+.sb-brand small { display: block; font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); font-family: 'Outfit', sans-serif; }
+.sb-group { margin-top: 0.9rem; }
+.sb-group-title { font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); padding: 0 0.8rem 0.35rem; }
+.main-tab {
+  /* überschreibt die alten Pillen-Reiter */
+  display: flex; align-items: center; gap: 0.7rem; width: 100%;
+  text-align: left; border: 1px solid transparent; border-radius: 10px;
+  padding: 0.55rem 0.8rem; margin: 1px 0; font-size: 0.86rem; font-weight: 500;
+  color: var(--text-muted); background: none;
+}
+.main-tab .ic { width: 1.3rem; text-align: center; font-size: 1rem; flex-shrink: 0; }
+.main-tab .badge-count {
+  margin-left: auto; background: var(--purple); color: #fff; font-size: 0.66rem; font-weight: 700;
+  border-radius: 50px; padding: 0.05rem 0.45rem; min-width: 1.3rem; text-align: center;
+}
+.main-tab .badge-count:empty { display: none; }
+.main-tab:hover { border-color: transparent; background: rgba(168,85,247,0.08); color: var(--text-white); }
+.main-tab.active { background: linear-gradient(90deg, rgba(139,43,226,0.85), rgba(168,85,247,0.55)); color: #fff; border-color: rgba(168,85,247,0.6); box-shadow: 0 6px 18px rgba(139,43,226,0.25); }
+.main-tab.hidden-perm { display: none; }
+.sb-user {
+  margin-top: auto; display: flex; align-items: center; gap: 0.7rem;
+  padding: 0.8rem 0.6rem 0.2rem; border-top: 1px solid var(--border);
+}
+.sb-user-info { min-width: 0; flex: 1; }
+.sb-user-name { font-weight: 600; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-user-role { font-size: 0.7rem; color: var(--text-muted); }
+.sb-logout { background: none; border: 1px solid var(--border); color: var(--text-muted); border-radius: 8px; cursor: pointer; padding: 0.35rem 0.5rem; font-size: 0.85rem; }
+.sb-logout:hover { color: var(--red); border-color: var(--red); }
+
+.avatar {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 0.85rem; color: #fff; letter-spacing: 0.02em;
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.08), 0 4px 14px rgba(0,0,0,0.35);
+}
+.avatar.lg { width: 54px; height: 54px; font-size: 1.15rem; }
+
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dashboard header {
+  padding: 0.9rem 1.6rem; background: rgba(9,9,9,0.75);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.top-title { font-family: 'Cormorant Garamond', serif; font-size: 1.45rem; font-weight: 700; display: flex; align-items: center; gap: 0.6rem; }
+.top-sub { font-size: 0.75rem; color: var(--text-muted); }
+.burger { display: none; background: none; border: 1px solid var(--border); color: var(--text-white); border-radius: 8px; padding: 0.4rem 0.6rem; cursor: pointer; font-size: 1.1rem; }
+.sb-backdrop { display: none; }
+.container { max-width: 1240px; width: 100%; padding: 1.6rem 1.6rem 3rem; }
+.main-tabs { display: none; } /* alte Reiterleiste nicht mehr genutzt */
+
+/* Karten etwas edler */
+.panel, .stat-card { box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 10px 30px rgba(0,0,0,0.25); }
+.stat-card { position: relative; overflow: hidden; transition: transform 0.2s, border-color 0.2s; }
+.stat-card:hover { transform: translateY(-2px); border-color: rgba(168,85,247,0.45); }
+.stat-card::after {
+  content: ''; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(168,85,247,0.22), transparent 70%);
+}
+.stat-card .stat-ic { position: absolute; right: 1rem; bottom: 0.8rem; font-size: 1.5rem; opacity: 0.35; }
+.stat-card.clickable { cursor: pointer; }
+.tab-content.active { animation: tabIn 0.28s ease; }
+@keyframes tabIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Begrüßung mit Canvas */
+.welcome {
+  position: relative; overflow: hidden; border-radius: 18px; margin-bottom: 1.5rem;
+  border: 1px solid rgba(168,85,247,0.35);
+  background: linear-gradient(120deg, #1d0f2e 0%, #140b20 45%, #0e0e0e 100%);
+  min-height: 170px; display: flex; align-items: center;
+}
+#welcomeCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.welcome-inner { position: relative; z-index: 1; padding: 1.6rem 1.8rem; width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.2rem; }
+.welcome h2 { font-family: 'Cormorant Garamond', serif; font-size: 2rem; line-height: 1.1; }
+.welcome p { color: #c9bfdc; font-size: 0.9rem; margin-top: 0.3rem; }
+.quick-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.qa-btn {
+  display: inline-flex; align-items: center; gap: 0.45rem; text-decoration: none;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff;
+  border-radius: 10px; padding: 0.6rem 0.95rem; font-size: 0.83rem; font-weight: 600; cursor: pointer;
+  font-family: 'Outfit', sans-serif; transition: background 0.2s, transform 0.15s;
+}
+.qa-btn:hover { background: rgba(168,85,247,0.35); transform: translateY(-1px); }
+.qa-btn.primary { background: var(--purple); border-color: var(--purple-bright); }
+
+/* Besucher-Diagramm (Canvas) */
+.chart-canvas-wrap { position: relative; width: 100%; height: 240px; }
+.chart-canvas-wrap canvas { width: 100%; height: 100%; display: block; }
+.chart-tip {
+  position: absolute; pointer-events: none; background: #241532; border: 1px solid var(--purple);
+  border-radius: 8px; padding: 0.3rem 0.6rem; font-size: 0.75rem; white-space: nowrap;
+  transform: translate(-50%, -120%); opacity: 0; transition: opacity 0.15s;
+}
+
+/* Aufträge-App eingebettet */
+.app-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.9rem; }
+.app-toolbar .spacer { flex: 1; }
+.app-frame-wrap { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: #f8f7fb; box-shadow: var(--shadow-lg); }
+.app-frame-wrap iframe { display: block; width: 100%; height: calc(100vh - 190px); min-height: 560px; border: 0; }
+.legacy-box { margin-top: 1rem; }
+.legacy-box summary { cursor: pointer; color: var(--text-muted); font-size: 0.82rem; }
+.legacy-box iframe { width: 100%; height: 80vh; border: none; border-radius: 12px; margin-top: 0.8rem; background: #faf7f0; }
+
+/* Mitarbeiter */
+.team-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
+.team-note { color: var(--text-muted); font-size: 0.85rem; max-width: 720px; }
+.team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.team-card {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 1.2rem; position: relative; overflow: hidden; transition: border-color 0.2s, transform 0.2s;
+}
+.team-card:hover { transform: translateY(-2px); }
+.team-card::before { content: ''; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--c, var(--purple)); }
+.team-card.inactive { opacity: 0.55; }
+.team-top { display: flex; gap: 0.9rem; align-items: center; }
+.team-name { font-weight: 700; font-size: 1.02rem; }
+.team-user { color: var(--text-muted); font-size: 0.78rem; }
+.role-badge { display: inline-block; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.15rem 0.55rem; border-radius: 50px; margin-top: 0.25rem; }
+.role-admin { background: rgba(245,158,11,0.15); color: var(--orange); }
+.role-mitarbeiter { background: var(--purple-soft); color: var(--purple-bright); }
+.role-off { background: rgba(248,113,113,0.15); color: var(--red); }
+.team-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 0.8rem; margin: 1rem 0 0.8rem; font-size: 0.76rem; color: var(--text-muted); }
+.team-meta b { display: block; color: var(--text-white); font-size: 0.85rem; font-weight: 600; }
+.perm-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.9rem; }
+.perm-chip { font-size: 0.68rem; padding: 0.15rem 0.5rem; border-radius: 50px; background: var(--bg-card2); border: 1px solid var(--border); color: var(--text-muted); }
+.team-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.team-spark { width: 100%; height: 34px; display: block; margin-top: 0.2rem; }
+
+.perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.35rem 0.8rem; margin-top: 0.4rem; }
+.perm-grid label { display: flex; align-items: center; gap: 0.45rem; font-size: 0.84rem; text-transform: none; letter-spacing: 0; color: var(--text-white); cursor: pointer; }
+.perm-grid input { width: auto; accent-color: var(--purple); }
+.perm-grid.disabled { opacity: 0.45; pointer-events: none; }
+.color-row { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+.color-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+.color-dot.sel { border-color: #fff; box-shadow: 0 0 0 2px var(--purple); }
+.role-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.role-opt { border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem; cursor: pointer; font-size: 0.82rem; color: var(--text-muted); }
+.role-opt b { display: block; color: var(--text-white); font-size: 0.9rem; margin-bottom: 0.15rem; }
+.role-opt.sel { border-color: var(--purple-bright); background: var(--purple-soft); }
+.input-row { display: flex; gap: 0.4rem; }
+.input-row > input { flex: 1; min-width: 0; }
+.pw-who { margin: 0 0 0.8rem; color: var(--text-muted); font-size: 0.85rem; }
+.input-row input { flex: 1; }
+.modal-box.wide { max-width: 640px; }
+
+.activity-list { list-style: none; max-height: 420px; overflow-y: auto; }
+.activity-list li { display: flex; gap: 0.8rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 0.84rem; }
+.activity-list .when { color: var(--text-dim); font-size: 0.74rem; width: 7.5rem; flex-shrink: 0; }
+.activity-list .who { font-weight: 600; width: 9rem; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.activity-list .what { color: var(--text-muted); }
+
+.inquiry-actions .btn-to-order {
+  background: var(--purple); color: #fff; border: none; border-radius: 7px; padding: 0.4rem 0.8rem;
+  font-size: 0.78rem; font-weight: 600; cursor: pointer; font-family: 'Outfit', sans-serif;
+}
+.inquiry-actions .btn-to-order:hover { background: var(--purple-bright); }
+
+.toast {
+  position: fixed; bottom: 1.4rem; left: 50%; transform: translate(-50%, 20px); opacity: 0;
+  background: #241532; border: 1px solid var(--purple); color: #fff; padding: 0.7rem 1.1rem; border-radius: 10px;
+  font-size: 0.86rem; z-index: 900; transition: all 0.25s; pointer-events: none; box-shadow: var(--shadow-lg);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 980px) {
+  .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-105%); transition: transform 0.25s; box-shadow: var(--shadow-lg); }
+  .sidebar.open { transform: none; }
+  .sb-backdrop.open { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 55; }
+  .burger { display: inline-block; }
+  .container { padding: 1.1rem 1rem 2.5rem; }
+  .dashboard header { padding: 0.75rem 1rem; }
+  .welcome h2 { font-size: 1.6rem; }
+  .app-frame-wrap iframe { height: calc(100vh - 170px); }
+}
+.stat-value { font-family: 'Outfit', sans-serif; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.live-monitor-number { font-family: 'Outfit', sans-serif; font-weight: 600; }
+@media (max-width: 600px) {
+  .stat-grid { grid-template-columns: repeat(2, 1fr); gap: 0.7rem; }
+  .stat-card { padding: 1rem; }
+  .stat-label { font-size: 0.62rem; }
+  .welcome-inner { padding: 1.3rem 1.2rem; }
+  .app-toolbar .top-sub { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ═══ Heller Admin-Bereich (Farben wie im Auftragsprogramm) ═══ */
+:root { --bg-glass: rgba(248,247,251,0.88); --shadow-lg: 0 20px 50px rgba(60,30,90,0.14); }
+body { background: radial-gradient(1200px 500px at 85% -10%, rgba(139,43,226,0.10), transparent 60%), var(--bg-deep); background-attachment: fixed; }
+.sidebar { background: rgba(248,247,251,0.97); border-right: 1px solid var(--border); }
+.main-tab:hover { background: rgba(139,43,226,0.07); color: var(--text-white); }
+.main-tab.active { background: linear-gradient(90deg, #8B2BE2, #9333EA); color: #fff; border-color: transparent; box-shadow: 0 6px 16px rgba(139,43,226,0.22); }
+.dashboard header { background: rgba(248,247,251,0.9); border-bottom: 1px solid var(--border); }
+.panel, .stat-card { box-shadow: 0 1px 2px rgba(60,30,90,0.05), 0 8px 24px rgba(60,30,90,0.08); }
+.avatar { box-shadow: 0 0 0 2px #fff, 0 3px 10px rgba(60,30,90,0.2); }
+.welcome { background: linear-gradient(120deg, #f3eafd 0%, #ece4f7 50%, #f8f7fb 100%); border-color: var(--border); }
+.welcome h2 { color: var(--text-white); }
+.welcome p { color: var(--text-muted); }
+.welcome p a { color: var(--purple-bright) !important; }
+.qa-btn { background: #fff; border: 1px solid var(--border); color: var(--text-white); }
+.qa-btn:hover { background: var(--purple-soft); }
+.qa-btn.primary { background: var(--purple); border-color: var(--purple); color: #fff; }
+.chart-tip, .toast { background: #fff; color: var(--text-white); border-color: var(--border); box-shadow: 0 8px 24px rgba(60,30,90,0.15); }
+.activity-list li { border-bottom-color: var(--border); }
+.status-archived { background: rgba(60,30,90,0.07); }
+.country-row-header:hover { background: rgba(139,43,226,0.04); }
+.color-dot.sel { border-color: #fff; box-shadow: 0 0 0 2px var(--purple); }
+.sb-backdrop.open { background: rgba(31,26,43,0.35); }
+input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]), select, textarea { background: #fff; color: var(--text-white); }
+input::placeholder, textarea::placeholder { color: var(--text-dim); }
+.modal-overlay { background: rgba(31,26,43,0.35); }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-screen" id="loginScreen">
+  <canvas id="loginCanvas" aria-hidden="true"></canvas>
+  <div class="login-box">
+    <img src="wf-logo.png" alt="WF">
+    <h1>Admin-Bereich</h1>
+    <p>Wunsch-Fabrik.dk · Team-Login</p>
+    <div class="login-field">
+      <label>Benutzername</label>
+      <input type="text" id="loginUser" autocomplete="username">
+    </div>
+    <div class="login-field">
+      <label>Passwort</label>
+      <div class="login-pass-wrap">
+        <input type="password" id="loginPass" autocomplete="current-password">
+        <button type="button" onclick="togglePass(this)" aria-label="Passwort anzeigen">👁</button>
+      </div>
+    </div>
+    <button class="login-btn" onclick="doLogin()">Anmelden</button>
+    <p class="login-error" id="loginError">Benutzername oder Passwort falsch.</p>
+    <p class="login-foot">Jede Person meldet sich mit dem eigenen Konto an.</p>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="dashboard" id="dashboard">
+  <aside class="sidebar" id="sidebar" aria-label="Navigation">
+    <div class="sb-brand">
+      <img src="wf-logo.png" alt="WF">
+      <div><b>Wunsch-Fabrik</b><small>Admin-Bereich</small></div>
+    </div>
+
+    <nav class="main-tabs-nav">
+      <div class="sb-group">
+        <div class="sb-group-title">Start</div>
+        <button class="main-tab active" data-tab="overview" onclick="switchTab('overview')"><span class="ic">📊</span>Übersicht</button>
+      </div>
+      <div class="sb-group">
+        <div class="sb-group-title">Kunden &amp; Aufträge</div>
+        <!-- Anfragen stehen jetzt als Aufträge („Angefragt“) im Auftragsprogramm -->
+        <button class="main-tab" data-tab="inquiries" hidden style="display:none" onclick="switchTab('inquiries')"><span class="ic">✉️</span>Anfragen<span class="badge-count" id="navBadgeInquiries"></span></button>
+        <button class="main-tab" data-tab="auftraege" onclick="switchTab('auftraege')"><span class="ic">🧾</span>Aufträge &amp; Rechnungen</button>
+      </div>
+      <div class="sb-group">
+        <div class="sb-group-title">Webseite</div>
+        <button class="main-tab" data-tab="reviews" onclick="switchTab('reviews')"><span class="ic">⭐</span>Bewertungen<span class="badge-count" id="navBadgeReviews"></span></button>
+        <button class="main-tab" data-tab="impressionen" onclick="switchTab('impressionen')"><span class="ic">📸</span>Impressionen</button>
+        <button class="main-tab" data-tab="logos" onclick="switchTab('logos')"><span class="ic">🏢</span>Kunden-Logos</button>
+        <button class="main-tab" data-tab="workshop" onclick="switchTab('workshop')"><span class="ic">🔧</span>Werkstatt-Fotos</button>
+        <button class="main-tab" data-tab="shop" onclick="switchTab('shop')"><span class="ic">🛒</span>Shop</button>
+        <button class="main-tab" data-tab="sitetexts" onclick="switchTab('sitetexts')"><span class="ic">📝</span>Website-Texte</button>
+        <button class="main-tab" data-tab="legal" onclick="switchTab('legal')"><span class="ic">📄</span>Rechtstexte</button>
+        <button class="main-tab" data-tab="popup" onclick="switchTab('popup')"><span class="ic">📢</span>Popup</button>
+        <button class="main-tab" data-tab="newsletter" onclick="switchTab('newsletter')"><span class="ic">📰</span>Newsletter</button>
+      </div>
+      <div class="sb-group">
+        <div class="sb-group-title">Team &amp; System</div>
+        <button class="main-tab" data-tab="team" data-owner="1" onclick="switchTab('team')"><span class="ic">👥</span>Mitarbeiter</button>
+        <button class="main-tab" data-tab="settings" onclick="switchTab('settings')"><span class="ic">⚙️</span>Einstellungen</button>
+      </div>
+    </nav>
+
+    <div class="sb-user">
+      <span class="avatar" id="sbAvatar">?</span>
+      <div class="sb-user-info">
+        <div class="sb-user-name" id="headerUser"></div>
+        <div class="sb-user-role" id="sbRole"></div>
+      </div>
+      <button class="sb-logout" onclick="doLogout()" title="Abmelden" aria-label="Abmelden">⏻</button>
+    </div>
+  </aside>
+  <div class="sb-backdrop" id="sbBackdrop" onclick="toggleSidebar(false)"></div>
+
+  <div class="main">
+  <header>
+    <div class="header-left">
+      <button class="burger" onclick="toggleSidebar(true)" aria-label="Menü öffnen">☰</button>
+      <div>
+        <div class="top-title" id="topTitle">Übersicht</div>
+        <div class="top-sub" id="topSub"></div>
+      </div>
+    </div>
+    <div class="header-right">
+      <a class="btn-secondary" href="index.html" target="_blank" rel="noopener" style="text-decoration:none;">🌐 Webseite</a>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- TAB: ÜBERSICHT -->
+    <div class="tab-content active" id="tab-overview">
+      <div class="welcome">
+        <canvas id="welcomeCanvas" aria-hidden="true"></canvas>
+        <div class="welcome-inner">
+          <div>
+            <h2 id="welcomeTitle">Willkommen!</h2>
+            <p id="welcomeText">Schön, dass du da bist.</p>
+          </div>
+          <div class="quick-actions">
+            <button class="qa-btn primary" data-need="auftraege" onclick="openOrdersApp('#/new')">＋ Neuer Auftrag</button>
+            <button class="qa-btn" data-need="auftraege" onclick="openOrdersApp('#/calendar')">📅 Kalender</button>
+            <button class="qa-btn" data-need="auftraege" onclick="openOrdersApp('#/invoices')">🧾 Rechnungen</button>
+            <button class="qa-btn" data-need="auftraege" onclick="switchTab('auftraege')">✉️ Anfragen &amp; Aufträge</button>
+          </div>
+        </div>
+      </div>
+      <!-- STATS -->
+      <div class="stat-grid">
+        <div class="stat-card">
+          <span class="stat-ic">🟢</span>
+          <div class="stat-label">Online jetzt</div>
+          <div class="stat-value"><span class="dot"></span><span id="statOnline">–</span></div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-ic">👁</span>
+          <div class="stat-label">Besucher gesamt</div>
+          <div class="stat-value" id="statTotal">–</div>
+        </div>
+        <div class="stat-card clickable" onclick="switchTab('auftraege')">
+          <span class="stat-ic">📨</span>
+          <div class="stat-label">Anfragen gesamt</div>
+          <div class="stat-value" id="statInquiries">–</div>
+        </div>
+        <div class="stat-card clickable" onclick="switchTab('auftraege')">
+          <span class="stat-ic">✨</span>
+          <div class="stat-label">Neue Anfragen</div>
+          <div class="stat-value" id="statNew">–</div>
+        </div>
+        <div class="stat-card clickable" onclick="switchTab('reviews')">
+          <span class="stat-ic">⭐</span>
+          <div class="stat-label">Bewertungen offen</div>
+          <div class="stat-value" id="statReviewsPending">–</div>
+        </div>
+      </div>
+
+      <!-- LIVE MONITOR -->
+      <div class="panel">
+        <div class="panel-title">
+          🔴 Live-Monitor
+          <button class="btn-secondary" id="liveMonitorToggle" onclick="toggleLiveMonitor()">▶ Starten</button>
+        </div>
+        <div class="live-monitor-row">
+          <div class="live-monitor-number"><span class="dot"></span><span id="liveMonitorCount">–</span></div>
+          <div class="live-monitor-label">gleichzeitig online (Live-Aktualisierung alle 5s)</div>
+        </div>
+        <div class="live-monitor-chart-wrap">
+          <div class="live-monitor-bars" id="liveMonitorBars"></div>
+        </div>
+        <p style="color:var(--text-dim); font-size:0.75rem; margin-top:0.6rem;">
+          Verlauf der letzten 30 Minuten. Praktisch direkt nach einer Werbeaktion: Monitor starten und beobachten, wie der Traffic ankommt.
+        </p>
+        <div class="online-locations" id="onlineLocations"></div>
+      </div>
+
+      <!-- BESUCHER NACH LAND (gesamte Historie) -->
+      <div class="panel">
+        <div class="panel-title">🌍 Besucher nach Land (gesamt)</div>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1rem;">
+          Woher alle bisherigen Besucher kamen – nicht nur aktuell Online, sondern die komplette Historie.
+          Klick auf ein Land, um Regionen/Städte zu sehen.
+        </p>
+        <div class="country-list" id="countryList"></div>
+      </div>
+
+      <!-- CHART -->
+      <div class="panel">
+        <div class="panel-title">Besucher der letzten 14 Tage</div>
+        <div class="chart-canvas-wrap" id="visitorChartWrap">
+          <canvas id="visitorChart" aria-label="Besucher der letzten 14 Tage"></canvas>
+          <div class="chart-tip" id="visitorChartTip"></div>
+        </div>
+      </div>
+
+      <!-- TOP PRODUCTS -->
+      <div class="panel" id="topProductsPanel" style="display:none;">
+        <div class="panel-title">Beliebteste Produktarten</div>
+        <div class="top-products" id="topProducts"></div>
+      </div>
+    </div>
+
+    <!-- TAB: ANFRAGEN -->
+    <div class="tab-content" id="tab-inquiries">
+      <div class="panel">
+        <div class="panel-title">Kontaktanfragen</div>
+        <div class="filter-tabs" id="filterTabs">
+          <button class="filter-tab active" onclick="filterInquiries('all')">Alle</button>
+          <button class="filter-tab" onclick="filterInquiries('new')">Neu</button>
+          <button class="filter-tab" onclick="filterInquiries('in_progress')">In Bearbeitung</button>
+          <button class="filter-tab" onclick="filterInquiries('done')">Erledigt</button>
+          <button class="filter-tab" onclick="filterInquiries('archived')">Archiviert</button>
+        </div>
+        <div class="inquiry-list" id="inquiryList"></div>
+      </div>
+    </div>
+
+    <!-- TAB: BEWERTUNGEN -->
+    <div class="tab-content" id="tab-reviews">
+      <div class="panel">
+        <div class="panel-title">Kundenbewertungen</div>
+        <div class="filter-tabs" id="reviewFilterTabs">
+          <button class="filter-tab active" onclick="filterReviews('all')">Alle</button>
+          <button class="filter-tab" onclick="filterReviews('pending')">Ausstehend</button>
+          <button class="filter-tab" onclick="filterReviews('approved')">Freigegeben</button>
+          <button class="filter-tab" onclick="filterReviews('rejected')">Abgelehnt</button>
+        </div>
+        <div class="inquiry-list" id="reviewList"></div>
+      </div>
+    </div>
+
+    <!-- TAB: IMPRESSIONEN -->
+    <div class="tab-content" id="tab-impressionen">
+      <div class="panel">
+        <div class="panel-title">📸 Impressionen verwalten</div>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1rem;">
+          Bilder werden automatisch auf 800×600px zugeschnitten (egal welches Format du hochlädst).
+          Videos (MP4/WebM/MOV, max. 50&nbsp;MB) werden bei Bedarf automatisch komprimiert, gespeichert und im Popup abgespielt.
+          Klick auf ein Bild/Video öffnet die Großansicht in der Lightbox.
+        </p>
+        <form id="impUploadForm" onsubmit="uploadImpression(event)" style="margin-bottom:1.5rem;">
+          <div class="form-row-2">
+            <div class="login-field">
+              <label>Bild oder Video hochladen</label>
+              <input type="file" id="impFile" accept="image/*,video/*,.mp4,.mov,.webm,.jpg,.jpeg,.png,.webp,.gif" required>
+              <div id="impPreview" class="image-preview"></div>
+            </div>
+            <div class="login-field">
+              <label>Beschriftung (optional)</label>
+              <input type="text" id="impCaption" placeholder="z.B. Bestickter Hoodie">
+            </div>
+          </div>
+          <button type="submit" class="login-btn" style="max-width:240px;">+ Hochladen</button>
+          <p class="settings-msg" id="impMsg"></p>
+        </form>
+        <div class="product-list" id="impressionenList"></div>
+      </div>
+    </div>
+
+    <!-- TAB: KUNDEN-LOGOS -->
+    <div class="tab-content" id="tab-logos">
+      <div class="panel">
+        <div class="panel-title">🏢 Kunden-Logos verwalten</div>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1rem;">
+          Diese Logos erscheinen in der Laufleiste unter "Sie vertrauen uns". Beide Größen (klein für die Leiste,
+          groß für das Popup beim Klick) werden automatisch aus deinem Upload erstellt.
+        </p>
+        <form id="logoUploadForm" onsubmit="uploadLogo(event)" style="margin-bottom:1.5rem;">
+          <div class="form-row-2">
+            <div class="login-field">
+              <label>Logo hochladen (beliebiges Format)</label>
+              <input type="file" id="logoFile" accept="image/*" required>
+              <div id="logoPreview" class="image-preview"></div>
+            </div>
+            <div>
+              <div class="login-field">
+                <label>Firmenname *</label>
+                <input type="text" id="logoName" placeholder="z.B. Muster GmbH" required>
+              </div>
+              <div class="login-field">
+                <label>Website (optional)</label>
+                <input type="text" id="logoWebsite" placeholder="z.B. www.muster.de">
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="login-btn" style="max-width:240px;">+ Logo hochladen</button>
+          <p class="settings-msg" id="logoMsg"></p>
+        </form>
+        <div class="product-list" id="logoList"></div>
+      </div>
+
+      <!-- Logo Bearbeiten Modal -->
+      <div class="modal-overlay" id="logoEditModal" onclick="closeLogoEditModalOutside(event)">
+        <div class="modal-box">
+          <button class="modal-close" onclick="closeLogoEditModal()">✕</button>
+          <div class="panel-title">Logo bearbeiten</div>
+          <div class="settings-form">
+            <input type="hidden" id="editLogoId">
+            <div class="login-field">
+              <label>Firmenname *</label>
+              <input type="text" id="editLogoName">
+            </div>
+            <div class="login-field">
+              <label>Website (optional)</label>
+              <input type="text" id="editLogoWebsite" placeholder="z.B. www.muster.de">
+            </div>
+            <button class="login-btn" onclick="saveLogoEdit()">Speichern</button>
+            <p class="settings-msg" id="logoEditMsg"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: WERKSTATT-FOTOS -->
+    <div class="tab-content" id="tab-workshop">
+      <div class="panel">
+        <div class="panel-title">Werkstatt-Fotos</div>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1rem;">
+          Diese Fotos erscheinen in "Frisch aus der Werkstatt" auf der Hauptseite als 3×3-Raster –
+          sobald mindestens ein Foto aktiv ist, ersetzen sie die automatischen Produktart-Kacheln.
+          Maximal 9 Fotos/Videos werden angezeigt: lädst du ein 10., fällt automatisch das älteste raus.
+          Zusätzlich verschwindet jedes Element automatisch nach 7 Tagen.
+          Videos (MP4/WebM/MOV, max. 50&nbsp;MB) werden bei Bedarf automatisch komprimiert und im Popup abgespielt.
+        </p>
+
+        <form id="photoUploadForm" onsubmit="uploadWorkshopPhoto(event)" style="margin-bottom:1.5rem;">
+          <div class="form-row-2">
+            <div class="login-field">
+              <label>Foto oder Video</label>
+              <input type="file" id="photoFile" accept="image/*,video/*,.mp4,.mov,.webm,.jpg,.jpeg,.png,.webp,.gif" required>
+              <div id="photoPreview" class="image-preview"></div>
+            </div>
+            <div class="login-field">
+              <label>Beschriftung (optional)</label>
+              <input type="text" id="photoCaption" placeholder="z.B. Bestickter Hoodie für Team XY">
+            </div>
+          </div>
+          <button type="submit" class="login-btn" style="max-width:240px;">+ Hochladen</button>
+          <p class="settings-msg" id="photoMsg"></p>
+        </form>
+
+        <div class="product-list" id="workshopPhotoList"></div>
+      </div>
+    </div>
+
+    <!-- TAB: PREIS-KALKULATOR -->
+    <div class="tab-content" id="tab-calculator">
+      <!-- Preis-Kalkulator aus dem Menü genommen: Kalkulation läuft jetzt im Auftragsprogramm (Produkte → „Selbst kalkulieren“).
+           Die Datei preis-kalkulator-v2.html bleibt auf dem Server, falls man sie doch noch braucht. -->
+    </div>
+
+    <!-- TAB: AUFTRÄGE & RECHNUNGEN (neue Auftrags-App) -->
+    <div class="tab-content" id="tab-auftraege">
+      <div class="app-toolbar">
+        <button class="qa-btn primary" onclick="openOrdersApp('#/new')">＋ Neuer Auftrag</button>
+        <button class="qa-btn" onclick="openOrdersApp('#/calendar')">📅 Kalender</button>
+        <button class="qa-btn" onclick="openOrdersApp('#/invoices')">🧾 Rechnungen</button>
+        <span class="spacer"></span>
+        <span class="top-sub" id="ordersWho"></span>
+        <a class="qa-btn" href="auftraege/" target="_blank" rel="noopener">↗ Im eigenen Fenster</a>
+      </div>
+      <div class="app-frame-wrap">
+        <iframe id="ordersFrame" title="Aufträge &amp; Rechnungen" data-src="auftraege/index.php" allow="camera"></iframe>
+      </div>
+      <details class="legacy-box" id="legacyOrders">
+        <summary>Alte Auftragsbestätigungen (vor dem neuen Programm) anzeigen</summary>
+        <iframe data-src="auftrag-admin.html" title="Alte Auftragsbestätigungen"></iframe>
+      </details>
+    </div>
+
+    <!-- TAB: SHOP -->
+    <div class="tab-content" id="tab-shop">
+
+      <!-- PUBLISH STATUS -->
+      <div class="panel">
+        <div class="panel-title">Shop-Status</div>
+        <div class="shop-status-row">
+          <div class="shop-status-info">
+            <div class="shop-status-badge" id="shopStatusBadge">
+              <span class="dot-status" id="shopStatusDot"></span>
+              <span id="shopStatusText">Lädt…</span>
+            </div>
+            <p class="shop-status-desc">
+              Solange der Shop nicht veröffentlicht ist, sehen Besucher die "Im Aufbau"-Seite.
+              Wenn du fertig bist, klicke auf "Shop veröffentlichen" – dann sehen alle Besucher
+              sofort die Produkte, die in der Auftrags-App „Im Webshop zeigen“ haben. Du kannst jederzeit zurückschalten
+              (das geht auch in der Auftrags-App unter Produkte).
+            </p>
+          </div>
+          <button class="btn-publish" id="shopPublishBtn" onclick="toggleShopPublish()">Lädt…</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Shop-Produkte</div>
+        <p style="color:var(--text-muted); font-size:0.9rem; line-height:1.6; margin-bottom:1rem;">
+          Produkte, Kategorien, Preise, Farben, Größen und Bilder pflegst du jetzt an <b>einer</b> Stelle: in der
+          Auftrags-App unter <b>Produkte</b>. Beim Produkt im Abschnitt <b>🛒 Webshop</b> „Im Webshop zeigen“ anhaken –
+          schon steht es im Shop. Bestellungen aus dem Shop kommen dort automatisch als Auftrag „Angefragt“ an.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="btn-secondary" href="auftraege/#/products" target="_blank" rel="noopener" style="text-decoration:none;">📦 Produkte in der Auftrags-App</a>
+          <a class="btn-secondary" href="shop.html?vorschau=1" target="_blank" rel="noopener" style="text-decoration:none;">👀 Shop-Vorschau</a>
+        </div>
+        <div class="product-list" id="productList" hidden></div>
+      </div>
+
+      <!-- PRODUCT FORM (Modal) -->
+      <div class="modal-overlay" id="productModal" onclick="closeProductFormOutside(event)">
+        <div class="modal-box">
+          <button class="modal-close" onclick="closeProductForm()">✕</button>
+          <div class="panel-title" id="productFormTitle">Neues Produkt</div>
+          <form id="productForm" class="settings-form" onsubmit="saveProduct(event)" style="max-width:100%;">
+            <input type="hidden" id="prodId" value="0">
+            <input type="hidden" id="prodExistingImage" value="">
+
+            <div class="login-field">
+              <label>Name *</label>
+              <input type="text" id="prodName" required>
+            </div>
+
+            <div class="login-field">
+              <label>Kategorie *</label>
+              <select id="prodCategory" required>
+                <option value="sticken">🧵 Sticken</option>
+                <option value="dtf">🖨 DTF Druck</option>
+                <option value="plotten">✂️ Plotten</option>
+                <option value="gravieren">◇ Gravieren</option>
+                <option value="siebdruck">⊞ Siebdruck</option>
+                <option value="sonstiges">✨ Sonstiges</option>
+              </select>
+            </div>
+
+            <div class="login-field">
+              <label>Beschreibung</label>
+              <textarea id="prodDescription" rows="3"></textarea>
+            </div>
+
+            <div class="form-row-2">
+              <div class="login-field">
+                <label>Preis (DKK)</label>
+                <input type="number" id="prodPrice" step="0.01" min="0">
+              </div>
+              <div class="login-field">
+                <label>Preiseinheit</label>
+                <input type="text" id="prodPriceUnit" placeholder="DKK/Stück" value="DKK/Stück">
+              </div>
+            </div>
+
+            <div class="login-field checkbox-field">
+              <label><input type="checkbox" id="prodPriceFrom" checked> "ab"-Preis anzeigen</label>
+            </div>
+
+            <div class="login-field">
+              <label>Badge (optional)</label>
+              <input type="text" id="prodBadge" placeholder="z.B. Neu, Beliebt, Geschenkidee">
+            </div>
+
+            <div class="login-field">
+              <label>Zusatzinfo (optional)</label>
+              <input type="text" id="prodInfo" placeholder="z.B. Maximale Gravurfläche 50×50 cm">
+            </div>
+
+            <div class="login-field">
+              <label>Produktbild</label>
+              <input type="file" id="prodImage" accept="image/*">
+              <div id="prodImagePreview" class="image-preview"></div>
+            </div>
+
+            <div class="login-field checkbox-field">
+              <label><input type="checkbox" id="prodActive" checked> Aktiv (im Shop sichtbar)</label>
+            </div>
+
+            <button type="submit" class="login-btn">Speichern</button>
+            <p class="settings-msg" id="productMsg"></p>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: RECHTSTEXTE -->
+    <div class="tab-content" id="tab-legal">
+      <div class="panel">
+        <div class="panel-title">📄 Rechtstexte</div>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1.2rem;">
+          Du bearbeitest nur den deutschen Text. Dänisch und Englisch werden beim Speichern
+          automatisch übersetzt und auf der Website aktualisiert – du musst dich um nichts
+          weiter kümmern. Leerzeilen erzeugen einen Absatz, die erste Zeile eines Absatzes wird zur Überschrift.
+        </p>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin:-0.6rem 0 1.2rem;">
+          📞 Schreib <code style="color:var(--purple-bright);">[TELEFON]</code>, wo die Telefonnummer stehen soll – auf der Webseite erscheint sie dann als Bild,
+          das Spam-Programme nicht auslesen können.
+        </p>
+
+        <div class="main-tabs" style="margin-bottom:1.2rem;">
+          <button class="legal-subtab active" onclick="switchLegalSubtab('impressum')">Impressum</button>
+          <button class="legal-subtab" onclick="switchLegalSubtab('agb')">AGB</button>
+          <button class="legal-subtab" onclick="switchLegalSubtab('datenschutz')">Datenschutz</button>
+        </div>
+
+        <div class="login-field">
+          <label>Titel (Deutsch)</label>
+          <input type="text" id="legalTitleInput">
+        </div>
+        <div class="login-field">
+          <label>Text (Deutsch)</label>
+          <textarea id="legalContentInput" rows="18" style="width:100%; font-family:inherit; font-size:0.9rem; line-height:1.6; padding:0.8rem; background:var(--bg-dark); border:1px solid var(--border); border-radius:8px; color:var(--text-white); resize:vertical;"></textarea>
+        </div>
+
+        <button class="login-btn" style="max-width:280px;" onclick="saveLegalText()">Speichern & übersetzen</button>
+        <p class="settings-msg" id="legalMsg"></p>
+      </div>
+    </div>
+
+    <!-- TAB: WEBSITE-TEXTE -->
+    <div class="tab-content" id="tab-sitetexts">
+      <div class="panel">
+        <div class="panel-title">📝 Website-Texte</div>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1.2rem;">
+          Du bearbeitest nur den deutschen Text. Dänisch und Englisch werden beim Speichern
+          automatisch übersetzt und live auf der Website aktualisiert. Neue Zeile = einfach Enter drücken.
+        </p>
+
+        <div class="main-tabs" style="margin-bottom:1.2rem;">
+          <button class="sitetext-subtab active" onclick="switchSiteTextSubtab('hero')">Startbereich</button>
+          <button class="sitetext-subtab" onclick="switchSiteTextSubtab('welcome')">Willkommens-Text</button>
+          <button class="sitetext-subtab" onclick="switchSiteTextSubtab('sections')">Abschnitte</button>
+          <button class="sitetext-subtab" onclick="switchSiteTextSubtab('contact')">Kontakt</button>
+        </div>
+
+        <div id="siteTextFields"></div>
+
+        <button class="login-btn" style="max-width:280px;" onclick="saveSiteTextGroup()">Speichern & übersetzen</button>
+        <p class="settings-msg" id="siteTextMsg"></p>
+      </div>
+    </div>
+
+    <!-- TAB: POPUP -->
+    <div class="tab-content" id="tab-popup">
+      <div class="panel">
+        <div class="panel-title">📢 Popup für Sonderangebote / Urlaub etc.</div>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1.2rem;">
+          Wird jedem Besucher einmal pro Tag angezeigt, solange es aktiv ist. Perfekt für
+          zeitlich begrenzte Angebote, Urlaubshinweise oder wichtige Ankündigungen.
+        </p>
+
+        <div class="login-field" style="display:flex; align-items:center; gap:0.8rem; margin-bottom:1.2rem;">
+          <label style="margin:0;" for="popupAktiv">Popup ist aktiv</label>
+          <input type="checkbox" id="popupAktiv" style="width:20px; height:20px;">
+        </div>
+
+        <div class="login-field">
+          <label>Titel</label>
+          <input type="text" id="popupTitel" placeholder="z. B. Sommerpause vom 1.–15. August">
+        </div>
+
+        <div class="login-field">
+          <label>Text</label>
+          <textarea id="popupText" rows="4" placeholder="z. B. In diesem Zeitraum bearbeiten wir keine neuen Aufträge. Bestehende Bestellungen werden wie gewohnt fertiggestellt." style="width:100%; font-family:inherit; font-size:0.9rem; line-height:1.5; padding:0.7rem; background:var(--bg-dark); border:1px solid var(--border); border-radius:8px; color:var(--text-white); resize:vertical;"></textarea>
+        </div>
+
+        <div class="login-field">
+          <label>Bild (optional)</label>
+          <input type="file" id="popupBild" accept="image/jpeg,image/png,image/webp">
+          <div id="popupBildPreview" class="image-preview"></div>
+          <p style="font-size:12px; color:#999; margin:4px 0 0;">JPG, PNG oder WEBP, max. 8 MB.</p>
+        </div>
+
+        <div class="login-field" style="display:flex; align-items:center; gap:0.8rem; margin-bottom:0.6rem;">
+          <label style="margin:0;" for="popupButtonAktiv">Button anzeigen</label>
+          <input type="checkbox" id="popupButtonAktiv" style="width:20px; height:20px;">
+        </div>
+
+        <div class="login-field">
+          <label>Button-Text</label>
+          <input type="text" id="popupButtonText" placeholder="z. B. Jetzt anfragen">
+        </div>
+        <div class="login-field">
+          <label>Button-Link</label>
+          <input type="text" id="popupButtonLink" placeholder="z. B. #kontakt oder shop.html">
+        </div>
+
+        <button class="login-btn" style="max-width:280px;" onclick="savePopupSettings()">Speichern</button>
+        <p class="settings-msg" id="popupMsg"></p>
+      </div>
+    </div>
+
+    <!-- TAB: NEWSLETTER -->
+    <div class="tab-content" id="tab-newsletter">
+      <div id="nlListView">
+        <div class="panel">
+          <div class="panel-title">📰 Newsletter <button class="nl-btn primary" onclick="nlEdit(0)">＋ Neuer Newsletter</button></div>
+          <div class="nl-stats" id="nlStats"></div>
+          <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1rem;">
+            Geplante Newsletter gehen zur eingestellten Zeit automatisch an alle bestätigten Abonnenten – jeder in seiner Sprache
+            (Deutsch, Dänisch oder Englisch; fehlt eine Übersetzung, bekommt er die deutsche Fassung).
+            Newsletter, die Claude für dich vorbereitet, erscheinen hier mit „von Claude“ und gehen frühestens 48 Stunden später raus –
+            du bekommst vorher eine Mail und kannst sie bis dahin ändern oder stoppen.
+          </p>
+          <div class="nl-list" id="nlList"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">👥 Abonnenten</div>
+          <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:0.8rem;">
+            Anmeldung über die Webseite (Fußbereich) oder den Haken im Kontaktformular. Jeder bekommt erst eine Bestätigungsmail –
+            Newsletter gehen nur an bestätigte Adressen (rechtlich vorgeschrieben). Kunden bekommen in Angebots- und Status-Mails,
+            in der Auftragsbestätigung und auf der Verfolgungsseite einen Hinweis mit „Newsletter anmelden“.
+            Unbestätigte und Abgemeldete werden nach 30 Tagen gelöscht.
+          </p>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem;">
+            <input type="email" id="nlAddEmail" placeholder="E-Mail-Adresse" style="flex:1 1 220px; padding:0.6rem; border:1px solid var(--border); border-radius:10px; font-family:inherit;">
+            <input type="text" id="nlAddName" placeholder="Name (optional)" style="flex:1 1 160px; padding:0.6rem; border:1px solid var(--border); border-radius:10px; font-family:inherit;">
+            <select id="nlAddLang" style="padding:0.6rem; border:1px solid var(--border); border-radius:10px; font-family:inherit;"><option value="de">Deutsch</option><option value="da">Dansk</option><option value="en">English</option></select>
+            <button class="nl-btn" onclick="nlAddSub()">Einladen</button>
+          </div>
+          <p style="color:var(--text-dim); font-size:0.78rem; margin:-0.4rem 0 1rem;">„Einladen“ schickt eine Bestätigungsmail – nur für Kunden, die dir ihr Einverständnis gegeben haben.</p>
+          <div class="nl-subs-wrap"><table class="nl-subs"><thead><tr><th>E-Mail</th><th>Name</th><th>Sprache</th><th>Status</th><th>Seit</th><th></th></tr></thead><tbody id="nlSubs"></tbody></table></div>
+        </div>
+      </div>
+
+      <div id="nlEditView" style="display:none">
+        <div class="panel nl-editor">
+          <div class="panel-title"><span id="nlEditTitle">Newsletter</span> <button class="nl-btn" onclick="nlBack()">← Zurück</button></div>
+          <div id="nlEditInfo" style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.8rem;"></div>
+          <div class="login-field"><label>Interner Name (sehen nur Admins)</label><input type="text" id="nlTitle" placeholder="z. B. Weihnachten 2026"></div>
+          <div class="nl-langs" id="nlLangs">
+            <button class="on" data-l="de" onclick="nlLang('de')">🇩🇪 Deutsch</button>
+            <button data-l="da" onclick="nlLang('da')">🇩🇰 Dansk</button>
+            <button data-l="en" onclick="nlLang('en')">🇬🇧 English</button>
+          </div>
+          <div class="login-field"><label>Betreff</label><input type="text" id="nlSubject" oninput="nlStash()" placeholder="z. B. Weihnachtsgeschenke mit eurem Logo – jetzt bestellen"></div>
+          <div class="login-field"><label>Text</label><textarea id="nlBody" oninput="nlStash()" placeholder="Hallo {name},&#10;&#10;…"></textarea></div>
+          <div class="nl-help">
+            <b>Gestalten:</b> Leerzeile = neuer Absatz · <code>## Überschrift</code> · <code>**fett**</code> · <code>- Aufzählung</code> ·
+            <code>[Linktext](https://…)</code> · Knopf: <code>[[Jetzt anfragen | https://www.wunsch-fabrik.dk/#kontakt]]</code> ·
+            Bild: <code>![](https://…/bild.jpg)</code> · <code>{name}</code> = Name des Abonnenten (falls bekannt).
+            Logo, Adresse und Abmeldelink werden automatisch ergänzt.
+          </div>
+          <div class="nl-actions">
+            <button class="nl-btn" onclick="nlPreview()">👁 Vorschau</button>
+            <button class="nl-btn" onclick="nlTest()">✉️ Testmail an mich</button>
+            <button class="nl-btn" onclick="nlSave('draft')">💾 Als Entwurf speichern</button>
+          </div>
+          <div class="nl-actions" style="padding-top:0.8rem; border-top:1px solid var(--border);">
+            <label style="font-size:0.85rem;">Versand am</label>
+            <input type="datetime-local" id="nlSendAt" style="padding:0.55rem; border:1px solid var(--border); border-radius:10px; font-family:inherit;">
+            <button class="nl-btn primary" onclick="nlSave('schedule')">🗓 Planen</button>
+            <button class="nl-btn" onclick="nlSave('now')">🚀 Jetzt senden</button>
+            <button class="nl-btn danger" id="nlCancelBtn" onclick="nlSave('cancel')">⏹ Stoppen</button>
+          </div>
+          <p class="settings-msg" id="nlMsg"></p>
+        </div>
+        <div class="panel" id="nlPreviewPanel" style="display:none">
+          <div class="panel-title">👁 Vorschau <span id="nlPreviewSubj" style="font-family:'Outfit',sans-serif; font-size:0.85rem; font-weight:600; color:var(--text-muted);"></span></div>
+          <iframe class="nl-preview" id="nlPreviewFrame" sandbox=""></iframe>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: MITARBEITER -->
+    <div class="tab-content" id="tab-team">
+      <div class="team-head">
+        <p class="team-note">
+          Jede Person bekommt ein eigenes Login. Im Auftrags- und Rechnungsprogramm steht dann bei jedem Auftrag,
+          jeder Statusänderung, Rechnung, Zahlung und jedem Beleg automatisch, <b>wer</b> es angelegt hat.
+          Mitarbeiter sehen nur die Bereiche, die du freigibst.
+        </p>
+        <button class="btn-publish is-hidden" onclick="openTeamModal()">＋ Mitarbeiter anlegen</button>
+      </div>
+      <div class="team-grid" id="teamGrid"><div class="empty-state">Wird geladen …</div></div>
+
+      <div class="panel" style="margin-top:1.5rem;">
+        <div class="panel-title">
+          🕑 Aktivitäten
+          <select class="status-select" id="activityFilter" onchange="loadActivity()"><option value="0">Alle Personen</option></select>
+        </div>
+        <ul class="activity-list" id="activityList"></ul>
+      </div>
+    </div>
+
+    <!-- MODAL: MITARBEITER -->
+    <div class="modal-overlay" id="teamModal" onclick="if(event.target===this)closeTeamModal()">
+      <div class="modal-box wide">
+        <button class="modal-close" onclick="closeTeamModal()" aria-label="Schließen">✕</button>
+        <div class="panel-title" id="teamModalTitle">Mitarbeiter anlegen</div>
+        <form class="settings-form" style="max-width:100%;" onsubmit="saveTeamMember(event)">
+          <input type="hidden" id="tmId">
+          <div class="form-row-2">
+            <div class="login-field"><label>Name (für Aufträge &amp; Rechnungen) *</label><input id="tmName" maxlength="100" required placeholder="z. B. Jeannine"></div>
+            <div class="login-field"><label>Benutzername (Login) *</label><input id="tmUser" maxlength="32" required placeholder="z. B. jeannine" autocomplete="off"></div>
+          </div>
+          <div class="form-row-2">
+            <div class="login-field"><label>E-Mail (optional)</label><input id="tmEmail" type="email" maxlength="255"></div>
+            <div class="login-field" id="tmPassField"><label>Startpasswort * (min. 8 Zeichen)</label>
+              <div class="input-row"><input id="tmPass" type="text" autocomplete="new-password"><button type="button" class="btn-mini" onclick="genPass('tmPass')">🎲</button></div>
+            </div>
+          </div>
+          <div class="login-field"><label>Farbe</label><div class="color-row" id="tmColors"></div></div>
+          <div class="login-field"><label>Rolle</label>
+            <div class="role-switch">
+              <div class="role-opt" data-role="mitarbeiter" onclick="setTeamRole('mitarbeiter')"><b>👤 Mitarbeiter</b>Nur freigegebene Bereiche</div>
+              <div class="role-opt" data-role="admin" onclick="setTeamRole('admin')"><b>👑 Inhaber</b>Alles, inkl. Mitarbeiter &amp; Einstellungen</div>
+            </div>
+          </div>
+          <div class="login-field"><label>Darf bearbeiten</label><div class="perm-grid" id="tmPerms"></div></div>
+          <div class="login-field checkbox-field"><label><input type="checkbox" id="tmActive" checked> Konto aktiv (ohne Haken ist das Konto gesperrt)</label></div>
+          <button class="login-btn" type="submit">Speichern</button>
+          <p class="settings-msg" id="teamMsg"></p>
+        </form>
+      </div>
+    </div>
+
+    <!-- TAB: SETTINGS -->
+    <div class="tab-content" id="tab-settings">
+      <div class="panel">
+        <div class="panel-title">Passwort ändern</div>
+        <form class="settings-form" onsubmit="event.preventDefault(); changePassword();" autocomplete="on">
+          <p class="pw-who" id="pwWho"></p>
+          <!-- für Passwort-Manager: zu welchem Konto das Passwort gehört -->
+          <input type="text" id="pwUser" name="username" autocomplete="username" hidden>
+          <div class="login-field">
+            <label for="currentPass">Aktuelles Passwort</label>
+            <div class="input-row"><input type="password" id="currentPass" name="current-password" autocomplete="current-password"><button type="button" class="btn-mini" onclick="pwEye('currentPass', this)" aria-label="Passwort anzeigen">👁</button></div>
+          </div>
+          <div class="login-field">
+            <label for="newPass">Neues Passwort (mind. 8 Zeichen)</label>
+            <div class="input-row"><input type="password" id="newPass" name="new-password" autocomplete="new-password"><button type="button" class="btn-mini" onclick="pwEye('newPass', this)" aria-label="Passwort anzeigen">👁</button></div>
+          </div>
+          <div class="login-field">
+            <label for="newPass2">Neues Passwort wiederholen</label>
+            <input type="password" id="newPass2" name="new-password-repeat" autocomplete="new-password">
+          </div>
+          <button class="login-btn" type="submit">Passwort ändern</button>
+          <p class="settings-msg" id="settingsMsg"></p>
+        </form>
+      </div>
+
+      <!-- PUSH-BENACHRICHTIGUNGEN -->
+      <div class="panel" data-owner-only>
+        <div class="panel-title">📲 Push-Benachrichtigungen (ntfy.sh)</div>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1rem;">
+          Erhalte Push-Benachrichtigungen auf dein Handy für zwei Ereignisse:
+          (1) wenn die Zahl der gleichzeitig Online-Besucher einen bestimmten Wert
+          erreicht – praktisch direkt nach einer Werbeaktion, und (2) sofort wenn
+          jemand eine neue Bewertung schreibt, damit du sie schnell prüfen und
+          freigeben kannst. Dafür wird die kostenlose App <b>ntfy</b> (iOS/Android)
+          benötigt: App installieren, eigenes "Topic" (Kanal-Name) wählen und hier eintragen.
+        </p>
+        <div class="settings-form">
+          <div class="login-field checkbox-field">
+            <label><input type="checkbox" id="pushEnabled"> Push-Benachrichtigungen aktivieren</label>
+          </div>
+          <div class="login-field">
+            <label>Ntfy-Topic (Kanal-Name)</label>
+            <input type="text" id="ntfyTopic" placeholder="z.B. wunschfabrik-jf2026x9">
+          </div>
+          <div class="form-row-2">
+            <div class="login-field">
+              <label>Schwellenwert (Online-Personen)</label>
+              <input type="number" id="pushThreshold" min="1" value="3">
+            </div>
+            <div class="login-field">
+              <label>Wartezeit zwischen Pushs (Min.)</label>
+              <input type="number" id="pushCooldown" min="1" value="15">
+            </div>
+          </div>
+          <button class="login-btn" onclick="saveNotifySettings()">Speichern</button>
+          <button class="btn-secondary" onclick="sendTestPush()" style="max-width:240px;">🔔 Test-Push senden</button>
+          <button class="btn-secondary" onclick="debugPushStatus()" style="max-width:240px;">🔍 Push-Status prüfen</button>
+          <button class="btn-secondary" onclick="debugGeoStatus()" style="max-width:240px;">🌍 Standort-Erkennung prüfen</button>
+          <div class="login-field" style="margin-top:1rem;">
+            <label>Test-E-Mail-Adresse (für Mail-Versand-Test)</label>
+            <input type="email" id="testMailAddress" placeholder="deine@email.de">
+          </div>
+          <button class="btn-secondary" onclick="debugMailStatus()" style="max-width:240px;">✉ Mail-Versand testen</button>
+          <p class="settings-msg" id="notifyMsg"></p>
+          <pre id="debugOutput" style="display:none; background:var(--bg-card2); border:1px solid var(--border); border-radius:8px; padding:0.8rem; font-size:0.75rem; color:var(--text-muted); white-space:pre-wrap; margin-top:0.5rem;"></pre>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  </div>
+</div>
+
+<script>
+const API = 'admin_api.php';
+let allInquiries = [];
+let currentFilter = 'all';
+
+// ─── AUTH ────────────────────────────────────────────────────────
+function doLogin() {
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value.trim();
+  const errEl = document.getElementById('loginError');
+
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `action=login&username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        errEl.classList.remove('show');
+        checkSession();
+      } else {
+        errEl.textContent = '⚠️ ' + (data.error || 'Anmeldung fehlgeschlagen.');
+        errEl.classList.add('show');
+        // am Handy: Tastatur schließen, damit die Meldung zu sehen ist
+        if (document.activeElement) document.activeElement.blur();
+        errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    })
+    .catch(() => {
+      errEl.textContent = 'Verbindungsfehler.';
+      errEl.classList.add('show');
+    });
+}
+
+function doLogout() {
+  if (liveMonitorInterval) { clearInterval(liveMonitorInterval); liveMonitorInterval = null; liveMonitorActive = false; }
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'action=logout'
+  }).then(() => {
+    document.getElementById('dashboard').classList.remove('show');
+    document.getElementById('loginScreen').style.display = 'flex';
+    ME = null;
+    // eingebettete Seiten zurücksetzen, damit der nächste Benutzer nichts vom vorherigen sieht
+    document.querySelectorAll('#tab-auftraege iframe').forEach(f => f.removeAttribute('src'));
+    document.getElementById('legacyOrders').open = false;
+    startLoginCanvas();
+    document.getElementById('loginUser').value = '';
+    document.getElementById('loginPass').value = '';
+  });
+}
+
+function checkSession() {
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'action=check'
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        ME = data.me; AREAS = data.areas || {};
+        showDashboard(data.user);
+      } else {
+        startLoginCanvas();
+      }
+    })
+    .catch(() => startLoginCanvas());
+}
+
+function showDashboard(username) {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('dashboard').classList.add('show');
+  applyPermissions();
+  updateWelcome();
+  startWelcomeCanvas();
+  let start = 'overview';
+  try { start = localStorage.getItem('wfAdminTab') || 'overview'; } catch (e) { /* kein Speicher */ }
+  if (start === 'inquiries') start = 'auftraege';
+  if (!can(start) || !TAB_TITLES[start]) start = Object.keys(TAB_TITLES).find(can) || 'settings';
+  if (can('inquiries')) loadInquiries();
+  switchTab(start);
+}
+
+// Enter-Taste im Login
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('loginScreen').style.display !== 'none') {
+    doLogin();
+  }
+});
+
+// ─── LIVE-MONITOR ────────────────────────────────────────────────
+let liveMonitorInterval = null;
+let liveMonitorActive = false;
+
+function toggleLiveMonitor() {
+  const btn = document.getElementById('liveMonitorToggle');
+  if (liveMonitorActive) {
+    clearInterval(liveMonitorInterval);
+    liveMonitorInterval = null;
+    liveMonitorActive = false;
+    btn.textContent = '▶ Starten';
+  } else {
+    liveMonitorActive = true;
+    btn.textContent = '⏸ Stoppen';
+    fetchLiveMonitor();
+    liveMonitorInterval = setInterval(fetchLiveMonitor, 5000);
+  }
+}
+
+function fetchLiveMonitor() {
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'action=live_monitor'
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (!data.ok) return;
+      document.getElementById('liveMonitorCount').textContent = data.online;
+      renderLiveMonitorChart(data.history);
+      renderOnlineLocations(data.online_list || []);
+    });
+}
+
+/** Länderflagge als Emoji aus dem Ländercode (kein externes Bild nötig). */
+function flagEmoji(code) {
+  if (!code || !/^[a-z]{2}$/i.test(code)) return '🌍';
+  return String.fromCodePoint(...code.toUpperCase().split('').map(c => 0x1F1E6 + c.charCodeAt(0) - 65));
+}
+
+function renderOnlineLocations(list) {
+  const wrap = document.getElementById('onlineLocations');
+  if (!wrap) return;
+  if (list.length === 0) {
+    wrap.innerHTML = '<div class="online-locations-empty">Keine Standortdaten verfügbar.</div>';
+    return;
+  }
+  wrap.innerHTML = list.map(loc => {
+    const flagUrl = '';
+    const label = [loc.city, loc.region, loc.country].filter(Boolean).join(', ') || 'Unbekannt';
+    return `
+      <div class="online-location-chip">
+        ${flagEmoji(loc.country_code)}
+        ${escapeHtml(label)}
+      </div>`;
+  }).join('');
+}
+
+function renderLiveMonitorChart(history) {
+  const wrap = document.getElementById('liveMonitorBars');
+  const max = Math.max(...history, 1);
+  wrap.innerHTML = history.map(v => {
+    const heightPct = Math.max(4, (v / max) * 100);
+    const highClass = v >= max && v > 0 ? ' high' : '';
+    return `<div class="live-monitor-bar${highClass}" style="height:${heightPct}%" title="${v}"></div>`;
+  }).join('');
+}
+
+// ─── STATS ───────────────────────────────────────────────────────
+function loadStats() {
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'action=stats'
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (!data.ok) return;
+      document.getElementById('statOnline').textContent = data.visitors_online.toLocaleString('de-DE');
+      document.getElementById('statTotal').textContent  = data.visitors_total.toLocaleString('de-DE');
+      document.getElementById('statInquiries').textContent = data.inquiries_total.toLocaleString('de-DE');
+      document.getElementById('statNew').textContent   = data.inquiries_new.toLocaleString('de-DE');
+      document.getElementById('statReviewsPending').textContent = data.reviews_pending.toLocaleString('de-DE');
+      document.getElementById('navBadgeInquiries').textContent = data.inquiries_new > 0 ? data.inquiries_new : '';
+      document.getElementById('navBadgeReviews').textContent = data.reviews_pending > 0 ? data.reviews_pending : '';
+      renderChart(data.visitors_daily);
+      renderTopProducts(data.top_products);
+    });
+  loadVisitorCountries();
+}
+
+function loadVisitorCountries() {
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'action=visitor_countries'
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (!data.ok) return;
+      renderCountryList(data.countries, data.regions_by_country, data.unknown_count);
+    });
+}
+
+function renderCountryList(countries, regionsByCountry, unknownCount) {
+  const wrap = document.getElementById('countryList');
+  if (!wrap) return;
+
+  if (!countries || countries.length === 0) {
+    wrap.innerHTML = '<div class="empty-state">Noch keine Standortdaten vorhanden.</div>';
+    return;
+  }
+
+  wrap.innerHTML = countries.map((c, i) => {
+    const flagUrl = '';
+    const regions = regionsByCountry[c.country] || [];
+    const regionsHtml = regions.slice(0, 8).map(r => {
+      const place = [r.city, r.region].filter(Boolean).join(', ') || 'Unbekannt';
+      return `<div class="country-region-item"><b>${escapeHtml(place)}</b><span>${r.count}×</span></div>`;
+    }).join('');
+
+    return `
+      <div class="country-row" id="countryRow${i}">
+        <div class="country-row-header" onclick="toggleCountryRow(${i})">
+          ${flagEmoji(c.country_code)}
+          <span class="country-row-name">${escapeHtml(c.country)}</span>
+          <span class="country-row-count">${c.total_visits} Besuche</span>
+          <span class="country-row-chevron">▾</span>
+        </div>
+        <div class="country-row-regions">${regionsHtml || '<span style="color:var(--text-dim);font-size:0.78rem;">Keine Detaildaten</span>'}</div>
+      </div>`;
+  }).join('') + (unknownCount > 0
+    ? `<div style="color:var(--text-dim); font-size:0.78rem; margin-top:0.4rem; text-align:center;">+ ${unknownCount} Besuche ohne erkennbaren Standort</div>`
+    : '');
+}
+
+function toggleCountryRow(i) {
+  document.getElementById('countryRow' + i).classList.toggle('open');
+}
+
+function renderChart(daily) {
+  const wrap = document.getElementById('chartBars');
+  if (!daily || daily.length === 0) {
+    wrap.innerHTML = '<div class="empty-state">Noch keine Daten vorhanden.</div>';
+    return;
+  }
+  const max = Math.max(...daily.map(d => d.count), 1);
+  wrap.innerHTML = daily.map(d => {
+    const heightPct = Math.max(4, (d.count / max) * 100);
+    const dateObj = new Date(d.date);
+    const label = dateObj.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+    return `
+      <div class="chart-bar-col">
+        <div class="chart-value">${d.count}</div>
+        <div class="chart-bar" style="height:${heightPct}%"></div>
+        <div class="chart-label">${label}</div>
+      </div>`;
+  }).join('');
+}
+
+function renderTopProducts(products) {
+  const panel = document.getElementById('topProductsPanel');
+  const wrap = document.getElementById('topProducts');
+  if (!products || products.length === 0) {
+    panel.style.display = 'none';
+    return;
+  }
+  panel.style.display = 'block';
+  const max = Math.max(...products.map(p => p.count), 1);
+  wrap.innerHTML = products.map(p => `
+    <div class="tp-row">
+      <div class="tp-name">${escapeHtml(p.product)}</div>
+      <div class="tp-bar-wrap"><div class="tp-bar" style="width:${(p.count / max) * 100}%"></div></div>
+      <div class="tp-count">${p.count}</div>
+    </div>
+  `).join('');
+}
+
+// ─── INQUIRIES ───────────────────────────────────────────────────
+function loadInquiries() {
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'action=inquiries'
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (!data.ok) return;
+      allInquiries = data.inquiries;
+      renderInquiries();
+    });
+}
+
+function filterInquiries(status) {
+  currentFilter = status;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  renderInquiries();
+}
+
+const statusLabels = {
+  new: 'Neu', in_progress: 'In Bearbeitung', done: 'Erledigt', archived: 'Archiviert'
+};
+
+function renderInquiries() {
+  const list = document.getElementById('inquiryList');
+  const filtered = currentFilter === 'all'
+    ? allInquiries
+    : allInquiries.filter(i => i.status === currentFilter);
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty-state">Keine Anfragen in dieser Ansicht.</div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(i => {
+    const date = new Date(i.created_at).toLocaleString('de-DE', {
+      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+    return `
+      <div class="inquiry-card">
+        <div class="inquiry-head">
+          <div>
+            <span class="inquiry-name">${escapeHtml(i.name)}</span> ·
+            <a class="inquiry-email" href="mailto:${escapeHtml(i.email)}">${escapeHtml(i.email)}</a>
+          </div>
+          <div class="inquiry-date">${date}</div>
+        </div>
+        <div class="inquiry-meta">
+          ${i.phone ? `<span><b>Telefon:</b> ${escapeHtml(i.phone)}</span>` : ''}
+          ${i.product ? `<span><b>Produkt:</b> ${escapeHtml(i.product)}</span>` : ''}
+          ${i.qty ? `<span><b>Menge:</b> ${escapeHtml(i.qty)}</span>` : ''}
+          ${i.wish_date ? `<span><b>Wunschdatum:</b> ${escapeHtml(i.wish_date)}</span>` : ''}
+          ${i.file_name ? `<span><b>Datei:</b> ${escapeHtml(i.file_name)}</span>` : ''}
+        </div>
+        <div class="inquiry-body">${escapeHtml(i.message || '').replace(/\n/g, '<br>')}</div>
+        <div class="inquiry-actions">
+          <span class="status-badge status-${i.status}">${statusLabels[i.status] || i.status}</span>
+          <select class="status-select" onchange="setStatus(${i.id}, this.value)">
+            <option value="new" ${i.status === 'new' ? 'selected' : ''}>Neu</option>
+            <option value="in_progress" ${i.status === 'in_progress' ? 'selected' : ''}>In Bearbeitung</option>
+            <option value="done" ${i.status === 'done' ? 'selected' : ''}>Erledigt</option>
+            <option value="archived" ${i.status === 'archived' ? 'selected' : ''}>Archiviert</option>
+          </select>
+          ${can('auftraege') ? `<button class="btn-to-order" onclick="inquiryToOrder(${i.id})">🧾 Als Auftrag übernehmen</button>` : ''}
+          <button class="btn-delete" onclick="deleteInquiry(${i.id})">🗑 Löschen</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function setStatus(id, status) {
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `action=set_status&id=${id}&status=${status}`
+  }).then(r => r.json()).then(data => {
+    if (data.ok) {
+      const item = allInquiries.find(i => i.id === id);
+      if (item) item.status = status;
+      loadStats();
+      renderInquiries();
+    }
+  });
+}
+
+function deleteInquiry(id) {
+  if (!confirm('Diese Anfrage wirklich löschen?')) return;
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `action=delete_inquiry&id=${id}`
+  }).then(r => r.json()).then(data => {
+    if (data.ok) {
+      allInquiries = allInquiries.filter(i => i.id !== id);
+      loadStats();
+      renderInquiries();
+    }
+  });
+}
+
+// Passwortfelder leeren und anzeigen, für wen geändert wird (Browser füllen sonst gern ein altes gespeichertes Passwort ein)
+function pwPrepare() {
+  ['currentPass', 'newPass', 'newPass2'].forEach(id => { const el = document.getElementById(id); if (el) { el.value = ''; el.type = 'password'; } });
+  document.querySelectorAll('#tab-settings .settings-form .btn-mini').forEach(b => b.textContent = '👁');
+  const who = document.getElementById('pwWho'), u = document.getElementById('pwUser');
+  if (ME && who) { who.textContent = 'Angemeldet als ' + (ME.name || ME.username) + ' (Benutzername: ' + ME.username + ')'; u.value = ME.username; }
+  const msg = document.getElementById('settingsMsg'); if (msg) { msg.textContent = ''; msg.classList.remove('ok', 'error', 'show'); }
+}
+function pwEye(id, btn) {
+  const el = document.getElementById(id); const show = el.type === 'password';
+  el.type = show ? 'text' : 'password'; btn.textContent = show ? '🙈' : '👁';
+}
+function changePassword() {
+  const current = document.getElementById('currentPass').value;
+  const newPass = document.getElementById('newPass').value.trim();
+  const newPass2 = document.getElementById('newPass2').value.trim();
+  const msg = document.getElementById('settingsMsg');
+  const fail = (t) => { msg.classList.remove('ok'); msg.textContent = t; msg.classList.add('error', 'show'); };
+  if (!current) return fail('Bitte das aktuelle Passwort eintragen.');
+  if (newPass.length < 8) return fail('Das neue Passwort braucht mindestens 8 Zeichen.');
+  if (newPass !== newPass2) return fail('Die beiden neuen Passwörter sind nicht gleich.');
+
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `action=change_password&current_password=${encodeURIComponent(current)}&new_password=${encodeURIComponent(newPass)}`
+  })
+    .then(r => r.json())
+    .then(data => {
+      msg.classList.remove('ok', 'error');
+      if (data.ok) {
+        msg.textContent = '✓ Passwort erfolgreich geändert.';
+        msg.classList.add('ok', 'show');
+        ['currentPass', 'newPass', 'newPass2'].forEach(id => { document.getElementById(id).value = ''; });
+      } else {
+        msg.textContent = (data.error || 'Fehler beim Ändern.') + (data.error === 'Aktuelles Passwort falsch'
+          ? ' – Tipp: auf 👁 tippen und prüfen, was im Feld steht. Der Browser trägt manchmal ein altes gespeichertes Passwort ein. Groß-/Kleinschreibung beachten.' : '');
+        msg.classList.add('error', 'show');
+      }
+    })
+    .catch(() => fail('Keine Verbindung zum Server.'));
+}
+
+// ─── PUSH-BENACHRICHTIGUNGEN ─────────────────────────────────────
+function loadNotifySettings() {
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'action=get_notify_settings'
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (!data.ok) return;
+      document.getElementById('pushEnabled').checked = data.push_enabled;
+      document.getElementById('ntfyTopic').value = data.ntfy_topic || '';
+      document.getElementById('pushThreshold').value = data.threshold;
+      document.getElementById('pushCooldown').value = data.cooldown_minutes;
+    });
+}
+
+function saveNotifySettings() {
+  const msg = document.getElementById('notifyMsg');
+  msg.classList.remove('show', 'ok', 'error');
+
+  const pushEnabled = document.getElementById('pushEnabled').checked ? '1' : '';
+  const ntfyTopic = document.getElementById('ntfyTopic').value.trim();
+  const threshold = document.getElementById('pushThreshold').value;
+  const cooldown = document.getElementById('pushCooldown').value;
+
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `action=set_notify_settings&push_enabled=${pushEnabled}&ntfy_topic=${encodeURIComponent(ntfyTopic)}&threshold=${threshold}&cooldown_minutes=${cooldown}`
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        const stateText = pushEnabled === '1' ? 'AKTIVIERT ✓' : 'deaktiviert';
+        msg.textContent = `✓ Einstellungen gespeichert. Push ist jetzt: ${stateText}`;
+        msg.classList.add('ok', 'show');
+      } else {
+        msg.textContent = data.error || 'Fehler beim Speichern.';
+        msg.classList.add('error', 'show');
+      }
+    });
+}
+
+function sendTestPush() {
+  const msg = document.getElementById('notifyMsg');
+  msg.classList.remove('show', 'ok', 'error');
+  msg.textContent = 'Sende Test-Push…';
+  msg.classList.add('show');
+
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'action=send_test_push'
+  })
+    .then(r => r.json())
+    .then(data => {
+      msg.classList.remove('ok', 'error');
+      if (data.ok) {
+        msg.textContent = '✓ Test-Push gesendet! Sollte gleich auf deinem Handy ankommen.';
+        msg.classList.add('ok', 'show');
+      } else {
+        msg.textContent = data.error || 'Fehler beim Senden.';
+        msg.classList.add('error', 'show');
+      }
+    });
+}
+
+function debugPushStatus() {
+  const out = document.getElementById('debugOutput');
+  out.style.display = 'block';
+  out.textContent = 'Lädt…';
+
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'action=debug_push'
+  })
+    .then(r => r.json())
+    .then(data => {
+      out.textContent = JSON.stringify(data, null, 2);
+    })
+    .catch(() => { out.textContent = 'Fehler beim Laden.'; });
+}
+
+function debugGeoStatus() {
+  const out = document.getElementById('debugOutput');
+  out.style.display = 'block';
+  out.textContent = 'Lädt…';
+
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'action=debug_geo'
+  })
+    .then(r => r.json())
+    .then(data => {
+      out.textContent = JSON.stringify(data, null, 2);
+    })
+    .catch(() => { out.textContent = 'Fehler beim Laden.'; });
+}
+
+function debugMailStatus() {
+  const out = document.getElementById('debugOutput');
+  const email = document.getElementById('testMailAddress').value.trim();
+  if (!email) {
+    out.style.display = 'block';
+    out.textContent = 'Bitte eine Test-E-Mail-Adresse eingeben.';
+    return;
+  }
+  out.style.display = 'block';
+  out.textContent = 'Sende Test-Mails…';
+
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `action=debug_mail&test_email=${encodeURIComponent(email)}`
+  })
+    .then(r => r.json())
+    .then(data => {
+      out.textContent = JSON.stringify(data, null, 2);
+    })
+    .catch(() => { out.textContent = 'Fehler beim Laden.'; });
+}
+
+// ─── SHOP / PRODUKTE ─────────────────────────────────────────────
+const PRODUCTS_API = 'products_api.php';
+let allProducts = [];
+
+const categoryLabels = {
+  sticken: '🧵 Sticken',
+  dtf: '🖨 DTF Druck',
+  plotten: '✂️ Plotten',
+  gravieren: '◇ Gravieren',
+  siebdruck: '⊞ Siebdruck',
+  sonstiges: '✨ Sonstiges',
+};
+
+function loadProducts() {
+  fetch(`${PRODUCTS_API}?action=list_all`, { credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      if (!data.ok) return;
+      allProducts = data.products;
+      renderProductList();
+    });
+  loadShopStatus();
+}
+
+function loadShopStatus() {
+  fetch(`${PRODUCTS_API}?action=shop_status`, { credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      if (!data.ok) return;
+      renderShopStatus(data.published);
+    });
+}
+
+function renderShopStatus(published) {
+  const dot = document.getElementById('shopStatusDot');
+  const text = document.getElementById('shopStatusText');
+  const btn = document.getElementById('shopPublishBtn');
+
+  if (published) {
+    dot.className = 'dot-status live';
+    text.textContent = '🟢 Shop ist live – Besucher sehen deine Produkte';
+    btn.textContent = '🔒 Shop verstecken';
+    btn.className = 'btn-publish is-live';
+  } else {
+    dot.className = 'dot-status hidden';
+    text.textContent = '⚪ Shop ist versteckt – Besucher sehen "Im Aufbau"';
+    btn.textContent = '🚀 Shop veröffentlichen';
+    btn.className = 'btn-publish is-hidden';
+  }
+  btn.dataset.published = published ? '1' : '0';
+}
+
+function toggleShopPublish() {
+  const btn = document.getElementById('shopPublishBtn');
+  const current = btn.dataset.published === '1';
+  const next = current ? '' : '1';
+
+  if (!current) {
+    if (!confirm('Shop jetzt für alle Besucher veröffentlichen?')) return;
+  } else {
+    if (!confirm('Shop wieder verstecken? Besucher sehen dann wieder "Im Aufbau".')) return;
+  }
+
+  fetch(PRODUCTS_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `action=set_shop_status&published=${next}`,
+    credentials: 'same-origin'
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) renderShopStatus(data.published);
+    });
+}
+
+function renderProductList() {
+  const wrap = document.getElementById('productList');
+  if (allProducts.length === 0) {
+    wrap.innerHTML = '<div class="empty-state">Noch keine Produkte angelegt.</div>';
+    return;
+  }
+  wrap.innerHTML = allProducts.map(p => {
+    const imgHtml = p.image
+      ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}">`
+      : (categoryEmoji(p.category));
+    const priceLabel = p.price_from ? 'ab ' : '';
+    return `
+      <div class="product-admin-card${p.active ? '' : ' inactive'}">
+        <div class="product-admin-img">
+          ${imgHtml}
+          ${p.badge ? `<div class="product-admin-badge">${escapeHtml(p.badge)}</div>` : ''}
+        </div>
+        <div class="product-admin-body">
+          <div class="product-admin-cat">${categoryLabels[p.category] || p.category}</div>
+          <div class="product-admin-name">${escapeHtml(p.name)}</div>
+          <div class="product-admin-price">${priceLabel}${Number(p.price).toLocaleString('de-DE')} ${escapeHtml(p.price_unit || '')}</div>
+          <div class="product-admin-actions">
+            <button class="btn-mini" onclick="openProductForm(${p.id})">✎ Bearbeiten</button>
+            <button class="btn-mini" onclick="toggleProductActive(${p.id})">${p.active ? '👁 Deaktivieren' : '🚫 Aktivieren'}</button>
+            <button class="btn-mini danger" onclick="deleteProduct(${p.id})">🗑 Löschen</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function categoryEmoji(cat) {
+  const map = {
+    sticken: '🧵', dtf: '🖨', plotten: '✂️',
+    gravieren: '◇', siebdruck: '⊞', sonstiges: '✨'
+  };
+  return `<span style="font-size:2.5rem;">${map[cat] || '📦'}</span>`;
+}
+
+function openProductForm(productId = null) {
+  const form = document.getElementById('productForm');
+  form.reset();
+  document.getElementById('productMsg').classList.remove('show', 'ok', 'error');
+  document.getElementById('prodImagePreview').innerHTML = '';
+  document.getElementById('prodExistingImage').value = '';
+
+  if (productId) {
+    const p = allProducts.find(x => String(x.id) === String(productId));
+    if (!p) return;
+    document.getElementById('productFormTitle').textContent = 'Produkt bearbeiten';
+    document.getElementById('prodId').value = p.id;
+    document.getElementById('prodName').value = p.name;
+    document.getElementById('prodCategory').value = p.category;
+    document.getElementById('prodDescription').value = p.description || '';
+    document.getElementById('prodPrice').value = p.price;
+    document.getElementById('prodPriceUnit').value = p.price_unit || 'DKK/Stück';
+    document.getElementById('prodPriceFrom').checked = !!p.price_from;
+    document.getElementById('prodBadge').value = p.badge || '';
+    document.getElementById('prodInfo').value = p.info || '';
+    document.getElementById('prodActive').checked = !!p.active;
+    document.getElementById('prodExistingImage').value = p.image || '';
+    if (p.image) {
+      document.getElementById('prodImagePreview').innerHTML = `<img src="${escapeHtml(p.image)}" alt="">`;
+    }
+  } else {
+    document.getElementById('productFormTitle').textContent = 'Neues Produkt';
+    document.getElementById('prodId').value = '0';
+    document.getElementById('prodPriceUnit').value = 'DKK/Stück';
+    document.getElementById('prodPriceFrom').checked = true;
+    document.getElementById('prodActive').checked = true;
+  }
+
+  document.getElementById('productModal').classList.add('open');
+}
+
+function closeProductForm() {
+  document.getElementById('productModal').classList.remove('open');
+}
+function closeProductFormOutside(e) {
+  if (e.target === document.getElementById('productModal')) closeProductForm();
+}
+
+// Bildvorschau
+document.addEventListener('DOMContentLoaded', () => {
+  const fileInput = document.getElementById('prodImage');
+  if (fileInput) {
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      const preview = document.getElementById('prodImagePreview');
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        preview.innerHTML = `<img src="${e.target.result}" alt="">`;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+});
+
+function saveProduct(event) {
+  event.preventDefault();
+  const msg = document.getElementById('productMsg');
+  msg.classList.remove('show', 'ok', 'error');
+
+  const formData = new FormData();
+  formData.append('action', 'save');
+  formData.append('id', document.getElementById('prodId').value);
+  formData.append('name', document.getElementById('prodName').value.trim());
+  formData.append('category', document.getElementById('prodCategory').value);
+  formData.append('description', document.getElementById('prodDescription').value.trim());
+  formData.append('price', document.getElementById('prodPrice').value || '0');
+  formData.append('price_unit', document.getElementById('prodPriceUnit').value.trim() || 'DKK/Stück');
+  formData.append('price_from', document.getElementById('prodPriceFrom').checked ? '1' : '');
+  formData.append('badge', document.getElementById('prodBadge').value.trim());
+  formData.append('info', document.getElementById('prodInfo').value.trim());
+  formData.append('active', document.getElementById('prodActive').checked ? '1' : '');
+  formData.append('existing_image', document.getElementById('prodExistingImage').value);
+  formData.append('sort_order', '0');
+
+  const fileInput = document.getElementById('prodImage');
+  if (fileInput.files[0]) {
+    formData.append('image', fileInput.files[0]);
+  }
+
+  fetch(PRODUCTS_API, { method: 'POST', body: formData, credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        closeProductForm();
+        loadProducts();
+      } else {
+        msg.textContent = data.error || 'Fehler beim Speichern.';
+        msg.classList.add('error', 'show');
+      }
+    })
+    .catch(() => {
+      msg.textContent = 'Verbindungsfehler.';
+      msg.classList.add('error', 'show');
+    });
+}
+
+function toggleProductActive(id) {
+  fetch(PRODUCTS_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `action=toggle_active&id=${id}`,
+    credentials: 'same-origin'
+  }).then(r => r.json()).then(data => {
+    if (data.ok) loadProducts();
+  });
+}
+
+function deleteProduct(id) {
+  if (!confirm('Dieses Produkt wirklich löschen?')) return;
+  fetch(PRODUCTS_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `action=delete&id=${id}`,
+    credentials: 'same-origin'
+  }).then(r => r.json()).then(data => {
+    if (data.ok) loadProducts();
+  });
+}
+
+// ─── IMPRESSIONEN ────────────────────────────────────────────────
+const IMP_API = 'impressionen_api.php';
+let allImpressionen = [];
+
+function loadImpressionen() {
+  fetch(`${IMP_API}?action=list_all`, { credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      if (!data.ok) return;
+      allImpressionen = data.images;
+      renderImpressionen();
+    });
+
+  // Bild-/Video-Vorschau
+  const fileInput = document.getElementById('impFile');
+  if (fileInput && !fileInput._previewBound) {
+    fileInput._previewBound = true;
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      const preview = document.getElementById('impPreview');
+      if (!file) return;
+      preview.innerHTML = '';
+      if (file.type.startsWith('video/')) {
+        const url = URL.createObjectURL(file);
+        const video = document.createElement('video');
+        video.src = url;
+        video.style.maxWidth = '100%';
+        video.muted = true;
+        video.playsInline = true;
+        video.controls = true;
+        preview.appendChild(video);
+      } else {
+        const reader = new FileReader();
+        reader.onload = e => { preview.innerHTML = `<img src="${e.target.result}" alt="">`; };
+        reader.readAsDataURL(file);
+      }
+    });
+  }
+}
+
+// Zieht das erste Frame eines Video-Files als JPEG-Base64 (für Thumbnail)
+function extractVideoThumb(file) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement('video');
+    video.src = url;
+    video.muted = true;
+    video.playsInline = true;
+    video.addEventListener('loadeddata', () => {
+      video.currentTime = 0.1;
+    });
+    video.addEventListener('seeked', () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 800;
+      canvas.height = 600;
+      const ctx = canvas.getContext('2d');
+      // Cover-Zuschnitt wie bei Bildern
+      const scale = Math.max(canvas.width / video.videoWidth, canvas.height / video.videoHeight);
+      const w = video.videoWidth * scale, h = video.videoHeight * scale;
+      const x = (canvas.width - w) / 2, y = (canvas.height - h) / 2;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(video, x, y, w, h);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.85));
+    });
+    video.addEventListener('error', () => { URL.revokeObjectURL(url); resolve(null); });
+  });
+}
+
+// ─── VIDEO-KOMPRESSION (native Browser-API, kein externes Skript nötig) ─
+// Spielt das Video unhörbar ab, zeichnet es verkleinert auf ein <canvas> und
+// nimmt das Ergebnis per MediaRecorder mit niedriger Bitrate neu auf.
+// Läuft in Echtzeit (dauert ungefähr so lange wie das Video selbst),
+// dafür ganz ohne CDN/Worker/CORS-Abhängigkeiten.
+async function compressVideoIfNeeded(file, onProgress) {
+  const COMPRESS_THRESHOLD = 8 * 1024 * 1024; // 8 MB
+  if (file.size <= COMPRESS_THRESHOLD) return file;
+
+  if (typeof MediaRecorder === 'undefined') {
+    throw new Error('Dieser Browser unterstützt keine Video-Komprimierung');
+  }
+
+  const MAX_DIM = 640; // längere Kante wird auf max. 640px begrenzt
+
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement('video');
+    video.src = url;
+    video.muted = true;
+    video.playsInline = true;
+
+    video.addEventListener('loadedmetadata', () => {
+      const vw = video.videoWidth, vh = video.videoHeight;
+      const scale = Math.min(1, MAX_DIM / Math.max(vw, vh));
+      const outW = Math.round(vw * scale / 2) * 2; // gerade Zahl (Codec-Anforderung)
+      const outH = Math.round(vh * scale / 2) * 2;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = outW;
+      canvas.height = outH;
+      const ctx = canvas.getContext('2d');
+
+      const canvasStream = canvas.captureStream(30);
+
+      // Ton mit übernehmen, falls das Video welchen hat
+      let mixedStream = canvasStream;
+      try {
+        if (video.captureStream) {
+          const videoStreamForAudio = video.captureStream();
+          const audioTracks = videoStreamForAudio.getAudioTracks();
+          if (audioTracks.length > 0) {
+            mixedStream = new MediaStream([...canvasStream.getVideoTracks(), ...audioTracks]);
+          }
+        }
+      } catch (e) { /* Audio optional, Kompression funktioniert auch ohne */ }
+
+      const mimeCandidates = [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm'
+      ];
+      const mimeType = mimeCandidates.find(t => MediaRecorder.isTypeSupported(t)) || 'video/webm';
+
+      const recorder = new MediaRecorder(mixedStream, {
+        mimeType,
+        videoBitsPerSecond: 800000 // ~800 kbit/s – klein, aber für Vorschauzwecke ausreichend
+      });
+      const chunks = [];
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+
+      recorder.onstop = () => {
+        URL.revokeObjectURL(url);
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        if (blob.size > 0 && blob.size < file.size) {
+          resolve(new File([blob], file.name.replace(/\.\w+$/, '.webm'), { type: 'video/webm' }));
+        } else {
+          resolve(file); // Kompression brachte nichts – Original behalten
+        }
+      };
+      recorder.onerror = (e) => {
+        URL.revokeObjectURL(url);
+        reject(new Error('Kompression fehlgeschlagen: ' + (e?.error?.message || 'Aufnahmefehler')));
+      };
+
+      let rafId;
+      const drawFrame = () => {
+        if (video.paused || video.ended) return;
+        ctx.drawImage(video, 0, 0, outW, outH);
+        if (onProgress && video.duration) {
+          onProgress(Math.min(99, Math.round((video.currentTime / video.duration) * 100)));
+        }
+        rafId = requestAnimationFrame(drawFrame);
+      };
+
+      video.addEventListener('play', () => { rafId = requestAnimationFrame(drawFrame); });
+      video.addEventListener('ended', () => {
+        cancelAnimationFrame(rafId);
+        recorder.stop();
+      });
+      video.addEventListener('error', () => {
+        cancelAnimationFrame(rafId);
+        URL.revokeObjectURL(url);
+        reject(new Error('Video konnte nicht gelesen werden'));
+      });
+
+      recorder.start();
+      video.play().catch((err) => {
+        URL.revokeObjectURL(url);
+        reject(new Error('Video-Wiedergabe fehlgeschlagen: ' + err.message));
+      });
+    });
+
+    video.addEventListener('error', () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Video konnte nicht geladen werden'));
+    });
+  });
+}
+
+function renderImpressionen() {
+  const wrap = document.getElementById('impressionenList');
+  if (!wrap) return;
+  if (allImpressionen.length === 0) {
+    wrap.innerHTML = '<div class="empty-state">Noch keine Bilder hochgeladen.</div>';
+    return;
+  }
+  wrap.innerHTML = allImpressionen.map(img => {
+    const isVideo = img.media_type === 'video';
+    const thumbSrc = isVideo ? (img.video_thumb || '') : img.image;
+    return `
+    <div class="product-admin-card${img.active ? '' : ' inactive'}">
+      <div class="product-admin-img" style="position:relative;">
+        ${thumbSrc ? `<img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(img.caption||'')}">` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#111;color:#666;font-size:1.5rem;">🎬</div>`}
+        ${isVideo ? `<span style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.7);color:#fff;font-size:0.7rem;padding:0.2rem 0.5rem;border-radius:4px;">🎬 Video</span>` : ''}
+      </div>
+      <div class="product-admin-body">
+        <div class="product-admin-name">${escapeHtml(img.caption || '(ohne Beschriftung)')}</div>
+        <div class="product-admin-actions" style="margin-top:0.6rem;">
+          <button class="btn-mini" onclick="toggleImpression(${img.id})">${img.active ? '👁 Deaktivieren' : '🚫 Aktivieren'}</button>
+          <button class="btn-mini danger" onclick="deleteImpression(${img.id})">🗑 Löschen</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function uploadImpression(event) {
+  event.preventDefault();
+  const msg = document.getElementById('impMsg');
+  msg.classList.remove('show','ok','error');
+  const fileInput = document.getElementById('impFile');
+  let file = fileInput.files[0];
+  if (!file) return;
+
+  const submitBtn = event.target.querySelector('button[type="submit"]');
+  const isVideo = file.type.startsWith('video/');
+
+  if (isVideo) {
+    submitBtn.disabled = true;
+    if (file.size > 8 * 1024 * 1024) {
+      submitBtn.textContent = 'Video wird komprimiert...';
+      try {
+        file = await compressVideoIfNeeded(file, (pct) => {
+          submitBtn.textContent = `Wird komprimiert... ${pct}%`;
+        });
+      } catch (err) {
+        msg.textContent = err.message + ' (Original wird ohne Komprimierung hochgeladen)';
+        msg.classList.add('error','show');
+        // Trotzdem mit Original weitermachen statt abzubrechen
+      }
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      msg.textContent = 'Video ist auch nach Komprimierung zu groß – maximal 50 MB erlaubt.';
+      msg.classList.add('error','show');
+      submitBtn.disabled = false;
+      submitBtn.textContent = '+ Hochladen';
+      return;
+    }
+  }
+
+  const formData = new FormData();
+  formData.append('action', 'upload');
+  formData.append('image', file);
+  formData.append('caption', document.getElementById('impCaption').value.trim());
+
+  if (isVideo) {
+    submitBtn.textContent = 'Vorschaubild wird erzeugt...';
+    const thumb = await extractVideoThumb(file);
+    if (thumb) formData.append('thumb_data', thumb);
+    submitBtn.textContent = 'Lädt hoch...';
+  }
+
+  fetch(IMP_API, { method: 'POST', body: formData, credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '+ Hochladen';
+      if (data.ok) {
+        document.getElementById('impUploadForm').reset();
+        document.getElementById('impPreview').innerHTML = '';
+        loadImpressionen();
+      } else {
+        msg.textContent = data.error || 'Fehler beim Hochladen.';
+        msg.classList.add('error','show');
+      }
+    })
+    .catch(() => {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '+ Hochladen';
+      msg.textContent = 'Fehler beim Hochladen.';
+      msg.classList.add('error','show');
+    });
+}
+
+function toggleImpression(id) {
+  fetch(IMP_API, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:`action=toggle_active&id=${id}`, credentials:'same-origin'
+  }).then(r=>r.json()).then(d => { if(d.ok) loadImpressionen(); });
+}
+
+function deleteImpression(id) {
+  if (!confirm('Dieses Bild wirklich löschen?')) return;
+  fetch(IMP_API, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:`action=delete&id=${id}`, credentials:'same-origin'
+  }).then(r=>r.json()).then(d => { if(d.ok) loadImpressionen(); });
+}
+
+// ─── KUNDEN-LOGOS ─────────────────────────────────────────────────
+const LOGOS_API = 'logos_api.php';
+let allLogos = [];
+
+function loadLogos() {
+  fetch(`${LOGOS_API}?action=list_all`, { credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      if (!data.ok) return;
+      allLogos = data.logos;
+      renderLogos();
+    });
+
+  const fileInput = document.getElementById('logoFile');
+  if (fileInput && !fileInput._previewBound) {
+    fileInput._previewBound = true;
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      const preview = document.getElementById('logoPreview');
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => { preview.innerHTML = `<img src="${e.target.result}" alt="" style="background:#fff;padding:4px;border-radius:6px;">`; };
+      reader.readAsDataURL(file);
+    });
+  }
+}
+
+function renderLogos() {
+  const wrap = document.getElementById('logoList');
+  if (!wrap) return;
+  if (allLogos.length === 0) {
+    wrap.innerHTML = '<div class="empty-state">Noch keine Logos hochgeladen.</div>';
+    return;
+  }
+  wrap.innerHTML = allLogos.map(l => `
+    <div class="product-admin-card${l.active ? '' : ' inactive'}">
+      <div class="product-admin-img" style="background:repeating-conic-gradient(#e6e0f1 0 25%,#fff 0 50%) 0 0/16px 16px;">
+        <img src="${escapeHtml(l.image_small)}" alt="${escapeHtml(l.name)}" style="max-height:60px;width:auto;object-fit:contain;">
+      </div>
+      <div class="product-admin-body">
+        <div class="product-admin-name">${escapeHtml(l.name)}</div>
+        ${l.website ? `<div style="font-size:0.72rem;color:var(--purple-bright);margin-top:0.2rem;">🌐 ${escapeHtml(l.website)}</div>` : ''}
+        <div class="product-admin-actions" style="margin-top:0.6rem;">
+          <button class="btn-mini" onclick="editLogo(${l.id})">✎ Bearbeiten</button>
+          <button class="btn-mini" onclick="toggleLogo(${l.id})">${l.active ? '👁 Deaktivieren' : '🚫 Aktivieren'}</button>
+          <button class="btn-mini danger" onclick="deleteLogo(${l.id})">🗑 Löschen</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function uploadLogo(event) {
+  event.preventDefault();
+  const msg = document.getElementById('logoMsg');
+  msg.classList.remove('show','ok','error');
+  const fileInput = document.getElementById('logoFile');
+  const name = document.getElementById('logoName').value.trim();
+  if (!fileInput.files[0] || !name) return;
+
+  const formData = new FormData();
+  formData.append('action', 'upload');
+  formData.append('image', fileInput.files[0]);
+  formData.append('name', name);
+  formData.append('website', document.getElementById('logoWebsite').value.trim());
+
+  fetch(LOGOS_API, { method:'POST', body: formData, credentials:'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        document.getElementById('logoUploadForm').reset();
+        document.getElementById('logoPreview').innerHTML = '';
+        loadLogos();
+      } else {
+        msg.textContent = data.error || 'Fehler beim Hochladen.';
+        msg.classList.add('error','show');
+      }
+    });
+}
+
+function editLogo(id) {
+  const l = allLogos.find(x => String(x.id) === String(id));
+  if (!l) return;
+  document.getElementById('editLogoId').value = id;
+  document.getElementById('editLogoName').value = l.name;
+  document.getElementById('editLogoWebsite').value = l.website || '';
+  document.getElementById('logoEditMsg').classList.remove('show','ok','error');
+  document.getElementById('logoEditModal').classList.add('open');
+}
+
+function closeLogoEditModal() {
+  document.getElementById('logoEditModal').classList.remove('open');
+}
+
+function closeLogoEditModalOutside(e) {
+  if (e.target === document.getElementById('logoEditModal')) closeLogoEditModal();
+}
+
+function saveLogoEdit() {
+  const id = document.getElementById('editLogoId').value;
+  const name = document.getElementById('editLogoName').value.trim();
+  const website = document.getElementById('editLogoWebsite').value.trim();
+  const msg = document.getElementById('logoEditMsg');
+  if (!name) { msg.textContent='Firmenname darf nicht leer sein.'; msg.classList.add('error','show'); return; }
+
+  fetch(LOGOS_API, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:`action=update&id=${id}&name=${encodeURIComponent(name)}&website=${encodeURIComponent(website)}`,
+    credentials:'same-origin'
+  }).then(r=>r.json()).then(d => {
+    if (d.ok) { closeLogoEditModal(); loadLogos(); }
+    else { msg.textContent = d.error || 'Fehler.'; msg.classList.add('error','show'); }
+  });
+}
+
+function toggleLogo(id) {
+  fetch(LOGOS_API, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:`action=toggle_active&id=${id}`, credentials:'same-origin'
+  }).then(r=>r.json()).then(d => { if(d.ok) loadLogos(); });
+}
+
+function deleteLogo(id) {
+  if (!confirm('Dieses Logo wirklich löschen?')) return;
+  fetch(LOGOS_API, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:`action=delete&id=${id}`, credentials:'same-origin'
+  }).then(r=>r.json()).then(d => { if(d.ok) loadLogos(); });
+}
+
+// ─── BEWERTUNGEN ─────────────────────────────────────────────────
+const REVIEWS_API = 'reviews_api.php';
+let allReviews = [];
+let currentReviewFilter = 'all';
+
+const reviewStatusLabels = {
+  pending: 'Ausstehend', approved: 'Freigegeben', rejected: 'Abgelehnt'
+};
+
+function loadReviews() {
+  fetch(`${REVIEWS_API}?action=list_all`, { credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      if (!data.ok) return;
+      allReviews = data.reviews;
+      renderReviews();
+    });
+}
+
+function filterReviews(status) {
+  currentReviewFilter = status;
+  document.querySelectorAll('#reviewFilterTabs .filter-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  renderReviews();
+}
+
+function renderReviews() {
+  const list = document.getElementById('reviewList');
+  const filtered = currentReviewFilter === 'all'
+    ? allReviews
+    : allReviews.filter(r => r.status === currentReviewFilter);
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty-state">Keine Bewertungen in dieser Ansicht.</div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(r => {
+    const date = new Date(r.created_at).toLocaleString('de-DE', {
+      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+    const displayName = r.initials_only
+      ? r.name.split(/\s+/).map(p => p.charAt(0).toUpperCase() + '.').join(' ')
+      : r.name;
+    return `
+      <div class="inquiry-card">
+        <div class="inquiry-head">
+          <div>
+            <span class="inquiry-name">${escapeHtml(r.name)}</span>
+            ${r.company ? `<span class="inquiry-email"> · ${escapeHtml(r.company)}</span>` : ''}
+            ${r.initials_only ? `<span style="color:var(--text-dim); font-size:0.78rem;"> (zeigt: ${escapeHtml(displayName)})</span>` : ''}
+          </div>
+          <div class="inquiry-date">${date}</div>
+        </div>
+        <div class="inquiry-body">„${escapeHtml(r.text)}"</div>
+        <div class="inquiry-actions">
+          <span class="status-badge status-${r.status}">${reviewStatusLabels[r.status] || r.status}</span>
+          ${r.status !== 'approved' ? `<button class="btn-mini" onclick="setReviewStatus(${r.id}, 'approved')">✓ Freigeben</button>` : ''}
+          ${r.status !== 'rejected' ? `<button class="btn-mini" onclick="setReviewStatus(${r.id}, 'rejected')">✕ Ablehnen</button>` : ''}
+          ${r.status !== 'pending' ? `<button class="btn-mini" onclick="setReviewStatus(${r.id}, 'pending')">↺ Zurücksetzen</button>` : ''}
+          <button class="btn-mini danger" onclick="deleteReview(${r.id})">🗑 Löschen</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function setReviewStatus(id, status) {
+  fetch(REVIEWS_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `action=set_status&id=${id}&status=${status}`,
+    credentials: 'same-origin'
+  }).then(r => r.json()).then(data => {
+    if (data.ok) {
+      const item = allReviews.find(r => String(r.id) === String(id));
+      if (item) item.status = status;
+      renderReviews();
+    }
+  });
+}
+
+function deleteReview(id) {
+  if (!confirm('Diese Bewertung wirklich löschen?')) return;
+  fetch(REVIEWS_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `action=delete&id=${id}`,
+    credentials: 'same-origin'
+  }).then(r => r.json()).then(data => {
+    if (data.ok) {
+      allReviews = allReviews.filter(r => r.id !== id);
+      renderReviews();
+    }
+  });
+}
+
+// ─── WERKSTATT-FOTOS ─────────────────────────────────────────────
+const WORKSHOP_API = 'workshop_photos_api.php';
+let allWorkshopPhotos = [];
+
+function loadWorkshopPhotos() {
+  fetch(`${WORKSHOP_API}?action=list_all`, { credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      if (!data.ok) return;
+      allWorkshopPhotos = data.photos;
+      renderWorkshopPhotos();
+    });
+}
+
+function renderWorkshopPhotos() {
+  const wrap = document.getElementById('workshopPhotoList');
+  if (allWorkshopPhotos.length === 0) {
+    wrap.innerHTML = '<div class="empty-state">Noch keine Fotos hochgeladen.</div>';
+    return;
+  }
+  wrap.innerHTML = allWorkshopPhotos.map(p => {
+    const isVideo = p.media_type === 'video';
+    const thumbSrc = isVideo ? (p.video_thumb || '') : p.image;
+    return `
+    <div class="product-admin-card${p.active ? '' : ' inactive'}">
+      <div class="product-admin-img" style="position:relative;">
+        ${thumbSrc ? `<img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(p.caption || '')}">` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#111;color:#666;font-size:1.5rem;">🎬</div>`}
+        ${isVideo ? `<span style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.7);color:#fff;font-size:0.7rem;padding:0.2rem 0.5rem;border-radius:4px;">🎬 Video</span>` : ''}
+      </div>
+      <div class="product-admin-body">
+        <div class="product-admin-name">${escapeHtml(p.caption || '(ohne Beschriftung)')}</div>
+        <div class="product-admin-actions" style="margin-top:0.6rem;">
+          <button class="btn-mini" onclick="toggleWorkshopPhoto(${p.id})">${p.active ? '👁 Deaktivieren' : '🚫 Aktivieren'}</button>
+          <button class="btn-mini danger" onclick="deleteWorkshopPhoto(${p.id})">🗑 Löschen</button>
+        </div>
+      </div>
+    </div>
+  `;
+  }).join('');
+}
+
+// Bild-/Video-Vorschau für Werkstatt-Foto-Upload
+document.addEventListener('DOMContentLoaded', () => {
+  const photoInput = document.getElementById('photoFile');
+  if (photoInput) {
+    photoInput.addEventListener('change', () => {
+      const file = photoInput.files[0];
+      const preview = document.getElementById('photoPreview');
+      if (!file) return;
+      preview.innerHTML = '';
+      if (file.type.startsWith('video/')) {
+        const url = URL.createObjectURL(file);
+        const video = document.createElement('video');
+        video.src = url;
+        video.style.maxWidth = '100%';
+        video.muted = true;
+        video.playsInline = true;
+        video.controls = true;
+        preview.appendChild(video);
+      } else {
+        const reader = new FileReader();
+        reader.onload = e => {
+          preview.innerHTML = `<img src="${e.target.result}" alt="">`;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+  }
+});
+
+async function uploadWorkshopPhoto(event) {
+  event.preventDefault();
+  const msg = document.getElementById('photoMsg');
+  msg.classList.remove('show', 'ok', 'error');
+
+  const fileInput = document.getElementById('photoFile');
+  let file = fileInput.files[0];
+  if (!file) {
+    msg.textContent = 'Bitte ein Foto oder Video auswählen.';
+    msg.classList.add('error', 'show');
+    return;
+  }
+
+  const submitBtn = event.target.querySelector('button[type="submit"]');
+  const isVideo = file.type.startsWith('video/');
+
+  if (isVideo) {
+    submitBtn.disabled = true;
+    if (file.size > 8 * 1024 * 1024) {
+      submitBtn.textContent = 'Video wird komprimiert...';
+      try {
+        file = await compressVideoIfNeeded(file, (pct) => {
+          submitBtn.textContent = `Wird komprimiert... ${pct}%`;
+        });
+      } catch (err) {
+        msg.textContent = err.message + ' (Original wird ohne Komprimierung hochgeladen)';
+        msg.classList.add('error', 'show');
+        // Trotzdem mit Original weitermachen statt abzubrechen
+      }
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      msg.textContent = 'Video ist auch nach Komprimierung zu groß – maximal 50 MB erlaubt.';
+      msg.classList.add('error', 'show');
+      submitBtn.disabled = false;
+      submitBtn.textContent = '+ Hochladen';
+      return;
+    }
+  }
+
+  const formData = new FormData();
+  formData.append('action', 'upload');
+  formData.append('image', file);
+  formData.append('caption', document.getElementById('photoCaption').value.trim());
+  formData.append('sort_order', '0');
+
+  if (isVideo) {
+    submitBtn.textContent = 'Vorschaubild wird erzeugt...';
+    const thumb = await extractVideoThumb(file);
+    if (thumb) formData.append('thumb_data', thumb);
+    submitBtn.textContent = 'Lädt hoch...';
+  }
+
+  fetch(WORKSHOP_API, { method: 'POST', body: formData, credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '+ Hochladen';
+      if (data.ok) {
+        document.getElementById('photoUploadForm').reset();
+        document.getElementById('photoPreview').innerHTML = '';
+        loadWorkshopPhotos();
+      } else {
+        msg.textContent = data.error || 'Fehler beim Hochladen.';
+        msg.classList.add('error', 'show');
+      }
+    })
+    .catch(() => {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '+ Hochladen';
+      msg.textContent = 'Verbindungsfehler.';
+      msg.classList.add('error', 'show');
+    });
+}
+
+function toggleWorkshopPhoto(id) {
+  fetch(WORKSHOP_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `action=toggle_active&id=${id}`,
+    credentials: 'same-origin'
+  }).then(r => r.json()).then(data => {
+    if (data.ok) loadWorkshopPhotos();
+  });
+}
+
+function deleteWorkshopPhoto(id) {
+  if (!confirm('Dieses Foto wirklich löschen?')) return;
+  fetch(WORKSHOP_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `action=delete&id=${id}`,
+    credentials: 'same-origin'
+  }).then(r => r.json()).then(data => {
+    if (data.ok) loadWorkshopPhotos();
+  });
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str || '';
+  return div.innerHTML;
+}
+
+// ─── RECHTSTEXTE ────────────────────────────────────────────────────
+const LEGAL_API = 'legal_texts_api.php';
+let allLegalTexts = {};
+let currentLegalType = 'impressum';
+
+function loadLegalTexts() {
+  fetch(LEGAL_API + '?action=list_all', { credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        allLegalTexts = {};
+        data.texts.forEach(t => { allLegalTexts[t.type] = t; });
+        renderLegalSubtab();
+      }
+    });
+}
+
+function switchLegalSubtab(type) {
+  currentLegalType = type;
+  document.querySelectorAll('.legal-subtab').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  renderLegalSubtab();
+}
+
+function renderLegalSubtab() {
+  const t = allLegalTexts[currentLegalType];
+  if (!t) return;
+  document.getElementById('legalTitleInput').value = t.title_de || '';
+  document.getElementById('legalContentInput').value = t.content_de || '';
+  document.getElementById('legalMsg').classList.remove('show', 'ok', 'error');
+}
+
+function saveLegalText() {
+  const msg = document.getElementById('legalMsg');
+  msg.classList.remove('show', 'ok', 'error');
+  const titleDe = document.getElementById('legalTitleInput').value.trim();
+  const contentDe = document.getElementById('legalContentInput').value;
+
+  if (!titleDe || !contentDe.trim()) {
+    msg.textContent = 'Titel und Text dürfen nicht leer sein.';
+    msg.classList.add('error', 'show');
+    return;
+  }
+
+  const btn = event.target;
+  btn.disabled = true;
+  btn.textContent = 'Wird übersetzt & gespeichert...';
+
+  const formData = new FormData();
+  formData.append('action', 'update');
+  formData.append('type', currentLegalType);
+  formData.append('title_de', titleDe);
+  formData.append('content_de', contentDe);
+
+  fetch(LEGAL_API, { method: 'POST', body: formData, credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      btn.disabled = false;
+      btn.textContent = 'Speichern & übersetzen';
+      if (data.ok) {
+        if (data.warning) {
+          msg.textContent = data.warning;
+          msg.classList.add('error', 'show');
+        } else {
+          msg.textContent = 'Gespeichert – Dänisch und Englisch wurden automatisch aktualisiert.';
+          msg.classList.add('ok', 'show');
+        }
+        loadLegalTexts();
+      } else {
+        msg.textContent = data.error || 'Fehler beim Speichern.';
+        msg.classList.add('error', 'show');
+      }
+    })
+    .catch(() => {
+      btn.disabled = false;
+      btn.textContent = 'Speichern & übersetzen';
+      msg.textContent = 'Verbindungsfehler.';
+      msg.classList.add('error', 'show');
+    });
+}
+
+// ─── WEBSITE-TEXTE ──────────────────────────────────────────────────
+const SITETEXT_API = 'site_texts_api.php';
+let allSiteTexts = [];
+let currentSiteTextGroup = 'hero';
+
+// Menschenlesbare Labels + Textarea-Größe pro Feld (statt rohem text_key)
+const SITETEXT_FIELD_META = {
+  hero_copy_1:      { label: 'Einleitungswort (z.B. "Damit")', rows: 1 },
+  hero_copy_3:      { label: 'Abschlusssatz (z.B. "kein Wunsch bleiben muss.")', rows: 1 },
+  hero_cta:         { label: 'Button-Text (z.B. "Los geht\'s")', rows: 1 },
+  services_label:   { label: 'Kleine Überschrift über dem Titel', rows: 1 },
+  services_title:   { label: 'Große Überschrift ("Hallo! 👋 Schön, dass du da bist.") – <br> erzeugt einen Zeilenumbruch', rows: 2 },
+  services_sub:     { label: 'Fließtext darunter', rows: 4 },
+  usp1_title:       { label: 'Kästchen 1 – Titel', rows: 1 },
+  usp1_text:        { label: 'Kästchen 1 – Text', rows: 3 },
+  usp2_title:       { label: 'Kästchen 2 – Titel', rows: 1 },
+  usp2_text:        { label: 'Kästchen 2 – Text', rows: 3 },
+  usp3_title:       { label: 'Kästchen 3 – Titel', rows: 1 },
+  usp3_text:        { label: 'Kästchen 3 – Text', rows: 3 },
+  portfolio_label:  { label: 'Impressionen – kleine Überschrift', rows: 1 },
+  portfolio_title:  { label: 'Impressionen – große Überschrift', rows: 1 },
+  ref_label:        { label: 'Referenzen – kleine Überschrift', rows: 1 },
+  ref_title:        { label: 'Referenzen – große Überschrift', rows: 2 },
+  workshop_label:   { label: 'Werkstatt – kleine Überschrift', rows: 1 },
+  workshop_title:   { label: 'Werkstatt – große Überschrift', rows: 1 },
+  faq_label:        { label: 'FAQ – kleine Überschrift', rows: 1 },
+  faq_title:        { label: 'FAQ – große Überschrift', rows: 1 },
+  contact_label:    { label: 'Kontakt – kleine Überschrift', rows: 1 },
+  contact_title:    { label: 'Kontakt – große Überschrift', rows: 1 },
+  contact_sub:      { label: 'Kontakt – Fließtext', rows: 3 },
+};
+
+function loadSiteTexts() {
+  fetch(SITETEXT_API + '?action=list_all', { credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        allSiteTexts = data.texts;
+        renderSiteTextSubtab();
+      }
+    });
+}
+
+function switchSiteTextSubtab(group) {
+  currentSiteTextGroup = group;
+  document.querySelectorAll('.sitetext-subtab').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  renderSiteTextSubtab();
+}
+
+function renderSiteTextSubtab() {
+  const wrap = document.getElementById('siteTextFields');
+  const fields = allSiteTexts.filter(t => t.group_key === currentSiteTextGroup);
+  // Zeilenumbrüche normal mit Enter tippen – <br> wird beim Speichern automatisch gesetzt
+  const toEdit = (v) => String(v || '').replace(/<br\s*\/?>/gi, '\n');
+  wrap.innerHTML = fields.map(f => {
+    const meta = SITETEXT_FIELD_META[f.text_key] || { label: f.text_key, rows: 2 };
+    const isLong = meta.rows > 1 || /<br/i.test(f.content_de || '');
+    const fieldHtml = isLong
+      ? `<textarea data-key="${f.text_key}" rows="${Math.max(meta.rows, 3)}" style="width:100%; font-family:inherit; font-size:0.9rem; line-height:1.5; padding:0.7rem; background:var(--bg-dark); border:1px solid var(--border); border-radius:8px; color:var(--text-white); resize:vertical;">${escapeHtml(toEdit(f.content_de) || '')}</textarea>`
+      : `<input type="text" data-key="${f.text_key}" value="${escapeHtml(f.content_de || '')}">`;
+    return `
+      <div class="login-field">
+        <label>${meta.label}</label>
+        ${fieldHtml}
+      </div>
+    `;
+  }).join('');
+  document.getElementById('siteTextMsg').classList.remove('show', 'ok', 'error');
+}
+
+function saveSiteTextGroup() {
+  const msg = document.getElementById('siteTextMsg');
+  msg.classList.remove('show', 'ok', 'error');
+
+  const fields = {};
+  document.querySelectorAll('#siteTextFields [data-key]').forEach(el => {
+    fields[el.dataset.key] = el.value.trim().replace(/\r?\n/g, '<br>');
+  });
+
+  if (Object.keys(fields).length === 0) return;
+
+  const btn = event.target;
+  btn.disabled = true;
+  btn.textContent = 'Wird übersetzt & gespeichert...';
+
+  const formData = new FormData();
+  formData.append('action', 'update_group');
+  formData.append('group_key', currentSiteTextGroup);
+  formData.append('fields', JSON.stringify(fields));
+
+  fetch(SITETEXT_API, { method: 'POST', body: formData, credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      btn.disabled = false;
+      btn.textContent = 'Speichern & übersetzen';
+      if (data.ok) {
+        if (data.warning) {
+          msg.textContent = data.warning;
+          msg.classList.add('error', 'show');
+        } else {
+          msg.textContent = 'Gespeichert – Dänisch und Englisch wurden automatisch aktualisiert.';
+          msg.classList.add('ok', 'show');
+        }
+        loadSiteTexts();
+      } else {
+        msg.textContent = data.error || 'Fehler beim Speichern.';
+        msg.classList.add('error', 'show');
+      }
+    })
+    .catch(() => {
+      btn.disabled = false;
+      btn.textContent = 'Speichern & übersetzen';
+      msg.textContent = 'Verbindungsfehler.';
+      msg.classList.add('error', 'show');
+    });
+}
+
+// ─── POPUP ──────────────────────────────────────────────────────────
+const POPUP_API = 'popup_api.php';
+
+
+// ─── NEWSLETTER ───────────────────────────────────────────────────
+const NL = { id: 0, lang: 'de', data: {}, status: 'draft' };
+const NL_ST = { draft: 'Entwurf', scheduled: 'Geplant', sending: 'Wird gesendet', sent: 'Gesendet', cancelled: 'Gestoppt' };
+const NL_LN = { de: 'Deutsch', da: 'Dansk', en: 'English' };
+function nlPost(action, data) {
+  const fd = new FormData(); fd.append('action', action);
+  Object.entries(data || {}).forEach(([k, v]) => fd.append(k, v == null ? '' : v));
+  return fetch(API, { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json());
+}
+function nlDate(s) { if (!s) return '–'; const d = new Date(s.replace(' ', 'T')); return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); }
+function nlLoad() {
+  nlPost('nl_overview').then(d => {
+    if (!d.ok) { toast(d.error || 'Fehler'); return; }
+    const c = d.counts, langs = Object.fromEntries((d.langs || []).map(x => [x.lang, +x.c]));
+    document.getElementById('nlStats').innerHTML =
+      `<div class="nl-stat"><b>${c.active}</b><span>bestätigte Abonnenten</span></div>` +
+      `<div class="nl-stat"><b>${c.pending}</b><span>warten auf Bestätigung</span></div>` +
+      `<div class="nl-stat"><b>${langs.de || 0} · ${langs.da || 0} · ${langs.en || 0}</b><span>DE · DA · EN</span></div>`;
+    const list = document.getElementById('nlList');
+    list.innerHTML = d.newsletters.length ? '' : '<div class="empty-state">Noch kein Newsletter. Leg los mit „＋ Neuer Newsletter“.</div>';
+    d.newsletters.forEach(n => {
+      const el = document.createElement('div'); el.className = 'nl-item';
+      const when = n.status === 'sent' ? 'gesendet ' + nlDate(n.sent_at) + ' · ' + n.sent_count + ' Empfänger' + (+n.fail_count ? ' · ' + n.fail_count + ' Fehler' : '')
+        : n.status === 'sending' ? 'wird gesendet · ' + n.sent_count + ' bisher'
+        : n.send_at && n.status === 'scheduled' ? 'geht raus am ' + nlDate(n.send_at) : 'zuletzt bearbeitet ' + nlDate(n.updated_at);
+      el.innerHTML = `<div style="min-width:0"><div class="t">${escapeHtml(n.title || n.subject_de)}<span class="nl-st ${n.status}">${NL_ST[n.status] || n.status}</span></div>
+        <div class="m">${when} · ${n.created_by === 'Claude' ? '✨ von Claude' : 'von ' + escapeHtml(n.created_by || '–')} · DE${+n.has_da ? ' · DA' : ''}${+n.has_en ? ' · EN' : ''}</div></div>
+        <div class="a"></div>`;
+      const a = el.querySelector('.a');
+      const b = (t, f, cls) => { const x = document.createElement('button'); x.className = 'btn-mini' + (cls ? ' ' + cls : ''); x.textContent = t; x.onclick = f; a.appendChild(x); };
+      b(['sent', 'sending'].includes(n.status) ? '👁 Ansehen' : '✏️ Bearbeiten', () => nlEdit(n.id));
+      b('⧉ Kopie', () => nlEdit(n.id, true));
+      if (n.status !== 'sending') b('🗑', () => { if (confirm('Newsletter „' + (n.title || n.subject_de) + '“ löschen?')) nlPost('nl_delete', { id: n.id }).then(r => { toast(r.ok ? 'Gelöscht' : r.error); nlLoad(); }); }, 'danger');
+      list.appendChild(el);
+    });
+    document.getElementById('nlSubs').innerHTML = d.subscribers.map(s => `<tr><td>${escapeHtml(s.email)}</td><td>${escapeHtml(s.name || '')}</td><td>${(s.cust_lang || s.lang).toUpperCase()}${s.cust_lang ? ' <span title="Sprache laut Kunde in der Auftrags-App (Land bzw. Belegsprache)">🧾</span>' : ''}</td>
+      <td>${s.status === 'active' ? '✅ bestätigt' : s.status === 'pending' ? '⏳ unbestätigt' : '🚫 abgemeldet'}</td><td>${nlDate(s.confirmed_at || s.created_at).slice(0, 10)}</td>
+      <td><button class="btn-mini danger" title="Löschen" onclick="nlDelSub(${s.id}, '${escapeHtml(s.email).replace(/'/g, '')}')">🗑</button></td></tr>`).join('')
+      || '<tr><td colspan="6" style="color:var(--text-dim)">Noch keine Abonnenten.</td></tr>';
+  });
+}
+function nlAddSub() {
+  const email = document.getElementById('nlAddEmail').value.trim();
+  nlPost('nl_sub_add', { email, name: document.getElementById('nlAddName').value.trim(), lang: document.getElementById('nlAddLang').value }).then(r => {
+    if (!r.ok) { toast(r.error || 'Fehler'); return; }
+    toast(r.already ? 'Ist schon angemeldet' : 'Bestätigungsmail an ' + email + ' verschickt');
+    document.getElementById('nlAddEmail').value = ''; document.getElementById('nlAddName').value = ''; nlLoad();
+  });
+}
+function nlDelSub(id, email) { if (confirm('Abonnent ' + email + ' löschen?')) nlPost('nl_sub_delete', { id }).then(() => nlLoad()); }
+function nlStash() { NL.data['subject_' + NL.lang] = document.getElementById('nlSubject').value; NL.data['body_' + NL.lang] = document.getElementById('nlBody').value; }
+function nlLang(l, fresh) {
+  if (!fresh) nlStash();
+  NL.lang = l;
+  document.querySelectorAll('#nlLangs button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
+  document.getElementById('nlSubject').value = NL.data['subject_' + l] || '';
+  document.getElementById('nlBody').value = NL.data['body_' + l] || '';
+  document.getElementById('nlBody').placeholder = l === 'de' ? 'Hallo {name},\n\n…' : (l === 'da' ? 'Hej {name},\n\n… (leer = Abonnent bekommt die deutsche Fassung)' : 'Hi {name},\n\n… (leer = Abonnent bekommt die deutsche Fassung)');
+  if (document.getElementById('nlPreviewPanel').style.display !== 'none') nlPreview();
+}
+function nlFields() { nlStash(); const f = { id: NL.id, title: document.getElementById('nlTitle').value.trim() }; ['de', 'da', 'en'].forEach(l => { f['subject_' + l] = NL.data['subject_' + l] || ''; f['body_' + l] = NL.data['body_' + l] || ''; }); return f; }
+function nlEdit(id, copy) {
+  const open = (n) => {
+    NL.id = copy ? 0 : (n ? +n.id : 0); NL.data = {}; NL.status = copy || !n ? 'draft' : n.status;
+    ['de', 'da', 'en'].forEach(l => { NL.data['subject_' + l] = n ? n['subject_' + l] || '' : ''; NL.data['body_' + l] = n ? n['body_' + l] || '' : ''; });
+    document.getElementById('nlTitle').value = n ? (copy ? 'Kopie von ' : '') + (n.title || '') : '';
+    const sa = n && n.send_at && !copy ? n.send_at.replace(' ', 'T').slice(0, 16) : '';
+    document.getElementById('nlSendAt').value = sa;
+    document.getElementById('nlEditTitle').textContent = NL.id ? 'Newsletter bearbeiten' : 'Neuer Newsletter';
+    const locked = ['sent', 'sending'].includes(NL.status);
+    document.getElementById('nlEditInfo').innerHTML = !n || copy ? '' : `<span class="nl-st ${n.status}" style="margin:0 0.4rem 0 0">${NL_ST[n.status]}</span>` +
+      (n.status === 'scheduled' ? 'geht automatisch raus am <b>' + nlDate(n.send_at) + '</b>' : n.status === 'sent' ? 'gesendet am ' + nlDate(n.sent_at) + ' an ' + n.sent_count + ' Abonnenten' : '') +
+      (n.created_by === 'Claude' ? ' · ✨ von Claude vorbereitet' : '');
+    document.querySelectorAll('#nlEditView .nl-actions button, #nlEditView input, #nlEditView textarea').forEach(x => { x.disabled = locked && !/Vorschau|Testmail/.test(x.textContent); });
+    document.getElementById('nlCancelBtn').style.display = NL.status === 'scheduled' ? '' : 'none';
+    document.getElementById('nlMsg').className = 'settings-msg';
+    NL.lang = 'de'; nlLang('de', true);
+    document.getElementById('nlPreviewPanel').style.display = 'none';
+    document.getElementById('nlListView').style.display = 'none'; document.getElementById('nlEditView').style.display = '';
+    window.scrollTo({ top: 0 });
+  };
+  if (!id) { open(null); return; }
+  nlPost('nl_get', { id }).then(r => r.ok ? open(r.newsletter) : toast(r.error));
+}
+function nlBack() { document.getElementById('nlEditView').style.display = 'none'; document.getElementById('nlListView').style.display = ''; nlLoad(); }
+function nlMsg(t, ok) { const m = document.getElementById('nlMsg'); m.textContent = t; m.className = 'settings-msg show ' + (ok ? 'ok' : 'error'); }
+function nlPreview() {
+  nlPost('nl_preview', { ...nlFields(), lang: NL.lang }).then(r => {
+    if (!r.ok) { toast(r.error || 'Fehler'); return; }
+    document.getElementById('nlPreviewPanel').style.display = '';
+    document.getElementById('nlPreviewSubj').textContent = 'Betreff: ' + r.subject + (r.lang !== NL.lang ? ' (deutsche Fassung – ' + NL_LN[NL.lang] + ' fehlt)' : '');
+    document.getElementById('nlPreviewFrame').srcdoc = r.html;
+  });
+}
+function nlTest() {
+  const to = prompt('Testmail an:', 'hej@wunsch-fabrik.dk'); if (!to) return;
+  nlPost('nl_test', { ...nlFields(), to }).then(r => r.ok ? nlMsg('Testmail (' + r.sent.join(', ') + ') an ' + r.to + ' verschickt.', true) : nlMsg(r.error || 'Fehler', false));
+}
+function nlSave(mode) {
+  const f = nlFields(); f.mode = mode;
+  if (mode === 'schedule') { const v = document.getElementById('nlSendAt').value; if (!v) { nlMsg('Bitte Datum und Uhrzeit wählen.', false); return; } f.send_at = v.replace('T', ' ') + ':00'; }
+  if (mode === 'now' && !confirm('Newsletter jetzt an alle bestätigten Abonnenten senden?')) return;
+  if (mode === 'cancel' && !confirm('Geplanten Versand stoppen? Der Newsletter bleibt erhalten.')) return;
+  nlPost('nl_save', f).then(r => {
+    if (!r.ok) { nlMsg(r.error || 'Fehler', false); return; }
+    NL.id = r.id;
+    toast({ draft: 'Entwurf gespeichert', schedule: 'Geplant', now: 'Versand gestartet', cancel: 'Versand gestoppt' }[mode]);
+    if (mode !== 'draft') nlBack(); else nlMsg('Gespeichert.', true);
+  });
+}
+
+function loadPopupSettings() {
+  fetch(POPUP_API + '?action=get_admin', { credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      if (!data.ok || !data.popup) return;
+      const p = data.popup;
+      document.getElementById('popupAktiv').checked = !!(p.aktiv * 1);
+      document.getElementById('popupTitel').value = p.titel || '';
+      document.getElementById('popupText').value = p.text || '';
+      document.getElementById('popupButtonAktiv').checked = !!(p.button_aktiv * 1);
+      document.getElementById('popupButtonText').value = p.button_text || '';
+      document.getElementById('popupButtonLink').value = p.button_link || '';
+      const preview = document.getElementById('popupBildPreview');
+      if (p.bild) {
+        preview.innerHTML = `<img src="${escapeHtml(p.bild)}" alt="" style="max-width:200px; border-radius:8px; margin-top:0.5rem;">
+          <button type="button" class="btn-mini danger" style="margin-top:0.4rem;" onclick="removePopupImage()">🗑 Bild entfernen</button>`;
+      } else {
+        preview.innerHTML = '';
+      }
+      document.getElementById('popupMsg').classList.remove('show', 'ok', 'error');
+    });
+}
+
+let popupRemoveImageFlag = false;
+function removePopupImage() {
+  popupRemoveImageFlag = true;
+  document.getElementById('popupBildPreview').innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">Bild wird beim Speichern entfernt.</p>';
+}
+
+// Bildvorschau bei neuer Auswahl
+document.addEventListener('DOMContentLoaded', () => {
+  const bildInput = document.getElementById('popupBild');
+  if (bildInput) {
+    bildInput.addEventListener('change', () => {
+      const file = bildInput.files[0];
+      if (!file) return;
+      popupRemoveImageFlag = false;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById('popupBildPreview').innerHTML = `<img src="${e.target.result}" alt="" style="max-width:200px; border-radius:8px; margin-top:0.5rem;">`;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+});
+
+function savePopupSettings() {
+  const msg = document.getElementById('popupMsg');
+  msg.classList.remove('show', 'ok', 'error');
+
+  const formData = new FormData();
+  formData.append('action', 'save');
+  formData.append('aktiv', document.getElementById('popupAktiv').checked ? '1' : '');
+  formData.append('titel', document.getElementById('popupTitel').value.trim());
+  formData.append('text', document.getElementById('popupText').value.trim());
+  formData.append('button_aktiv', document.getElementById('popupButtonAktiv').checked ? '1' : '');
+  formData.append('button_text', document.getElementById('popupButtonText').value.trim());
+  formData.append('button_link', document.getElementById('popupButtonLink').value.trim());
+  if (popupRemoveImageFlag) formData.append('remove_image', '1');
+
+  const bildInput = document.getElementById('popupBild');
+  if (bildInput.files[0]) formData.append('bild', bildInput.files[0]);
+
+  const btn = event.target;
+  btn.disabled = true;
+  btn.textContent = 'Wird gespeichert...';
+
+  fetch(POPUP_API, { method: 'POST', body: formData, credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      btn.disabled = false;
+      btn.textContent = 'Speichern';
+      if (data.ok) {
+        msg.textContent = 'Gespeichert – Änderungen sind live auf der Website.';
+        msg.classList.add('ok', 'show');
+        popupRemoveImageFlag = false;
+        bildInput.value = '';
+        loadPopupSettings();
+      } else {
+        msg.textContent = data.error || 'Fehler beim Speichern.';
+        msg.classList.add('error', 'show');
+      }
+    })
+    .catch(() => {
+      btn.disabled = false;
+      btn.textContent = 'Speichern';
+      msg.textContent = 'Verbindungsfehler.';
+      msg.classList.add('error', 'show');
+    });
+}
+
+// ─── INIT ────────────────────────────────────────────────────────
+checkSession();
+// Stats alle 30 Sekunden aktualisieren
+setInterval(() => {
+  if (document.getElementById('dashboard').classList.contains('show')) {
+    loadStats();
+  }
+}, 30000);
+
+// ═══════════════════════════════════════════════════════════════
+// NEUES LAYOUT: Rechte, Navigation, Canvas-Grafiken, Mitarbeiter
+// ═══════════════════════════════════════════════════════════════
+let ME = null;             // angemeldeter Benutzer {id, name, role, perms, color}
+let AREAS = {};            // Bereich → Bezeichnung
+const TAB_TITLES = {
+  overview: '📊 Übersicht', inquiries: '✉️ Anfragen', auftraege: '🧾 Aufträge & Rechnungen',
+  reviews: '⭐ Bewertungen', impressionen: '📸 Impressionen', logos: '🏢 Kunden-Logos', workshop: '🔧 Werkstatt-Fotos',
+  shop: '🛒 Shop', sitetexts: '📝 Website-Texte', legal: '📄 Rechtstexte', popup: '📢 Popup', newsletter: '📰 Newsletter',
+  team: '👥 Mitarbeiter', settings: '⚙️ Einstellungen'
+};
+const TEAM_COLORS = ['#A855F7', '#EC4899', '#38BDF8', '#34D399', '#F59E0B', '#F87171', '#FB923C', '#818CF8', '#2DD4BF', '#E879F9'];
+
+function isOwner() { return ME && ME.role === 'admin'; }
+function can(area) {
+  if (!ME) return false;
+  if (isOwner()) return true;
+  if (area === 'settings') return true;      // eigenes Passwort ändern darf jeder
+  if (area === 'team') return false;
+  return (ME.perms || []).includes(area);
+}
+
+function initials(name) {
+  const parts = String(name || '?').trim().split(/\s+/);
+  return ((parts[0] || '?')[0] + (parts.length > 1 ? parts[parts.length - 1][0] : (parts[0][1] || ''))).toUpperCase();
+}
+function avatarStyle(color) {
+  return `background: linear-gradient(135deg, ${color}, ${shade(color, -35)});`;
+}
+function shade(hex, pct) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (c) => Math.max(0, Math.min(255, Math.round(c + c * pct / 100)));
+  return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+
+function toast(text) {
+  let el = document.getElementById('toast');
+  if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function toggleSidebar(open) {
+  document.getElementById('sidebar').classList.toggle('open', open);
+  document.getElementById('sbBackdrop').classList.toggle('open', open);
+}
+
+function togglePass(btn) {
+  const inp = document.getElementById('loginPass');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.textContent = inp.type === 'password' ? '👁' : '🙈';
+}
+
+/** Rechte auf Navigation und Bedienelemente anwenden. */
+function applyPermissions() {
+  document.querySelectorAll('.main-tab[data-tab]').forEach(b => b.classList.toggle('hidden-perm', !can(b.dataset.tab)));
+  document.querySelectorAll('[data-need]').forEach(el => { el.style.display = can(el.dataset.need) ? '' : 'none'; });
+  const owner = isOwner();
+  document.querySelectorAll('[data-owner-only]').forEach(el => { el.style.display = owner ? '' : 'none'; });
+  document.getElementById('headerUser').textContent = ME.name;
+  document.getElementById('sbRole').textContent = owner ? '👑 Inhaber' : '👤 Mitarbeiter';
+  const av = document.getElementById('sbAvatar');
+  av.textContent = initials(ME.name);
+  av.setAttribute('style', avatarStyle(ME.color || '#A855F7'));
+}
+
+function updateWelcome() {
+  const h = new Date().getHours();
+  const hi = h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : h < 22 ? 'Guten Abend' : 'Gute Nacht';
+  document.getElementById('welcomeTitle').textContent = `${hi}, ${ME.name.split(' ')[0]}!`;
+  document.getElementById('welcomeText').textContent = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · Damit Dein Wunsch kein Wunsch bleiben muss.';
+  if (isOwner() && ME.name === ME.username) {
+    document.getElementById('welcomeText').innerHTML += '<br>💡 Tipp: Unter <a href="#" onclick="switchTab(\'team\');return false;" style="color:#e9d5ff;">Mitarbeiter</a> deinen richtigen Namen eintragen – er erscheint dann bei Aufträgen und Rechnungen.';
+  }
+  document.getElementById('topSub').textContent = new Date().toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+// ─── Tabs ─────────────────────────────────────────────────────────
+function switchTab(tabName) {
+  if (!can(tabName)) { toast('Dafür fehlt dir die Berechtigung.'); return; }
+  document.querySelectorAll('.main-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + tabName).classList.add('active');
+  document.getElementById('topTitle').textContent = TAB_TITLES[tabName] || '';
+  if (tabName === 'settings') pwPrepare();
+  toggleSidebar(false);
+  try { localStorage.setItem('wfAdminTab', tabName); } catch (e) { /* kein Speicher */ }
+  window.scrollTo({ top: 0 });
+  if (tabName === 'overview') { loadStats(); }
+  if (tabName === 'shop') loadProducts();
+  if (tabName === 'reviews') loadReviews();
+  if (tabName === 'workshop') loadWorkshopPhotos();
+  if (tabName === 'impressionen') loadImpressionen();
+  if (tabName === 'logos') loadLogos();
+  if (tabName === 'settings' && isOwner()) loadNotifySettings();
+  if (tabName === 'legal') loadLegalTexts();
+  if (tabName === 'sitetexts') loadSiteTexts();
+  if (tabName === 'popup') loadPopupSettings();
+  if (tabName === 'newsletter') nlLoad();
+  if (tabName === 'team') loadTeam();
+  if (tabName === 'auftraege') ensureOrdersFrame();
+}
+
+// ─── Aufträge-App ─────────────────────────────────────────────────
+let ordersPendingHash = '';
+function ensureOrdersFrame() {
+  document.getElementById('ordersWho').textContent = 'Du arbeitest als ' + ME.name + ' – so steht es bei Aufträgen und Rechnungen.';
+  const fr = document.getElementById('ordersFrame');
+  const hash = ordersPendingHash; ordersPendingHash = '';
+  if (!fr.getAttribute('src')) {
+    fr.setAttribute('src', fr.dataset.src + (hash || ''));
+  } else if (hash) {
+    try { fr.contentWindow.location.hash = hash; } catch (e) { fr.setAttribute('src', fr.dataset.src + hash); }
+  }
+}
+function openOrdersApp(hash) {
+  ordersPendingHash = hash || '#/';
+  switchTab('auftraege');
+}
+document.addEventListener('toggle', (e) => {
+  if (e.target.id === 'legacyOrders' && e.target.open) {
+    const fr = e.target.querySelector('iframe');
+    if (!fr.getAttribute('src')) fr.setAttribute('src', fr.dataset.src);
+  }
+}, true);
+
+/** Anfrage als Notiz an die Auftrags-App geben – sie füllt Kunde, Menge, Termin usw. selbst aus. */
+function inquiryToOrder(id) {
+  const i = allInquiries.find(x => x.id == id);
+  if (!i) return;
+  const lines = [
+    i.name, i.email, i.phone,
+    i.product ? `${i.qty ? parseInt(i.qty, 10) + 'x ' : ''}${i.product}` : (i.qty ? `Menge: ${i.qty}` : ''),
+    i.wish_date ? `Termin ${new Date(i.wish_date).toLocaleDateString('de-DE')}` : '',
+    i.message
+  ].filter(Boolean);
+  openOrdersApp('#/new?note=' + encodeURIComponent(lines.join('\n')));
+  if (i.status === 'new') setStatus(i.id, 'in_progress');
+}
+
+// ─── Canvas: Login-Hintergrund (Fäden, die sich wie Stiche über die Fläche ziehen) ──
+function startLoginCanvas() {
+  const cv = document.getElementById('loginCanvas');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W, H, dpr, threads = [];
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    threads = Array.from({ length: Math.max(6, Math.round(W / 160)) }, (_, i) => newThread(i));
+  }
+  function newThread(i) {
+    const hue = 268 + Math.random() * 40;
+    return {
+      y: Math.random() * H, amp: 20 + Math.random() * 60, freq: 0.002 + Math.random() * 0.004,
+      phase: Math.random() * Math.PI * 2, speed: 0.15 + Math.random() * 0.35, prog: Math.random() * W,
+      color: `hsla(${hue}, 85%, ${55 + Math.random() * 15}%, ${0.25 + Math.random() * 0.35})`,
+      width: 1 + Math.random() * 1.6, stitch: 8 + Math.random() * 8
+    };
+  }
+  function pathY(t, x, time) { return t.y + Math.sin(x * t.freq + t.phase + time * 0.0003) * t.amp; }
+  function frame(time) {
+    ctx.clearRect(0, 0, W, H);
+    // Stoffstruktur: feines Rautenmuster
+    ctx.strokeStyle = 'rgba(139,43,226,0.06)'; ctx.lineWidth = 1;
+    for (let k = -H; k < W; k += 38) {
+      ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + H, H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(k + H, 0); ctx.lineTo(k, H); ctx.stroke();
+    }
+    threads.forEach(t => {
+      t.prog += t.speed * (reduce ? 0 : 1.6);
+      const end = Math.min(W + 40, t.prog);
+      ctx.strokeStyle = t.color; ctx.lineWidth = t.width; ctx.lineCap = 'round';
+      ctx.setLineDash([t.stitch, t.stitch * 0.55]);
+      ctx.beginPath();
+      for (let x = -20; x <= end; x += 6) { const y = pathY(t, x, time); x === -20 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Nadel mit Glanz an der Spitze
+      if (end < W + 30) {
+        const ny = pathY(t, end, time);
+        const g = ctx.createRadialGradient(end, ny, 0, end, ny, 14);
+        g.addColorStop(0, 'rgba(232,200,255,0.9)'); g.addColorStop(1, 'rgba(168,85,247,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(end, ny, 14, 0, Math.PI * 2); ctx.fill();
+      }
+      if (t.prog > W + 260) Object.assign(t, newThread(0), { prog: -40 });
+    });
+    if (document.getElementById('loginScreen').style.display !== 'none') requestAnimationFrame(frame);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(frame);
+}
+
+// ─── Canvas: Begrüßungskarte (fließende Fäden + Funken) ─────────────
+let welcomeAnim = null;
+function startWelcomeCanvas() {
+  const cv = document.getElementById('welcomeCanvas');
+  if (!cv || welcomeAnim) return;
+  const ctx = cv.getContext('2d');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sparks = Array.from({ length: 28 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.6 + 0.4, s: Math.random() * 0.002 + 0.0005, p: Math.random() * 6 }));
+  function frame(time) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = cv.clientWidth, H = cv.clientHeight;
+    if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const t = reduce ? 0 : time * 0.0004;
+    const cols = ['rgba(168,85,247,0.55)', 'rgba(236,72,153,0.35)', 'rgba(139,43,226,0.45)', 'rgba(56,189,248,0.22)'];
+    cols.forEach((c, i) => {
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 8) {
+        const y = H * (0.68 + i * 0.07) + Math.sin(x * 0.006 + t * (1 + i * 0.3) + i) * (18 + i * 6) + Math.sin(x * 0.017 - t * 1.7) * 6;
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = c; ctx.lineWidth = 2.2 - i * 0.35;
+      ctx.setLineDash(i % 2 ? [10, 6] : []);
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    sparks.forEach(s => {
+      const a = 0.35 + 0.35 * Math.sin(time * s.s * 3 + s.p);
+      ctx.fillStyle = `rgba(233,213,255,${reduce ? 0.4 : a})`;
+      ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2); ctx.fill();
+    });
+    // großer „WF“-Faden-Kreis rechts
+    const cx = W - 90, cy = H / 2, R = Math.min(H * 0.38, 70);
+    ctx.strokeStyle = 'rgba(168,85,247,0.25)'; ctx.lineWidth = 1.4; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.arc(cx, cy, R, t, t + Math.PI * 1.75); ctx.stroke(); ctx.setLineDash([]);
+    welcomeAnim = requestAnimationFrame(frame);
+  }
+  welcomeAnim = requestAnimationFrame(frame);
+}
+
+// ─── Canvas: Besucher-Diagramm (Fläche mit Verlauf, Tooltip) ───────
+let chartData = [];
+function renderChart(daily) {
+  chartData = (daily || []).slice();
+  // Lücken (Tage ohne Besuch) auffüllen, damit die Linie 14 Tage zeigt
+  if (chartData.length) {
+    const map = Object.fromEntries(chartData.map(d => [d.date, d.count]));
+    const out = [];
+    const today = new Date(); today.setHours(12, 0, 0, 0);
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(today); d.setDate(d.getDate() - i);
+      const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      out.push({ date: key, count: map[key] || 0 });
+    }
+    chartData = out;
+  }
+  drawChart(-1);
+}
+function drawChart(hover) {
+  const cv = document.getElementById('visitorChart');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (!W) return;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = '12px Outfit, sans-serif';
+  if (!chartData.length) {
+    ctx.fillStyle = '#8a83a0'; ctx.textAlign = 'center'; ctx.fillText('Noch keine Daten vorhanden.', W / 2, H / 2);
+    return;
+  }
+  const pad = { l: 36, r: 14, t: 16, b: 28 };
+  const max = Math.max(...chartData.map(d => d.count), 4);
+  const niceMax = Math.ceil(max / 4) * 4;
+  const x = (i) => pad.l + (W - pad.l - pad.r) * (chartData.length === 1 ? 0.5 : i / (chartData.length - 1));
+  const y = (v) => pad.t + (H - pad.t - pad.b) * (1 - v / niceMax);
+  // Raster
+  ctx.strokeStyle = 'rgba(124,34,201,0.10)'; ctx.fillStyle = '#8a83a0'; ctx.textAlign = 'right'; ctx.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) {
+    const v = niceMax * k / 4, yy = y(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
+    ctx.fillText(String(Math.round(v)), pad.l - 8, yy + 4);
+  }
+  // Fläche
+  const pts = chartData.map((d, i) => [x(i), y(d.count)]);
+  const grad = ctx.createLinearGradient(0, pad.t, 0, H - pad.b);
+  grad.addColorStop(0, 'rgba(168,85,247,0.45)'); grad.addColorStop(1, 'rgba(168,85,247,0)');
+  ctx.beginPath(); ctx.moveTo(pts[0][0], H - pad.b);
+  smoothPath(ctx, pts, true);
+  ctx.lineTo(pts[pts.length - 1][0], H - pad.b); ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+  // Linie
+  ctx.beginPath(); smoothPath(ctx, pts, false);
+  const lg = ctx.createLinearGradient(pad.l, 0, W - pad.r, 0);
+  lg.addColorStop(0, '#8B2BE2'); lg.addColorStop(1, '#EC4899');
+  ctx.strokeStyle = lg; ctx.lineWidth = 2.6; ctx.stroke();
+  // Punkte + Beschriftung
+  ctx.textAlign = 'center';
+  const step = W < 520 ? 2 : 1;
+  pts.forEach(([px, py], i) => {
+    ctx.fillStyle = i === hover ? '#fff' : '#A855F7';
+    ctx.beginPath(); ctx.arc(px, py, i === hover ? 5 : 3, 0, Math.PI * 2); ctx.fill();
+    if (i % step === 0 || i === pts.length - 1) {
+      const d = new Date(chartData[i].date + 'T12:00:00');
+      ctx.fillStyle = '#8a83a0'; ctx.fillText(d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }), px, H - 8);
+    }
+  });
+  const tip = document.getElementById('visitorChartTip');
+  if (hover >= 0) {
+    const d = new Date(chartData[hover].date + 'T12:00:00');
+    tip.textContent = `${d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })}: ${chartData[hover].count} Besucher`;
+    tip.style.left = pts[hover][0] + 'px'; tip.style.top = pts[hover][1] + 'px'; tip.style.opacity = 1;
+  } else { tip.style.opacity = 0; }
+  cv._pts = pts;
+}
+function smoothPath(ctx, pts, cont) {
+  pts.forEach(([px, py], i) => {
+    if (i === 0) { cont ? ctx.lineTo(px, py) : ctx.moveTo(px, py); return; }
+    const [qx, qy] = pts[i - 1];
+    const mx = (qx + px) / 2;
+    ctx.bezierCurveTo(mx, qy, mx, py, px, py);
+  });
+}
+(function bindChartHover() {
+  document.addEventListener('mousemove', (e) => {
+    const cv = document.getElementById('visitorChart');
+    if (!cv || !cv._pts || e.target !== cv) return;
+    const r = cv.getBoundingClientRect(), mx = e.clientX - r.left;
+    let best = 0;
+    cv._pts.forEach(([px], i) => { if (Math.abs(px - mx) < Math.abs(cv._pts[best][0] - mx)) best = i; });
+    drawChart(best);
+  });
+  document.addEventListener('mouseout', (e) => { if (e.target && e.target.id === 'visitorChart') drawChart(-1); });
+  window.addEventListener('resize', () => drawChart(-1));
+})();
+
+// ─── Mitarbeiter ──────────────────────────────────────────────────
+let TEAM = [], TEAM_ACT = {}, TEAM_DEFAULTS = [], tmRole = 'mitarbeiter', tmColor = TEAM_COLORS[0];
+
+function apiPost(params) {
+  const body = new URLSearchParams(params);
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() }).then(r => r.json());
+}
+
+function relTime(s) {
+  if (!s) return 'noch nie';
+  const d = new Date(s.replace(' ', 'T'));
+  const diff = (Date.now() - d.getTime()) / 1000;
+  if (diff < 60) return 'gerade eben';
+  if (diff < 3600) return `vor ${Math.round(diff / 60)} Min.`;
+  if (diff < 86400) return `vor ${Math.round(diff / 3600)} Std.`;
+  if (diff < 86400 * 7) return `vor ${Math.round(diff / 86400)} Tagen`;
+  return d.toLocaleDateString('de-DE');
+}
+
+function loadTeam() {
+  apiPost({ action: 'team_list' }).then(d => {
+    if (!d.ok) { document.getElementById('teamGrid').innerHTML = `<div class="empty-state">${escapeHtml(d.error || 'Fehler')}</div>`; return; }
+    TEAM = d.team; TEAM_ACT = d.activity || {}; AREAS = d.areas; TEAM_DEFAULTS = d.defaults || [];
+    renderTeam();
+    const sel = document.getElementById('activityFilter');
+    const cur = sel.value;
+    sel.innerHTML = '<option value="0">Alle Personen</option>' + TEAM.map(u => `<option value="${u.id}">${escapeHtml(u.display_name || u.username)}</option>`).join('');
+    sel.value = cur || '0';
+    loadActivity();
+  });
+}
+
+function renderTeam() {
+  const grid = document.getElementById('teamGrid');
+  grid.innerHTML = TEAM.map(u => {
+    const name = u.display_name || u.username;
+    const act = TEAM_ACT[u.id] || { count: 0 };
+    const owner = u.role === 'admin';
+    const chips = owner ? '<span class="perm-chip">Alle Bereiche</span>'
+      : (u.perms.length ? u.perms.map(p => `<span class="perm-chip">${escapeHtml(AREAS[p] || p)}</span>`).join('') : '<span class="perm-chip">Keine Bereiche</span>');
+    const isMe = u.id === ME.id;
+    return `
+      <div class="team-card${u.active ? '' : ' inactive'}" style="--c:${u.color}">
+        <div class="team-top">
+          <span class="avatar lg" style="${avatarStyle(u.color)}">${escapeHtml(initials(name))}</span>
+          <div>
+            <div class="team-name">${escapeHtml(name)}${isMe ? ' <span style="color:var(--text-dim);font-weight:400;">(du)</span>' : ''}</div>
+            <div class="team-user">@${escapeHtml(u.username)}${u.email ? ' · ' + escapeHtml(u.email) : ''}</div>
+            <span class="role-badge ${u.active ? (owner ? 'role-admin' : 'role-mitarbeiter') : 'role-off'}">${u.active ? (owner ? '👑 Inhaber' : 'Mitarbeiter') : '⛔ Gesperrt'}</span>
+          </div>
+        </div>
+        <div class="team-meta">
+          <div>Zuletzt angemeldet<b>${relTime(u.last_login)}</b></div>
+          <div>Aktionen (30 Tage)<b>${act.count}</b></div>
+          <div>Angelegt<b>${u.created_at ? new Date(u.created_at.replace(' ', 'T')).toLocaleDateString('de-DE') : '–'}</b></div>
+          <div>von<b>${escapeHtml(u.created_by || '–')}</b></div>
+        </div>
+        <div class="perm-chips">${chips}</div>
+        <div class="team-actions">
+          <button class="btn-mini" onclick="openTeamModal(${u.id})">✏️ Bearbeiten</button>
+          <button class="btn-mini" onclick="resetTeamPassword(${u.id})">🔑 Passwort</button>
+          ${isMe ? '' : `<button class="btn-mini" onclick="toggleTeamActive(${u.id})">${u.active ? '⛔ Sperren' : '✅ Entsperren'}</button>
+          <button class="btn-mini danger" onclick="deleteTeamMember(${u.id})">🗑</button>`}
+        </div>
+      </div>`;
+  }).join('') || '<div class="empty-state">Noch keine Mitarbeiter.</div>';
+}
+
+function loadActivity() {
+  const uid = document.getElementById('activityFilter').value;
+  apiPost({ action: 'activity', user_id: uid }).then(d => {
+    const list = document.getElementById('activityList');
+    if (!d.ok || !d.activity.length) { list.innerHTML = '<li class="empty-state" style="display:block;">Noch keine Einträge.</li>'; return; }
+    list.innerHTML = d.activity.map(a => {
+      const u = TEAM.find(t => t.id == a.user_id);
+      const color = u ? u.color : '#555';
+      return `<li><span class="when">${new Date(a.at.replace(' ', 'T')).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+        <span class="who"><span class="avatar" style="width:22px;height:22px;font-size:0.6rem;margin-right:0.4rem;vertical-align:middle;${avatarStyle(color)}">${escapeHtml(initials(a.user_name))}</span>${escapeHtml(a.user_name || '–')}</span>
+        <span class="what">${escapeHtml(a.what)}</span></li>`;
+    }).join('');
+  });
+}
+
+function openTeamModal(id) {
+  const u = id ? TEAM.find(t => t.id === id) : null;
+  document.getElementById('teamModalTitle').textContent = u ? 'Mitarbeiter bearbeiten' : 'Mitarbeiter anlegen';
+  document.getElementById('tmId').value = u ? u.id : '';
+  document.getElementById('tmName').value = u ? (u.display_name || u.username) : '';
+  document.getElementById('tmUser').value = u ? u.username : '';
+  document.getElementById('tmEmail').value = u ? u.email : '';
+  document.getElementById('tmPass').value = '';
+  document.getElementById('tmPassField').style.display = u ? 'none' : '';
+  document.getElementById('tmActive').checked = u ? !!u.active : true;
+  const used = TEAM.map(t => t.color);
+  tmColor = u ? u.color : (TEAM_COLORS.find(c => !used.includes(c)) || TEAM_COLORS[0]);
+  document.getElementById('tmColors').innerHTML = TEAM_COLORS.map(c => `<span class="color-dot${c === tmColor ? ' sel' : ''}" style="background:${c}" onclick="pickTeamColor('${c}', this)"></span>`).join('');
+  const perms = u ? u.perms : TEAM_DEFAULTS;
+  document.getElementById('tmPerms').innerHTML = Object.entries(AREAS).map(([k, label]) =>
+    `<label><input type="checkbox" value="${k}" ${perms.includes(k) ? 'checked' : ''}> ${escapeHtml(label)}</label>`).join('');
+  setTeamRole(u ? u.role : 'mitarbeiter');
+  if (!u) genPass('tmPass');
+  const msg = document.getElementById('teamMsg'); msg.className = 'settings-msg';
+  document.getElementById('teamModal').classList.add('open');
+  setTimeout(() => document.getElementById('tmName').focus(), 50);
+}
+function closeTeamModal() { document.getElementById('teamModal').classList.remove('open'); }
+function pickTeamColor(c, el) {
+  tmColor = c;
+  document.querySelectorAll('#tmColors .color-dot').forEach(d => d.classList.remove('sel'));
+  el.classList.add('sel');
+}
+function setTeamRole(role) {
+  tmRole = role;
+  document.querySelectorAll('.role-opt').forEach(o => o.classList.toggle('sel', o.dataset.role === role));
+  document.getElementById('tmPerms').classList.toggle('disabled', role === 'admin');
+}
+function genPass(inputId) {
+  const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const arr = new Uint32Array(12); crypto.getRandomValues(arr);
+  document.getElementById(inputId).value = Array.from(arr, n => chars[n % chars.length]).join('');
+}
+// Benutzername aus dem Namen vorschlagen
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'tmName' || document.getElementById('tmId').value) return;
+  const u = e.target.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/æ/g, 'ae').replace(/ø/g, 'oe').replace(/å/g, 'aa').replace(/ß/g, 'ss')
+    .trim().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '').slice(0, 32);
+  document.getElementById('tmUser').value = u;
+});
+
+function saveTeamMember(ev) {
+  ev.preventDefault();
+  const id = document.getElementById('tmId').value;
+  const perms = Array.from(document.querySelectorAll('#tmPerms input:checked')).map(i => i.value);
+  const pass = document.getElementById('tmPass').value;
+  const data = {
+    action: 'team_save', id: id || 0,
+    display_name: document.getElementById('tmName').value.trim(),
+    username: document.getElementById('tmUser').value.trim(),
+    email: document.getElementById('tmEmail').value.trim(),
+    role: tmRole, color: tmColor, perms: JSON.stringify(perms),
+    active: document.getElementById('tmActive').checked ? 1 : 0,
+    password: pass
+  };
+  apiPost(data).then(d => {
+    const msg = document.getElementById('teamMsg');
+    if (!d.ok) { msg.textContent = d.error || 'Fehler beim Speichern.'; msg.className = 'settings-msg error show'; return; }
+    closeTeamModal();
+    loadTeam();
+    if (!id) {
+      prompt('✓ Mitarbeiter angelegt. Zugangsdaten zum Weitergeben (bitte jetzt kopieren):',
+        `Login: ${location.origin}${location.pathname}  ·  Benutzer: ${data.username}  ·  Passwort: ${pass}`);
+    } else {
+      toast('✓ Gespeichert');
+      if (+id === ME.id) checkSession();
+    }
+  });
+}
+
+function resetTeamPassword(id) {
+  const u = TEAM.find(t => t.id === id);
+  const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const arr = new Uint32Array(12); crypto.getRandomValues(arr);
+  const suggestion = Array.from(arr, n => chars[n % chars.length]).join('');
+  const pw = prompt(`Neues Passwort für ${u.display_name || u.username} (min. 8 Zeichen):`, suggestion);
+  if (pw === null) return;
+  apiPost({ action: 'team_password', id, password: pw }).then(d => {
+    if (d.ok) { prompt('✓ Passwort geändert. Zum Weitergeben kopieren:', `Benutzer: ${u.username}  ·  Passwort: ${pw}`); loadActivity(); }
+    else toast(d.error || 'Fehler');
+  });
+}
+
+function toggleTeamActive(id) {
+  const u = TEAM.find(t => t.id === id);
+  if (u.active && !confirm(`${u.display_name || u.username} sperren? Die Person kann sich dann nicht mehr anmelden und wird im Auftragsprogramm abgemeldet.`)) return;
+  apiPost({ action: 'team_save', id, display_name: u.display_name || u.username, username: u.username, email: u.email, role: u.role, color: u.color, perms: JSON.stringify(u.perms), active: u.active ? 0 : 1 })
+    .then(d => { if (d.ok) { toast(u.active ? 'Gesperrt' : 'Entsperrt'); loadTeam(); } else toast(d.error || 'Fehler'); });
+}
+
+function deleteTeamMember(id) {
+  const u = TEAM.find(t => t.id === id);
+  if (!confirm(`${u.display_name || u.username} wirklich löschen?\n\nTipp: „Sperren“ ist meist besser – dann bleibt der Name in der Übersicht. In Aufträgen und Rechnungen bleibt der Name in jedem Fall erhalten.`)) return;
+  apiPost({ action: 'team_delete', id }).then(d => { if (d.ok) { toast('Gelöscht'); loadTeam(); } else toast(d.error || 'Fehler'); });
+}
+</script>
+</body>
+</html>

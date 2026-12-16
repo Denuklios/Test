@@ -1,0 +1,77 @@
+# Lädt Website und Auftragsprogramm per SFTP auf www.wunsch-fabrik.dk (one.com).
+#
+# Läuft nur, wenn eine Änderung mit „[hochladen]“ in der Beschreibung hochgeschoben wird,
+# oder von Hand (Actions → „Auf den Webspace hochladen“ → Run workflow).
+#
+# Zugangsdaten stehen nur bei GitHub (Settings → Secrets and variables → Actions):
+#   FTP_SERVER (SFTP-Adresse, bei one.com ssh.wunsch-fabrik.dk), FTP_USERNAME, FTP_PASSWORD,
+#   optional FTP_DIR (Ordner der Website auf dem Server, Standard: der Ordner direkt nach dem Einloggen)
+#
+# Auf dem Server bleibt unangetastet: db_config.php (liegt nicht bei GitHub), auftraege/data/ (Aufträge,
+# Datenbank, Uploads) und anfrage-vorschau/ (Bilder aus Kundenanfragen). Gelöscht wird nichts.
+name: Auf den Webspace hochladen
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/focused-hawking-o04rw1']
+
+concurrency:
+  group: webspace-upload
+  cancel-in-progress: false
+
+jobs:
+  hochladen:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[hochladen]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Paket zusammenstellen
+        run: |
+          set -e
+          mkdir -p _upload/auftraege/data _upload/anfrage-vorschau
+          rsync -a --exclude 'UPDATE-ANLEITUNG.md' --exclude 'anfrage-vorschau/' --exclude 'db_config.php' --exclude 'auftraege/' website/ _upload/
+          cp website/anfrage-vorschau/.htaccess _upload/anfrage-vorschau/.htaccess
+          rsync -a --exclude 'data/' --exclude 'tests/' --exclude 'inc/config.local.php' auftraege/ _upload/auftraege/
+          printf 'Require all denied\nDeny from all\n' > _upload/auftraege/data/.htaccess
+          test ! -e _upload/db_config.php
+          echo "Dateien: $(find _upload -type f | wc -l), Größe: $(du -sh _upload | cut -f1)"
+
+      - name: Per SFTP hochladen
+        env:
+          SFTP_HOST: ${{ secrets.FTP_SERVER }}
+          SFTP_USER: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SFTP_DIR: ${{ secrets.FTP_DIR }}
+        run: |
+          set -e
+          if [ -z "$SFTP_HOST" ] || [ -z "$SFTP_USER" ] || [ -z "$LFTP_PASSWORD" ]; then
+            echo "::error::FTP_SERVER, FTP_USERNAME und FTP_PASSWORD fehlen unter Settings → Secrets and variables → Actions."; exit 1
+          fi
+          sudo apt-get -qq update && sudo apt-get -qq install -y lftp >/dev/null
+          # Nur hochladen und überschreiben, nie löschen: Dateien, die es hier nicht gibt (db_config.php,
+          # auftraege/data/, anfrage-vorschau/), bleiben auf dem Server unangetastet.
+          CONN="set sftp:auto-confirm yes; set net:max-retries 3; set net:timeout 30; open -u '$SFTP_USER' --env-password 'sftp://$SFTP_HOST'"
+          # Website-Ordner finden: FTP_DIR, sonst automatisch (one.com: webroots/…). Erkennungszeichen ist
+          # db_config.php, die nur auf dem Server existiert und von hier nie hochgeladen wird.
+          FOUND=""
+          if [ -n "$SFTP_DIR" ]; then
+            CANDS="$SFTP_DIR"
+          else
+            # one.com: webroots/<id> (Verweis) und webroots/by-route/<domain>
+            LIST=$(lftp -e "$CONN; cls -1 webroots/ webroots/by-route/; bye" 2>/dev/null | sed 's#/*$##; s#@$##' || true)
+            echo "--- Kandidaten:"; echo "$LIST"
+            CANDS="$LIST httpd.www ."
+          fi
+          for c in $CANDS; do
+            if lftp -e "$CONN; cls -1 '$c/db_config.php'; bye" 2>/dev/null | grep -q 'db_config.php'; then FOUND="$c/db_config.php"; break; fi
+          done
+          if [ -z "$FOUND" ]; then
+            echo "::error::Kein Website-Ordner mit db_config.php gefunden. FTP_DIR unter Settings → Secrets eintragen."
+            exit 1
+          fi
+          DIR=$(dirname "$FOUND")
+          echo "Website-Ordner auf dem Server: $DIR"
+          lftp -e "$CONN; mirror --reverse --no-perms --parallel=4 --verbose=1 ./_upload/ '$DIR'; bye"

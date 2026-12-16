@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /admin_api.php
+Disallow: /db.php
+Disallow: /track.php
+Disallow: /send.php
+Disallow: /products_api.php
+Disallow: /reviews_api.php
+Disallow: /workshop_photos_api.php
+Disallow: /stripe_checkout.php
+Disallow: /uploads/
+Disallow: /runa.html
+Disallow: /auftraege/
+Disallow: /spiele/gutscheine.html
+
+Sitemap: https://www.wunsch-fabrik.dk/sitemap.xml
