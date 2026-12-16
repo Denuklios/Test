@@ -16,7 +16,7 @@ require_once __DIR__ . '/custmail.php';
 require_once __DIR__ . '/mailbox.php';
 require_once __DIR__ . '/confirm.php';
 
-const WF_KI_AREAS = ['mail', 'social', 'ideas', 'offers'];
+const WF_KI_AREAS = ['mail', 'social', 'ideas', 'offers', 'newsletter'];
 // Preise je 1 Mio. Tokens in US-Dollar (Eingabe, Ausgabe) – nur für die Kostenanzeige
 const WF_KI_MODELS = [
     'claude-haiku-5-5' => ['Haiku 5.5 (klein, zum Testen)', 0.10, 0.50],
@@ -75,7 +75,7 @@ function wf_ki_meta_set(PDO $db, string $k, string $v): void
 function wf_ki_settings(PDO $db): array
 {
     $d = ['master' => false, 'model' => 'claude-haiku-5-5', 'daily_limit' => 80,
-        'areas' => ['mail' => ['on' => true, 'auto' => false], 'social' => ['on' => true], 'ideas' => ['on' => true], 'offers' => ['on' => true, 'auto' => false]]];
+        'areas' => ['mail' => ['on' => true, 'auto' => false], 'social' => ['on' => true], 'ideas' => ['on' => true], 'offers' => ['on' => true, 'auto' => false], 'newsletter' => ['on' => true]]];
     $s = json_decode((string)wf_ki_meta($db, 'ki_settings', '{}'), true) ?: [];
     $out = $d;
     $out['master'] = (bool)($s['master'] ?? false);
@@ -167,40 +167,33 @@ function wf_ki_ai(PDO $db, string $system, string $prompt, array $schema, int $m
         throw new RuntimeException('ki_limit');
     }
     $model = $s['model'];
-    $body = ['model' => $model, 'max_tokens' => $maxTokens, 'system' => $system,
-        'output_config' => ['effort' => 'low', 'format' => ['type' => 'json_schema', 'schema' => $schema]],
-        'messages' => [['role' => 'user', 'content' => $prompt]]];
-    $headers = ['Content-Type: application/json', 'x-api-key: ' . $key, 'anthropic-version: 2026-10-21'];
-    if ($model !== 'claude-haiku-5-5') {
-        $body['fallbacks'] = 'default';   // Haiku hat keine Ausweichmodelle
-        $headers[] = 'anthropic-beta: server-side-fallback-2026-07-01';
+    [$code, $j, $apiMsg] = wf_ki_ai_call($key, $model, $system, $prompt, $schema, $maxTokens);
+    if (in_array($code, [403, 404], true)) {
+        // Modell für diesen Schlüssel nicht freigeschaltet? Dann die anderen Modelle probieren und das erste, das geht, merken.
+        foreach (array_keys(WF_KI_MODELS) as $alt) {
+            if ($alt === $model) {
+                continue;
+            }
+            [$c2, $j2, $m2] = wf_ki_ai_call($key, $alt, $system, $prompt, $schema, $maxTokens);
+            if ($c2 === 200) {
+                wf_ki_settings_save($db, ['model' => $alt]);
+                wf_ki_log($db, '', 'Modell ' . WF_KI_MODELS[$model][0] . ' ist für deinen Schlüssel nicht freigeschaltet (HTTP ' . $code . ($apiMsg !== '' ? ': ' . $apiMsg : '') . ') – nehme jetzt ' . WF_KI_MODELS[$alt][0]);
+                [$code, $j, $apiMsg, $model] = [$c2, $j2, $m2, $alt];
+                break;
+            }
+        }
     }
-    $url = getenv('WF_AI_URL') ?: 'https://api.anthropic.com/v1/messages';   // nur Tests setzen WF_AI_URL
-    if (getenv('WF_OFFLINE') && !getenv('WF_AI_URL')) {
+    if ($code === 0) {
         throw new RuntimeException('ai_unreachable');
     }
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 90, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), CURLOPT_HTTPHEADER => $headers]);
-    $raw = curl_exec($ch);
-    $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    curl_close($ch);
-    if ($raw === false || $code === 0) {
-        throw new RuntimeException('ai_unreachable');
-    }
-    $j = json_decode((string)$raw, true);
-    $apiMsg = is_array($j) ? mb_substr((string)($j['error']['message'] ?? ''), 0, 200) : '';
-    if ($code === 401 || $code === 403) {
-        error_log('auftraege ki: ' . $code . ' ' . substr((string)$raw, 0, 300));
+    if ($code === 401 || $code === 403 || $code === 404) {
         throw new RuntimeException('ai_bad_key: HTTP ' . $code . ($apiMsg !== '' ? ' – ' . $apiMsg : ''));
     }
     if ($code === 429 || $code === 529) {
         throw new RuntimeException('ai_busy');
     }
     if ($code !== 200 || !is_array($j)) {
-        error_log('auftraege ki: ' . $code . ' ' . substr((string)$raw, 0, 300));
-        $msg = is_array($j) ? (string)($j['error']['message'] ?? '') : '';
-        throw new RuntimeException('ai_failed' . ($msg !== '' ? ': ' . mb_substr($msg, 0, 200) : ''));
+        throw new RuntimeException('ai_failed' . ($apiMsg !== '' ? ': HTTP ' . $code . ' – ' . $apiMsg : ': HTTP ' . $code));
     }
     wf_ki_usage_add($db, $model, (int)($j['usage']['input_tokens'] ?? 0) + (int)($j['usage']['cache_read_input_tokens'] ?? 0), (int)($j['usage']['output_tokens'] ?? 0));
     if (in_array($j['stop_reason'] ?? '', ['refusal', 'max_tokens'], true)) {
@@ -212,6 +205,53 @@ function wf_ki_ai(PDO $db, string $system, string $prompt, array $schema, int $m
         throw new RuntimeException('ai_failed: keine gültige Antwort');
     }
     return $r;
+}
+
+/** Ein HTTP-Aufruf der Messages-API. Rückgabe [HTTP-Code (0 = nicht erreichbar), Antwort-JSON|null, Fehlermeldung von Claude]. */
+function wf_ki_ai_call(string $key, string $model, string $system, string $prompt, ?array $schema, int $maxTokens): array
+{
+    $body = ['model' => $model, 'max_tokens' => $maxTokens, 'system' => $system,
+        'messages' => [['role' => 'user', 'content' => $prompt]]];
+    if ($schema !== null) {
+        $body['output_config'] = ['effort' => 'low', 'format' => ['type' => 'json_schema', 'schema' => $schema]];
+    }
+    $headers = ['Content-Type: application/json', 'x-api-key: ' . $key, 'anthropic-version: 2026-10-21'];
+    if ($model !== 'claude-haiku-5-5') {
+        $body['fallbacks'] = 'default';   // Haiku hat keine Ausweichmodelle
+        $headers[] = 'anthropic-beta: server-side-fallback-2026-07-01';
+    }
+    $url = getenv('WF_AI_URL') ?: 'https://api.anthropic.com/v1/messages';   // nur Tests setzen WF_AI_URL
+    if (getenv('WF_OFFLINE') && !getenv('WF_AI_URL')) {
+        return [0, null, ''];
+    }
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 90, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), CURLOPT_HTTPHEADER => $headers]);
+    $raw = curl_exec($ch);
+    $code = $raw === false ? 0 : (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    $j = $raw === false ? null : json_decode((string)$raw, true);
+    $msg = is_array($j) ? mb_substr((string)($j['error']['message'] ?? ''), 0, 200) : '';
+    if ($code !== 200 && $code !== 0) {
+        error_log('auftraege ki: ' . $model . ' ' . $code . ' ' . substr((string)$raw, 0, 300));
+    }
+    return [$code, is_array($j) ? $j : null, $msg];
+}
+
+/** Kurztest aller Modelle mit dem eingetragenen Schlüssel (für die Fehlersuche, ohne Kundendaten). */
+function wf_ki_diag(PDO $db): array
+{
+    $key = wf_ai_key();
+    $out = ['has_key' => $key !== '', 'key_from' => wf_cfg('anthropic_key') ? 'config' : 'db', 'key_len' => strlen($key),
+        'error' => wf_ki_meta($db, 'ki_error'), 'model' => wf_ki_settings($db)['model'], 'has_mailbox' => wf_imap_cfg() !== null,
+        'imap_host' => (string)(wf_imap_cfg()['host'] ?? ''), 'smtp_host' => (string)(wf_smtp_cfg()['host'] ?? ''), 'models' => []];
+    if ($key !== '') {
+        foreach (array_keys(WF_KI_MODELS) as $m) {
+            [$c, , $msg] = wf_ki_ai_call($key, $m, 'Antworte nur mit OK.', 'Test', null, 5);
+            $out['models'][$m] = ['http' => $c, 'message' => $msg];
+        }
+    }
+    return $out;
 }
 
 function wf_ki_err_text(string $code): string
@@ -660,6 +700,9 @@ function wf_ki_try_send(PDO $db, int $id, array $user): array
             $extra = wf_ki_send_offer($db, $it, $user);
             $db->prepare('UPDATE ki_items SET order_id = ? WHERE id = ?')->execute([$extra['order_id'], $id]);
             wf_ki_log($db, 'offers', 'Angebot ' . $extra['nr'] . ' an ' . $it['data']['email'] . ' gesendet' . (str_starts_with((string)$user['name'], 'KI') ? ' (automatisch)' : ' ✅'));
+        } elseif ($it['area'] === 'newsletter') {
+            $extra = ['nl_id' => wf_ki_newsletter_to_site($it, $user)];
+            wf_ki_log($db, 'newsletter', 'Newsletter „' . $it['title'] . '“ als Entwurf in den Newsletter-Bereich übernommen ✅');
         } else {
             return wf_ki_decide($db, $id, 'saved', $user);
         }
@@ -802,6 +845,63 @@ function wf_ki_ideas_run(PDO $db): bool
     return true;
 }
 
+/** Newsletter-Mitarbeiter: einmal pro Woche ein fertiger Entwurf (Deutsch, Dänisch, Englisch) im Format des Newsletter-Bereichs der Webseite. */
+function wf_ki_newsletter_run(PDO $db): bool
+{
+    $lang = ['type' => 'object', 'additionalProperties' => false, 'required' => ['subject', 'body'], 'properties' => [
+        'subject' => ['type' => 'string', 'description' => 'Betreff, max. 60 Zeichen, neugierig machend, ohne Clickbait'],
+        'body' => ['type' => 'string', 'description' => 'Text im Newsletter-Format (siehe Anleitung)'],
+    ]];
+    $schema = ['type' => 'object', 'additionalProperties' => false, 'required' => ['title_de', 'idea_de', 'de', 'da', 'en'], 'properties' => [
+        'title_de' => ['type' => 'string', 'description' => 'kurzer interner Titel'],
+        'idea_de' => ['type' => 'string', 'description' => 'in einem Satz: Thema und warum gerade jetzt'],
+        'de' => $lang, 'da' => $lang, 'en' => $lang,
+    ]];
+    $prods = array_slice(wf_ki_products($db), 0, 120);
+    $ideas = $db->query("SELECT title FROM ki_items WHERE area = 'ideas' AND status = 'saved' ORDER BY id DESC LIMIT 5")->fetchAll(PDO::FETCH_COLUMN);
+    $base = rtrim((string)(wf_company()['web'] ?? '') ?: 'https://www.wunsch-fabrik.dk', '/');
+    if (!preg_match('#^https?://#', $base)) {
+        $base = 'https://' . $base;
+    }
+    $r = wf_ki_ai($db, 'Du bist der Newsletter-Mitarbeiter im KI-Büro. ' . wf_ki_context($db) . "\n"
+        . "Du schreibst den Newsletter an Kunden, die ihn abonniert haben: herzlich, persönlich, kurz (150–250 Wörter), mit einem klaren Thema "
+        . "(Saison, Anlass in Dänemark, Geschenkidee, neues Produkt, Blick in die Werkstatt). Nichts erfinden: keine Rabatte, Preise, Fristen oder Gewinnspiele, "
+        . "die nicht angegeben sind. Dänisch ist die Hauptsprache der Kunden; alle drei Fassungen inhaltlich gleich, jeweils natürlich formuliert (nicht wörtlich übersetzt).\n"
+        . "Format des Textes (Absätze mit Leerzeile trennen):\n"
+        . "- Anrede mit Platzhalter {name}, z. B. \"Hej {name},\" bzw. \"Hallo {name},\" bzw. \"Hi {name},\"\n"
+        . "- Zwischenüberschrift: Zeile mit ## am Anfang\n- Fett: **Text**\n- Liste: Zeilen mit - am Anfang\n"
+        . "- Genau ein Knopf: eigene Zeile [[Knopftext|$base/shop.html]] (oder eine andere Seite von $base)\n"
+        . "- Abschluss mit Gruß von Robert / Wunsch-Fabrik. Keine Abmelde-Zeile (kommt automatisch).",
+        "Unsere Produkte (Auszug):\n" . implode(', ', array_column($prods, 'name'))
+        . ($ideas ? "\n\nVon Robert gemerkte Produktideen:\n" . implode(', ', $ideas) : '')
+        . "\n\nFrühere Newsletter-Themen (nicht wiederholen):\n" . wf_ki_recent_titles($db, 'newsletter')
+        . "\n\nSchreibe den Newsletter für die kommende Woche.", $schema, 6000);
+    wf_ki_add($db, 'newsletter', 'newsletter', (string)$r['title_de'], (string)$r['idea_de'], $r);
+    wf_ki_log($db, 'newsletter', 'Newsletter-Entwurf „' . $r['title_de'] . '“ geschrieben');
+    return true;
+}
+
+/** Entwurf in den Newsletter-Bereich der Webseite übernehmen (Status Entwurf – verschickt wird dort von Hand). */
+function wf_ki_newsletter_to_site(array $it, array $user): int
+{
+    require_once __DIR__ . '/events.php';
+    $site = wf_events_site_db();
+    if (!$site) {
+        throw new RuntimeException('Die Datenbank der Webseite ist nicht erreichbar – Newsletter konnte nicht übernommen werden.');
+    }
+    $d = $it['data'];
+    $now = date('Y-m-d H:i:s');
+    try {
+        $site->prepare("INSERT INTO newsletters (title, subject_de, subject_da, subject_en, body_de, body_da, body_en, status, send_at, created_by, created_at, updated_at)
+            VALUES (?,?,?,?,?,?,?,'draft',NULL,?,?,?)")->execute([mb_substr((string)$it['title'], 0, 190),
+            mb_substr((string)($d['de']['subject'] ?? ''), 0, 255), mb_substr((string)($d['da']['subject'] ?? ''), 0, 255), mb_substr((string)($d['en']['subject'] ?? ''), 0, 255),
+            (string)($d['de']['body'] ?? ''), (string)($d['da']['body'] ?? ''), (string)($d['en']['body'] ?? ''), 'KI-Büro', $now, $now]);
+    } catch (Throwable $e) {
+        throw new RuntimeException('Newsletter konnte nicht übernommen werden: ' . (str_contains($e->getMessage(), "doesn't exist") ? 'Den Newsletter-Bereich der Webseite einmal öffnen, dann erneut versuchen.' : $e->getMessage()));
+    }
+    return (int)$site->lastInsertId();
+}
+
 /**
  * Ein Arbeitsdurchgang aller eingeschalteten Mitarbeiter. Läuft über cron.php, beim Öffnen des KI-Büros und per Knopf.
  * $force = Social/Ideen auch dann, wenn heute schon gelaufen.
@@ -819,7 +919,7 @@ function wf_ki_tick(PDO $db, int $maxSeconds = 25, bool $force = false): array
     }
     wf_ki_meta_set($db, 'ki_lock', (string)time());
     $until = microtime(true) + $maxSeconds;
-    $res = ['ok' => true, 'mails' => 0, 'shop' => 0, 'social' => false, 'ideas' => false];
+    $res = ['ok' => true, 'mails' => 0, 'shop' => 0, 'social' => false, 'ideas' => false, 'newsletter' => false];
     try {
         if (wf_ai_key() === '') {
             throw new RuntimeException('ai_no_key');
@@ -839,8 +939,8 @@ function wf_ki_tick(PDO $db, int $maxSeconds = 25, bool $force = false): array
         if ($s['areas']['offers']['on'] && microtime(true) < $until) {
             $res['shop'] = wf_ki_shop_inquiries($db, $s, 2, $until);
         }
-        $today = date('Y-m-d');
-        foreach (['social' => 'wf_ki_social_run', 'ideas' => 'wf_ki_ideas_run'] as $a => $fn) {
+        foreach (['social' => 'wf_ki_social_run', 'ideas' => 'wf_ki_ideas_run', 'newsletter' => 'wf_ki_newsletter_run'] as $a => $fn) {
+            $today = $a === 'newsletter' ? date('o-\\WW') : date('Y-m-d');   // Newsletter einmal pro Woche, sonst täglich
             if ($s['areas'][$a]['on'] && microtime(true) < $until && ($force || wf_ki_meta($db, 'ki_day_' . $a) !== $today)) {
                 wf_ki_meta_set($db, 'ki_day_' . $a, $today);
                 try {

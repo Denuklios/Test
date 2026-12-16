@@ -16,12 +16,18 @@ const PORT = 8097, AI_PORT = 8096, B = `http://127.0.0.1:${PORT}`;
 // --- nachgebaute Claude-Schnittstelle: Antwort je nach Mitarbeiter (erkannt am System-Text) ---
 const aiCalls = [];
 let productId = 0;
+let denyHaiku = false;   // Schlüssel darf das kleine Modell nicht
 const ai = createServer((req, res) => {
   let body = '';
   req.on('data', (c) => { body += c; });
   req.on('end', () => {
     const j = JSON.parse(body);
     aiCalls.push(j);
+    if (denyHaiku && j.model === 'claude-haiku-5-5') {
+      res.writeHead(403, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ type: 'error', error: { type: 'permission_error', message: 'Your API key does not have access to claude-haiku-5-5' } }));
+      return;
+    }
     let out;
     if (j.system.includes('Postfach-Mitarbeiter') && j.messages[0].content.includes('Schreibe eine Mail')) {
       out = { subject: 'Logo als Vektordatei', text: 'Hej Lars,\n\nkan du sende logoet som vektorfil?', summary_de: 'Bitte um Vektordatei' };
@@ -35,6 +41,9 @@ const ai = createServer((req, res) => {
       out = { title: '20 T-Shirts mit Logo', note_customer: 'Her er dit tilbud.', open_questions: 'Größen fehlen', summary_de: '20 T-Shirts mit Druck',
         lines: [{ product_id: productId, name: 'T-Shirt bedruckt', qty: 20, unit_price: 99, note: 'Größen offen' },
           { product_id: 0, name: 'Einrichtung', qty: 1, unit_price: 150, note: '' }] };
+    } else if (j.system.includes('Newsletter-Mitarbeiter')) {
+      const l = (g) => ({ subject: g + ' Weihnachten', body: g + ' {name},\n\n## Geschenke\n\n[[Zum Shop|https://www.wunsch-fabrik.dk/shop.html]]' });
+      out = { title_de: 'Weihnachtsgeschenke', idea_de: 'Letzte Geschenkideen', de: l('Hallo'), da: l('Hej'), en: l('Hi') };
     } else if (j.system.includes('Social-Media')) {
       out = { posts: [{ title_de: 'Namens-Kissen entsteht', format: 'video', platforms: ['instagram', 'tiktok'], caption_da: 'Se hvordan …', caption_de: 'Sieh, wie …', hashtags: '#broderi #gave', shots: 'Maschine nah', best_time: 'Fr 18:00', why_de: 'Weihnachten' }] };
     } else {
@@ -114,6 +123,13 @@ try {
     assert.equal(s.items.filter((i) => i.area === 'social').length, 1); assert.equal(s.items.filter((i) => i.area === 'ideas').length, 1);
     const n = aiCalls.length; await ki('run', { force: false }); assert.equal(aiCalls.length, n, 'kurz danach: übersprungen');
   });
+  await ok('Newsletter: Entwurf in drei Sprachen; ohne Webseiten-Datenbank sichtbarer Fehler', async () => {
+    const s = (await ki('state')).j; const nl = s.items.find((i) => i.area === 'newsletter');
+    assert.ok(nl, 'Newsletter-Entwurf'); assert.equal(nl.data.da.subject, 'Hej Weihnachten'); assert.match(nl.data.de.body, /\{name\}/);
+    assert.ok(aiCalls.some((c) => c.system.includes('Newsletter-Mitarbeiter') && c.system.includes('[[Knopftext|')), 'Format der Webseite erklärt');
+    const r = await ki('send', { id: nl.id }); assert.equal(r.j.ok, false); assert.match(r.j.error, /Datenbank der Webseite/);
+    assert.equal((await ki('state')).j.items.find((i) => i.id === nl.id).status, 'error');
+  });
   await ok('Bereich aus: kein Aufruf für diesen Bereich', async () => {
     await ki('settings', { areas: { social: { on: false }, ideas: { on: false } } });
     const n = aiCalls.length; await ki('run', { force: true });
@@ -151,6 +167,19 @@ try {
     const s = (await ki('state')).j; const idea = s.items.find((i) => i.area === 'ideas'), post = s.items.find((i) => i.area === 'social');
     await ki('decide', { id: idea.id, status: 'saved' }); await ki('decide', { id: post.id, status: 'discarded' });
     const s2 = (await ki('state')).j; assert.ok(s2.saved.some((i) => i.id === idea.id)); assert.ok(!s2.items.some((i) => i.id === post.id));
+  });
+  await ok('Kleines Modell nicht freigeschaltet: nimmt automatisch das nächste und merkt es sich', async () => {
+    denyHaiku = true;
+    await ki('settings', { areas: { ideas: { on: true } } });
+    const r = await ki('run', { force: true }); assert.equal(r.j.ok, true, JSON.stringify(r.j));
+    const s = (await ki('state')).j;
+    assert.equal(s.settings.model, 'claude-sonnet-5-5');
+    assert.ok(s.log.some((l) => /nicht freigeschaltet.*does not have access/.test(l.text)), 'Grund im Protokoll');
+    denyHaiku = false; await ki('settings', { model: 'claude-haiku-5-5', areas: { ideas: { on: false } } });
+  });
+  await ok('Fehlersuche ohne richtiges Prüfwort: 403', async () => {
+    assert.equal((await fetch(`${B}/ki.php?a=diag`)).status, 403);
+    assert.equal((await fetch(`${B}/ki.php?a=diag&t=falsch`)).status, 403);
   });
   await ok('Tageslimit stoppt weitere KI-Aufrufe mit sichtbarer Meldung', async () => {
     await ki('settings', { daily_limit: 5, areas: { ideas: { on: true } } });

@@ -4,6 +4,15 @@ declare(strict_types=1);
 require __DIR__ . '/inc/bootstrap.php';
 require_once __DIR__ . '/inc/ki.php';
 
+// Fehlersuche ohne Anmeldung (nur mit geheimem Prüfwort): testet den Claude-Schlüssel mit allen Modellen.
+// Liefert keine Kundendaten und nie den Schlüssel selbst.
+if (($_GET['a'] ?? '') === 'diag') {
+    if (!hash_equals('d5a0be227e89b5f49b9f2ebd818f6a7c0db09048704acbacdb6ce53cb5874340', hash('sha256', (string)($_GET['t'] ?? '')))) {
+        wf_fail('forbidden', 403);
+    }
+    wf_json(['ok' => true] + wf_ki_diag(wf_db()));
+}
+
 $user = wf_require_user();
 if (!empty($user['app'])) {
     wf_fail('app_forbidden', 403);

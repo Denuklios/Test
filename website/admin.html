@@ -789,8 +789,7 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
 .ki-alert.warn{background:rgba(180,83,9,.1);border:1px solid rgba(180,83,9,.3);color:#7c3a06}
 .ki-alert.err{background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.3);color:#991b1b}
 .ki-alert input{flex:1;min-width:220px;padding:.45rem .6rem;border:1px solid var(--border);border-radius:8px;font:inherit}
-.ki-office{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1rem}
-@media (max-width:1250px){.ki-office{grid-template-columns:repeat(2,1fr)}}
+.ki-office{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem;margin-bottom:1rem}
 @media (max-width:640px){.ki-office{grid-template-columns:1fr}.ki-kpis{margin-left:0}}
 .ki-desk{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:1rem;display:flex;flex-direction:column;gap:.6rem}
 .ki-desk.off .ki-scene,.ki-desk.off .ki-stats{opacity:.5;filter:grayscale(.8)}
@@ -4091,7 +4090,7 @@ function deleteTeamMember(id) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// KI-BÜRO – vier KI-Mitarbeiter (Server: auftraege/ki.php, Logik: auftraege/inc/ki.php)
+// KI-BÜRO – fünf KI-Mitarbeiter (Server: auftraege/ki.php, Logik: auftraege/inc/ki.php)
 // ═══════════════════════════════════════════════════════════════
 const KI_API = 'auftraege/ki.php';
 let KI = null;            // letzter Stand vom Server
@@ -4103,12 +4102,15 @@ const KI_DESKS = {
   mail:   { icon: '✉️', name: 'Postfach', sub: 'liest &amp; beantwortet Mails', shirt: '#8B2BE2', hair: '#3b2a1a', screen: '#7c3aed', scr: 'lines' },
   social: { icon: '📱', name: 'TikTok &amp; Instagram', sub: 'bereitet Posts vor', shirt: '#ec4899', hair: '#111', screen: '#db2777', scr: 'play' },
   ideas:  { icon: '💡', name: 'Ideen', sub: 'neue Produkte für deine Maschinen', shirt: '#f59e0b', hair: '#7c4a1e', screen: '#b45309', scr: 'bulb' },
-  offers: { icon: '🧾', name: 'Angebote', sub: 'Produkte raussuchen, Angebot vorbereiten', shirt: '#059669', hair: '#5b3a29', screen: '#047857', scr: 'doc' }
+  offers: { icon: '🧾', name: 'Angebote', sub: 'Produkte raussuchen, Angebot vorbereiten', shirt: '#059669', hair: '#5b3a29', screen: '#047857', scr: 'doc' },
+  newsletter: { icon: '📰', name: 'Newsletter', sub: 'schreibt jede Woche einen Newsletter', shirt: '#2563eb', hair: '#a16207', screen: '#1d4ed8', scr: 'mailenv' }
 };
+const KI_ICON = { mail: '✉️', offers: '🧾', social: '📱', ideas: '💡', newsletter: '📰' };
 const KI_SCR = {
   lines: '<rect x="70" y="30" width="40" height="3" fill="#fff" opacity=".8"/><rect x="70" y="37" width="48" height="3" fill="#fff" opacity=".6"/><rect x="70" y="44" width="34" height="3" fill="#fff" opacity=".6"/><rect x="70" y="51" width="44" height="3" fill="#fff" opacity=".5"/>',
   play: '<polygon points="88,34 88,52 103,43" fill="#fff"/>',
   bulb: '<circle cx="95" cy="40" r="9" fill="#fde68a"/><rect x="91" y="49" width="8" height="5" fill="#fff"/>',
+  mailenv: '<rect x="78" y="31" width="34" height="23" rx="2" fill="#fff"/><polyline points="78,32 95,45 112,32" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>',
   doc: '<rect x="80" y="28" width="30" height="30" rx="2" fill="#fff"/><rect x="84" y="33" width="18" height="2.5" fill="#8B2BE2"/><rect x="84" y="39" width="22" height="2" fill="#bbb"/><rect x="84" y="44" width="20" height="2" fill="#bbb"/><rect x="84" y="50" width="12" height="3" fill="#059669"/>'
 };
 function kiEsc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -4170,7 +4172,7 @@ function kiRender() {
   const msw = document.getElementById('kiMasterSw');
   msw.classList.toggle('on', s.master); msw.setAttribute('aria-checked', s.master ? 'true' : 'false');
   document.getElementById('kiMasterTitle').textContent = s.master ? 'KI-Büro ist eingeschaltet' : 'KI-Büro ist ausgeschaltet';
-  document.getElementById('kiKpiOn').textContent = s.master ? `${areasOn}/4` : '0/4';
+  document.getElementById('kiKpiOn').textContent = s.master ? `${areasOn}/${Object.keys(KI_DESKS).length}` : '0/' + Object.keys(KI_DESKS).length;
   document.getElementById('kiKpiWait').textContent = waiting;
   document.getElementById('kiKpiToday').textContent = today;
   const navB = document.getElementById('navBadgeKi');
@@ -4190,12 +4192,14 @@ function kiRender() {
       : (x.last ? kiTime(x.last.at) + ' · ' + x.last.text : 'wartet auf Arbeit');
     const stats = a === 'mail' ? [[KI.mail_unread, 'ungelesen'], [x.waiting, 'Entwürfe'], [x.sent_today, 'heute gesendet']]
       : a === 'offers' ? [[x.waiting, 'warten'], [x.price_check, 'Preis prüfen'], [x.week, 'diese Woche']]
+      : a === 'newsletter' ? [[x.waiting, 'Entwürfe'], [x.sent_today, 'heute übernommen'], [x.week, 'diese Woche']]
       : [[x.waiting, a === 'social' ? 'Posts fertig' : 'neue Ideen'], [x.saved, 'gemerkt'], [x.week, 'diese Woche']];
     let opt = '';
     if (a === 'mail') opt = `<button class="ki-link" onclick="kiComposeDialog()" ${on ? '' : 'disabled'}>✍️ Mail schreiben lassen</button>
       <span class="swl" title="Antworten ohne Prüfung sofort senden">Auto-Senden <button class="ki-sw sm ${s.areas.mail.auto ? 'on' : ''}" role="switch" aria-checked="${s.areas.mail.auto}" aria-label="Antworten automatisch senden" onclick="kiToggleAuto('mail')"></button></span>`;
     else if (a === 'offers') opt = `<span>Angebote automatisch senden</span><span class="swl">${s.areas.offers.auto ? 'AN' : 'AUS'} <button class="ki-sw sm ${s.areas.offers.auto ? 'on' : ''}" role="switch" aria-checked="${s.areas.offers.auto}" aria-label="Angebote automatisch senden" onclick="kiToggleAuto('offers')"></button></span>`;
     else if (a === 'social') opt = '<span class="ki-tag">nur vorbereiten – du postest selbst</span>';
+    else if (a === 'newsletter') opt = '<span class="ki-tag">einmal pro Woche – verschickt wird nur von dir</span>';
     else opt = '<span>einmal am Tag neue Vorschläge</span>';
     return `<div class="ki-desk ${on ? '' : 'off'} ${on && KI.running ? 'busy' : ''}">
       <div class="ki-desk-head"><div><b>${d.icon} ${d.name}</b><small>${d.sub}</small></div>
@@ -4208,7 +4212,7 @@ function kiRender() {
   // Freigabe-Liste
   const cnt = document.getElementById('kiWaitCnt');
   cnt.hidden = !waiting; cnt.textContent = waiting;
-  const groups = [['all', 'Alle'], ['mail', '✉️'], ['offers', '🧾'], ['social', '📱'], ['ideas', '💡']];
+  const groups = [['all', 'Alle'], ['mail', '✉️'], ['offers', '🧾'], ['social', '📱'], ['ideas', '💡'], ['newsletter', '📰']];
   document.getElementById('kiFilter').innerHTML = groups.map(([k, l]) => {
     const n = k === 'all' ? waiting : KI.items.filter(i => i.area === k).length;
     return `<button class="${kiFilter === k ? 'on' : ''}" onclick="kiFilter='${k}';kiRender()">${l} ${n}</button>`;
@@ -4233,7 +4237,7 @@ function kiRender() {
 
 function kiItemHtml(i) {
   const d = i.data || {}, open = kiOpenItems.has(i.id);
-  const icon = { mail: '✉️', offers: '🧾', social: '📱', ideas: '💡' }[i.area];
+  const icon = KI_ICON[i.area];
   const send = i.area === 'mail' || i.area === 'offers';
   let warn = '';
   if (i.flag === 'price_check') {
@@ -4242,8 +4246,11 @@ function kiItemHtml(i) {
   }
   let sub = kiEsc(i.summary);
   if (i.area === 'offers') sub = `${(d.lines || []).length} Positionen · gesamt <b>${kiKr(d.total)}</b> inkl. Moms · an ${kiEsc(d.email || '– keine E-Mail –')}${i.summary ? '<br>' + kiEsc(i.summary) : ''}`;
+  if (i.area === 'newsletter') sub = `„${kiEsc(d.de?.subject)}“<br>${kiEsc(i.summary)}`;
   if (i.area === 'mail') sub = `An ${kiEsc(d.to)} · „${kiEsc(d.subject)}“<br>${kiEsc(i.summary)}`;
-  const acts = send
+  const acts = i.area === 'newsletter'
+    ? `<button class="ok" onclick="event.stopPropagation();kiSend(${i.id},this)">📰 In Newsletter übernehmen</button>`
+    : send
     ? `<button class="ok" onclick="event.stopPropagation();kiSend(${i.id},this)">✅ ${i.status === 'error' ? 'Erneut senden' : 'Senden'}</button><button onclick="event.stopPropagation();kiEditDialog(${i.id})">✏️ Ändern</button>`
     : `<button class="ok" onclick="event.stopPropagation();kiDecide(${i.id},'saved')">⭐ Merken</button>`;
   return `<div class="ki-item ${i.status === 'error' ? 'err' : ''} ${open ? 'open' : ''}" id="kiItem${i.id}">
@@ -4271,6 +4278,10 @@ function kiDetailHtml(i) {
       + (d.open_questions ? `<div class="lbl">Unklar / angenommen</div><div class="box" style="color:var(--orange)">${kiEsc(d.open_questions)}</div>` : '')
       + `<div class="lbl">Anfrage (${d.source === 'shop' ? 'Webshop' : 'Mail'})</div><div class="box" style="color:var(--text-muted)">${kiEsc(d.request)}</div>`
       + `<p class="ki-note">„Senden“ legt im Auftragsprogramm einen Auftrag „Angefragt“ mit diesen Positionen an und schickt dem Kunden das Angebot mit Link zum Unterschreiben – wie „Angebot zum Unterschreiben senden“.</p>`;
+  }
+  if (i.area === 'newsletter') {
+    return [['da', 'Dänisch'], ['de', 'Deutsch'], ['en', 'Englisch']].map(([l, n]) => d[l] ? `<div class="lbl">${n} · Betreff: ${kiEsc(d[l].subject)}</div><div class="box">${kiEsc(d[l].body)}</div>` : '').join('')
+      + `<p class="ki-note">„In Newsletter übernehmen“ legt ihn als <b>Entwurf</b> im Menü „Newsletter“ an. Dort kannst du ihn ändern, dir eine Testmail schicken und den Versand starten – automatisch verschickt wird nichts.</p>`;
   }
   if (i.area === 'social') {
     return `<div class="lbl">${kiEsc((d.platforms || []).join(' + '))} · ${kiEsc(d.format)} · Vorschlag: ${kiEsc(d.best_time)}</div>
@@ -4314,7 +4325,7 @@ function kiToggleAuto(a) {
 async function kiSend(id, btn) {
   btn.disabled = true; btn.textContent = '⏳ sendet …';
   const r = await kiApi('send', { id });
-  if (r.ok) toast(r.nr ? `Angebot ${r.nr} gesendet ✅` : 'Gesendet ✅');
+  if (r.ok) toast(r.nr ? `Angebot ${r.nr} gesendet ✅` : r.nl_id ? 'Als Entwurf unter „Newsletter“ angelegt ✅' : 'Gesendet ✅');
   else toast('⚠ ' + (r.error || 'Senden fehlgeschlagen'));
   kiLoad(false);
 }
