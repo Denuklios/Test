@@ -23,10 +23,18 @@ function wf_imap_cfg(): ?array
 {
     $raw = wf_db()->query("SELECT value FROM meta WHERE key = 'imap'")->fetchColumn();
     $c = $raw ? json_decode((string)$raw, true) : null;
+    $smtp = wf_smtp_cfg() ?? [];
+    if ((!is_array($c) || empty($c['host'])) && !empty($smtp['host'])) {
+        // Kein Postfach eingetragen, aber Versand läuft übers Postfach: gleichen Zugang nehmen
+        // (one.com: send.one.com → imap.one.com, sonst smtp./mail./send. → imap.)
+        $imapHost = preg_replace('/^(smtp|send|mail|smtpout|out)\./i', 'imap.', (string)$smtp['host']);
+        if ($imapHost !== $smtp['host'] || str_starts_with((string)$smtp['host'], 'imap.')) {
+            $c = ['host' => $imapHost, 'auto' => true];
+        }
+    }
     if (!is_array($c) || empty($c['host'])) {
         return null;
     }
-    $smtp = wf_smtp_cfg() ?? [];
     $c['user'] = (string)($c['user'] ?? '') !== '' ? (string)$c['user'] : (string)($smtp['user'] ?? '');
     $c['pass'] = (string)($c['pass'] ?? '') !== '' ? (string)$c['pass'] : (string)($smtp['pass'] ?? '');
     $c['port'] = (int)($c['port'] ?? 993) ?: 993;
