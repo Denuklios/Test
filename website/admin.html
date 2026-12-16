@@ -858,7 +858,12 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
 .ki-group:not([open])>summary::after{transform:rotate(-90deg)}
 .ki-group>summary .n{background:var(--purple);color:#fff;border-radius:99px;padding:0 .5rem;font-size:.75rem}
 .ki-group[open]>summary{margin-bottom:.5rem}
+.ki-group.ki-new>summary{animation:kiNewBlink 1.1s ease-in-out infinite}
+@keyframes kiNewBlink{50%{border-color:var(--purple);box-shadow:0 0 0 4px rgba(139,43,226,.3)}}
+.ki-newtag{background:#ef4444;color:#fff;border-radius:99px;padding:0 .45rem;font-size:.7rem;font-weight:700}
+@media (prefers-reduced-motion: reduce){.ki-group.ki-new>summary{animation:none;border-color:var(--purple)}}
 @media (max-width:640px){.ki-item-top{flex-wrap:wrap}.ki-acts{width:100%;justify-content:flex-start;padding-left:calc(38px + .8rem)}}
+.ki-group .ki-item-top{flex-wrap:wrap}.ki-group .ki-acts{width:100%;justify-content:flex-start;padding-left:calc(38px + .8rem)}
 .ki-detail{display:none;border-top:1px solid var(--border);padding:.75rem .9rem;font-size:.84rem;color:var(--text-white)}
 .ki-item.open .ki-detail{display:block}
 .ki-detail .lbl{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);margin:.5rem 0 .15rem}
@@ -4120,9 +4125,9 @@ let kiOfficeLast = '';
 const kiGroupOpen = {};   // auf-/zugeklappte Ergebnis-Listen unter den Mitarbeitern
 const KI_DESKS = {
   mail:   { icon: '✉️', name: 'Postfach', sub: 'liest &amp; beantwortet Mails', shirt: '#8B2BE2', hair: '#3b2a1a', hair3d: '#3a2a22', skin3d: '#e9b896', screen: '#7c3aed', scr: 'lines', act: 'type' },
-  social: { icon: '📱', name: 'TikTok &amp; Instagram', sub: 'bereitet Posts vor', shirt: '#ec4899', hair: '#111', hair3d: '#1c1a1f', skin3d: '#c98e6a', screen: '#db2777', scr: 'play', act: 'write' },
+  social: { icon: '📱', name: 'TikTok &amp; Instagram', sub: 'bereitet Posts vor', shirt: '#ec4899', hair: '#111', hair3d: '#1c1a1f', skin3d: '#c98e6a', style3d: 'long', screen: '#db2777', scr: 'play', act: 'write' },
   ideas:  { icon: '💡', name: 'Ideen', sub: 'neue Produkte für deine Maschinen', shirt: '#f59e0b', hair: '#7c4a1e', hair3d: '#7a4a22', skin3d: '#f1c7a5', screen: '#b45309', scr: 'bulb', act: 'write' },
-  offers: { icon: '🧾', name: 'Angebote', sub: 'Produkte raussuchen, Angebot vorbereiten', shirt: '#059669', hair: '#5b3a29', hair3d: '#2a211d', skin3d: '#8d5b3f', screen: '#047857', scr: 'doc', act: 'type' },
+  offers: { icon: '🧾', name: 'Angebote', sub: 'Produkte raussuchen, Angebot vorbereiten', shirt: '#059669', hair: '#5b3a29', hair3d: '#5a3420', skin3d: '#e2ad8a', style3d: 'ponytail', screen: '#047857', scr: 'doc', act: 'type' },
   newsletter: { icon: '📰', name: 'Newsletter', sub: 'schreibt jede Woche einen Newsletter', shirt: '#2563eb', hair: '#a16207', hair3d: '#b98a45', skin3d: '#efc3a0', screen: '#1d4ed8', scr: 'mailenv', act: 'type' }
 };
 const KI_ICON = { mail: '✉️', offers: '🧾', social: '📱', ideas: '💡', newsletter: '📰' };
@@ -4140,22 +4145,25 @@ const KI_LOG_NAME = { mail: 'Postfach', social: 'TikTok &amp; Instagram', ideas:
 // 3D-Mitarbeiter (Three.js, website/ki3d/ki3d.js). Ohne WebGL bleibt die einfache Zeichnung stehen.
 let kiThreeOk = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
 let kiThreeMod = null;
-const kiAgents3d = [];
-function kiDispose3d() { while (kiAgents3d.length) { try { kiAgents3d.pop().dispose(); } catch (e) {} } }
+const kiAgents3d = {};   // je Bereich: { el, ag } – bleibt beim Neuzeichnen erhalten, damit die Figuren nicht neu starten
 async function kiMount3d() {
   if (!kiThreeOk) return;
   try { kiThreeMod = kiThreeMod || await import('./ki3d/ki3d.js'); }
   catch (e) { kiThreeOk = false; document.querySelectorAll('.ki-scene.ki-3d-on').forEach(x => x.classList.remove('ki-3d-on')); return; }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelectorAll('#kiOffice .ki-3d').forEach((el, i) => {
-    if (el.dataset.mounted) return;
-    const a = el.dataset.a, d = KI_DESKS[a];
+    const a = el.dataset.a, d = KI_DESKS[a], on = el.dataset.on === '1';
+    const old = kiAgents3d[a];
+    if (old) {
+      if (old.el !== el) el.replaceWith(old.el);
+      if (on && !still) old.ag.start(); else old.ag.stop();
+      return;
+    }
     try {
-      el.dataset.mounted = '1';
-      const ag = kiThreeMod.createAgentScene(el, { color: d.shirt, screen: a, seed: 11 + i * 7, hair: d.hair3d, skin: d.skin3d,
+      const ag = kiThreeMod.createAgentScene(el, { color: d.shirt, screen: a, seed: 11 + i * 7, hair: d.hair3d, skin: d.skin3d, hairStyle: d.style3d,
         fps: 30, view: 0.8, lookY: 0.84, pixelRatio: Math.min(1.5, window.devicePixelRatio || 1), coffeeAt: 6 + i * 5 });
-      if (el.dataset.on === '1' && !still) ag.start();
-      kiAgents3d.push(ag);
+      if (on && !still) ag.start();
+      kiAgents3d[a] = { el, ag };
     } catch (e) { kiThreeOk = false; el.closest('.ki-scene').classList.remove('ki-3d-on'); }
   });
 }
@@ -4290,7 +4298,7 @@ function kiRender() {
   }).join('');
   // nur neu zeichnen, wenn sich etwas geändert hat – sonst springen die Animationen bei jeder Aktualisierung
   const officeEl = document.getElementById('kiOffice');
-  if (kiOfficeLast !== officeHtml) { kiDispose3d(); officeEl.innerHTML = officeHtml; kiOfficeLast = officeHtml; kiMount3d(); }
+  if (kiOfficeLast !== officeHtml) { officeEl.innerHTML = officeHtml; kiOfficeLast = officeHtml; kiMount3d(); }
 
   document.getElementById('kiLog').innerHTML = KI.log.length ? KI.log.slice(0, 14).map(l => `<div><time>${kiTime(l.at)}</time><span><b>${KI_LOG_NAME[l.area] || 'KI-Büro'}:</b> ${kiEsc(l.text)}</span></div>`).join('') : '<div>Noch nichts passiert.</div>';
   document.getElementById('kiLastRun').textContent = KI.last_run ? 'Letzter Durchlauf: ' + new Date(KI.last_run.replace(' ', 'T')).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : 'Noch kein Durchlauf.';
@@ -4306,11 +4314,23 @@ function kiRender() {
 }
 
 // Ergebnisse eines Mitarbeiters direkt unter seinem Schreibtisch (zum Einklappen)
+function kiSeen() { try { return JSON.parse(localStorage.getItem('kiSeen') || '{}'); } catch (e) { return {}; } }
+function kiGroupToggle(el, key) {
+  kiGroupOpen[key] = el.open;
+  if (el.open) {
+    const seen = kiSeen(); seen[key] = Math.max(seen[key] || 0, +el.dataset.max || 0);
+    try { localStorage.setItem('kiSeen', JSON.stringify(seen)); } catch (e) {}
+    el.classList.remove('ki-new'); el.querySelector('.ki-newtag')?.remove();
+  }
+}
 function kiDeskResults(a) {
   const items = KI.items.filter(i => i.area === a), saved = KI.saved.filter(i => i.area === a);
   const grp = (key, title, list, html, empty) => {
-    const open = kiGroupOpen[key] ?? list.length > 0;
-    return `<details class="ki-group" ${open ? 'open' : ''} ontoggle="kiGroupOpen['${key}']=this.open"><summary>${title} <span class="n">${list.length}</span></summary>${list.length ? list.map(html).join('') : `<div class="ki-empty">${empty}</div>`}</details>`;
+    // immer eingeklappt; Neues blinkt, bis die Liste einmal aufgeklappt wurde
+    const open = !!kiGroupOpen[key];
+    const maxId = list.reduce((m, i) => Math.max(m, +i.id || 0), 0);
+    const fresh = !open && maxId > (kiSeen()[key] || 0);
+    return `<details class="ki-group ${fresh ? 'ki-new' : ''}" ${open ? 'open' : ''} data-max="${maxId}" ontoggle="kiGroupToggle(this,'${key}')"><summary>${title} <span class="n">${list.length}</span>${fresh ? '<span class="ki-newtag">neu</span>' : ''}</summary>${list.length ? list.map(html).join('') : `<div class="ki-empty">${empty}</div>`}</details>`;
   };
   const label = { mail: 'Antworten zum Freigeben', offers: 'Angebote zum Freigeben', social: 'Fertige Posts', ideas: 'Neue Ideen', newsletter: 'Newsletter-Entwürfe' }[a];
   let out = grp(a, label, items, kiItemHtml, KI.settings.master ? 'Gerade nichts – alles erledigt.' : 'Hauptschalter ist aus.');

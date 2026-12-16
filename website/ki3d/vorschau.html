@@ -38,12 +38,12 @@
   const q = new URLSearchParams(location.search);
   const color = q.get('c') ? '#' + q.get('c') : '#8B2BE2';
   document.querySelector('.dot').style.background = color;
-  const names = { '8b2be2': '📧 Mail-Mitarbeiter', 'ec4899': '📱 Social-Mitarbeiter', 'f59e0b': '💡 Ideen-Mitarbeiter', '059669': '💶 Angebots-Mitarbeiter', '2563eb': '📰 Newsletter-Mitarbeiter' };
+  const names = { '8b2be2': '📧 Mail-Mitarbeiter', 'ec4899': '📱 Social-Mitarbeiterin', 'f59e0b': '💡 Ideen-Mitarbeiter', '059669': '💶 Angebots-Mitarbeiterin', '2563eb': '📰 Newsletter-Mitarbeiter' };
   const key = color.slice(1).toLowerCase();
   if (names[key]) document.querySelector('.head').lastChild.textContent = names[key];
   document.querySelectorAll('.farben a').forEach(a => { if (a.getAttribute('href').slice(3).toLowerCase() === key) a.classList.add('on'); });
   const screens = { '8b2be2': 'mail', 'ec4899': 'social', 'f59e0b': 'ideas', '059669': 'offers', '2563eb': 'newsletter' };
-  const agent = createAgentScene(document.getElementById('scene'), { color, screen: screens[key] || 'mail', coffeeAt: q.has('kaffee') ? 1 : undefined, capture: q.has('capture'), pixelRatio: q.has('capture') ? 2 : undefined });
+  const agent = createAgentScene(document.getElementById('scene'), { color, screen: screens[key] || 'mail', hairStyle: { ec4899: 'long', '059669': 'ponytail' }[key], hair: { ec4899: '#1c1a1f', '059669': '#5a3420' }[key], skin: { ec4899: '#c98e6a', '059669': '#e2ad8a' }[key], coffeeAt: q.has('kaffee') ? 1 : undefined, capture: q.has('capture'), pixelRatio: q.has('capture') ? 2 : undefined });
   window.ki3d = agent;
   if (!q.has('capture')) agent.start();
   window.ki3dReady = true;

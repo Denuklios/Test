@@ -155,7 +155,8 @@ export function createAgentScene(container, opts = {}) {
   // Oberkörper
   const torso = new THREE.Group(); torso.position.set(0, 0.55, 0.1); scene.add(torso);
   const body = add(new THREE.CapsuleGeometry(0.14, 0.26, 8, 18), mat.shirt, 0, 0.24, 0, torso);
-  body.scale.set(1.22, 1, 0.78);
+  const fem = o.hairStyle === 'long' || o.hairStyle === 'ponytail';
+  body.scale.set(fem ? 1.08 : 1.22, 1, fem ? 0.76 : 0.78);
   add(new THREE.SphereGeometry(0.06, 14, 10), mat.shirtDark, 0, 0.45, 0.01, torso).scale.set(1.6, 0.5, 1.2); // Kragen
   const neck = add(new THREE.CylinderGeometry(0.042, 0.048, 0.08, 14), mat.skin, 0, 0.5, 0, torso);
   const head = new THREE.Group(); head.position.set(0, 0.6, -0.005); torso.add(head);
@@ -163,11 +164,19 @@ export function createAgentScene(container, opts = {}) {
   const hairCap = add(new THREE.SphereGeometry(0.107, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.58), mat.hair, 0, 0.012, 0.012, head);
   hairCap.rotation.x = 0.55; hairCap.scale.set(0.95, 1.05, 1);
   add(new THREE.SphereGeometry(0.06, 14, 10), mat.hair, 0, -0.035, 0.065, head).scale.set(1.3, 0.9, 0.6); // Nacken-Haare
+  if (o.hairStyle === 'long') { // lange, offene Haare über den Rücken
+    add(new THREE.CapsuleGeometry(0.08, 0.13, 6, 14), mat.hair, 0, -0.1, 0.045, head).scale.set(1.25, 1, 0.55);
+    for (const s of [-1, 1]) add(new THREE.CapsuleGeometry(0.03, 0.1, 4, 8), mat.hair, s * 0.085, -0.06, 0.0, head);
+  } else if (o.hairStyle === 'ponytail') { // Pferdeschwanz
+    add(new THREE.SphereGeometry(0.038, 12, 10), mat.hair, 0, 0.03, 0.105, head);
+    const tail = add(new THREE.CapsuleGeometry(0.032, 0.12, 4, 10), mat.hair, 0, -0.05, 0.135, head); tail.rotation.x = 0.35;
+  }
   for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.022, 10, 8), mat.skin, s * 0.093, -0.005, 0.005, head).scale.set(0.5, 1, 0.8);
   add(new THREE.SphereGeometry(0.014, 8, 6), mat.skin, 0, -0.01, -0.1, head); // Nase
 
-  const shoulderL = new THREE.Object3D(); shoulderL.position.set(-0.17, 0.4, 0.0); torso.add(shoulderL);
-  const shoulderR = new THREE.Object3D(); shoulderR.position.set(0.17, 0.4, 0.0); torso.add(shoulderR);
+  const sw = fem ? 0.155 : 0.17;
+  const shoulderL = new THREE.Object3D(); shoulderL.position.set(-sw, 0.4, 0.0); torso.add(shoulderL);
+  const shoulderR = new THREE.Object3D(); shoulderR.position.set(sw, 0.4, 0.0); torso.add(shoulderR);
   for (const s of [shoulderL, shoulderR]) add(new THREE.SphereGeometry(0.055, 16, 12), mat.shirt, 0, 0, 0, s);
 
   const UA = 0.27, FA = 0.25;
