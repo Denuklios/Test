@@ -75,7 +75,7 @@ function wf_ki_meta_set(PDO $db, string $k, string $v): void
 function wf_ki_settings(PDO $db): array
 {
     $d = ['master' => false, 'model' => 'claude-haiku-5-5', 'daily_limit' => 80,
-        'areas' => ['mail' => ['on' => true, 'auto' => false], 'social' => ['on' => true], 'ideas' => ['on' => true], 'offers' => ['on' => true, 'auto' => false], 'newsletter' => ['on' => true]]];
+        'areas' => ['mail' => ['on' => true, 'auto' => false], 'social' => ['on' => true], 'ideas' => ['on' => true], 'offers' => ['on' => true, 'auto' => false], 'newsletter' => ['on' => true, 'auto' => false]]];
     $s = json_decode((string)wf_ki_meta($db, 'ki_settings', '{}'), true) ?: [];
     $out = $d;
     $out['master'] = (bool)($s['master'] ?? false);
@@ -701,8 +701,11 @@ function wf_ki_try_send(PDO $db, int $id, array $user): array
             $db->prepare('UPDATE ki_items SET order_id = ? WHERE id = ?')->execute([$extra['order_id'], $id]);
             wf_ki_log($db, 'offers', 'Angebot ' . $extra['nr'] . ' an ' . $it['data']['email'] . ' gesendet' . (str_starts_with((string)$user['name'], 'KI') ? ' (automatisch)' : ' ✅'));
         } elseif ($it['area'] === 'newsletter') {
-            $extra = ['nl_id' => wf_ki_newsletter_to_site($it, $user)];
-            wf_ki_log($db, 'newsletter', 'Newsletter „' . $it['title'] . '“ als Entwurf in den Newsletter-Bereich übernommen ✅');
+            $auto = str_starts_with((string)$user['name'], 'KI');
+            $extra = wf_ki_newsletter_to_site($it, $user, $auto);
+            wf_ki_log($db, 'newsletter', 'Newsletter „' . $it['title'] . '“ ' . ($auto
+                ? 'automatisch geplant: geht am ' . date('d.m. \u\m H:i', strtotime($extra['send_at'])) . ' an alle Abonnenten (bis dahin unter „Newsletter“ änder- oder stoppbar)'
+                : 'als Entwurf in den Newsletter-Bereich übernommen ✅'));
         } else {
             return wf_ki_decide($db, $id, 'saved', $user);
         }
@@ -876,13 +879,16 @@ function wf_ki_newsletter_run(PDO $db): bool
         . ($ideas ? "\n\nVon Robert gemerkte Produktideen:\n" . implode(', ', $ideas) : '')
         . "\n\nFrühere Newsletter-Themen (nicht wiederholen):\n" . wf_ki_recent_titles($db, 'newsletter')
         . "\n\nSchreibe den Newsletter für die kommende Woche.", $schema, 6000);
-    wf_ki_add($db, 'newsletter', 'newsletter', (string)$r['title_de'], (string)$r['idea_de'], $r);
+    $id = wf_ki_add($db, 'newsletter', 'newsletter', (string)$r['title_de'], (string)$r['idea_de'], $r);
     wf_ki_log($db, 'newsletter', 'Newsletter-Entwurf „' . $r['title_de'] . '“ geschrieben');
+    if (wf_ki_settings($db)['areas']['newsletter']['auto']) {
+        wf_ki_try_send($db, $id, ['id' => 0, 'name' => 'KI (automatisch)']);
+    }
     return true;
 }
 
 /** Entwurf in den Newsletter-Bereich der Webseite übernehmen (Status Entwurf – verschickt wird dort von Hand). */
-function wf_ki_newsletter_to_site(array $it, array $user): int
+function wf_ki_newsletter_to_site(array $it, array $user, bool $schedule = false): array
 {
     require_once __DIR__ . '/events.php';
     $site = wf_events_site_db();
@@ -891,15 +897,17 @@ function wf_ki_newsletter_to_site(array $it, array $user): int
     }
     $d = $it['data'];
     $now = date('Y-m-d H:i:s');
+    // Automatik: 48 Stunden Vorlauf (wie bei vorbereiteten Newslettern), damit Zeit zum Prüfen oder Stoppen bleibt
+    $sendAt = $schedule ? date('Y-m-d H:i:s', time() + 48 * 3600) : null;
     try {
         $site->prepare("INSERT INTO newsletters (title, subject_de, subject_da, subject_en, body_de, body_da, body_en, status, send_at, created_by, created_at, updated_at)
-            VALUES (?,?,?,?,?,?,?,'draft',NULL,?,?,?)")->execute([mb_substr((string)$it['title'], 0, 190),
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")->execute([mb_substr((string)$it['title'], 0, 190),
             mb_substr((string)($d['de']['subject'] ?? ''), 0, 255), mb_substr((string)($d['da']['subject'] ?? ''), 0, 255), mb_substr((string)($d['en']['subject'] ?? ''), 0, 255),
-            (string)($d['de']['body'] ?? ''), (string)($d['da']['body'] ?? ''), (string)($d['en']['body'] ?? ''), 'KI-Büro', $now, $now]);
+            (string)($d['de']['body'] ?? ''), (string)($d['da']['body'] ?? ''), (string)($d['en']['body'] ?? ''), $schedule ? 'scheduled' : 'draft', $sendAt, 'KI-Büro', $now, $now]);
     } catch (Throwable $e) {
         throw new RuntimeException('Newsletter konnte nicht übernommen werden: ' . (str_contains($e->getMessage(), "doesn't exist") ? 'Den Newsletter-Bereich der Webseite einmal öffnen, dann erneut versuchen.' : $e->getMessage()));
     }
-    return (int)$site->lastInsertId();
+    return ['nl_id' => (int)$site->lastInsertId(), 'send_at' => $sendAt];
 }
 
 /**
