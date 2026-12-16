@@ -11,6 +11,7 @@ export function createAgentScene(container, opts = {}) {
     pants: '#2f3446', seed: 7, pixelRatio: Math.min(2, window.devicePixelRatio || 1) },
     Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined)));
   const accent = new THREE.Color(o.color);
+  const hex = '#' + accent.getHexString();
   const rand = rng(o.seed);
 
   const W = container.clientWidth || 320, H = container.clientHeight || 220;
@@ -27,7 +28,7 @@ export function createAgentScene(container, opts = {}) {
 
   const scene = new THREE.Scene();
   const view = o.view || 0.98, aspect = W / H;
-  const cam = new THREE.OrthographicCamera(-view * aspect, view * aspect, view, -view, 0.1, 40);
+  const cam = new THREE.OrthographicCamera(-view * aspect, view * aspect, view, -view, 1, 10);
   cam.position.set(-2.5, 2.35 + ((o.lookY ?? 0.5) - 0.5), 3.1);
   cam.lookAt(0.0, o.lookY ?? 0.5, -0.3);
 
@@ -65,6 +66,11 @@ export function createAgentScene(container, opts = {}) {
   add(rbox(2.24, 0.02, 1.94, 0.01), mat.floor, 0.05, 0.0, -0.25, scene, false).receiveShadow = true;
 
   // Schreibtisch
+  const theme = o.screen || 'mail';
+  const TH = { mail: { desk: '#fbfaf8', wall: '#e9ddfb', rug: '#ddccf7' }, social: { desk: '#34353d', wall: '#fbd6e6', rug: '#f7bcd4' },
+    ideas: { desk: '#c99a6b', wall: '#fbe9c2', rug: '#f4d48c' }, offers: { desk: '#e6e8ec', wall: '#d3eee2', rug: '#b2dcc8' },
+    newsletter: { desk: '#e2c89f', wall: '#d9e4fb', rug: '#bccdf3' } }[theme] || {};
+  if (TH.desk) mat.desk.color.set(TH.desk);
   const deskY = 0.73, deskZ = -0.56;
   add(rbox(1.36, 0.04, 0.72, 0.012), mat.desk, 0.05, deskY, deskZ);
   for (const [x, z] of [[-0.58, -0.25], [0.68, -0.25], [-0.58, -0.87], [0.68, -0.87]]) {
@@ -82,8 +88,8 @@ export function createAgentScene(container, opts = {}) {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 300;
   const ctx = cv.getContext('2d');
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.363), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-  screen.position.z = 0.0135; monitor.add(screen);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.363), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+  screen.position.z = 0.016; screen.castShadow = false; monitor.add(screen); // Abstand + Offset: kein Flackern auf Handys (16-Bit-Tiefenpuffer)
   // Rückseite (zur Kamera hin sieht man von schräg hinten die Front – Monitor schaut zum Mitarbeiter)
 
   // Tastatur + Maus
@@ -104,7 +110,8 @@ export function createAgentScene(container, opts = {}) {
   // Tasse als Gruppe – der Mitarbeiter nimmt sie zwischendurch in die Hand und trinkt
   const mugHome = new THREE.Vector3(-0.44, deskY + 0.065, -0.27);
   const mugG = new THREE.Group(); mugG.position.copy(mugHome); scene.add(mugG);
-  add(new THREE.CylinderGeometry(0.035, 0.032, 0.09, 24), mat.accent, 0, 0, 0, mugG);
+  add(new THREE.CylinderGeometry(0.035, 0.032, 0.09, 24, 1, true), new THREE.MeshStandardMaterial({ color: accent, roughness: 0.45, side: THREE.DoubleSide }), 0, 0, 0, mugG);
+  add(new THREE.CircleGeometry(0.032, 20), mat.accent, 0, -0.045, 0, mugG, false).rotation.x = Math.PI / 2;
   add(new THREE.CircleGeometry(0.03, 20), M('#5a3a22', 0.3), 0, 0.04, 0, mugG, false).rotation.x = -Math.PI / 2; // Kaffee
   const handle = add(new THREE.TorusGeometry(0.022, 0.007, 8, 16), mat.accent, -0.035, 0, 0, mugG);
   handle.rotation.y = Math.PI / 2;
@@ -131,6 +138,110 @@ export function createAgentScene(container, opts = {}) {
     const arm = add(rbox(0.25, 0.025, 0.04, 0.01), mat.plastic, Math.cos(a) * 0.12, 0.085, Math.sin(a) * 0.12, chair);
     arm.rotation.y = -a;
     add(new THREE.SphereGeometry(0.025, 12, 8), mat.dark, Math.cos(a) * 0.24, 0.03, Math.sin(a) * 0.24, chair);
+  }
+
+  // ---------- Einrichtung: jeder Platz sieht anders aus ----------
+  const tickers = [];
+  function picTex(kind) {
+    const c = document.createElement('canvas'); c.width = 160; c.height = 120; const g = c.getContext('2d');
+    const fill = (col, x = 0, y = 0, w = 160, h = 120) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    const circ = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+    if (kind === 'landscape') { const gr = g.createLinearGradient(0, 0, 0, 120); gr.addColorStop(0, '#9ed4f5'); gr.addColorStop(1, '#e9f6ff'); fill(gr);
+      circ(118, 34, 14, '#ffd166'); g.fillStyle = '#6cbf7a'; g.beginPath(); g.moveTo(0, 120); g.lineTo(0, 80); g.quadraticCurveTo(50, 40, 100, 85); g.lineTo(160, 70); g.lineTo(160, 120); g.fill();
+      g.fillStyle = '#3f9a5a'; g.beginPath(); g.moveTo(0, 120); g.quadraticCurveTo(70, 70, 160, 110); g.lineTo(160, 120); g.fill(); }
+    else if (kind === 'photo') { fill('#f2e6d8'); circ(60, 52, 18, '#c98e6a'); circ(100, 56, 16, '#e9b896'); fill('#8B2BE2', 36, 72, 48, 48); fill('#2563eb', 78, 76, 46, 44); circ(60, 40, 18, '#3a2a22'); circ(100, 46, 15, '#7a4a22'); }
+    else if (kind === 'heart') { fill('#ff7aa8'); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(80, 98); g.bezierCurveTo(20, 60, 45, 18, 80, 45); g.bezierCurveTo(115, 18, 140, 60, 80, 98); g.fill(); }
+    else if (kind === 'abstract') { fill('#fff5f9'); circ(50, 60, 34, hex); circ(108, 48, 24, '#25f4ee'); circ(110, 92, 16, '#ffd166'); }
+    else if (kind === 'bulb') { fill('#fff3c4'); circ(80, 50, 26, '#f59e0b'); fill('#9ca3af', 68, 76, 24, 14); g.strokeStyle = '#f59e0b'; g.lineWidth = 4;
+      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; g.beginPath(); g.moveTo(80 + Math.cos(a) * 34, 50 + Math.sin(a) * 34); g.lineTo(80 + Math.cos(a) * 44, 50 + Math.sin(a) * 44); g.stroke(); } }
+    else if (kind === 'cert') { fill('#fffaf0'); g.strokeStyle = '#c9a227'; g.lineWidth = 5; g.strokeRect(8, 8, 144, 104); fill('#4b5563', 40, 30, 80, 8); fill('#9ca3af', 30, 50, 100, 5); fill('#9ca3af', 40, 62, 80, 5); circ(118, 92, 12, '#c9a227'); }
+    else if (kind === 'chart') { fill('#ffffff'); [30, 50, 42, 70, 88].forEach((h, i) => fill(i === 4 ? hex : '#a7d8c4', 20 + i * 26, 104 - h, 18, h)); fill('#374151', 14, 104, 132, 2); }
+    else if (kind === 'news') { fill('#f8f5ee'); fill('#111827', 12, 10, 136, 14); fill('#9ca3af', 12, 32, 60, 50); for (let i = 0; i < 8; i++) fill('#6b7280', 80, 32 + i * 9, 68, 4); for (let i = 0; i < 3; i++) fill('#6b7280', 12, 90 + i * 9, 136, 4); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  function frame(kind, w, h, frameCol = '#2b2d35') {
+    const gF = new THREE.Group();
+    add(rbox(w + 0.035, h + 0.035, 0.022, 0.006), M(frameCol, 0.5), 0, 0, 0, gF);
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: picTex(kind), roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    pic.position.z = 0.014; gF.add(pic); return gF;
+  }
+  const onBack = (obj, x, y) => { obj.position.set(x, y, -1.175); scene.add(obj); return obj; };
+  const onRight = (obj, z, y) => { obj.position.set(1.125, y, z); obj.rotation.y = -Math.PI / 2; scene.add(obj); return obj; };
+  // Wände hinten und rechts, Teppich
+  const wallM = M(TH.wall || '#f4eefc', 0.95); wallM.emissive = new THREE.Color(TH.wall || '#f4eefc'); wallM.emissiveIntensity = 0.45;
+  add(rbox(2.24, 1.25, 0.04, 0.01), wallM, 0.05, 0.625, -1.2, scene, false);
+  add(rbox(0.04, 1.25, 1.94, 0.01), wallM, 1.15, 0.625, -0.25, scene, false);
+  add(rbox(2.24, 0.06, 0.012, 0.004), M('#ffffff', 0.6), 0.05, 0.04, -1.176, scene, false); // Fußleiste
+  add(rbox(0.012, 0.06, 1.94, 0.004), M('#ffffff', 0.6), 1.126, 0.04, -0.25, scene, false);
+  add(new THREE.CylinderGeometry(0.55, 0.55, 0.008, 40), M(TH.rug || '#e4d7f7', 1), 0.02, 0.014, 0.0, scene, false).scale.set(1, 1, 0.85);
+  // kleine Bausteine
+  function clock(z, y) {
+    const gC = new THREE.Group();
+    const face = add(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 32), mat.white, 0, 0, 0, gC); face.rotation.x = Math.PI / 2;
+    add(new THREE.TorusGeometry(0.1, 0.008, 8, 32), mat.dark, 0, 0, 0.004, gC);
+    const hm = add(new THREE.BoxGeometry(0.008, 0.06, 0.004), mat.dark, 0, 0, 0.013, gC, false);
+    const hs = add(new THREE.BoxGeometry(0.004, 0.08, 0.003), mat.accent, 0, 0, 0.016, gC, false);
+    hm.geometry.translate(0, 0.03, 0); hs.geometry.translate(0, 0.035, 0); hm.rotation.z = -2.1;
+    tickers.push(t => { hs.rotation.z = -Math.floor(t) * Math.PI / 30; });
+    return onRight(gC, z, y);
+  }
+  function shelf(z, y, colors) {
+    const gS = new THREE.Group();
+    add(rbox(0.6, 0.025, 0.16, 0.006), M('#ffffff', 0.6), 0, 0, 0, gS);
+    let x = -0.26;
+    colors.forEach((c, i) => { const h = 0.13 + (i % 3) * 0.025, w = 0.035 + (i % 2) * 0.012;
+      const b = add(rbox(w, h, 0.12, 0.004), M(c, 0.7), x + w / 2, h / 2 + 0.012, 0, gS); if (i === colors.length - 1) { b.rotation.z = -0.35; b.position.x += 0.03; } x += w + 0.006; });
+    return onRight(gS, z, y);
+  }
+  function lamp(x, z, col) {
+    add(new THREE.CylinderGeometry(0.05, 0.055, 0.015, 20), mat.dark, x, deskY + 0.028, z);
+    const a1 = add(new THREE.CylinderGeometry(0.007, 0.007, 0.26, 8), mat.metal, x, deskY + 0.15, z + 0.03); a1.rotation.x = -0.25;
+    const a2 = add(new THREE.CylinderGeometry(0.007, 0.007, 0.2, 8), mat.metal, x, deskY + 0.3, z + 0.1); a2.rotation.x = 1.1;
+    const sh = add(new THREE.ConeGeometry(0.06, 0.09, 20, 1, true), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, side: THREE.DoubleSide }), x, deskY + 0.29, z + 0.2); sh.rotation.x = -0.6;
+    add(new THREE.SphereGeometry(0.022, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff6d5' }), x, deskY + 0.265, z + 0.215, scene, false);
+  }
+  function papers(x, z, n = 5) { for (let i = 0; i < n; i++) { const pp = add(new THREE.BoxGeometry(0.2, 0.004, 0.27), mat.paper, x, deskY + 0.024 + i * 0.005, z); pp.rotation.y = (i % 2 ? 0.06 : -0.05) * (i + 1) * 0.5; } }
+  function standingFrame(x, z, kind) { const f = frame(kind, 0.1, 0.13, '#b08a5a'); f.position.set(x, deskY + 0.095, z); f.rotation.set(-0.15, -0.5, 0); scene.add(f); }
+
+  if (theme === 'mail') {
+    onBack(frame('landscape', 0.3, 0.22), -0.47, 0.98);
+    onBack(frame('photo', 0.2, 0.26, '#ffffff'), 0.62, 1.00);
+    clock(-0.55, 1.00);
+    standingFrame(0.33, -0.84, 'photo');
+    const tray = add(rbox(0.22, 0.05, 0.28, 0.006), mat.dark, 0.55, deskY + 0.045, -0.75);
+    for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.19, 0.004, 0.13), i === 1 ? mat.accent : mat.paper, 0.55, deskY + 0.06 + i * 0.006, -0.75 + (i - 1) * 0.02);
+    tray.castShadow = true;
+  } else if (theme === 'social') {
+    onBack(frame('heart', 0.22, 0.22, '#ffffff'), -0.48, 1.0);
+    onBack(frame('abstract', 0.34, 0.24, '#ffffff'), 0.62, 0.95);
+    [-0.85, -0.55, -0.25].forEach((z, i) => onRight(frame(['heart', 'abstract', 'landscape'][i], 0.14, 0.14, '#ffffff'), z, 0.92 + (i % 2) * 0.12));
+    // Ringlicht mit Handy
+    add(new THREE.CylinderGeometry(0.045, 0.05, 0.014, 20), mat.dark, 0.5, deskY + 0.027, -0.8);
+    add(new THREE.CylinderGeometry(0.008, 0.008, 0.36, 8), mat.dark, 0.5, deskY + 0.2, -0.8);
+    const ring = add(new THREE.TorusGeometry(0.1, 0.014, 10, 36), new THREE.MeshBasicMaterial({ color: '#fff4f8' }), 0.5, deskY + 0.46, -0.8, scene, false); ring.rotation.y = 0.5;
+    const phone = add(rbox(0.05, 0.1, 0.008, 0.006), mat.dark, 0.5, deskY + 0.46, -0.8); phone.rotation.y = 0.5;
+  } else if (theme === 'ideas') {
+    const cork = new THREE.Group(); add(rbox(0.46, 0.32, 0.025, 0.008), M('#b9875a', 0.95), 0, 0, 0, cork);
+    ['#fde68a', '#fbcfe8', '#bae6fd', '#bbf7d0', '#fde68a', '#fed7aa'].forEach((c, i) => { const n = add(rbox(0.085, 0.085, 0.006, 0.002), M(c, 0.8), -0.15 + (i % 3) * 0.15, 0.065 - Math.floor(i / 3) * 0.13, 0.016, cork, false); n.rotation.z = (i % 2 ? 0.08 : -0.1); });
+    onBack(cork, -0.45, 0.97);
+    onBack(frame('bulb', 0.22, 0.22, '#ffffff'), 0.66, 1.02);
+    shelf(-0.5, 0.78, ['#f59e0b', '#ef4444', '#3b82f6', '#10b981', '#8b5cf6', '#f97316']);
+    lamp(0.55, -0.85, '#f59e0b');
+    papers(0.42, -0.62, 3);
+  } else if (theme === 'offers') {
+    onBack(frame('cert', 0.26, 0.19, '#c9a227'), -0.47, 0.98);
+    onBack(frame('chart', 0.3, 0.22, '#2b2d35'), 0.62, 0.98);
+    shelf(-0.6, 0.80, ['#059669', '#059669', '#2563eb', '#6b7280', '#059669', '#f59e0b', '#6b7280']);
+    const calc = add(rbox(0.11, 0.018, 0.16, 0.008), mat.dark, 0.55, deskY + 0.03, -0.72); calc.rotation.y = -0.2;
+    const disp = add(new THREE.BoxGeometry(0.08, 0.004, 0.035), M('#a7f3d0', 0.4), 0.545, deskY + 0.04, -0.775, scene, false); disp.rotation.y = -0.2;
+    papers(0.36, -0.82, 6);
+  } else if (theme === 'newsletter') {
+    onBack(frame('news', 0.22, 0.17, '#ffffff'), -0.5, 1.04);
+    onBack(frame('news', 0.16, 0.12, '#ffffff'), -0.62, 0.86);
+    onBack(frame('landscape', 0.3, 0.22, '#2b2d35'), 0.64, 0.96);
+    clock(-0.6, 1.02);
+    lamp(0.56, -0.86, '#2563eb');
+    papers(0.38, -0.66, 4);
   }
 
   // ---------- Mitarbeiter ----------
@@ -223,6 +334,7 @@ export function createAgentScene(container, opts = {}) {
   const nextLen = () => Math.floor(lineMax * (0.45 + rand() * 0.55));
   const lines = []; let curLine = 0, curLen = 0, lineTarget = nextLen();
   function typeChar() {
+    lastKeyT = nowT;
     if (!lines[curLine]) lines[curLine] = [];
     if (rand() < 0.17 && curLen > 0) lines[curLine].push(-1); else lines[curLine].push(1);
     curLen++;
@@ -232,9 +344,8 @@ export function createAgentScene(container, opts = {}) {
     }
     drawScreen();
   }
-  const hex = '#' + accent.getHexString();
   // Jeder Mitarbeiter hat sein eigenes Programm auf dem Bildschirm; getippte Zeichen erscheinen darin.
-  let nowT = 0;
+  let nowT = 0, lastKeyT = -9;
   const rr = (x, y, w, h, r, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); ctx.fill(); };
   function typed(x0, y0, lh, cw, maxLines, col, maxChars = 99) {
     const from = Math.max(0, lines.length - maxLines); let x = x0, y = y0;
@@ -399,7 +510,8 @@ export function createAgentScene(container, opts = {}) {
     torso.updateMatrixWorld(true);
     arms.forEach((a, i) => updateArm(a, t, i));
     nowT = t;
-    if (Math.floor(t * 2) !== Math.floor(lastT * 2) || (o.screen === 'social' && Math.floor(t * 12) !== Math.floor(lastT * 12))) drawScreen(Math.floor(t * 2) % 2 === 0);
+    tickers.forEach(f => f(t));
+    if ((Math.floor(t * 2) !== Math.floor(lastT * 2) && t - lastKeyT > 0.8) || (o.screen === 'social' && Math.floor(t * 12) !== Math.floor(lastT * 12))) drawScreen(t - lastKeyT < 0.8 || Math.floor(t * 2) % 2 === 0);
     lastT = t;
     renderer.render(scene, cam);
   }
