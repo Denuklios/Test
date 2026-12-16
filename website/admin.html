@@ -800,6 +800,23 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
 .ki-scene .ki-scr{transition:opacity .3s}
 .ki-desk.busy .ki-scr{animation:kiblink 1.2s infinite}
 @keyframes kiblink{50%{opacity:.55}}
+.ki-scene svg g{transform-box:fill-box}
+.ki-desk:not(.off) .ki-head{transform-origin:50% 100%;animation:kiHead 3.4s ease-in-out var(--kd) infinite}
+.ki-desk:not(.off) .ki-body{transform-origin:50% 100%;animation:kiBreath 3.4s ease-in-out var(--kd) infinite}
+.ki-desk:not(.off) .ki-eyes{transform-origin:50% 50%;animation:kiBlinkEye 4.6s var(--kd) infinite}
+.ki-desk:not(.off) .ki-arm-l{animation:kiTap .42s ease-in-out var(--kd) infinite alternate}
+.ki-desk:not(.off) .ki-arm-r{animation:kiTap .42s ease-in-out calc(var(--kd) + .21s) infinite alternate}
+.ki-desk:not(.off) .ki-arm-pen{animation:kiWrite 1.8s ease-in-out var(--kd) infinite}
+.ki-desk:not(.off) .ki-ink{transform-origin:0 50%;animation:kiInk 1.8s linear var(--kd) infinite}
+.ki-desk.busy .ki-arm-l,.ki-desk.busy .ki-arm-r{animation-duration:.2s}
+.ki-desk.busy .ki-arm-pen,.ki-desk.busy .ki-ink{animation-duration:.9s}
+@keyframes kiHead{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg) translateY(.5px)}55%{transform:rotate(0) translateY(1.5px)}80%{transform:rotate(3deg)}}
+@keyframes kiBreath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.035)}}
+@keyframes kiBlinkEye{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+@keyframes kiTap{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes kiWrite{0%{transform:translate(0,0)}20%{transform:translate(2px,-1px)}40%{transform:translate(4px,.5px)}60%{transform:translate(6px,-1px)}80%{transform:translate(8px,.5px)}100%{transform:translate(0,0)}}
+@keyframes kiInk{0%{transform:scaleX(.05)}80%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+@media (prefers-reduced-motion: reduce){.ki-scene svg *{animation:none!important}}
 .ki-bubble{position:absolute;top:10px;left:10px;right:10px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:4px 8px;font-size:.72rem;color:var(--purple-bright);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}
 .ki-bubble i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:5px;vertical-align:middle}
 .ki-desk.off .ki-bubble{color:var(--text-dim)}.ki-desk.off .ki-bubble i{background:#c4bdd3}
@@ -4098,13 +4115,14 @@ let KI = null;            // letzter Stand vom Server
 let kiCsrf = '';
 let kiTimer = null;
 const kiOpenItems = new Set();
+let kiOfficeLast = '';
 const kiGroupOpen = {};   // auf-/zugeklappte Ergebnis-Listen unter den Mitarbeitern
 const KI_DESKS = {
-  mail:   { icon: '✉️', name: 'Postfach', sub: 'liest &amp; beantwortet Mails', shirt: '#8B2BE2', hair: '#3b2a1a', screen: '#7c3aed', scr: 'lines' },
-  social: { icon: '📱', name: 'TikTok &amp; Instagram', sub: 'bereitet Posts vor', shirt: '#ec4899', hair: '#111', screen: '#db2777', scr: 'play' },
-  ideas:  { icon: '💡', name: 'Ideen', sub: 'neue Produkte für deine Maschinen', shirt: '#f59e0b', hair: '#7c4a1e', screen: '#b45309', scr: 'bulb' },
-  offers: { icon: '🧾', name: 'Angebote', sub: 'Produkte raussuchen, Angebot vorbereiten', shirt: '#059669', hair: '#5b3a29', screen: '#047857', scr: 'doc' },
-  newsletter: { icon: '📰', name: 'Newsletter', sub: 'schreibt jede Woche einen Newsletter', shirt: '#2563eb', hair: '#a16207', screen: '#1d4ed8', scr: 'mailenv' }
+  mail:   { icon: '✉️', name: 'Postfach', sub: 'liest &amp; beantwortet Mails', shirt: '#8B2BE2', hair: '#3b2a1a', screen: '#7c3aed', scr: 'lines', act: 'type' },
+  social: { icon: '📱', name: 'TikTok &amp; Instagram', sub: 'bereitet Posts vor', shirt: '#ec4899', hair: '#111', screen: '#db2777', scr: 'play', act: 'write' },
+  ideas:  { icon: '💡', name: 'Ideen', sub: 'neue Produkte für deine Maschinen', shirt: '#f59e0b', hair: '#7c4a1e', screen: '#b45309', scr: 'bulb', act: 'write' },
+  offers: { icon: '🧾', name: 'Angebote', sub: 'Produkte raussuchen, Angebot vorbereiten', shirt: '#059669', hair: '#5b3a29', screen: '#047857', scr: 'doc', act: 'type' },
+  newsletter: { icon: '📰', name: 'Newsletter', sub: 'schreibt jede Woche einen Newsletter', shirt: '#2563eb', hair: '#a16207', screen: '#1d4ed8', scr: 'mailenv', act: 'type' }
 };
 const KI_ICON = { mail: '✉️', offers: '🧾', social: '📱', ideas: '💡', newsletter: '📰' };
 const KI_SCR = {
@@ -4117,12 +4135,22 @@ const KI_SCR = {
 function kiEsc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function kiKr(n) { return (Math.round((+n || 0) * 100) / 100).toLocaleString('da-DK', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' kr'; }
 function kiTime(s) { return s ? String(s).slice(11, 16) : ''; }
-function kiFigure(d) {
-  return `<svg width="190" height="132" viewBox="0 0 190 132" aria-hidden="true"><ellipse cx="95" cy="128" rx="80" ry="5" fill="#d9d2e6"/>
+function kiFigure(d, a) {
+  // Sitzende Figur: Kopf wiegt, Körper atmet, Hände tippen (Tastatur) oder schreiben (Stift auf Papier)
+  const write = d.act === 'write';
+  const skin = '#f6c9a8';
+  const arm = (x1, x2, cls, pen) => `<g class="${cls}"><path d="M${x1} 112 Q${(x1 + x2) / 2} 104 ${x2} 101" stroke="${d.shirt}" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="${x2}" cy="100.5" r="3.6" fill="${skin}"/>${pen ? `<line x1="${x2 + 1}" y1="101" x2="${x2 + 7}" y2="92" stroke="#2b2140" stroke-width="2" stroke-linecap="round"/>` : ''}</g>`;
+  const onDesk = write
+    ? '<g transform="rotate(-6 100 101)"><rect x="84" y="97" width="28" height="7" rx="1" fill="#fff" stroke="#d9d2e6"/><g class="ki-ink"><rect x="88" y="99.5" width="14" height="1.2" fill="#8b6fb7"/></g></g>'
+    : '<rect x="78" y="98" width="34" height="6" rx="2" fill="#4b3f63"/><rect x="81" y="99.5" width="28" height="1.3" fill="#7d6f99"/><rect x="81" y="101.6" width="28" height="1.3" fill="#7d6f99"/>';
+  return `<svg width="190" height="132" viewBox="0 0 190 132" aria-hidden="true" style="--kd:${({ mail: 0, social: .7, ideas: 1.3, offers: .4, newsletter: 1 })[a] || 0}s"><ellipse cx="95" cy="128" rx="80" ry="5" fill="#d9d2e6"/>
 <rect x="60" y="20" width="70" height="46" rx="6" fill="#2b2140"/><g class="ki-scr"><rect x="64" y="24" width="62" height="38" rx="3" fill="${d.screen}"/>${KI_SCR[d.scr]}</g>
-<rect x="90" y="66" width="10" height="10" fill="#2b2140"/><path d="M58 118 q37 -46 74 0z" fill="${d.shirt}"/>
-<circle cx="95" cy="80" r="15" fill="#f6c9a8"/><path d="M80 78 q2 -18 15 -18 q14 0 15 18 q-6 -9 -15 -9 q-9 0 -15 9z" fill="${d.hair}"/>
-<rect x="18" y="104" width="154" height="10" rx="4" fill="#a78bcf"/><rect x="26" y="114" width="8" height="16" fill="#8b6fb7"/><rect x="156" y="114" width="8" height="16" fill="#8b6fb7"/></svg>`;
+<rect x="90" y="66" width="10" height="10" fill="#2b2140"/>
+<g class="ki-body"><path d="M58 113 q37 -42 74 0z" fill="${d.shirt}"/></g>
+<g class="ki-head"><circle cx="95" cy="80" r="15" fill="${skin}"/><path d="M80 78 q2 -18 15 -18 q14 0 15 18 q-6 -9 -15 -9 q-9 0 -15 9z" fill="${d.hair}"/>
+<g class="ki-eyes"><circle cx="90" cy="83" r="1.4" fill="#2b2140"/><circle cx="100" cy="83" r="1.4" fill="#2b2140"/></g></g>
+<rect x="18" y="104" width="154" height="10" rx="4" fill="#a78bcf"/><rect x="26" y="114" width="8" height="16" fill="#8b6fb7"/><rect x="156" y="114" width="8" height="16" fill="#8b6fb7"/>
+${onDesk}${write ? arm(72, 84, 'ki-arm-rest', false) + arm(118, 100, 'ki-arm-pen', true) : arm(72, 86, 'ki-arm-l', false) + arm(118, 104, 'ki-arm-r', false)}</svg>`;
 }
 
 async function kiApi(a, body) {
@@ -4187,7 +4215,7 @@ function kiRender() {
   document.getElementById('kiAlerts').innerHTML = al.join('');
 
   // Schreibtische
-  document.getElementById('kiOffice').innerHTML = Object.entries(KI_DESKS).map(([a, d]) => {
+  const officeHtml = Object.entries(KI_DESKS).map(([a, d]) => {
     const on = s.master && s.areas[a].on, x = st[a] || {};
     const bubble = !s.master ? 'Feierabend – Hauptschalter ist aus' : !s.areas[a].on ? 'ausgeschaltet' : KI.running ? 'arbeitet gerade …'
       : (x.last ? kiTime(x.last.at) + ' · ' + x.last.text : 'wartet auf Arbeit');
@@ -4205,10 +4233,13 @@ function kiRender() {
     return `<div class="ki-desk ${on ? '' : 'off'} ${on && KI.running ? 'busy' : ''}">
       <div class="ki-desk-head"><div><b>${d.icon} ${d.name}</b><small>${d.sub}</small></div>
         <button class="ki-sw ${s.areas[a].on ? 'on' : ''}" role="switch" aria-checked="${s.areas[a].on}" aria-label="${d.name} ein- oder ausschalten" onclick="kiToggleArea('${a}')"></button></div>
-      <div class="ki-scene"><div class="ki-bubble" title="${kiEsc(bubble)}"><i></i>${kiEsc(bubble)}</div>${kiFigure(d)}</div>
+      <div class="ki-scene"><div class="ki-bubble" title="${kiEsc(bubble)}"><i></i>${kiEsc(bubble)}</div>${kiFigure(d, a)}</div>
       <div class="ki-stats">${stats.map(([n, l]) => `<span><b>${+n || 0}</b>${l}</span>`).join('')}</div>
       <div class="ki-opt">${opt}</div>${kiDeskResults(a)}</div>`;
   }).join('');
+  // nur neu zeichnen, wenn sich etwas geändert hat – sonst springen die Animationen bei jeder Aktualisierung
+  const officeEl = document.getElementById('kiOffice');
+  if (kiOfficeLast !== officeHtml) { officeEl.innerHTML = officeHtml; kiOfficeLast = officeHtml; }
 
   document.getElementById('kiLog').innerHTML = KI.log.length ? KI.log.slice(0, 14).map(l => `<div><time>${kiTime(l.at)}</time><span>${kiEsc(l.text)}</span></div>`).join('') : '<div>Noch nichts passiert.</div>';
   document.getElementById('kiLastRun').textContent = KI.last_run ? 'Letzter Durchlauf: ' + new Date(KI.last_run.replace(' ', 'T')).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : 'Noch kein Durchlauf.';
