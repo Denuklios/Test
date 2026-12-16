@@ -75,7 +75,7 @@ function wf_ki_meta_set(PDO $db, string $k, string $v): void
 function wf_ki_settings(PDO $db): array
 {
     $d = ['master' => false, 'model' => 'claude-haiku-5-5', 'daily_limit' => 80,
-        'areas' => ['mail' => ['on' => true, 'auto' => false], 'social' => ['on' => true], 'ideas' => ['on' => true], 'offers' => ['on' => true, 'auto' => false], 'newsletter' => ['on' => true, 'auto' => false]]];
+        'areas' => ['mail' => ['on' => true, 'auto' => false], 'social' => ['on' => true, 'auto' => false], 'ideas' => ['on' => true], 'offers' => ['on' => true, 'auto' => false], 'newsletter' => ['on' => true, 'auto' => false]]];
     $s = json_decode((string)wf_ki_meta($db, 'ki_settings', '{}'), true) ?: [];
     $out = $d;
     $out['master'] = (bool)($s['master'] ?? false);

@@ -42,7 +42,8 @@
   const key = color.slice(1).toLowerCase();
   if (names[key]) document.querySelector('.head').lastChild.textContent = names[key];
   document.querySelectorAll('.farben a').forEach(a => { if (a.getAttribute('href').slice(3).toLowerCase() === key) a.classList.add('on'); });
-  const agent = createAgentScene(document.getElementById('scene'), { color, capture: q.has('capture'), pixelRatio: q.has('capture') ? 2 : undefined });
+  const screens = { '8b2be2': 'mail', 'ec4899': 'social', 'f59e0b': 'ideas', '059669': 'offers', '2563eb': 'newsletter' };
+  const agent = createAgentScene(document.getElementById('scene'), { color, screen: screens[key] || 'mail', coffeeAt: q.has('kaffee') ? 1 : undefined, capture: q.has('capture'), pixelRatio: q.has('capture') ? 2 : undefined });
   window.ki3d = agent;
   if (!q.has('capture')) agent.start();
   window.ki3dReady = true;

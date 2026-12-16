@@ -8,7 +8,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 export function createAgentScene(container, opts = {}) {
   const o = Object.assign({ color: '#8B2BE2', shirt: null, hair: '#3a2a22', skin: '#e9b896',
-    pants: '#2f3446', seed: 7, pixelRatio: Math.min(2, window.devicePixelRatio || 1) }, opts);
+    pants: '#2f3446', seed: 7, pixelRatio: Math.min(2, window.devicePixelRatio || 1) },
+    Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined)));
   const accent = new THREE.Color(o.color);
   const rand = rng(o.seed);
 
@@ -25,10 +26,10 @@ export function createAgentScene(container, opts = {}) {
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const view = 0.98, aspect = W / H;
+  const view = o.view || 0.98, aspect = W / H;
   const cam = new THREE.OrthographicCamera(-view * aspect, view * aspect, view, -view, 0.1, 40);
-  cam.position.set(-2.5, 2.35, 3.1);
-  cam.lookAt(0.0, 0.5, -0.3);
+  cam.position.set(-2.5, 2.35 + ((o.lookY ?? 0.5) - 0.5), 3.1);
+  cam.lookAt(0.0, o.lookY ?? 0.5, -0.3);
 
   // Licht
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d2ea, 1.25));
@@ -100,9 +101,13 @@ export function createAgentScene(container, opts = {}) {
   add(rbox(0.22, 0.004, 0.2, 0.002), mat.dark, 0.33, kbY + 0.002, kbZ + 0.01, scene, false);
 
   // Tasse, Notizblock, Pflanze, Lampe
-  const mug = add(new THREE.CylinderGeometry(0.035, 0.032, 0.09, 24), mat.accent, 0.6, deskY + 0.065, -0.33);
-  const handle = add(new THREE.TorusGeometry(0.022, 0.007, 8, 16), mat.accent, 0.635, deskY + 0.065, -0.33);
-  handle.rotation.y = Math.PI / 2; mug.castShadow = true;
+  // Tasse als Gruppe – der Mitarbeiter nimmt sie zwischendurch in die Hand und trinkt
+  const mugHome = new THREE.Vector3(-0.44, deskY + 0.065, -0.27);
+  const mugG = new THREE.Group(); mugG.position.copy(mugHome); scene.add(mugG);
+  add(new THREE.CylinderGeometry(0.035, 0.032, 0.09, 24), mat.accent, 0, 0, 0, mugG);
+  add(new THREE.CircleGeometry(0.03, 20), M('#5a3a22', 0.3), 0, 0.04, 0, mugG, false).rotation.x = -Math.PI / 2; // Kaffee
+  const handle = add(new THREE.TorusGeometry(0.022, 0.007, 8, 16), mat.accent, -0.035, 0, 0, mugG);
+  handle.rotation.y = Math.PI / 2;
   const pad = add(rbox(0.16, 0.012, 0.22, 0.004), mat.paper, -0.36, deskY + 0.026, -0.66); pad.rotation.y = 0.25;
   const pen = add(new THREE.CylinderGeometry(0.005, 0.005, 0.15, 8), mat.accent, -0.3, deskY + 0.038, -0.64);
   pen.rotation.z = Math.PI / 2; pen.rotation.y = 0.9;
@@ -180,7 +185,7 @@ export function createAgentScene(container, opts = {}) {
     }
     const thumb = add(new THREE.CapsuleGeometry(0.01, 0.03, 4, 8), mat.skin, -side * 0.04, -0.006, -0.01, hand);
     thumb.rotation.set(Math.PI / 2, 0, side * 0.6);
-    return { side, upper, cuff, fore, elbow, hand, fingers, from: V(0, 0, 0), to: V(0, 0, 0), t0: 0, dur: 0.2, mode: 'type', key: null };
+    return { side, upper, cuff, fore, elbow, hand, fingers, from: V(0, 0, 0), to: V(0, 0, 0), t0: 0, dur: 0.2, mode: 'type', key: null, lastTip: V(0, 0, 0), inCoffee: false };
   }
   const arms = [makeArm(-1), makeArm(1)];
 
@@ -205,34 +210,102 @@ export function createAgentScene(container, opts = {}) {
   arms.forEach(a => { a.from.copy(restPoint(a)); a.to.copy(a.from); });
 
   // Bildschirm: Text erscheint Zeichen für Zeichen
-  const lines = []; let curLine = 0, curLen = 0, lineTarget = 18 + Math.floor(rand() * 20);
+  const lineMax = { social: 20, newsletter: 32, offers: 28, ideas: 36 }[o.screen] || 38;
+  const nextLen = () => Math.floor(lineMax * (0.45 + rand() * 0.55));
+  const lines = []; let curLine = 0, curLen = 0, lineTarget = nextLen();
   function typeChar() {
     if (!lines[curLine]) lines[curLine] = [];
     if (rand() < 0.17 && curLen > 0) lines[curLine].push(-1); else lines[curLine].push(1);
     curLen++;
     if (curLen >= lineTarget) {
-      curLine++; curLen = 0; lineTarget = 14 + Math.floor(rand() * 26);
+      curLine++; curLen = 0; lineTarget = nextLen();
       if (curLine >= 8) { lines.shift(); curLine = 7; }
     }
     drawScreen();
   }
   const hex = '#' + accent.getHexString();
+  // Jeder Mitarbeiter hat sein eigenes Programm auf dem Bildschirm; getippte Zeichen erscheinen darin.
+  let nowT = 0;
+  const rr = (x, y, w, h, r, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); ctx.fill(); };
+  function typed(x0, y0, lh, cw, maxLines, col, maxChars = 99) {
+    const from = Math.max(0, lines.length - maxLines); let x = x0, y = y0;
+    for (let l = from; l < lines.length; l++) {
+      x = x0; y = y0 + (l - from) * lh;
+      for (const c of lines[l].slice(0, maxChars)) { if (c > 0) { ctx.fillStyle = col; ctx.fillRect(x, y, cw * 0.84, lh * 0.42); } x += cw; }
+    }
+    return [x, y];
+  }
+  function heart(x, y, r, col) {
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y + r * 0.9);
+    ctx.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.6, y - r * 1.3, x, y - r * 0.4);
+    ctx.bezierCurveTo(x + r * 0.6, y - r * 1.3, x + r * 1.6, y - r * 0.2, x, y + r * 0.9); ctx.fill();
+  }
+  const light = '#' + new THREE.Color('#ffffff').lerp(accent, 0.14).getHexString();
   function drawScreen(blink = true) {
+    const kind = o.screen || 'mail';
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 512, 300);
     ctx.fillStyle = hex; ctx.fillRect(0, 0, 512, 34);
     ctx.fillStyle = 'rgba(255,255,255,.85)';
     for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(20 + i * 18, 17, 5.5, 0, 7); ctx.fill(); }
     ctx.fillRect(90, 12, 150, 10);
-    ctx.fillStyle = '#f2eff8'; ctx.fillRect(0, 34, 110, 266);
-    ctx.fillStyle = hex; ctx.globalAlpha = 0.25;
-    for (let i = 0; i < 6; i++) ctx.fillRect(14, 54 + i * 34, 80 - (i % 3) * 14, 12);
-    ctx.globalAlpha = 1;
-    let x = 0, y = 0;
-    for (let l = 0; l < lines.length; l++) {
-      x = 132; y = 56 + l * 29;
-      for (const c of lines[l]) { if (c > 0) { ctx.fillStyle = '#4a4e5a'; ctx.fillRect(x, y, 8, 12); } x += 9.5; }
+    let cur;
+    if (kind === 'social') {
+      ctx.fillStyle = '#16141c'; ctx.fillRect(0, 34, 512, 266);
+      const g = ctx.createLinearGradient(0, 44, 0, 290); g.addColorStop(0, hex); g.addColorStop(1, '#25f4ee');
+      rr(196, 44, 132, 246, 14, g);
+      ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.moveTo(250, 145); ctx.lineTo(250, 185); ctx.lineTo(282, 165); ctx.fill();
+      rr(206, 250, 80, 8, 4, 'rgba(255,255,255,.8)'); rr(206, 264, 56, 7, 3, 'rgba(255,255,255,.55)');
+      heart(346, 160, 9, '#fe2c55'); rr(337, 186, 18, 14, 5, '#fff'); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(346, 226, 9, 0, 7); ctx.fill();
+      for (let k = 0; k < 4; k++) { const ph = (nowT * 0.45 + k / 4) % 1; ctx.globalAlpha = 1 - ph; heart(346 + Math.sin(ph * 9 + k) * 10, 150 - ph * 100, 6, k % 2 ? '#fe2c55' : '#ff8fab'); }
+      ctx.globalAlpha = 1;
+      rr(18, 50, 162, 236, 10, '#ffffff');
+      rr(30, 62, 60, 9, 4, hex);
+      cur = typed(30, 84, 20, 6.6, 9, '#3d3f4a', 21);
+      ctx.fillStyle = hex; ctx.globalAlpha = 0.5; rr(372, 60, 120, 10, 4, hex); rr(372, 78, 96, 10, 4, hex); ctx.globalAlpha = 1;
+    } else if (kind === 'ideas') {
+      ctx.fillStyle = '#fffaf0'; ctx.fillRect(0, 34, 512, 266);
+      const cards = ['#fde68a', light, '#fbcfe8'];
+      cards.forEach((c, k) => { rr(22 + k * 160, 48, 144, 86, 8, c);
+        ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(52 + k * 160, 80, 13, 0, 7); ctx.fill(); rr(46 + k * 160, 93, 12, 8, 2, '#9ca3af');
+        rr(76 + k * 160, 70, 74, 8, 3, 'rgba(0,0,0,.25)'); rr(76 + k * 160, 86, 54, 7, 3, 'rgba(0,0,0,.15)'); });
+      ctx.strokeStyle = hex; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(400, 170); ctx.lineTo(408, 250); ctx.lineTo(462, 250); ctx.lineTo(470, 170); ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(478, 205, 14, -1.4, 1.4); ctx.stroke();
+      cur = typed(30, 156, 22, 8, 6, '#4a4e5a', 38);
+    } else if (kind === 'offers') {
+      rr(26, 46, 460, 244, 6, '#f7f7f9');
+      rr(40, 56, 120, 18, 4, hex); rr(370, 58, 100, 8, 3, '#c7cad3'); rr(390, 72, 80, 7, 3, '#d9dbe2');
+      rr(40, 90, 432, 18, 3, light);
+      const from = Math.max(0, lines.length - 6); let sum = 0;
+      for (let l = from; l < lines.length; l++) {
+        const y = 118 + (l - from) * 24, n = Math.min(lines[l].length, 30);
+        for (let c = 0; c < n; c++) if (lines[l][c] > 0) { ctx.fillStyle = '#4a4e5a'; ctx.fillRect(46 + c * 8, y, 6.5, 9); }
+        if (l < lines.length - 1 || lines[l].length > 12) { rr(410, y, 58, 9, 3, '#6b7280'); sum++; }
+        ctx.fillStyle = '#e5e7eb'; ctx.fillRect(40, y + 16, 432, 1);
+        cur = [46 + n * 8, y - 2];
+      }
+      if (!cur) cur = [46, 116];
+      rr(330, 264, 142, 18, 4, hex); rr(340, 269, 50, 8, 3, 'rgba(255,255,255,.85)');
+    } else if (kind === 'newsletter') {
+      ctx.fillStyle = '#eef1f7'; ctx.fillRect(0, 34, 512, 266);
+      rr(126, 42, 260, 258, 6, '#ffffff');
+      rr(126, 42, 260, 40, 6, hex); rr(206, 56, 100, 12, 5, 'rgba(255,255,255,.9)');
+      rr(142, 92, 228, 74, 6, light);
+      ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(330, 112, 11, 0, 7); ctx.fill();
+      ctx.fillStyle = hex; ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.moveTo(150, 166); ctx.lineTo(210, 116); ctx.lineTo(260, 166); ctx.fill();
+      ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.moveTo(220, 166); ctx.lineTo(285, 126); ctx.lineTo(360, 166); ctx.fill(); ctx.globalAlpha = 1;
+      cur = typed(146, 180, 17, 6.4, 5, '#4a4e5a', 34);
+      rr(206, 270, 100, 20, 10, hex);
+    } else {
+      ctx.fillStyle = '#f2eff8'; ctx.fillRect(0, 34, 110, 266);
+      for (let i = 0; i < 6; i++) { rr(10, 46 + i * 40, 90, 32, 5, i === 0 ? light : '#fff'); rr(16, 52 + i * 40, 50, 6, 3, '#a1a5b3'); rr(16, 63 + i * 40, 74, 5, 2, '#d1d4dc'); }
+      ctx.fillStyle = '#8a8f9c'; ctx.font = 'bold 13px sans-serif';
+      ctx.fillText('An:', 126, 56); ctx.fillText('Betreff:', 126, 82);
+      rr(160, 46, 160, 12, 4, light); rr(188, 72, 200, 12, 4, '#e5e7eb');
+      ctx.fillStyle = '#e5e7eb'; ctx.fillRect(122, 94, 380, 2);
+      cur = typed(128, 110, 24, 9, 6, '#4a4e5a', 39);
+      rr(420, 268, 76, 22, 6, hex); rr(436, 276, 44, 6, 3, 'rgba(255,255,255,.9)');
     }
-    if (blink) { ctx.fillStyle = hex; ctx.fillRect(x + 2, y - 2, 3, 16); }
+    if (blink && cur) { ctx.fillStyle = kind === 'social' ? '#fe2c55' : hex; ctx.fillRect(cur[0] + 2, cur[1] - 3, 3, 15); }
     tex.needsUpdate = true;
   }
   drawScreen();
@@ -241,11 +314,13 @@ export function createAgentScene(container, opts = {}) {
   let pauseUntil = 0, nextPause = 4 + rand() * 4, mouseUntil = 0, nextMouse = 7 + rand() * 6, lastT = 0;
   const tmp = V(0, 0, 0), fingerTap = [0, 0];
   function updateArm(arm, t, i) {
+    if (arm.side < 0 && coffeeOn(t)) { arm.inCoffee = true; coffeeArm(arm, t); return; }
+    if (arm.inCoffee) { arm.inCoffee = false; arm.from.copy(arm.lastTip); arm.to.copy(arm.lastTip); arm.t0 = t; arm.dur = 0.01; arm.key = null; arm.mode = 'rest'; }
     const p = Math.min(1, (t - arm.t0) / arm.dur);
     if (p >= 1) {
       if (arm.mode === 'type' && arm.key) { typeChar(); fingerTap[i] = t; }
       arm.from.copy(arm.to); arm.t0 = t;
-      if (t < pauseUntil) {
+      if (t < pauseUntil || coffeeOn(t)) {
         arm.to.copy(restPoint(arm)).add(V(0, 0.03, 0.03)); arm.dur = 0.5; arm.key = null; arm.mode = 'rest';
       } else if (arm.side > 0 && t < mouseUntil) {
         arm.to.copy(mousePos).add(V((rand() - 0.5) * 0.02, 0.022, (rand() - 0.5) * 0.02)); arm.dur = 0.35 + rand() * 0.3; arm.key = null; arm.mode = 'mouse';
@@ -260,38 +335,69 @@ export function createAgentScene(container, opts = {}) {
     const lift = arm.mode === 'type' ? 0.022 * Math.sin(Math.PI * q) : 0.01 * Math.sin(Math.PI * q);
     const tip = tmp.copy(arm.from).lerp(arm.to, e); tip.y += lift;
     // Handgelenk etwas hinter und über der Fingerspitze
-    const wrist = tip.clone().add(V(arm.side * 0.012, 0.035, 0.075));
+    const since = t - fingerTap[i];
+    poseArm(arm, tip, tip.clone().add(V(arm.side * 0.012, 0.035, 0.075)), arm.mode === 'type' ? -0.25 * Math.exp(-since * 18) : 0);
+  }
+
+  function poseArm(arm, tip, wrist, curl, pole) {
+    arm.lastTip.copy(tip);
     const S = new THREE.Vector3(); (arm.side < 0 ? shoulderL : shoulderR).getWorldPosition(S);
-    const { E, W } = ik(S, wrist, UA, FA, V(arm.side * 0.9, -0.6, 0.55));
+    const { E, W } = ik(S, wrist, UA, FA, pole || V(arm.side * 0.9, -0.6, 0.55));
     const cuffEnd = E.clone().add(W.clone().sub(E).normalize().multiplyScalar(0.03));
     place(arm.upper, S, E); place(arm.cuff, E, cuffEnd); place(arm.fore, E, W);
     arm.elbow.position.copy(E);
     arm.hand.position.copy(W).add(tip).multiplyScalar(0.5);
     arm.hand.lookAt(W.clone().multiplyScalar(2).sub(tip)); // +z zeigt zum Handgelenk
-    const since = t - fingerTap[i];
-    arm.fingers.rotation.x = arm.mode === 'type' ? -0.25 * Math.exp(-since * 18) : 0;
+    arm.fingers.rotation.x = curl;
+  }
+
+  // Kaffeepause: greifen, zum Mund, Schluck, abstellen, weitertippen
+  const CD = 3.6, grip = mugHome.clone().add(V(-0.042, 0, 0)), coffeeStart = V(0, 0, 0);
+  let coffeeT0 = -99, nextCoffee = opts.coffeeAt ?? (4 + rand() * 4);
+  const coffeeOn = t => t >= coffeeT0 && t < coffeeT0 + CD;
+  const ss = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  function coffeeArm(arm, t) {
+    const c = t - coffeeT0;
+    const mouth = head.localToWorld(V(0, -0.05, -0.115));
+    const gripMouth = mouth.add(V(-0.075, -0.025, -0.03));
+    let tip, hold = true, tilt = 0;
+    if (c < 0.6) { hold = false; tip = coffeeStart.clone().lerp(grip, ss(c / 0.6)); tip.y += 0.05 * Math.sin(Math.PI * c / 0.6); }
+    else if (c < 0.75) tip = grip.clone();
+    else if (c < 1.45) tip = grip.clone().lerp(gripMouth, ss((c - 0.75) / 0.7));
+    else if (c < 2.45) { tip = gripMouth.clone(); tilt = Math.sin(Math.PI * (c - 1.45)); }
+    else if (c < 3.15) tip = gripMouth.clone().lerp(grip, ss((c - 2.45) / 0.7));
+    else { hold = false; tip = grip.clone().lerp(restPoint(arm), ss((c - 3.15) / 0.45)); tip.y += 0.03 * Math.sin(Math.PI * (c - 3.15) / 0.45); }
+    if (hold) { mugG.position.copy(tip).add(V(0.042, 0, 0)); mugG.rotation.x = 0.55 * tilt; mugG.rotation.z = -0.6 * tilt; }
+    else { mugG.position.copy(mugHome); mugG.rotation.set(0, 0, 0); }
+    const up = ss((tip.y - grip.y - 0.05) / 0.2);
+    poseArm(arm, tip, tip.clone().add(V(-0.06 + 0.03 * up, -0.005 - 0.04 * up, 0.045 - 0.01 * up)), hold ? -0.9 : 0, V(-0.9 + 0.65 * up, -0.6 - 0.4 * up, 0.55 - 0.95 * up));
   }
 
   function render(t) {
     if (t >= nextPause) { pauseUntil = t + 0.9 + rand() * 1.2; nextPause = t + 5 + rand() * 5; }
     if (t >= nextMouse && t > pauseUntil) { mouseUntil = t + 1.2 + rand() * 1.2; nextMouse = t + 8 + rand() * 6; }
+    if (t >= nextCoffee && t > pauseUntil && t > mouseUntil) { coffeeT0 = t; coffeeStart.copy(arms[0].lastTip); nextCoffee = t + 16 + rand() * 10; }
     const paused = t < pauseUntil;
+    const cc = t - coffeeT0, sip = cc > 1.25 && cc < 2.65 ? Math.sin(Math.PI * (cc - 1.25) / 1.4) : 0;
     // Atmen, leichtes Wiegen, Kopf schaut zum Bildschirm
-    torso.rotation.x = -0.13 + Math.sin(t * 1.6) * 0.008 + (paused ? 0.03 : 0);
+    torso.rotation.x = -0.13 + Math.sin(t * 1.6) * 0.008 + (paused ? 0.03 : 0) + 0.05 * sip;
     torso.rotation.z = Math.sin(t * 0.7) * 0.012;
     torso.rotation.y = Math.sin(t * 0.45) * 0.02 + (t < mouseUntil ? -0.04 : 0);
     body.scale.y = 1 + Math.sin(t * 1.6) * 0.012;
-    head.rotation.x = 0.16 + Math.sin(t * 2.1) * 0.015 + (paused ? -0.08 : 0);
+    head.rotation.x = 0.16 + Math.sin(t * 2.1) * 0.015 + (paused ? -0.08 : 0) - 0.32 * sip;
     head.rotation.y = Math.sin(t * 0.37) * 0.06 + (paused ? 0.18 * Math.sin(t * 0.8) : 0) + (t < mouseUntil ? -0.1 : 0);
+    head.rotation.y = head.rotation.y * (1 - sip) - 0.12 * sip;
     torso.updateMatrixWorld(true);
     arms.forEach((a, i) => updateArm(a, t, i));
-    if (Math.floor(t * 2) !== Math.floor(lastT * 2)) drawScreen(Math.floor(t * 2) % 2 === 0);
+    nowT = t;
+    if (Math.floor(t * 2) !== Math.floor(lastT * 2) || (o.screen === 'social' && Math.floor(t * 12) !== Math.floor(lastT * 12))) drawScreen(Math.floor(t * 2) % 2 === 0);
     lastT = t;
     renderer.render(scene, cam);
   }
 
   let raf = 0, start0 = 0, visible = true;
-  const loop = (now) => { raf = requestAnimationFrame(loop); if (visible) render((now - start0) / 1000); };
+  let lastFrame = 0; const minDt = 1000 / (opts.fps || 60);
+  const loop = (now) => { raf = requestAnimationFrame(loop); if (!visible || now - lastFrame < minDt - 2) return; lastFrame = now; render((now - start0) / 1000); };
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { visible = es[0].isIntersecting; }) : null;
   if (io) io.observe(container);
   function resize() {
