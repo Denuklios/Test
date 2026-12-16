@@ -795,27 +795,25 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
 .ki-desk.off .ki-scene,.ki-desk.off .ki-stats{opacity:.5;filter:grayscale(.8)}
 .ki-desk-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}
 .ki-desk-head b{font-size:1rem}.ki-desk-head small{display:block;color:var(--text-dim);font-size:.75rem;line-height:1.25}
-.ki-scene{background:linear-gradient(#f1eef7,#e9e4f3);border-radius:14px;height:150px;position:relative;overflow:hidden}
+.ki-scene{background:linear-gradient(#f1eef7,#e9e4f3);border-radius:14px;height:166px;position:relative;overflow:hidden}
 .ki-scene svg{position:absolute;left:50%;bottom:0;transform:translateX(-50%)}
 .ki-scene .ki-scr{transition:opacity .3s}
 .ki-desk.busy .ki-scr{animation:kiblink 1.2s infinite}
 @keyframes kiblink{50%{opacity:.55}}
-.ki-scene svg g{transform-box:fill-box}
-.ki-desk:not(.off) .ki-head{transform-origin:50% 100%;animation:kiHead 3.4s ease-in-out var(--kd) infinite}
-.ki-desk:not(.off) .ki-body{transform-origin:50% 100%;animation:kiBreath 3.4s ease-in-out var(--kd) infinite}
-.ki-desk:not(.off) .ki-eyes{transform-origin:50% 50%;animation:kiBlinkEye 4.6s var(--kd) infinite}
-.ki-desk:not(.off) .ki-arm-l{animation:kiTap .42s ease-in-out var(--kd) infinite alternate}
-.ki-desk:not(.off) .ki-arm-r{animation:kiTap .42s ease-in-out calc(var(--kd) + .21s) infinite alternate}
-.ki-desk:not(.off) .ki-arm-pen{animation:kiWrite 1.8s ease-in-out var(--kd) infinite}
-.ki-desk:not(.off) .ki-ink{transform-origin:0 50%;animation:kiInk 1.8s linear var(--kd) infinite}
-.ki-desk.busy .ki-arm-l,.ki-desk.busy .ki-arm-r{animation-duration:.2s}
-.ki-desk.busy .ki-arm-pen,.ki-desk.busy .ki-ink{animation-duration:.9s}
-@keyframes kiHead{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg) translateY(.5px)}55%{transform:rotate(0) translateY(1.5px)}80%{transform:rotate(3deg)}}
-@keyframes kiBreath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.035)}}
-@keyframes kiBlinkEye{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
-@keyframes kiTap{from{transform:translateY(0)}to{transform:translateY(-3px)}}
-@keyframes kiWrite{0%{transform:translate(0,0)}20%{transform:translate(2px,-1px)}40%{transform:translate(4px,.5px)}60%{transform:translate(6px,-1px)}80%{transform:translate(8px,.5px)}100%{transform:translate(0,0)}}
-@keyframes kiInk{0%{transform:scaleX(.05)}80%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+.ki-scene svg g{transform-box:view-box}
+.ki-desk:not(.off) .ki-hd{transform-origin:66px 54px;animation:kiNod 4.2s ease-in-out var(--kd) infinite}
+.ki-desk:not(.off) .ki-bd{transform-origin:62px 101px;animation:kiBreath 3.6s ease-in-out var(--kd) infinite}
+.ki-desk:not(.off) .ki-eye{transform-box:fill-box;transform-origin:center;animation:kiBlinkEye 4.6s var(--kd) infinite}
+.ki-desk:not(.off) .ki-fn{animation:kiType .26s ease-in-out var(--kd) infinite alternate}
+.ki-desk:not(.off) .ki-ff{animation:kiType .26s ease-in-out calc(var(--kd) + .13s) infinite alternate}
+.ki-desk:not(.off) .ki-fw{animation:kiPen 1.5s ease-in-out var(--kd) infinite}
+.ki-desk.busy .ki-fn,.ki-desk.busy .ki-ff{animation-duration:.15s}
+.ki-desk.busy .ki-fw{animation-duration:.8s}
+@keyframes kiNod{0%,100%{transform:rotate(0)}30%{transform:rotate(2.5deg)}65%{transform:rotate(-2deg)}}
+@keyframes kiBreath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.01,1.025)}}
+@keyframes kiBlinkEye{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.15)}}
+@keyframes kiType{from{transform:rotate(0)}to{transform:rotate(-4deg)}}
+@keyframes kiPen{0%,100%{transform:rotate(0)}20%{transform:rotate(-3deg)}40%{transform:rotate(.5deg)}60%{transform:rotate(-2.5deg)}80%{transform:rotate(1deg)}}
 @media (prefers-reduced-motion: reduce){.ki-scene svg *{animation:none!important}}
 .ki-bubble{position:absolute;top:10px;left:10px;right:10px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:4px 8px;font-size:.72rem;color:var(--purple-bright);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}
 .ki-bubble i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:5px;vertical-align:middle}
@@ -4136,21 +4134,48 @@ function kiEsc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&am
 function kiKr(n) { return (Math.round((+n || 0) * 100) / 100).toLocaleString('da-DK', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' kr'; }
 function kiTime(s) { return s ? String(s).slice(11, 16) : ''; }
 function kiFigure(d, a) {
-  // Sitzende Figur: Kopf wiegt, Körper atmet, Hände tippen (Tastatur) oder schreiben (Stift auf Papier)
+  // Mitarbeiter in Seitenansicht am Schreibtisch: sitzt auf dem Bürostuhl, schaut zum Bildschirm,
+  // tippt auf der Tastatur (act 'type') oder schreibt mit dem Stift (act 'write'). Bewegung per CSS (.ki-hd, .ki-fn …).
   const write = d.act === 'write';
-  const skin = '#f6c9a8';
-  const arm = (x1, x2, cls, pen) => `<g class="${cls}"><path d="M${x1} 112 Q${(x1 + x2) / 2} 104 ${x2} 101" stroke="${d.shirt}" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="${x2}" cy="100.5" r="3.6" fill="${skin}"/>${pen ? `<line x1="${x2 + 1}" y1="101" x2="${x2 + 7}" y2="92" stroke="#2b2140" stroke-width="2" stroke-linecap="round"/>` : ''}</g>`;
-  const onDesk = write
-    ? '<g transform="rotate(-6 100 101)"><rect x="84" y="97" width="28" height="7" rx="1" fill="#fff" stroke="#d9d2e6"/><g class="ki-ink"><rect x="88" y="99.5" width="14" height="1.2" fill="#8b6fb7"/></g></g>'
-    : '<rect x="78" y="98" width="34" height="6" rx="2" fill="#4b3f63"/><rect x="81" y="99.5" width="28" height="1.3" fill="#7d6f99"/><rect x="81" y="101.6" width="28" height="1.3" fill="#7d6f99"/>';
-  return `<svg width="190" height="132" viewBox="0 0 190 132" aria-hidden="true" style="--kd:${({ mail: 0, social: .7, ideas: 1.3, offers: .4, newsletter: 1 })[a] || 0}s"><ellipse cx="95" cy="128" rx="80" ry="5" fill="#d9d2e6"/>
-<rect x="60" y="20" width="70" height="46" rx="6" fill="#2b2140"/><g class="ki-scr"><rect x="64" y="24" width="62" height="38" rx="3" fill="${d.screen}"/>${KI_SCR[d.scr]}</g>
-<rect x="90" y="66" width="10" height="10" fill="#2b2140"/>
-<g class="ki-body"><path d="M58 113 q37 -42 74 0z" fill="${d.shirt}"/></g>
-<g class="ki-head"><circle cx="95" cy="80" r="15" fill="${skin}"/><path d="M80 78 q2 -18 15 -18 q14 0 15 18 q-6 -9 -15 -9 q-9 0 -15 9z" fill="${d.hair}"/>
-<g class="ki-eyes"><circle cx="90" cy="83" r="1.4" fill="#2b2140"/><circle cx="100" cy="83" r="1.4" fill="#2b2140"/></g></g>
-<rect x="18" y="104" width="154" height="10" rx="4" fill="#a78bcf"/><rect x="26" y="114" width="8" height="16" fill="#8b6fb7"/><rect x="156" y="114" width="8" height="16" fill="#8b6fb7"/>
-${onDesk}${write ? arm(72, 84, 'ki-arm-rest', false) + arm(118, 100, 'ki-arm-pen', true) : arm(72, 86, 'ki-arm-l', false) + arm(118, 104, 'ki-arm-r', false)}</svg>`;
+  const skin = '#f2c4a0', skinD = '#dca482', pants = '#3b3355', dark = '#2b2140';
+  const sleeveD = 'filter:brightness(.82)';
+  const scr = `<g transform="translate(130 36) scale(.839) translate(-64 -24)">${KI_SCR[d.scr]}</g>`;
+  const deskItem = write
+    ? '<rect x="97" y="80.5" width="30" height="3.5" rx="1" fill="#fff" stroke="#cfc6e0" stroke-width=".8"/><rect x="99" y="79.3" width="26" height="1.6" rx=".6" fill="#ece6f6"/>'
+    : '<rect x="98" y="80.5" width="32" height="3.5" rx="1.2" fill="#4b3f63"/><rect x="100" y="80.6" width="28" height="1" rx=".5" fill="#7d6f99"/>';
+  const farArm = write
+    ? `<path d="M68 62 L84 80" stroke="${d.shirt}" stroke-width="8" stroke-linecap="round" style="${sleeveD}"/><path d="M84 80 L118 80" stroke="${skinD}" stroke-width="5.5" stroke-linecap="round"/><circle cx="120" cy="80" r="3" fill="${skinD}"/>`
+    : `<path d="M68 62 L84 80" stroke="${d.shirt}" stroke-width="8" stroke-linecap="round" style="${sleeveD}"/><g class="ki-ff" style="transform-origin:84px 80px"><path d="M84 80 L116 79" stroke="${skinD}" stroke-width="5.5" stroke-linecap="round"/><circle cx="118" cy="78.6" r="3" fill="${skinD}"/></g>`;
+  const nearFore = write
+    ? `<g class="ki-fw" style="transform-origin:76px 86px"><path d="M76 86 L106 80" stroke="${skin}" stroke-width="6.5" stroke-linecap="round"/><circle cx="108" cy="79.4" r="3.6" fill="${skin}"/><line x1="111" y1="81.5" x2="104" y2="70" stroke="${dark}" stroke-width="1.8" stroke-linecap="round"/><circle cx="111" cy="81.5" r=".9" fill="${dark}"/></g>`
+    : `<g class="ki-fn" style="transform-origin:76px 86px"><path d="M76 86 L106 80" stroke="${skin}" stroke-width="6.5" stroke-linecap="round"/><circle cx="108" cy="79.6" r="3.6" fill="${skin}"/></g>`;
+  return `<svg width="200" height="146" viewBox="0 -6 200 146" aria-hidden="true" style="--kd:${({ mail: 0, social: .7, ideas: 1.3, offers: .4, newsletter: 1 })[a] || 0}s">
+<ellipse cx="110" cy="134" rx="88" ry="5" fill="#d9d2e6"/>
+<!-- Stuhl -->
+<rect x="35" y="60" width="7" height="48" rx="3.5" fill="#4b3f63"/><rect x="38" y="102" width="46" height="7" rx="3.5" fill="#5b4d78"/>
+<rect x="58" y="109" width="6" height="14" fill="#4b3f63"/><rect x="41" y="122" width="40" height="4" rx="2" fill="#4b3f63"/><circle cx="44" cy="130" r="3.2" fill="${dark}"/><circle cx="78" cy="130" r="3.2" fill="${dark}"/>
+<!-- Schreibtisch + Bildschirm -->
+<rect x="118" y="90" width="6" height="40" fill="#8b6fb7"/><rect x="182" y="90" width="6" height="40" fill="#8b6fb7"/>
+<rect x="150" y="74" width="7" height="10" fill="${dark}"/><rect x="142" y="82" width="23" height="3" rx="1.5" fill="${dark}"/>
+<rect x="126" y="32" width="60" height="44" rx="4" fill="${dark}"/><g class="ki-scr"><rect x="130" y="36" width="52" height="36" rx="2" fill="${d.screen}"/>${scr}</g>
+<rect x="88" y="84" width="104" height="7" rx="3" fill="#a78bcf"/>
+<rect x="170" y="76" width="9" height="8" rx="1.5" fill="#fff" stroke="#cfc6e0" stroke-width=".8"/><path d="M179 78.5 q4 1.5 0 4" stroke="#cfc6e0" stroke-width="1.4" fill="none"/>
+${deskItem}
+<!-- Beine -->
+<path d="M58 101 L97 101" stroke="${pants}" stroke-width="14" stroke-linecap="round"/><path d="M97 101 L99 125" stroke="${pants}" stroke-width="11" stroke-linecap="round"/><ellipse cx="105" cy="128" rx="9" ry="4" fill="${dark}"/>
+<!-- hinterer Arm -->
+${farArm}
+<!-- Oberkörper, Kopf -->
+<g class="ki-bd"><path d="M49 101 C46 82 48 64 57 56 Q65 51 72 56 C80 63 80 82 76 101 Z" fill="${d.shirt}"/></g>
+<g class="ki-hd"><g ${write ? 'transform="rotate(9 66 52)"' : ''}><rect x="62" y="46" width="8" height="10" rx="2" fill="${skinD}"/>
+<circle cx="67" cy="37" r="12.5" fill="${skin}"/><path d="M79.5 39 q3 2 0 4 z" fill="${skin}"/>
+<path d="M55 41 Q52 23 67 23 Q81 23 80.5 32 Q73 28 66 30.5 Q61.5 33 61 42 Z" fill="${d.hair}"/>
+<circle cx="62.5" cy="39.5" r="2.3" fill="${skinD}"/><g class="ki-eye"><circle cx="74.5" cy="36.5" r="1.4" fill="${dark}"/></g>
+<path d="M74 44.2 q2 1 3.6 0" stroke="#b9775c" stroke-width="1.1" fill="none" stroke-linecap="round"/></g></g>
+<!-- vorderer Arm -->
+<path d="M62 62 L76 86" stroke="${d.shirt}" stroke-width="9" stroke-linecap="round"/>
+${nearFore}
+</svg>`;
 }
 
 async function kiApi(a, body) {
