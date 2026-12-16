@@ -188,13 +188,15 @@ function wf_ki_ai(PDO $db, string $system, string $prompt, array $schema, int $m
     if ($raw === false || $code === 0) {
         throw new RuntimeException('ai_unreachable');
     }
+    $j = json_decode((string)$raw, true);
+    $apiMsg = is_array($j) ? mb_substr((string)($j['error']['message'] ?? ''), 0, 200) : '';
     if ($code === 401 || $code === 403) {
-        throw new RuntimeException('ai_bad_key');
+        error_log('auftraege ki: ' . $code . ' ' . substr((string)$raw, 0, 300));
+        throw new RuntimeException('ai_bad_key: HTTP ' . $code . ($apiMsg !== '' ? ' – ' . $apiMsg : ''));
     }
     if ($code === 429 || $code === 529) {
         throw new RuntimeException('ai_busy');
     }
-    $j = json_decode((string)$raw, true);
     if ($code !== 200 || !is_array($j)) {
         error_log('auftraege ki: ' . $code . ' ' . substr((string)$raw, 0, 300));
         $msg = is_array($j) ? (string)($j['error']['message'] ?? '') : '';
@@ -215,13 +217,14 @@ function wf_ki_ai(PDO $db, string $system, string $prompt, array $schema, int $m
 function wf_ki_err_text(string $code): string
 {
     $base = explode(':', $code, 2)[0];
-    return [
+    $text = [
         'ai_no_key' => 'Kein Claude-Schlüssel eingetragen (unten im KI-Büro oder in den Einstellungen des Auftragsprogramms)',
-        'ai_bad_key' => 'Claude-Schlüssel ist ungültig oder hat kein Guthaben',
+        'ai_bad_key' => 'Claude lehnt den Schlüssel ab',
         'ai_busy' => 'Claude ist gerade überlastet, nächster Versuch beim nächsten Durchlauf',
         'ai_unreachable' => 'Claude nicht erreichbar (Internet des Servers?)',
         'ki_limit' => 'Tageslimit für KI-Aufrufe erreicht',
-    ][$base] ?? ('KI-Fehler' . (str_contains($code, ':') ? ':' . explode(':', $code, 2)[1] : ''));
+    ][$base] ?? 'KI-Fehler';
+    return $text . (str_contains($code, ':') ? ' (' . trim(explode(':', $code, 2)[1]) . ')' : '');
 }
 
 // ---------- Hintergrundwissen für alle Mitarbeiter ----------
