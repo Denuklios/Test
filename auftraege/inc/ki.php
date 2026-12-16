@@ -1,0 +1,906 @@
+<?php
+declare(strict_types=1);
+/*
+ * KI-Büro: vier KI-Mitarbeiter, die im Admin-Bereich der Webseite (Menü „KI-Büro“) arbeiten.
+ *   mail   – liest neue Mails aus dem Postfach und schreibt Antwort-Entwürfe (auf Wunsch auch neue Mails)
+ *   social – bereitet TikTok-/Instagram-Posts vor (nur vorbereiten, gepostet wird von Hand)
+ *   ideas  – schlägt neue Produkte vor, die mit den eigenen Maschinen herstellbar sind
+ *   offers – erkennt Anfragen (Mail oder Webshop), sucht passende Produkte heraus und bereitet ein Angebot vor
+ * Alles landet als Vorschlag in ki_items und wartet auf Freigabe. Ein Hauptschalter und je Bereich ein eigener Schalter;
+ * Mails und Angebote können zusätzlich „automatisch senden“ (Standard: aus). Fehlende Preise: Marktpreis-Mittel (pricing.php).
+ */
+require_once __DIR__ . '/invoice.php';
+require_once __DIR__ . '/expense.php';
+require_once __DIR__ . '/pricing.php';
+require_once __DIR__ . '/custmail.php';
+require_once __DIR__ . '/mailbox.php';
+require_once __DIR__ . '/confirm.php';
+
+const WF_KI_AREAS = ['mail', 'social', 'ideas', 'offers'];
+// Preise je 1 Mio. Tokens in US-Dollar (Eingabe, Ausgabe) – nur für die Kostenanzeige
+const WF_KI_MODELS = [
+    'claude-haiku-5-5' => ['Haiku 5.5 (klein, zum Testen)', 0.10, 0.50],
+    'claude-sonnet-5-5' => ['Sonnet 5.5 (mittel)', 2.00, 10.00],
+    'claude-opus-5-5' => ['Opus 5.5 (stark)', 4.00, 20.00],
+];
+
+function wf_ki_tables(PDO $db): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $db->exec("CREATE TABLE IF NOT EXISTS ki_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      area TEXT NOT NULL,
+      kind TEXT NOT NULL DEFAULT '',
+      title TEXT NOT NULL DEFAULT '',
+      summary TEXT NOT NULL DEFAULT '',
+      data TEXT NOT NULL DEFAULT '{}',
+      status TEXT NOT NULL DEFAULT 'pending',
+      error TEXT NOT NULL DEFAULT '',
+      flag TEXT NOT NULL DEFAULT '',
+      mail_id INTEGER,
+      order_id INTEGER,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      decided_at TEXT,
+      decided_by TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS idx_ki_status ON ki_items(status, area);
+    CREATE INDEX IF NOT EXISTS idx_ki_mail ON ki_items(mail_id);
+    CREATE INDEX IF NOT EXISTS idx_ki_order ON ki_items(order_id);
+    CREATE TABLE IF NOT EXISTS ki_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      at TEXT NOT NULL DEFAULT (datetime('now')),
+      area TEXT NOT NULL DEFAULT '',
+      text TEXT NOT NULL
+    );");
+    $done = true;
+}
+
+function wf_ki_meta(PDO $db, string $k, ?string $default = null): ?string
+{
+    $q = $db->prepare('SELECT value FROM meta WHERE key = ?');
+    $q->execute([$k]);
+    $v = $q->fetchColumn();
+    return $v === false ? $default : (string)$v;
+}
+
+function wf_ki_meta_set(PDO $db, string $k, string $v): void
+{
+    $db->prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)')->execute([$k, $v]);
+}
+
+/** Einstellungen: alles startet ausgeschaltet. */
+function wf_ki_settings(PDO $db): array
+{
+    $d = ['master' => false, 'model' => 'claude-haiku-5-5', 'daily_limit' => 80,
+        'areas' => ['mail' => ['on' => true, 'auto' => false], 'social' => ['on' => true], 'ideas' => ['on' => true], 'offers' => ['on' => true, 'auto' => false]]];
+    $s = json_decode((string)wf_ki_meta($db, 'ki_settings', '{}'), true) ?: [];
+    $out = $d;
+    $out['master'] = (bool)($s['master'] ?? false);
+    $out['model'] = isset(WF_KI_MODELS[$s['model'] ?? '']) ? $s['model'] : $d['model'];
+    $out['daily_limit'] = max(5, min(2000, (int)($s['daily_limit'] ?? $d['daily_limit'])));
+    foreach ($d['areas'] as $a => $def) {
+        foreach ($def as $k => $v) {
+            $out['areas'][$a][$k] = (bool)($s['areas'][$a][$k] ?? $v);
+        }
+    }
+    return $out;
+}
+
+function wf_ki_settings_save(PDO $db, array $in): array
+{
+    $s = wf_ki_settings($db);
+    $wasOn = $s['master'];
+    if (array_key_exists('master', $in)) {
+        $s['master'] = (bool)$in['master'];
+    }
+    if (isset($in['model']) && isset(WF_KI_MODELS[$in['model']])) {
+        $s['model'] = $in['model'];
+    }
+    if (isset($in['daily_limit'])) {
+        $s['daily_limit'] = max(5, min(2000, (int)$in['daily_limit']));
+    }
+    foreach ((array)($in['areas'] ?? []) as $a => $vals) {
+        if (!isset($s['areas'][$a])) {
+            continue;
+        }
+        foreach ((array)$vals as $k => $v) {
+            if (array_key_exists($k, $s['areas'][$a])) {
+                $s['areas'][$a][$k] = (bool)$v;
+            }
+        }
+    }
+    wf_ki_meta_set($db, 'ki_settings', json_encode($s));
+    // Beim ersten Einschalten: nur Mails ab jetzt (eine Stunde zurück) bearbeiten, nicht das ganze alte Postfach
+    if ($s['master'] && !$wasOn && wf_ki_meta($db, 'ki_since') === null) {
+        wf_ki_meta_set($db, 'ki_since', date('Y-m-d H:i:s', time() - 3600));
+    }
+    return $s;
+}
+
+function wf_ki_log(PDO $db, string $area, string $text): void
+{
+    wf_ki_tables($db);
+    $db->prepare('INSERT INTO ki_log (area, text) VALUES (?, ?)')->execute([$area, mb_substr($text, 0, 500)]);
+    $db->exec("DELETE FROM ki_log WHERE id < (SELECT MAX(id) - 500 FROM ki_log)");
+}
+
+// ---------- Verbrauch ----------
+function wf_ki_usage(PDO $db): array
+{
+    $u = json_decode((string)wf_ki_meta($db, 'ki_usage', '{}'), true) ?: [];
+    $day = $u[date('Y-m-d')] ?? ['calls' => 0, 'usd' => 0.0];
+    $month = 0.0;
+    foreach ($u as $d => $v) {
+        if (str_starts_with((string)$d, date('Y-m'))) {
+            $month += (float)($v['usd'] ?? 0);
+        }
+    }
+    return ['calls_today' => (int)$day['calls'], 'usd_today' => round((float)$day['usd'], 4), 'usd_month' => round($month, 4)];
+}
+
+function wf_ki_usage_add(PDO $db, string $model, int $in, int $out): void
+{
+    $u = json_decode((string)wf_ki_meta($db, 'ki_usage', '{}'), true) ?: [];
+    $p = WF_KI_MODELS[$model] ?? WF_KI_MODELS['claude-opus-5-5'];
+    $d = date('Y-m-d');
+    $u[$d]['calls'] = (int)($u[$d]['calls'] ?? 0) + 1;
+    $u[$d]['usd'] = (float)($u[$d]['usd'] ?? 0) + ($in * $p[1] + $out * $p[2]) / 1e6;
+    $u = array_slice($u, -70, null, true);   // gut zwei Monate aufheben
+    wf_ki_meta_set($db, 'ki_usage', json_encode($u));
+}
+
+/**
+ * Ein Claude-Aufruf mit strukturierter JSON-Antwort. Direkter HTTPS-Aufruf (kein SDK auf dem Webhosting).
+ * Fehler als RuntimeException mit Code (ai_no_key, ai_bad_key, ai_busy, ai_unreachable, ai_failed, ki_limit).
+ */
+function wf_ki_ai(PDO $db, string $system, string $prompt, array $schema, int $maxTokens = 6000): array
+{
+    $key = wf_ai_key();
+    if ($key === '') {
+        throw new RuntimeException('ai_no_key');
+    }
+    $s = wf_ki_settings($db);
+    if (wf_ki_usage($db)['calls_today'] >= $s['daily_limit']) {
+        throw new RuntimeException('ki_limit');
+    }
+    $model = $s['model'];
+    $body = ['model' => $model, 'max_tokens' => $maxTokens, 'system' => $system,
+        'output_config' => ['effort' => 'low', 'format' => ['type' => 'json_schema', 'schema' => $schema]],
+        'messages' => [['role' => 'user', 'content' => $prompt]]];
+    $headers = ['Content-Type: application/json', 'x-api-key: ' . $key, 'anthropic-version: 2026-10-21'];
+    if ($model !== 'claude-haiku-5-5') {
+        $body['fallbacks'] = 'default';   // Haiku hat keine Ausweichmodelle
+        $headers[] = 'anthropic-beta: server-side-fallback-2026-07-01';
+    }
+    $url = getenv('WF_AI_URL') ?: 'https://api.anthropic.com/v1/messages';   // nur Tests setzen WF_AI_URL
+    if (getenv('WF_OFFLINE') && !getenv('WF_AI_URL')) {
+        throw new RuntimeException('ai_unreachable');
+    }
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 90, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), CURLOPT_HTTPHEADER => $headers]);
+    $raw = curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    if ($raw === false || $code === 0) {
+        throw new RuntimeException('ai_unreachable');
+    }
+    if ($code === 401 || $code === 403) {
+        throw new RuntimeException('ai_bad_key');
+    }
+    if ($code === 429 || $code === 529) {
+        throw new RuntimeException('ai_busy');
+    }
+    $j = json_decode((string)$raw, true);
+    if ($code !== 200 || !is_array($j)) {
+        error_log('auftraege ki: ' . $code . ' ' . substr((string)$raw, 0, 300));
+        $msg = is_array($j) ? (string)($j['error']['message'] ?? '') : '';
+        throw new RuntimeException('ai_failed' . ($msg !== '' ? ': ' . mb_substr($msg, 0, 200) : ''));
+    }
+    wf_ki_usage_add($db, $model, (int)($j['usage']['input_tokens'] ?? 0) + (int)($j['usage']['cache_read_input_tokens'] ?? 0), (int)($j['usage']['output_tokens'] ?? 0));
+    if (in_array($j['stop_reason'] ?? '', ['refusal', 'max_tokens'], true)) {
+        throw new RuntimeException('ai_failed: ' . $j['stop_reason']);
+    }
+    $text = implode('', array_map(fn($b) => $b['text'] ?? '', array_filter($j['content'] ?? [], fn($b) => ($b['type'] ?? '') === 'text')));
+    $r = json_decode($text, true);
+    if (!is_array($r)) {
+        throw new RuntimeException('ai_failed: keine gültige Antwort');
+    }
+    return $r;
+}
+
+function wf_ki_err_text(string $code): string
+{
+    $base = explode(':', $code, 2)[0];
+    return [
+        'ai_no_key' => 'Kein Claude-Schlüssel eingetragen (unten im KI-Büro oder in den Einstellungen des Auftragsprogramms)',
+        'ai_bad_key' => 'Claude-Schlüssel ist ungültig oder hat kein Guthaben',
+        'ai_busy' => 'Claude ist gerade überlastet, nächster Versuch beim nächsten Durchlauf',
+        'ai_unreachable' => 'Claude nicht erreichbar (Internet des Servers?)',
+        'ki_limit' => 'Tageslimit für KI-Aufrufe erreicht',
+    ][$base] ?? ('KI-Fehler' . (str_contains($code, ':') ? ':' . explode(':', $code, 2)[1] : ''));
+}
+
+// ---------- Hintergrundwissen für alle Mitarbeiter ----------
+function wf_ki_context(PDO $db): string
+{
+    $co = wf_company();
+    $procs = $db->query('SELECT name_de FROM process_types WHERE active = 1 ORDER BY sort')->fetchAll(PDO::FETCH_COLUMN);
+    return 'Firma: ' . ($co['name'] ?: 'Wunsch-Fabrik') . ' (Dänemark, ' . trim(($co['zip'] ?? '') . ' ' . ($co['city'] ?? '')) . '), Inhaber: ' . ($co['owner'] ?? 'Robert') . ".\n"
+        . 'Wir personalisieren und veredeln Produkte für Privat- und Firmenkunden. Verfahren/Maschinen: ' . (implode(', ', $procs) ?: 'Stick, Druck, Lasergravur, Sublimation, CNC') . ".\n"
+        . 'Webseite: ' . ($co['web'] ?? 'wunsch-fabrik.dk') . '. Heute ist ' . date('Y-m-d') . '. Preise in DKK inkl. 25 % Moms, wenn nicht anders gesagt.';
+}
+
+/** Kurze Produktliste für die KI: id|Name|Artikelnr.|Einheit|Preis (kr., 0 = kein Preis) */
+function wf_ki_products(PDO $db, int $limit = 300): array
+{
+    return $db->query("SELECT id, name, sku, unit, price FROM products WHERE active = 1 ORDER BY sort, name COLLATE NOCASE LIMIT " . (int)$limit)->fetchAll();
+}
+
+function wf_ki_products_text(array $prods): string
+{
+    if (!$prods) {
+        return '(noch keine Produkte angelegt)';
+    }
+    return implode("\n", array_map(fn($p) => $p['id'] . '|' . $p['name'] . '|' . $p['sku'] . '|' . $p['unit'] . '|' . ((int)$p['price'] > 0 ? number_format((int)$p['price'] / 100, 2, '.', '') : '0'), $prods));
+}
+
+function wf_ki_add(PDO $db, string $area, string $kind, string $title, string $summary, array $data, string $flag = '', ?int $mailId = null, ?int $orderId = null): int
+{
+    $db->prepare('INSERT INTO ki_items (area, kind, title, summary, data, flag, mail_id, order_id) VALUES (?,?,?,?,?,?,?,?)')
+        ->execute([$area, $kind, mb_substr($title, 0, 300), mb_substr($summary, 0, 2000), json_encode($data, JSON_UNESCAPED_UNICODE), $flag, $mailId, $orderId]);
+    return (int)$db->lastInsertId();
+}
+
+function wf_ki_item(PDO $db, int $id): ?array
+{
+    $q = $db->prepare('SELECT * FROM ki_items WHERE id = ?');
+    $q->execute([$id]);
+    $r = $q->fetch();
+    if (!$r) {
+        return null;
+    }
+    $r['data'] = json_decode((string)$r['data'], true) ?: [];
+    return $r;
+}
+
+// ---------- Postfach-Mitarbeiter ----------
+function wf_ki_mail_schema(): array
+{
+    return ['type' => 'object', 'additionalProperties' => false,
+        'required' => ['category', 'language', 'customer_name', 'summary_de', 'reply_needed', 'reply_subject', 'reply_text', 'offer_wanted', 'offer_request'],
+        'properties' => [
+            'category' => ['type' => 'string', 'enum' => ['inquiry', 'question', 'order', 'complaint', 'supplier', 'newsletter_or_spam', 'other']],
+            'language' => ['type' => 'string', 'enum' => ['da', 'de', 'en']],
+            'customer_name' => ['type' => 'string', 'description' => 'Name des Absenders, sonst leer'],
+            'summary_de' => ['type' => 'string', 'description' => 'Ein Satz auf Deutsch: worum geht es'],
+            'reply_needed' => ['type' => 'boolean', 'description' => 'false bei Newsletter, Werbung, Spam, automatischen Meldungen, Rechnungen von Lieferanten'],
+            'reply_subject' => ['type' => 'string'],
+            'reply_text' => ['type' => 'string', 'description' => 'Antwort in der Sprache der Mail, ohne Grußformel/Signatur am Ende (die kommt automatisch). Absätze mit Leerzeile.'],
+            'offer_wanted' => ['type' => 'boolean', 'description' => 'true, wenn der Kunde Produkte/Veredelung mit Menge oder Preis anfragt'],
+            'offer_request' => ['type' => 'string', 'description' => 'Was genau angefragt wird (Produkte, Mengen, Motiv, Termin), sonst leer'],
+        ]];
+}
+
+function wf_ki_own_addrs(): array
+{
+    $own = [mb_strtolower(wf_mail_from()['addr'])];
+    $c = wf_imap_cfg();
+    if ($c) {
+        $own[] = mb_strtolower((string)($c['user'] ?? ''));
+    }
+    return array_filter($own);
+}
+
+/** Neue Mails (seit dem Einschalten) lesen. Rückgabe: Anzahl bearbeiteter Mails. */
+function wf_ki_mail_run(PDO $db, array $s, int $max, float $until): int
+{
+    $since = wf_ki_meta($db, 'ki_since', date('Y-m-d H:i:s'));
+    $q = $db->prepare("SELECT m.* FROM mail_msgs m WHERE m.folder = 'in' AND m.archived = 0 AND m.created_at >= ?
+        AND NOT EXISTS (SELECT 1 FROM ki_items k WHERE k.mail_id = m.id) ORDER BY m.id LIMIT " . (int)($max * 3));
+    $q->execute([$since]);
+    $own = wf_ki_own_addrs();
+    $prods = null;
+    $done = 0;
+    foreach ($q->fetchAll() as $m) {
+        if ($done >= $max || microtime(true) > $until) {
+            break;
+        }
+        $from = mb_strtolower((string)$m['from_addr']);
+        // eigene Mails, Absender ohne Antwortmöglichkeit und vom Filter aussortierte Mails überspringen (merken, damit sie nicht wiederkommen)
+        if (in_array($from, $own, true) || preg_match('/(no-?reply|mailer-daemon|postmaster|notifications?@|newsletter@)/i', $from)) {
+            wf_ki_add($db, 'mail', 'skip', (string)$m['subject'], 'übersprungen (automatische Mail)', [], '', (int)$m['id']);
+            $db->prepare("UPDATE ki_items SET status = 'discarded', decided_by = 'KI' WHERE mail_id = ? AND kind = 'skip'")->execute([(int)$m['id']]);
+            continue;
+        }
+        $prods ??= wf_ki_products($db);
+        $body = trim((string)$m['body_text']) !== '' ? (string)$m['body_text'] : wf_html_text((string)$m['body_html']);
+        $body = mb_substr(wf_mail_own_text($body), 0, 6000);
+        $sys = "Du bist der Postfach-Mitarbeiter im KI-Büro. " . wf_ki_context($db) . "\n"
+            . "Du liest eingehende Mails und schreibst Antwort-Entwürfe, die der Inhaber vor dem Senden prüft.\n"
+            . "Regeln: Antworte freundlich, kurz und konkret in der Sprache der Mail (Dänisch, Deutsch oder Englisch). Duzen auf Dänisch ist normal.\n"
+            . "Erfinde keine Preise, Liefertermine oder Zusagen, die nicht in der Produktliste stehen; frage stattdessen nach (Menge, Motiv/Logo, Größen, Wunschtermin).\n"
+            . "Wenn eine Anfrage nach einem Angebot aussieht, schreibe, dass ein Angebot folgt, und frage nur nach wirklich fehlenden Angaben.";
+        $prompt = "Produktliste (id|Name|Artikelnr.|Einheit|Preis kr.):\n" . wf_ki_products_text($prods) . "\n\n---\nMail von: " . $m['from_name'] . ' <' . $m['from_addr'] . ">\nBetreff: " . $m['subject'] . "\nDatum: " . $m['sent_at'] . "\n\n" . $body;
+        try {
+            $r = wf_ki_ai($db, $sys, $prompt, wf_ki_mail_schema());
+        } catch (RuntimeException $e) {
+            wf_ki_log($db, 'mail', '⚠ ' . wf_ki_err_text($e->getMessage()));
+            if (in_array(explode(':', $e->getMessage())[0], ['ai_no_key', 'ai_bad_key', 'ki_limit', 'ai_unreachable', 'ai_busy'], true)) {
+                throw $e;   // ganze Runde abbrechen, nächstes Mal erneut
+            }
+            continue;
+        }
+        $done++;
+        $who = trim((string)($m['from_name'] ?: $m['from_addr']));
+        if (!$r['reply_needed'] || $r['category'] === 'newsletter_or_spam') {
+            wf_ki_add($db, 'mail', 'skip', (string)$m['subject'], 'Keine Antwort nötig: ' . $r['summary_de'], ['category' => $r['category']], '', (int)$m['id']);
+            $db->prepare("UPDATE ki_items SET status = 'discarded', decided_by = 'KI' WHERE mail_id = ? AND kind = 'skip'")->execute([(int)$m['id']]);
+            wf_ki_log($db, 'mail', "Mail von $who gelesen – keine Antwort nötig");
+            continue;
+        }
+        $data = ['to' => (string)$m['from_addr'], 'to_name' => (string)$m['from_name'], 'subject' => (string)$r['reply_subject'] ?: 'Re: ' . $m['subject'],
+            'text' => (string)$r['reply_text'], 'lang' => $r['language'], 'category' => $r['category'], 'reply_id' => (int)$m['id'],
+            'orig_subject' => (string)$m['subject'], 'orig_excerpt' => mb_substr($body, 0, 600)];
+        $wantOffer = $r['offer_wanted'] && $s['areas']['offers']['on'];
+        if ($s['areas']['mail']['on']) {
+            $iid = wf_ki_add($db, 'mail', 'reply', 'Antwort an ' . $who . ' – „' . mb_substr((string)$m['subject'], 0, 80) . '“', $r['summary_de'], $data, '', (int)$m['id'], $m['order_id'] ? (int)$m['order_id'] : null);
+            wf_ki_log($db, 'mail', "Mail von $who gelesen, Antwort-Entwurf geschrieben" . ($wantOffer ? ' → Anfrage an Angebote weitergegeben' : ''));
+            if ($s['areas']['mail']['auto']) {
+                wf_ki_try_send($db, $iid, ['id' => 0, 'name' => 'KI (automatisch)']);
+            }
+        }
+        if ($wantOffer) {
+            wf_ki_offer_make($db, $s, [
+                'source' => 'mail', 'mail_id' => (int)$m['id'], 'order_id' => $m['order_id'] ? (int)$m['order_id'] : null,
+                'email' => (string)$m['from_addr'], 'name' => (string)($r['customer_name'] ?: $m['from_name']), 'lang' => $r['language'],
+                'request' => (string)$r['offer_request'] . "\n\nOriginal-Mail (Betreff: " . $m['subject'] . "):\n" . mb_substr($body, 0, 3000),
+            ], $prods);
+        }
+    }
+    return $done;
+}
+
+/** Neue Mail auf Wunsch verfassen lassen (Knopf „Mail schreiben lassen“). */
+function wf_ki_compose(PDO $db, string $to, string $topic, string $lang): int
+{
+    if (!wf_email_ok($to)) {
+        throw new RuntimeException('mail_bad_addr');
+    }
+    $schema = ['type' => 'object', 'additionalProperties' => false, 'required' => ['subject', 'text', 'summary_de'], 'properties' => [
+        'subject' => ['type' => 'string'], 'text' => ['type' => 'string', 'description' => 'Mailtext ohne Grußformel/Signatur am Ende. Absätze mit Leerzeile.'],
+        'summary_de' => ['type' => 'string', 'description' => 'Ein Satz auf Deutsch, was die Mail sagt']]];
+    $langName = ['da' => 'Dänisch', 'de' => 'Deutsch', 'en' => 'Englisch'][$lang] ?? 'Dänisch';
+    $r = wf_ki_ai($db, 'Du bist der Postfach-Mitarbeiter im KI-Büro. ' . wf_ki_context($db) . "\nDu schreibst Mails im Namen der Firma: freundlich, kurz, klar. Erfinde keine Preise oder Zusagen.",
+        "Schreibe eine Mail auf $langName an $to.\nWorum es geht: $topic", $schema, 3000);
+    $id = wf_ki_add($db, 'mail', 'compose', 'Neue Mail an ' . $to . ' – „' . mb_substr((string)$r['subject'], 0, 80) . '“', (string)$r['summary_de'],
+        ['to' => $to, 'to_name' => '', 'subject' => (string)$r['subject'], 'text' => (string)$r['text'], 'lang' => $lang, 'reply_id' => 0, 'topic' => $topic]);
+    wf_ki_log($db, 'mail', 'Neue Mail an ' . $to . ' verfasst');
+    return $id;
+}
+
+function wf_ki_text_html(string $text): string
+{
+    $e = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+    $out = '';
+    foreach (preg_split("/\n{2,}/", trim(str_replace("\r", '', $text))) as $p) {
+        $out .= '<p>' . nl2br($e($p)) . '</p>';
+    }
+    return $out;
+}
+
+/** Antwort bzw. neue Mail senden (wie „Senden“ im Postfach: SMTP, Kopie in „Gesendet“, im Programm gespeichert). */
+function wf_ki_send_mail(PDO $db, array $item, array $user): void
+{
+    $d = $item['data'];
+    if (!wf_email_ok((string)($d['to'] ?? ''))) {
+        throw new RuntimeException('Empfänger-Adresse fehlt oder ist ungültig');
+    }
+    $from = wf_mail_from();
+    if (!wf_email_ok($from['addr'])) {
+        throw new RuntimeException('Absender fehlt: im Auftragsprogramm unter Einstellungen → Versandweg die eigene E-Mail eintragen');
+    }
+    $irt = '';
+    $refs = [];
+    $orig = null;
+    if (!empty($d['reply_id'])) {
+        $o = $db->prepare('SELECT message_id, refs, customer_id, order_id FROM mail_msgs WHERE id = ?');
+        $o->execute([(int)$d['reply_id']]);
+        if ($orig = $o->fetch()) {
+            $irt = (string)$orig['message_id'];
+            $refs = array_values(array_filter(array_merge(preg_split('/\s+/', (string)$orig['refs']) ?: [], [$irt])));
+        }
+    }
+    $sigUser = $user['id'] ? $user : (wf_db()->query('SELECT id, name FROM users WHERE active = 1 ORDER BY id LIMIT 1')->fetch() ?: ['id' => 0, 'name' => '']);
+    $html = wf_ki_text_html((string)$d['text']) . wf_mail_signature($db, $sigUser)['html'];
+    $to = [['addr' => (string)$d['to'], 'name' => (string)($d['to_name'] ?? '')]];
+    [$raw] = wf_mail_build($from, $to, [], (string)$d['subject'], $html, [], $irt, $refs);
+    $GLOBALS['wf_mail_err'] = '';
+    if (!wf_mail_transport(wf_email_ascii($from['addr']), [wf_email_ascii((string)$d['to'])], $raw)) {
+        throw new RuntimeException('Versand fehlgeschlagen: ' . ((string)($GLOBALS['wf_mail_err'] ?? '') ?: 'Server hat abgelehnt'));
+    }
+    if ($c = wf_imap_cfg()) {
+        try {
+            $im = new WfImap($c);
+            $st = json_decode((string)(wf_ki_meta($db, 'mail_state', '{}')), true) ?: [];
+            $box = (string)($st['sent_box'] ?? '') ?: $im->sentFolder();
+            if ($box !== '') {
+                $im->append($box, $raw);
+            }
+        } catch (Throwable $e) {
+            // Kopie in „Gesendet“ ist nur Komfort
+        }
+    }
+    $mid = wf_mail_store($db, $raw, 'sent', null, true, false, (string)$user['name']);
+    if ($mid && $orig) {
+        $db->prepare('UPDATE mail_msgs SET customer_id = COALESCE(customer_id, ?), order_id = COALESCE(order_id, ?) WHERE id = ?')->execute([$orig['customer_id'], $orig['order_id'], $mid]);
+    }
+}
+
+// ---------- Angebots-Mitarbeiter ----------
+function wf_ki_offer_schema(): array
+{
+    return ['type' => 'object', 'additionalProperties' => false,
+        'required' => ['title', 'lines', 'note_customer', 'open_questions', 'summary_de'],
+        'properties' => [
+            'title' => ['type' => 'string', 'description' => 'Kurzer Auftragstitel, z. B. „25 Poloshirts mit Logo-Stick“'],
+            'lines' => ['type' => 'array', 'items' => ['type' => 'object', 'additionalProperties' => false,
+                'required' => ['product_id', 'name', 'qty', 'unit_price', 'note'],
+                'properties' => [
+                    'product_id' => ['type' => 'integer', 'description' => 'id aus der Produktliste, 0 wenn kein passendes Produkt'],
+                    'name' => ['type' => 'string', 'description' => 'Positionstext für das Angebot'],
+                    'qty' => ['type' => 'integer'],
+                    'unit_price' => ['type' => 'number', 'description' => 'Stückpreis in DKK inkl. Moms; Preis aus der Liste übernehmen, sonst deine Schätzung des üblichen Marktpreises in Dänemark, 0 wenn unklar'],
+                    'note' => ['type' => 'string', 'description' => 'Ausführung (Größen, Farben, Motiv), sonst leer'],
+                ]]],
+            'note_customer' => ['type' => 'string', 'description' => 'Ein bis zwei Sätze zum Angebot für den Kunden in seiner Sprache'],
+            'open_questions' => ['type' => 'string', 'description' => 'Auf Deutsch für den Inhaber: was ist unklar oder angenommen, sonst leer'],
+            'summary_de' => ['type' => 'string', 'description' => 'Ein Satz auf Deutsch'],
+        ]];
+}
+
+/**
+ * Angebot vorbereiten. $req: source (mail|shop), mail_id, order_id, email, name, lang, request (Text).
+ * Preise: eigener Produktpreis > Marktpreis-Mittel DK/DE (pricing.php) > Schätzung der KI (markiert).
+ */
+function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): ?int
+{
+    $prods ??= wf_ki_products($db);
+    $byId = [];
+    foreach ($prods as $p) {
+        $byId[(int)$p['id']] = $p;
+    }
+    $sys = 'Du bist der Angebots-Mitarbeiter im KI-Büro. ' . wf_ki_context($db) . "\n"
+        . "Du stellst aus einer Kundenanfrage ein Angebot zusammen: wähle passende Produkte aus der Produktliste (product_id), Mengen und Stückpreise.\n"
+        . "Veredelung (Stick, Druck, Gravur) ist eine eigene Position, wenn es dafür ein Produkt/eine Leistung in der Liste gibt. Einrichtung/Digitalisierung nur, wenn in der Liste vorhanden.\n"
+        . "Ist die Menge unklar, nimm die genannte oder 1 und schreibe es in open_questions. Erfinde keine Rabatte.";
+    $prompt = "Produktliste (id|Name|Artikelnr.|Einheit|Preis kr., 0 = kein Preis hinterlegt):\n" . wf_ki_products_text($prods)
+        . "\n\n---\nKunde: " . ($req['name'] ?: '?') . ' <' . ($req['email'] ?: '?') . ">\nSprache: " . ($req['lang'] ?: 'da') . "\nAnfrage:\n" . mb_substr((string)$req['request'], 0, 6000);
+    try {
+        $r = wf_ki_ai($db, $sys, $prompt, wf_ki_offer_schema());
+    } catch (RuntimeException $e) {
+        wf_ki_log($db, 'offers', '⚠ ' . wf_ki_err_text($e->getMessage()));
+        if (in_array(explode(':', $e->getMessage())[0], ['ai_no_key', 'ai_bad_key', 'ki_limit', 'ai_unreachable', 'ai_busy'], true)) {
+            throw $e;
+        }
+        return null;
+    }
+    $lines = [];
+    $check = [];
+    foreach (array_slice($r['lines'], 0, 30) as $l) {
+        $qty = max(1, min(100000, (int)$l['qty']));
+        $pid = (int)$l['product_id'];
+        $p = $byId[$pid] ?? null;
+        $name = trim((string)$l['name']) ?: (string)($p['name'] ?? 'Position');
+        $line = ['product_id' => $p ? $pid : null, 'sku' => (string)($p['sku'] ?? ''), 'name' => mb_substr($name, 0, 200), 'qty' => $qty, 'extra' => mb_substr(trim((string)$l['note']), 0, 500)];
+        if ($p && (int)$p['price'] > 0) {
+            $line['price'] = round((int)$p['price'] / 100, 2);
+            $line['price_src'] = 'own';
+        } elseif ($sug = wf_price_suggest($p['name'] ?? $name)) {
+            $line['price'] = round($sug['mix']['incl'] / 100, 2);
+            $line['price_src'] = 'market';
+            $line['price_range'] = [round($sug['dk']['low'] / 100), round($sug['dk']['high'] / 100)];
+            $check[] = $name;
+        } else {
+            $line['price'] = round(max(0, (float)$l['unit_price']), 2);
+            $line['price_src'] = $line['price'] > 0 ? 'estimate' : 'missing';
+            $check[] = $name;
+        }
+        $lines[] = $line;
+    }
+    if (!$lines) {
+        wf_ki_log($db, 'offers', 'Anfrage von ' . ($req['name'] ?: $req['email']) . ' gelesen – keine passenden Produkte gefunden');
+        return null;
+    }
+    $total = round(array_sum(array_map(fn($l) => $l['qty'] * $l['price'], $lines)), 2);
+    $data = ['email' => (string)$req['email'], 'name' => (string)$req['name'], 'lang' => in_array($req['lang'], WF_DOC_LANGS, true) ? $req['lang'] : 'da',
+        'title' => mb_substr((string)$r['title'], 0, 200), 'lines' => $lines, 'total' => $total, 'note_customer' => (string)$r['note_customer'],
+        'open_questions' => (string)$r['open_questions'], 'source' => $req['source'], 'request' => mb_substr((string)$req['request'], 0, 1500)];
+    $who = $req['name'] ?: $req['email'];
+    $id = wf_ki_add($db, 'offers', 'offer', 'Angebot · ' . $who . ' – ' . $data['title'], (string)$r['summary_de'], $data, $check ? 'price_check' : '', $req['mail_id'] ?? null, $req['order_id'] ?? null);
+    wf_ki_log($db, 'offers', 'Angebot für ' . $who . ' vorbereitet (' . count($lines) . ' Positionen, ' . number_format($total, 0, ',', '.') . ' kr)' . ($check ? ' – Preis prüfen' : ''));
+    // Automatisch senden nur, wenn alle Preise aus der eigenen Liste stammen – geschätzte Preise prüft immer ein Mensch
+    if ($s['areas']['offers']['auto'] && !$check && wf_email_ok((string)$req['email'])) {
+        wf_ki_try_send($db, $id, ['id' => 0, 'name' => 'KI (automatisch)']);
+    }
+    return $id;
+}
+
+/** Anfragen aus dem Webshop (Aufträge „Angefragt“ ohne Positionen) seit dem Einschalten. */
+function wf_ki_shop_inquiries(PDO $db, array $s, int $max, float $until): int
+{
+    $since = wf_ki_meta($db, 'ki_since', date('Y-m-d H:i:s'));
+    $q = $db->prepare("SELECT o.*, c.name AS c_name, c.email AS c_email, c.country, c.doc_lang FROM orders o JOIN customers c ON c.id = o.customer_id
+        WHERE o.status = 'inquiry' AND o.deleted_at IS NULL AND o.created_at >= ? AND (o.items = '[]' OR o.items = '')
+        AND NOT EXISTS (SELECT 1 FROM ki_items k WHERE k.order_id = o.id AND k.area = 'offers')
+        AND NOT EXISTS (SELECT 1 FROM order_confirmations oc WHERE oc.order_id = o.id) ORDER BY o.id LIMIT " . (int)$max);
+    $q->execute([$since]);
+    $n = 0;
+    foreach ($q->fetchAll() as $o) {
+        if (microtime(true) > $until) {
+            break;
+        }
+        $res = wf_ki_offer_make($db, $s, ['source' => 'shop', 'mail_id' => null, 'order_id' => (int)$o['id'], 'email' => (string)$o['c_email'], 'name' => (string)$o['c_name'],
+            'lang' => wf_doc_lang_for(['doc_lang' => $o['doc_lang'], 'country' => $o['country']]),
+            'request' => 'Auftrag ' . $o['nr'] . ': ' . $o['title'] . "\nMenge: " . $o['qty'] . "\n" . $o['description'] . "\n" . $o['article'] . "\n" . $o['notes']]);
+        if ($res === null) {
+            // nicht in jeder Runde neu versuchen
+            wf_ki_add($db, 'offers', 'skip', 'Anfrage ' . $o['nr'], 'keine passenden Produkte gefunden', [], '', null, (int)$o['id']);
+            $db->prepare("UPDATE ki_items SET status = 'discarded', decided_by = 'KI' WHERE order_id = ? AND kind = 'skip'")->execute([(int)$o['id']]);
+        }
+        $n++;
+    }
+    return $n;
+}
+
+/** Angebot senden: Kunde suchen/anlegen, Auftrag „Angefragt“ mit Positionen, Angebotslink zum Unterschreiben per Mail. */
+function wf_ki_send_offer(PDO $db, array $item, array $user): array
+{
+    $d = $item['data'];
+    $email = trim((string)($d['email'] ?? ''));
+    if (!wf_email_ok($email)) {
+        throw new RuntimeException('Kunde hat keine gültige E-Mail-Adresse');
+    }
+    foreach ($d['lines'] as $l) {
+        if ((float)$l['price'] <= 0) {
+            throw new RuntimeException('Bei „' . $l['name'] . '“ fehlt der Preis – bitte unter „Ändern“ eintragen');
+        }
+    }
+    $lang = in_array($d['lang'] ?? '', WF_DOC_LANGS, true) ? $d['lang'] : 'da';
+    $db->beginTransaction();
+    try {
+        $oid = (int)($item['order_id'] ?? 0);
+        $o = null;
+        if ($oid) {
+            $st = $db->prepare('SELECT * FROM orders WHERE id = ? AND deleted_at IS NULL');
+            $st->execute([$oid]);
+            $o = $st->fetch() ?: null;
+        }
+        if ($o) {
+            $cid = (int)$o['customer_id'];
+        } else {
+            $c = $db->prepare('SELECT id FROM customers WHERE lower(email) = lower(?) AND anonymized_at IS NULL ORDER BY id DESC LIMIT 1');
+            $c->execute([$email]);
+            $cid = (int)$c->fetchColumn();
+            if (!$cid) {
+                $db->prepare('INSERT INTO customers (name, email, country, doc_lang) VALUES (?,?,?,?)')
+                    ->execute([mb_substr(trim((string)$d['name']) ?: $email, 0, 200), $email, $lang === 'de' ? 'DE' : ($lang === 'en' ? '' : 'DK'), $lang]);
+                $cid = (int)$db->lastInsertId();
+            }
+        }
+        $items = array_map(fn($l) => ['product_id' => $l['product_id'] ?: null, 'name' => $l['name'], 'qty' => (int)$l['qty'], 'price' => round((float)$l['price'], 2),
+            'disc' => 0, 'disc_type' => 'pct', 'processes' => [], 'sku' => (string)($l['sku'] ?? ''), 'opts' => new stdClass(), 'sizes' => new stdClass(),
+            'extra' => (string)($l['extra'] ?? ''), 'src_name' => '', 'src_url' => '', 'src_sku' => ''], $d['lines']);
+        $qty = array_sum(array_column($items, 'qty'));
+        $total = round(array_sum(array_map(fn($i) => $i['qty'] * $i['price'], $items)), 2);
+        $desc = trim((string)($d['note_customer'] ?? ''));
+        $uid = !empty($user['id']) ? (int)$user['id'] : null;
+        if ($o) {
+            $db->prepare("UPDATE orders SET items = ?, qty = ?, price = ?, title = CASE WHEN title = '' THEN ? ELSE title END, description = CASE WHEN description = '' THEN ? ELSE description END, updated_at = datetime('now') WHERE id = ?")
+                ->execute([json_encode($items, JSON_UNESCAPED_UNICODE), $qty, $total, $d['title'], $desc, $oid]);
+        } else {
+            $nr = wf_next_order_nr($db);
+            $db->prepare("INSERT INTO orders (nr, customer_id, title, description, qty, price, deposit, currency, pay_status, status, worker_id, notes, items, created_by) VALUES (?,?,?,?,?,?,0,'DKK','open','inquiry',1,?,?,?)")
+                ->execute([$nr, $cid, mb_substr((string)$d['title'] ?: 'Angebot', 0, 200), $desc, $qty, $total, 'Vom KI-Büro vorbereitet.', json_encode($items, JSON_UNESCAPED_UNICODE), $uid]);
+            $oid = (int)$db->lastInsertId();
+            if (!empty($item['mail_id'])) {
+                $db->prepare('UPDATE mail_msgs SET order_id = COALESCE(order_id, ?), customer_id = COALESCE(customer_id, ?) WHERE id = ?')->execute([$oid, $cid, (int)$item['mail_id']]);
+            }
+        }
+        $db->prepare('INSERT INTO status_log (order_id, user_name, what) VALUES (?,?,?)')->execute([$oid, (string)$user['name'], 'ki_offer']);
+        $st = $db->prepare('SELECT * FROM orders WHERE id = ?');
+        $st->execute([$oid]);
+        $ord = $st->fetch();
+        $ord['items'] = json_decode((string)$ord['items'], true) ?: [];
+        $ord['processes'] = [];
+        $ord['files'] = [];
+        $cs = $db->prepare('SELECT * FROM customers WHERE id = ?');
+        $cs->execute([$cid]);
+        $cust = $cs->fetch();
+        $token = bin2hex(random_bytes(24));
+        $db->prepare("UPDATE order_confirmations SET revoked_at = datetime('now') WHERE order_id = ? AND signed_at IS NULL AND revoked_at IS NULL")->execute([$oid]);
+        $db->prepare("INSERT INTO order_confirmations (order_id, token_hash, token, lang, snapshot, created_by, expires_at) VALUES (?,?,?,?,?,?, datetime('now', '+30 days'))")
+            ->execute([$oid, hash('sha256', $token), $token, wf_doc_lang_for($cust), json_encode(wf_confirm_snapshot($db, $ord, $cust, wf_doc_lang_for($cust), 30), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), (string)$user['name']]);
+        $db->prepare('INSERT INTO status_log (order_id, user_name, what) VALUES (?,?,?)')->execute([$oid, (string)$user['name'], 'confirm_sent']);
+        $db->commit();
+    } catch (Throwable $e) {
+        $db->rollBack();
+        throw $e;
+    }
+    wf_touch();
+    $GLOBALS['wf_mail_err'] = '';
+    if (!wf_mail_settings()['offer']) {
+        throw new RuntimeException('Auftrag ' . $ord['nr'] . ' ist angelegt, aber die Angebots-Mail ist im Auftragsprogramm (Einstellungen) ausgeschaltet – Link dort von Hand senden');
+    }
+    if (!wf_cm_offer($db, $oid, wf_public_base($db) . 'bestaetigung.php?t=' . $token)) {
+        throw new RuntimeException('Auftrag ' . $ord['nr'] . ' ist angelegt, aber die Mail ging nicht raus: ' . ((string)($GLOBALS['wf_mail_err'] ?? '') ?: 'Server hat abgelehnt'));
+    }
+    return ['order_id' => $oid, 'nr' => $ord['nr']];
+}
+
+/** Senden mit sichtbarem Fehler: bei Problemen bleibt der Vorschlag mit Fehlertext in der Liste. */
+function wf_ki_try_send(PDO $db, int $id, array $user): array
+{
+    $it = wf_ki_item($db, $id);
+    if (!$it || !in_array($it['status'], ['pending', 'error'], true)) {
+        return ['ok' => false, 'error' => 'Vorschlag nicht mehr offen'];
+    }
+    try {
+        $extra = [];
+        if ($it['area'] === 'mail') {
+            wf_ki_send_mail($db, $it, $user);
+            wf_ki_log($db, 'mail', 'Mail an ' . $it['data']['to'] . ' gesendet' . (str_starts_with((string)$user['name'], 'KI') ? ' (automatisch)' : ' ✅'));
+        } elseif ($it['area'] === 'offers') {
+            $extra = wf_ki_send_offer($db, $it, $user);
+            $db->prepare('UPDATE ki_items SET order_id = ? WHERE id = ?')->execute([$extra['order_id'], $id]);
+            wf_ki_log($db, 'offers', 'Angebot ' . $extra['nr'] . ' an ' . $it['data']['email'] . ' gesendet' . (str_starts_with((string)$user['name'], 'KI') ? ' (automatisch)' : ' ✅'));
+        } else {
+            return wf_ki_decide($db, $id, 'saved', $user);
+        }
+        $db->prepare("UPDATE ki_items SET status = 'done', error = '', decided_at = datetime('now'), decided_by = ? WHERE id = ?")->execute([(string)$user['name'], $id]);
+        return ['ok' => true] + $extra;
+    } catch (Throwable $e) {
+        $msg = $e instanceof RuntimeException ? $e->getMessage() : 'Programmfehler: ' . $e->getMessage();
+        // Auftrag wurde schon angelegt (nur die Mail fehlte): merken, damit beim nächsten Versuch kein zweiter entsteht
+        if (preg_match('/^Auftrag (\S+) ist angelegt/', $msg, $mm)) {
+            $q = $db->prepare('SELECT id FROM orders WHERE nr = ?');
+            $q->execute([$mm[1]]);
+            $db->prepare('UPDATE ki_items SET order_id = ? WHERE id = ?')->execute([(int)$q->fetchColumn() ?: null, $id]);
+        }
+        $db->prepare("UPDATE ki_items SET status = 'error', error = ? WHERE id = ?")->execute([mb_substr($msg, 0, 500), $id]);
+        wf_ki_log($db, $it['area'], '⚠ ' . $msg);
+        return ['ok' => false, 'error' => $msg];
+    }
+}
+
+function wf_ki_decide(PDO $db, int $id, string $status, array $user): array
+{
+    if (!in_array($status, ['saved', 'discarded'], true)) {
+        return ['ok' => false, 'error' => 'bad_status'];
+    }
+    $db->prepare("UPDATE ki_items SET status = ?, decided_at = datetime('now'), decided_by = ? WHERE id = ? AND status IN ('pending','error','saved')")->execute([$status, (string)$user['name'], $id]);
+    return ['ok' => true];
+}
+
+/** Entwurf ändern (Text, Betreff, Positionen/Preise). */
+function wf_ki_edit(PDO $db, int $id, array $in): array
+{
+    $it = wf_ki_item($db, $id);
+    if (!$it || !in_array($it['status'], ['pending', 'error', 'saved'], true)) {
+        throw new RuntimeException('Vorschlag nicht mehr offen');
+    }
+    $d = $it['data'];
+    $flag = $it['flag'];
+    if ($it['area'] === 'mail') {
+        foreach (['subject' => 300, 'text' => 20000, 'to' => 200] as $k => $len) {
+            if (isset($in[$k])) {
+                $d[$k] = mb_substr(trim((string)$in[$k]), 0, $len);
+            }
+        }
+    } elseif ($it['area'] === 'offers') {
+        if (isset($in['title'])) {
+            $d['title'] = mb_substr(trim((string)$in['title']), 0, 200);
+        }
+        if (isset($in['email'])) {
+            $d['email'] = mb_substr(trim((string)$in['email']), 0, 200);
+        }
+        if (isset($in['note_customer'])) {
+            $d['note_customer'] = mb_substr(trim((string)$in['note_customer']), 0, 2000);
+        }
+        if (isset($in['lines']) && is_array($in['lines'])) {
+            $lines = [];
+            foreach (array_slice($in['lines'], 0, 30) as $i => $l) {
+                $old = $d['lines'][$i] ?? [];
+                $name = mb_substr(trim((string)($l['name'] ?? '')), 0, 200);
+                if ($name === '') {
+                    continue;
+                }
+                $price = round(max(0, (float)str_replace(',', '.', (string)($l['price'] ?? 0))), 2);
+                $lines[] = array_merge($old, ['name' => $name, 'qty' => max(1, min(100000, (int)($l['qty'] ?? 1))), 'price' => $price,
+                    'extra' => mb_substr(trim((string)($l['extra'] ?? ($old['extra'] ?? ''))), 0, 500),
+                    // von Hand geprüft/geändert = gilt als bestätigt
+                    'price_src' => $price > 0 ? (($old['price'] ?? null) == $price && ($old['price_src'] ?? '') === 'own' ? 'own' : 'checked') : 'missing']);
+            }
+            $d['lines'] = $lines;
+            $d['total'] = round(array_sum(array_map(fn($l) => $l['qty'] * $l['price'], $lines)), 2);
+            $flag = array_filter($lines, fn($l) => in_array($l['price_src'], ['market', 'estimate', 'missing'], true)) ? 'price_check' : '';
+        }
+    } else {
+        foreach (['title' => 300, 'text' => 8000] as $k => $len) {
+            if (isset($in[$k])) {
+                $d[$k] = mb_substr(trim((string)$in[$k]), 0, $len);
+            }
+        }
+    }
+    $db->prepare("UPDATE ki_items SET data = ?, flag = ?, status = CASE WHEN status = 'error' THEN 'pending' ELSE status END, error = '' WHERE id = ?")
+        ->execute([json_encode($d, JSON_UNESCAPED_UNICODE), $flag, $id]);
+    return wf_ki_item($db, $id);
+}
+
+// ---------- Social-Media- und Ideen-Mitarbeiter (je einmal am Tag) ----------
+function wf_ki_recent_titles(PDO $db, string $area, int $n = 30): string
+{
+    $q = $db->prepare("SELECT title FROM ki_items WHERE area = ? AND kind != 'skip' ORDER BY id DESC LIMIT " . (int)$n);
+    $q->execute([$area]);
+    return implode("\n", array_map(fn($t) => '- ' . $t, $q->fetchAll(PDO::FETCH_COLUMN))) ?: '(noch keine)';
+}
+
+function wf_ki_social_run(PDO $db): bool
+{
+    $schema = ['type' => 'object', 'additionalProperties' => false, 'required' => ['posts'], 'properties' => ['posts' => ['type' => 'array', 'items' => [
+        'type' => 'object', 'additionalProperties' => false,
+        'required' => ['title_de', 'format', 'platforms', 'caption_da', 'caption_de', 'hashtags', 'shots', 'best_time', 'why_de'],
+        'properties' => [
+            'title_de' => ['type' => 'string', 'description' => 'Kurzer Titel der Post-Idee auf Deutsch'],
+            'format' => ['type' => 'string', 'enum' => ['video', 'carousel', 'photo']],
+            'platforms' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ['instagram', 'tiktok']]],
+            'caption_da' => ['type' => 'string', 'description' => 'Fertiger Post-Text auf Dänisch (Kunden sind in Dänemark), mit Aufruf zum Handeln'],
+            'caption_de' => ['type' => 'string', 'description' => 'Derselbe Text auf Deutsch, damit der Inhaber ihn versteht'],
+            'hashtags' => ['type' => 'string', 'description' => '6-10 passende Hashtags, dänisch und international'],
+            'shots' => ['type' => 'string', 'description' => 'Was filmen/fotografieren, Szene für Szene (auf Deutsch), bei Video 15-30 Sekunden'],
+            'best_time' => ['type' => 'string', 'description' => 'Vorschlag Wochentag und Uhrzeit'],
+            'why_de' => ['type' => 'string', 'description' => 'Warum das gerade gut ankommt (Saison, Trend, Anlass)'],
+        ]]]]];
+    $prods = array_slice(wf_ki_products($db), 0, 120);
+    $r = wf_ki_ai($db, 'Du bist der Social-Media-Mitarbeiter im KI-Büro. ' . wf_ki_context($db) . "\nDu bereitest Posts für Instagram und TikTok vor. Gepostet wird von Hand – also konkrete, mit dem Handy in der Werkstatt umsetzbare Ideen (Maschine bei der Arbeit, vorher/nachher, Kundenwunsch, Geschenkidee). Beachte Jahreszeit und Anlässe in Dänemark.",
+        "Unsere Produkte (Auszug):\n" . implode(', ', array_column($prods, 'name')) . "\n\nSchon vorgeschlagen (nicht wiederholen):\n" . wf_ki_recent_titles($db, 'social') . "\n\nSchlage 2 neue Posts vor.", $schema, 5000);
+    foreach (array_slice($r['posts'], 0, 3) as $p) {
+        wf_ki_add($db, 'social', 'post', (string)$p['title_de'], (string)$p['why_de'], $p);
+    }
+    wf_ki_log($db, 'social', count($r['posts']) . ' Post-Ideen für Instagram/TikTok vorbereitet');
+    return true;
+}
+
+function wf_ki_ideas_run(PDO $db): bool
+{
+    $schema = ['type' => 'object', 'additionalProperties' => false, 'required' => ['ideas'], 'properties' => ['ideas' => ['type' => 'array', 'items' => [
+        'type' => 'object', 'additionalProperties' => false,
+        'required' => ['title_de', 'description_de', 'process', 'material_cost_dkk', 'price_low_dkk', 'price_high_dkk', 'target', 'why_de'],
+        'properties' => [
+            'title_de' => ['type' => 'string'],
+            'description_de' => ['type' => 'string', 'description' => 'Was genau, wie personalisiert'],
+            'process' => ['type' => 'string', 'description' => 'Mit welcher Maschine/welchem Verfahren'],
+            'material_cost_dkk' => ['type' => 'number', 'description' => 'geschätzte Materialkosten pro Stück'],
+            'price_low_dkk' => ['type' => 'number', 'description' => 'üblicher Verkaufspreis in DK von'],
+            'price_high_dkk' => ['type' => 'number', 'description' => 'bis'],
+            'target' => ['type' => 'string', 'description' => 'Zielgruppe/Anlass'],
+            'why_de' => ['type' => 'string', 'description' => 'Warum es sich gerade lohnt'],
+        ]]]]];
+    $prods = array_slice(wf_ki_products($db), 0, 150);
+    $r = wf_ki_ai($db, 'Du bist der Ideen-Mitarbeiter im KI-Büro. ' . wf_ki_context($db) . "\nDu schlägst neue Produkte vor, die wir mit unseren vorhandenen Maschinen selbst herstellen können, mit realistischer Kalkulation. Keine Produkte, die wir schon haben. Preise und Kosten ehrlich schätzen.",
+        "Haben wir schon:\n" . implode(', ', array_column($prods, 'name')) . "\n\nSchon vorgeschlagen (nicht wiederholen):\n" . wf_ki_recent_titles($db, 'ideas') . "\n\nSchlage 3 neue Produktideen vor (Saison, Anlässe, was gerade gefragt ist).", $schema, 5000);
+    foreach (array_slice($r['ideas'], 0, 4) as $p) {
+        wf_ki_add($db, 'ideas', 'idea', (string)$p['title_de'], (string)$p['why_de'], $p);
+    }
+    wf_ki_log($db, 'ideas', count($r['ideas']) . ' neue Produktideen gefunden');
+    return true;
+}
+
+/**
+ * Ein Arbeitsdurchgang aller eingeschalteten Mitarbeiter. Läuft über cron.php, beim Öffnen des KI-Büros und per Knopf.
+ * $force = Social/Ideen auch dann, wenn heute schon gelaufen.
+ */
+function wf_ki_tick(PDO $db, int $maxSeconds = 25, bool $force = false): array
+{
+    wf_ki_tables($db);
+    $s = wf_ki_settings($db);
+    if (!$s['master']) {
+        return ['ok' => true, 'off' => true];
+    }
+    $lock = (int)wf_ki_meta($db, 'ki_lock', '0');
+    if ($lock > time() - 150) {
+        return ['ok' => true, 'busy' => true];
+    }
+    wf_ki_meta_set($db, 'ki_lock', (string)time());
+    $until = microtime(true) + $maxSeconds;
+    $res = ['ok' => true, 'mails' => 0, 'shop' => 0, 'social' => false, 'ideas' => false];
+    try {
+        if (wf_ai_key() === '') {
+            throw new RuntimeException('ai_no_key');
+        }
+        if ($s['areas']['mail']['on'] || $s['areas']['offers']['on']) {
+            // Postfach abgleichen, falls länger nicht geschehen (cron.php macht das sonst stündlich)
+            if (wf_imap_cfg() && (int)wf_ki_meta($db, 'ki_sync', '0') < time() - 300) {
+                wf_ki_meta_set($db, 'ki_sync', (string)time());
+                try {
+                    wf_mail_sync($db, 10);
+                } catch (Throwable $e) {
+                    wf_ki_log($db, 'mail', '⚠ Postfach-Abgleich: ' . $e->getMessage());
+                }
+            }
+            $res['mails'] = wf_ki_mail_run($db, $s, 4, $until);
+        }
+        if ($s['areas']['offers']['on'] && microtime(true) < $until) {
+            $res['shop'] = wf_ki_shop_inquiries($db, $s, 2, $until);
+        }
+        $today = date('Y-m-d');
+        foreach (['social' => 'wf_ki_social_run', 'ideas' => 'wf_ki_ideas_run'] as $a => $fn) {
+            if ($s['areas'][$a]['on'] && microtime(true) < $until && ($force || wf_ki_meta($db, 'ki_day_' . $a) !== $today)) {
+                wf_ki_meta_set($db, 'ki_day_' . $a, $today);
+                try {
+                    $res[$a] = $fn($db);
+                } catch (RuntimeException $e) {
+                    wf_ki_log($db, $a, '⚠ ' . wf_ki_err_text($e->getMessage()));
+                    if (in_array(explode(':', $e->getMessage())[0], ['ai_busy', 'ai_unreachable'], true)) {
+                        $db->prepare('DELETE FROM meta WHERE key = ?')->execute(['ki_day_' . $a]);   // später nochmal
+                    }
+                    if (in_array(explode(':', $e->getMessage())[0], ['ai_no_key', 'ai_bad_key', 'ki_limit'], true)) {
+                        throw $e;
+                    }
+                }
+            }
+        }
+        $db->exec("DELETE FROM meta WHERE key = 'ki_error'");
+    } catch (RuntimeException $e) {
+        $msg = wf_ki_err_text($e->getMessage());
+        wf_ki_meta_set($db, 'ki_error', date('Y-m-d H:i') . ' · ' . $msg);
+        $res = ['ok' => false, 'error' => $msg] + $res;
+    } finally {
+        wf_ki_meta_set($db, 'ki_lock', '0');
+        wf_ki_meta_set($db, 'ki_last', date('Y-m-d H:i:s'));
+    }
+    return $res;
+}
+
+/** Alles, was die Seite KI-Büro braucht. */
+function wf_ki_state(PDO $db): array
+{
+    wf_ki_tables($db);
+    $s = wf_ki_settings($db);
+    $items = [];
+    foreach ($db->query("SELECT * FROM ki_items WHERE status IN ('pending','error') ORDER BY CASE status WHEN 'error' THEN 0 ELSE 1 END, id DESC LIMIT 100")->fetchAll() as $r) {
+        $r['data'] = json_decode((string)$r['data'], true) ?: new stdClass();
+        $items[] = $r;
+    }
+    $saved = [];
+    foreach ($db->query("SELECT * FROM ki_items WHERE status = 'saved' ORDER BY id DESC LIMIT 60")->fetchAll() as $r) {
+        $r['data'] = json_decode((string)$r['data'], true) ?: new stdClass();
+        $saved[] = $r;
+    }
+    $stats = [];
+    foreach (WF_KI_AREAS as $a) {
+        $q = $db->prepare("SELECT
+            SUM(status IN ('pending','error')) AS waiting,
+            SUM(date(created_at) = date('now') AND kind != 'skip') AS today,
+            SUM(created_at >= datetime('now', '-7 days') AND kind != 'skip') AS week,
+            SUM(status = 'done' AND date(decided_at) = date('now')) AS sent_today,
+            SUM(status = 'saved') AS saved,
+            SUM(flag = 'price_check' AND status IN ('pending','error')) AS price_check
+            FROM ki_items WHERE area = ?");
+        $q->execute([$a]);
+        $st = array_map('intval', $q->fetch() ?: []);
+        $l = $db->prepare('SELECT at, text FROM ki_log WHERE area = ? ORDER BY id DESC LIMIT 1');
+        $l->execute([$a]);
+        $st['last'] = $l->fetch() ?: null;
+        $stats[$a] = $st;
+    }
+    $mailIn = (int)$db->query("SELECT COUNT(*) FROM mail_msgs WHERE folder = 'in' AND archived = 0 AND seen = 0")->fetchColumn();
+    return ['ok' => true, 'settings' => $s, 'models' => array_map(fn($m) => $m[0], WF_KI_MODELS), 'items' => $items, 'saved' => $saved, 'stats' => $stats,
+        'log' => $db->query('SELECT at, area, text FROM ki_log ORDER BY id DESC LIMIT 25')->fetchAll(),
+        'usage' => wf_ki_usage($db), 'has_key' => wf_ai_key() !== '', 'has_mailbox' => wf_imap_cfg() !== null, 'mail_unread' => $mailIn,
+        'last_run' => wf_ki_meta($db, 'ki_last'), 'error' => wf_ki_meta($db, 'ki_error'),
+        'running' => (int)wf_ki_meta($db, 'ki_lock', '0') > time() - 150, 'now' => date('Y-m-d H:i:s')];
+}

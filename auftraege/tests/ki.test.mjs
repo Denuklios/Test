@@ -1,0 +1,168 @@
+// KI-Büro: startet php -S mit leerer Test-Datenbank und einer nachgebauten Claude-Schnittstelle (keine echten KI-Kosten).
+// Prüft Schalter, Postfach-, Angebots-, Social- und Ideen-Mitarbeiter, Marktpreis-Vorschlag, Ändern, Verwerfen und sichtbare Fehler.
+// Aufruf: node auftraege/tests/ki.test.mjs
+import { spawn, execFileSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const data = mkdtempSync(join(tmpdir(), 'wf-ki-'));
+const PORT = 8097, AI_PORT = 8096, B = `http://127.0.0.1:${PORT}`;
+
+// --- nachgebaute Claude-Schnittstelle: Antwort je nach Mitarbeiter (erkannt am System-Text) ---
+const aiCalls = [];
+let productId = 0;
+const ai = createServer((req, res) => {
+  let body = '';
+  req.on('data', (c) => { body += c; });
+  req.on('end', () => {
+    const j = JSON.parse(body);
+    aiCalls.push(j);
+    let out;
+    if (j.system.includes('Postfach-Mitarbeiter') && j.messages[0].content.includes('Schreibe eine Mail')) {
+      out = { subject: 'Logo als Vektordatei', text: 'Hej Lars,\n\nkan du sende logoet som vektorfil?', summary_de: 'Bitte um Vektordatei' };
+    } else if (j.system.includes('Postfach-Mitarbeiter')) {
+      const spam = j.messages[0].content.includes('Rabatt-Newsletter');
+      out = spam
+        ? { category: 'newsletter_or_spam', language: 'da', customer_name: '', summary_de: 'Werbung', reply_needed: false, reply_subject: '', reply_text: '', offer_wanted: false, offer_request: '' }
+        : { category: 'inquiry', language: 'da', customer_name: 'Mette Sørensen', summary_de: 'Will 20 T-Shirts mit Logo', reply_needed: true,
+          reply_subject: 'Re: T-shirts med logo', reply_text: 'Hej Mette,\n\ntak for din forespørgsel. Du får et tilbud i dag.', offer_wanted: true, offer_request: '20 T-Shirts mit Logo-Druck' };
+    } else if (j.system.includes('Angebots-Mitarbeiter')) {
+      out = { title: '20 T-Shirts mit Logo', note_customer: 'Her er dit tilbud.', open_questions: 'Größen fehlen', summary_de: '20 T-Shirts mit Druck',
+        lines: [{ product_id: productId, name: 'T-Shirt bedruckt', qty: 20, unit_price: 99, note: 'Größen offen' },
+          { product_id: 0, name: 'Einrichtung', qty: 1, unit_price: 150, note: '' }] };
+    } else if (j.system.includes('Social-Media')) {
+      out = { posts: [{ title_de: 'Namens-Kissen entsteht', format: 'video', platforms: ['instagram', 'tiktok'], caption_da: 'Se hvordan …', caption_de: 'Sieh, wie …', hashtags: '#broderi #gave', shots: 'Maschine nah', best_time: 'Fr 18:00', why_de: 'Weihnachten' }] };
+    } else {
+      out = { ideas: [{ title_de: 'Hundemarke graviert', description_de: 'Edelstahl mit Nummer', process: 'Laser', material_cost_dkk: 12, price_low_dkk: 99, price_high_dkk: 179, target: 'Hundebesitzer', why_de: 'Trend' }] };
+    }
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ model: j.model, stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(out) }], usage: { input_tokens: 2000, output_tokens: 400 } }));
+  });
+});
+await new Promise((r) => ai.listen(AI_PORT, r));
+
+const srv = spawn('php', ['-S', `127.0.0.1:${PORT}`, '-t', root], {
+  env: { ...process.env, WF_TEST_DATA_DIR: data, WF_AI_URL: `http://127.0.0.1:${AI_PORT}/v1/messages` }, stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 800));
+
+let cookie = '', csrf = '';
+async function call(file, a, body) {
+  const h = { cookie };
+  const opt = { headers: h };
+  if (body !== undefined) { opt.method = 'POST'; h['content-type'] = 'application/json'; h['x-csrf-token'] = csrf; opt.body = JSON.stringify(body); }
+  const r = await fetch(`${B}/${file}?a=${a}`, opt);
+  const sc = r.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
+  return { status: r.status, j: await r.json() };
+}
+const ki = (a, body) => call('ki.php', a, body);
+// SQL direkt in der Test-Datenbank (Mails „empfangen“)
+const sql = (q) => execFileSync('php', ['-r', `$p=new PDO('sqlite:${data}/auftraege.sqlite');$p->exec(${JSON.stringify(q)});`]);
+
+let passed = 0;
+const ok = (name, fn) => fn().then(() => { passed++; console.log('  ✓', name); }).catch((e) => { console.error('  ✗', name, '\n', e.stack); process.exitCode = 1; });
+
+try {
+  await ok('ohne Login: 401', async () => { assert.equal((await ki('state')).status, 401); });
+  await ok('Login, Grundzustand: alles aus, kein Schlüssel', async () => {
+    const r0 = await fetch(`${B}/api.php?a=me&dev=7`); cookie = r0.headers.get('set-cookie').split(';')[0];
+    const r = await ki('state'); assert.equal(r.status, 200); csrf = r.j.csrf;
+    assert.equal(r.j.settings.master, false); assert.equal(r.j.has_key, false); assert.equal(r.j.settings.model, 'claude-haiku-5-5');
+    assert.equal(r.j.settings.areas.mail.auto, false); assert.equal(r.j.settings.areas.offers.auto, false);
+  });
+  await ok('POST ohne CSRF: 403', async () => {
+    const r = await fetch(`${B}/ki.php?a=settings`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: '{"master":true}' }); assert.equal(r.status, 403);
+  });
+  await ok('Hauptschalter aus: Durchlauf macht nichts', async () => {
+    const r = await ki('run', { force: true }); assert.equal(r.j.off, true); assert.equal(aiCalls.length, 0);
+  });
+  await ok('Schlüssel prüfen und speichern', async () => {
+    assert.equal((await ki('key', { key: 'falsch' })).j.error, 'bad_key');
+    assert.equal((await ki('key', { key: 'sk-ant-test0123456789abcdefghij' })).j.has_key, true);
+  });
+  await ok('Produkt ohne Preis anlegen (für Marktpreis-Vorschlag)', async () => {
+    const r = await call('api.php', 'product_save', { name: 'T-Shirt', price: '0', unit: 'stk' });
+    assert.equal(r.status, 200, JSON.stringify(r.j)); productId = r.j.id || r.j.product?.id; assert.ok(productId);
+  });
+  await ok('Einschalten setzt Startzeit; Mails davor bleiben unberührt', async () => {
+    sql("INSERT INTO mail_msgs (folder, from_addr, from_name, subject, body_text, created_at) VALUES ('in','alt@kunde.dk','Alt','Alte Mail','gammel', datetime('now','-3 days'))");
+    const r = await ki('settings', { master: true }); assert.equal(r.j.settings.master, true);
+  });
+  await ok('Postfach + Angebote: Anfrage → Antwort-Entwurf + Angebot mit Marktpreis', async () => {
+    sql("INSERT INTO mail_msgs (folder, from_addr, from_name, subject, body_text) VALUES ('in','mette@kunde.dk','Mette Sørensen','T-shirts med logo','Hej, kan I lave 20 t-shirts med vores logo?')");
+    sql("INSERT INTO mail_msgs (folder, from_addr, from_name, subject, body_text) VALUES ('in','shop@werbung.dk','Werbung','Rabatt-Newsletter','Rabatt-Newsletter 50%')");
+    sql("INSERT INTO mail_msgs (folder, from_addr, from_name, subject, body_text) VALUES ('in','noreply@post.dk','Post','Paket','Ihr Paket')");
+    const r = await ki('run', { force: true }); assert.equal(r.j.ok, true, JSON.stringify(r.j));
+    const s = (await ki('state')).j;
+    const mail = s.items.find((i) => i.area === 'mail'), offer = s.items.find((i) => i.area === 'offers');
+    assert.ok(mail, 'Antwort-Entwurf'); assert.equal(mail.data.to, 'mette@kunde.dk'); assert.match(mail.data.text, /tilbud/);
+    assert.ok(offer, 'Angebot'); assert.equal(offer.flag, 'price_check');
+    const shirt = offer.data.lines[0];
+    assert.equal(shirt.price_src, 'market', 'kein eigener Preis → Marktpreis-Mittel'); assert.ok(shirt.price > 0); assert.ok(shirt.price_range);
+    assert.equal(offer.data.lines[1].price_src, 'market', 'Einrichtung steht in der Marktpreis-Tabelle');
+    assert.equal(s.items.filter((i) => i.area === 'mail').length, 1, 'Werbung, noreply und alte Mail: kein Entwurf');
+    assert.ok(!aiCalls.some((c) => c.messages[0].content.includes('gammel')), 'alte Mail nicht an die KI');
+    assert.ok(aiCalls.every((c) => c.model === 'claude-haiku-5-5' && !c.fallbacks), 'kleines Modell ohne Ausweichmodell');
+    assert.equal(s.stats.mail.waiting, 1); assert.ok(s.usage.calls_today >= 3); assert.ok(s.usage.usd_today > 0);
+  });
+  await ok('Social + Ideen: einmal am Tag, zweiter Durchlauf ohne neue Aufrufe', async () => {
+    const s = (await ki('state')).j;
+    assert.equal(s.items.filter((i) => i.area === 'social').length, 1); assert.equal(s.items.filter((i) => i.area === 'ideas').length, 1);
+    const n = aiCalls.length; await ki('run', { force: false }); assert.equal(aiCalls.length, n, 'kurz danach: übersprungen');
+  });
+  await ok('Bereich aus: kein Aufruf für diesen Bereich', async () => {
+    await ki('settings', { areas: { social: { on: false }, ideas: { on: false } } });
+    const n = aiCalls.length; await ki('run', { force: true });
+    assert.ok(!aiCalls.slice(n).some((c) => c.system.includes('Social-Media') || c.system.includes('Ideen-Mitarbeiter')));
+  });
+  await ok('Angebot ändern: Preis eingetragen → kein „Preis prüfen“ mehr', async () => {
+    const offer = (await ki('state')).j.items.find((i) => i.area === 'offers');
+    const lines = offer.data.lines.map((l) => ({ name: l.name, qty: l.qty, price: '120,00', extra: l.extra }));
+    const r = await ki('edit', { id: offer.id, data: { lines } });
+    assert.equal(r.j.item.flag, ''); assert.equal(r.j.item.data.total, 20 * 120 + 120);
+  });
+  await ok('Angebot senden ohne Mail-Absender: Auftrag angelegt, Fehler sichtbar, kein zweiter Auftrag beim Wiederholen', async () => {
+    const offer = (await ki('state')).j.items.find((i) => i.area === 'offers');
+    const r = await ki('send', { id: offer.id }); assert.equal(r.j.ok, false); assert.match(r.j.error, /ist angelegt/);
+    const s = (await ki('state')).j; const it = s.items.find((i) => i.id === offer.id);
+    assert.equal(it.status, 'error'); assert.ok(it.order_id);
+    const o = (await call('api.php', 'order', undefined)); // nur Login prüfen
+    await ki('send', { id: offer.id });
+    const cnt = execFileSync('php', ['-r', `$p=new PDO('sqlite:${data}/auftraege.sqlite');echo $p->query("SELECT COUNT(*) FROM orders")->fetchColumn();`]).toString();
+    assert.equal(cnt, '1');
+    const items = execFileSync('php', ['-r', `$p=new PDO('sqlite:${data}/auftraege.sqlite');echo $p->query("SELECT items FROM orders")->fetchColumn();`]).toString();
+    assert.equal(JSON.parse(items).length, 2); assert.equal(JSON.parse(items)[0].price, 120);
+  });
+  await ok('Mail senden ohne Absender: Fehler sichtbar im Vorschlag', async () => {
+    const mail = (await ki('state')).j.items.find((i) => i.area === 'mail');
+    const r = await ki('send', { id: mail.id }); assert.equal(r.j.ok, false); assert.match(r.j.error, /Absender|Versand/);
+    assert.equal((await ki('state')).j.items.find((i) => i.id === mail.id).status, 'error');
+  });
+  await ok('Mail schreiben lassen', async () => {
+    assert.equal((await ki('compose', { to: 'kaputt', topic: 'x', lang: 'da' })).j.error, 'compose_failed');
+    const r = await ki('compose', { to: 'lars@kunde.dk', topic: 'Vektordatei anfragen', lang: 'da' }); assert.equal(r.j.ok, true);
+    const it = (await ki('state')).j.items.find((i) => i.id === r.j.id); assert.equal(it.data.subject, 'Logo als Vektordatei');
+  });
+  await ok('Merken und Verwerfen', async () => {
+    const s = (await ki('state')).j; const idea = s.items.find((i) => i.area === 'ideas'), post = s.items.find((i) => i.area === 'social');
+    await ki('decide', { id: idea.id, status: 'saved' }); await ki('decide', { id: post.id, status: 'discarded' });
+    const s2 = (await ki('state')).j; assert.ok(s2.saved.some((i) => i.id === idea.id)); assert.ok(!s2.items.some((i) => i.id === post.id));
+  });
+  await ok('Tageslimit stoppt weitere KI-Aufrufe mit sichtbarer Meldung', async () => {
+    await ki('settings', { daily_limit: 5, areas: { ideas: { on: true } } });
+    const r = await ki('run', { force: true }); assert.equal(r.j.ok, false); assert.match(r.j.error, /Tageslimit/);
+    assert.match((await ki('state')).j.error, /Tageslimit/);
+  });
+  await ok('Hauptschalter aus: nichts läuft mehr', async () => {
+    await ki('settings', { master: false, daily_limit: 80 });
+    const n = aiCalls.length; const r = await ki('run', { force: true }); assert.equal(r.j.off, true); assert.equal(aiCalls.length, n);
+  });
+} finally {
+  srv.kill(); ai.close();
+  rmSync(data, { recursive: true, force: true });
+  console.log(`\n${passed} Tests bestanden`);
+}
