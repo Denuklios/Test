@@ -1,4 +1,5 @@
-/* Stickformate PES (Brother), EXP (Melco), JEF (Janome) lesen und schreiben.
+/* Stickformate PES/PEC (Brother), EXP (Melco), JEF (Janome), VP3 (Pfaff/Husqvarna), HUS (Husqvarna Viking),
+ * XXX (Singer), SEW (Janome alt) lesen und schreiben.
  * Formatlogik portiert aus pyembroidery (MIT-Lizenz, © Tatarize/EmbroidePy), siehe js/vendor/PYEMBROIDERY-LICENSE.txt.
  * Intern wie pyembroidery: Einheiten 0,1 mm, Y nach unten, Befehlsliste [x, y, Befehl] mit absoluten Koordinaten. */
 (function (g) {
@@ -24,6 +25,10 @@
     0x5dae94, 0x4cbf8f, 0x007772, 0x595b61, 0xfffff2, 0xb15818, 0xcb8a07, 0x986c80, 0x98692d, 0x4d3419, 0x4c330b, 0x33200a,
     0x523a97, 0x0d217e, 0x1e77ac, 0xb2dd53, 0xf33689, 0xde649e, 0x984161, 0x4c5612, 0x4c881f, 0xe4de79, 0xcb8a1a, 0xcba21c,
     0xff9805, 0xfcb257, 0xffe505, 0xf0331f, 0x1a842d, 0x386cae, 0xe3c4b4, 0xe3ac81];
+
+  // Garnpaletten HUS und SEW (aus pyembroidery, MIT-Lizenz)
+  const HUS = [0x000000, 0x0000e7, 0x00c600, 0xff0000, 0x840084, 0xffff00, 0x848484, 0x8484e7, 0x00ff84, 0xff7b31, 0xff8ca5, 0x845200, 0xffffff, 0x000084, 0x008400, 0x7b0000, 0xff6384, 0x522952, 0xff00ff, 0xffde00, 0xffff9c, 0x525252, 0xd6d6d6, 0xff5208, 0xff9c5a, 0xff52b5, 0xffc6de, 0x523100, 0xb5a584];
+  const SEW = [0x000000, 0x000000, 0xffffff, 0xffff17, 0xfaa060, 0x5c7649, 0x40c030, 0x65c2c8, 0xac80be, 0xf5bccb, 0xff0000, 0xc08000, 0x0000f0, 0xe4c35d, 0xa52a2a, 0xd5b0d4, 0xfcf294, 0xf0d0c0, 0xffc000, 0xc9a480, 0x9b3d4b, 0xa0b8cc, 0x7fc21c, 0xb9b9b9, 0xa0a0a0, 0x98d6bd, 0xb8f0f0, 0x368ba0, 0x4f83ab, 0x386a91, 0x00206b, 0xe5c5ca, 0xf9676b, 0xe3311f, 0xe2a188, 0xb59474, 0xe4cf99, 0xe1cb00, 0xe1add4, 0xc3007e, 0x80004b, 0xa060b0, 0xc04020, 0xcae0c0, 0x899856, 0x00aa00, 0x218a21, 0x5dae94, 0x4cbf8f, 0x007772, 0x707070, 0xf2ffff, 0xb15818, 0xcb8a07, 0xf7927b, 0x98692d, 0xa27148, 0x7b554a, 0x4f3946, 0x523a97, 0x0000a0, 0x0096de, 0xb2dd53, 0xfa8fbb, 0xde649e, 0xb55066, 0x5e5747, 0x4c881f, 0xe4dc79, 0xcb8a1a, 0xc6aa42, 0xecb02c, 0xf88040, 0xffe505, 0xfa7a7a, 0x6be000, 0x386cae, 0xd0bab0, 0xe3be81];
 
   // Farbabstand "red mean" (compuphase.com/cmetric.htm), bei Gleichstand gewinnt der spätere Eintrag
   function nearest(color, values) {
@@ -347,6 +352,170 @@
     return f.out();
   }
 
+
+  /* ---------------- PEC (eigenständig) ---------------- */
+  function writePECFile(P, opts) {
+    const f = new Buf();
+    f.str('#PEC0001');
+    writePEC(P, f, opts.name);
+    return f.out();
+  }
+
+  /* ---------------- XXX (Singer) ---------------- */
+  function writeXXX(P) {
+    const f = new Buf();
+    const st = P.st, ext = bounds(st);
+    const last = st[st.length - 1] || [0, 0];
+    const z = (n) => { for (let i = 0; i < n; i++) f.u8(0); };
+    z(0x17); f.u32(st.length - 1); z(0x0c); f.u32(P.threads.length); f.u16(0);
+    f.u16(Math.trunc(ext[2] - ext[0])); f.u16(Math.trunc(ext[3] - ext[1]));
+    f.u16(Math.trunc(last[0])); f.u16(Math.trunc(-last[1]));
+    f.u16(Math.trunc(-ext[0])); f.u16(Math.trunc(ext[3]));
+    z(0x42); f.u16(0); f.u16(0); z(0x73); f.u16(0x20); z(0x08);
+    const endPtr = f.len;
+    f.u32(0);
+    let xx = 0, yy = 0;
+    for (const [x, y, c] of st) {
+      const dx = pyRound(x - xx), dy = pyRound(y - yy);
+      xx += dx; yy += dy;
+      if (c === CC) { f.bytes([0x7f, 0x08]); f.u8(dx); f.u8(-dy); continue; }
+      if (c === END) break;
+      if (c === ST) {
+        if (dx > -124 && dx < 124 && dy > -124 && dy < 124) { f.u8(dx); f.u8(-dy); }
+        else { f.u8(0x7d); f.u16(dx); f.u16(-dy); }
+      } else if (c === TR) { f.bytes([0x7f, 0x03]); f.u8(dx); f.u8(-dy); }
+      else if (c === JU) { f.bytes([0x7f, 0x01]); f.u8(dx); f.u8(-dy); }
+    }
+    f.put(endPtr, 4, f.len);
+    f.bytes([0x7f, 0x7f, 0x02, 0x14]);
+    f.u8(0); f.u8(0);
+    for (const t of P.threads.slice(0, 21)) { f.u8(0); f.u8(t >> 16); f.u8(t >> 8); f.u8(t); }
+    for (let i = Math.min(21, P.threads.length); i < 21; i++) f.u32(0);
+    f.u32(0xffffff00); f.u8(0); f.u8(1);
+    return f.out();
+  }
+
+  /* ---------------- VP3 (Pfaff / Husqvarna Viking) ---------------- */
+  // Big-Endian-Puffer mit Längenfeldern, die nachträglich gesetzt werden
+  class BufBE extends Buf {
+    u16(v) { this.a.push((v >> 8) & 255, v & 255); }
+    u24(v) { this.a.push((v >> 16) & 255, (v >> 8) & 255, v & 255); }
+    u32(v) { this.a.push((v >>> 24) & 255, (v >> 16) & 255, (v >> 8) & 255, v & 255); }
+    patch(pos) { const v = this.len - pos - 4; this.a[pos] = (v >>> 24) & 255; this.a[pos + 1] = (v >> 16) & 255; this.a[pos + 2] = (v >> 8) & 255; this.a[pos + 3] = v & 255; }
+    s8(s) { this.u16(s.length); this.str(s); }
+    s16(s) { this.u16(s.length * 2); for (const ch of s) this.u16(ch.charCodeAt(0)); }
+  }
+  function writeVP3(P) {
+    const f = new BufBE();
+    const st = P.st, ext = bounds(st);
+    const PROD = 'Produced by     Software Ltd';
+    f.str('%vsm%'); f.u8(0); f.s16(PROD);
+    f.bytes([0, 2, 0]);
+    const p020 = f.len; f.u32(0);
+    f.s16('');
+    // Farbblöcke (Stiche bis zum nächsten Farbwechsel; der Wechsel steht am Anfang des neuen Blocks)
+    const blocks = [];
+    let lastPos = 0;
+    st.forEach((s, i) => { if (s[2] === CC) { blocks.push(st.slice(lastPos, i)); lastPos = i; } });
+    blocks.push(st.slice(lastPos));
+    f.u32(Math.trunc(ext[2] * 100)); f.u32(Math.trunc(ext[1] * -100)); f.u32(Math.trunc(ext[0] * 100)); f.u32(Math.trunc(ext[3] * -100));
+    f.u32(st.filter((s) => s[2] !== END).length);
+    f.u8(0); f.u8(blocks.length); f.u8(12); f.u8(0);
+    f.u8(1); // ein Design
+    f.bytes([0, 3, 0]);
+    const p030 = f.len; f.u32(0);
+    const w = ext[2] - ext[0], h = ext[3] - ext[1], hw = w / 2, hh = h / 2, cx = ext[2] - hw, cy = ext[3] - hh;
+    f.u32(Math.trunc(cx) * 100); f.u32(Math.trunc(cy) * -100); f.u8(0); f.u8(0); f.u8(0);
+    f.u32(Math.trunc(hw) * -100); f.u32(Math.trunc(hw) * 100); f.u32(Math.trunc(hh) * -100); f.u32(Math.trunc(hh) * 100);
+    f.u32(Math.trunc(w) * 100); f.u32(Math.trunc(h) * 100);
+    f.s16('');
+    f.bytes([0x64, 0x64]); f.u32(4096); f.u32(0); f.u32(0); f.u32(4096);
+    f.str('xxPP'); f.bytes([1, 0]);
+    f.s16(PROD);
+    f.u16(blocks.length);
+    blocks.forEach((blk, bi) => {
+      const t = P.threads[bi] ?? P.threads[P.threads.length - 1] ?? 0;
+      f.bytes([0, 5, 0]);
+      const p050 = f.len; f.u32(0);
+      let fx = 0, fy = 0, lx = 0, ly = 0;
+      if (blk.length) { fx = bi === 0 ? 0 : blk[0][0]; fy = bi === 0 ? 0 : blk[0][1]; lx = blk[blk.length - 1][0]; ly = blk[blk.length - 1][1]; }
+      f.u32(Math.trunc(fx - cx) * 100); f.u32(Math.trunc(-(fy - cy)) * 100);
+      f.bytes([1, 0]); f.u24(t); f.bytes([0, 0, 0, 5, 0x28]);
+      f.s8(''); f.s8(intHex(t)); f.s8('');
+      f.u32(Math.trunc(lx - fx) * 100); f.u32(Math.trunc(-(ly - fy)) * 100);
+      f.bytes([0, 1, 0]);
+      const p010 = f.len; f.u32(0);
+      f.bytes([0x0a, 0xf6, 0]);
+      let ax = fx, ay = fy;
+      for (const [x, y, c] of blk) {
+        if (c === END) { f.bytes([0x80, 0x03]); break; }
+        if (c === CC || c === JU) continue; // Sprünge gibt es nicht: der nächste Stich fährt hin
+        if (c === TR) { f.bytes([0x80, 0x03]); continue; }
+        const dx = Math.trunc(x - ax), dy = Math.trunc(y - ay);
+        ax += dx; ay += dy;
+        if (dx >= -127 && dx <= 127 && dy >= -127 && dy <= 127) { f.u8(dx); f.u8(dy); }
+        else { f.bytes([0x80, 0x01]); f.u16(dx); f.u16(dy); f.bytes([0x80, 0x02]); }
+      }
+      f.patch(p010);
+      f.u8(0);
+      f.patch(p050);
+    });
+    f.patch(p030);
+    f.patch(p020);
+    return f.out();
+  }
+
+  /* ---------------- HUS (Husqvarna Viking) ---------------- */
+  // Datenblöcke im Format, das die Maschinen entpacken: Kopf mit fester Huffman-Tabelle, jedes Byte ein Literal
+  // (wie pyembroidery). Ein Block fasst höchstens 65535 Bytes.
+  function husPack(data) {
+    if (data.length > 0xffff) throw new Error('HUS: höchstens 65535 Stiche');
+    return [data.length & 255, (data.length >> 8) & 255, 0x02, 0xa0, 0x01, 0xfe, ...data];
+  }
+  function writeHUS(P) {
+    const f = new Buf();
+    const cmd = [], xs = [], ys = [];
+    let xx = 0, yy = 0, x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    for (const [x, y, c] of P.st) {
+      const dx = pyRound(x - xx), dy = pyRound(y - yy);
+      xx += dx; yy += dy;
+      x0 = Math.min(x0, xx); x1 = Math.max(x1, xx); y0 = Math.min(y0, -yy); y1 = Math.max(y1, -yy);
+      cmd.push(c === ST ? 0x80 : c === JU ? 0x81 : c === CC ? 0x84 : c === TR ? 0x88 : 0x90);
+      xs.push(dx & 255); ys.push(-dy & 255);
+      if (c === END) break;
+    }
+    const cols = P.threads.map((t) => nearest(t, HUS) ?? 0);
+    const head = 4 * 3 + 2 * 4 + 4 * 3 + 8 + 2 + 2 * cols.length;
+    const C = husPack(cmd), X = husPack(xs), Y = husPack(ys);
+    f.u32(0x00c8af5b); f.u32(cmd.length); f.u32(cols.length);
+    f.u16(x1); f.u16(y1); f.u16(x0); f.u16(y0);
+    f.u32(head); f.u32(head + C.length); f.u32(head + C.length + X.length);
+    f.str('00000000'); f.u16(0);
+    cols.forEach((c) => f.u16(c));
+    f.bytes(C); f.bytes(X); f.bytes(Y);
+    return f.out();
+  }
+
+  /* ---------------- SEW (Janome, ältere Maschinen) ---------------- */
+  function writeSEW(P) {
+    const f = new Buf();
+    const cols = P.threads.map((t) => nearest(t, SEW) ?? 1);
+    f.u16(cols.length);
+    cols.forEach((c) => f.u16(c));
+    while (f.len < 0x1d78) f.u8(0);
+    let xx = 0, yy = 0;
+    for (const [x, y, c] of P.st) {
+      const dx = pyRound(x - xx), dy = pyRound(y - yy);
+      xx += dx; yy += dy;
+      if (c === ST) { f.u8(dx); f.u8(-dy); }
+      else if (c === JU) { f.bytes([0x80, 0x04]); f.u8(dx); f.u8(-dy); }
+      else if (c === CC) { f.bytes([0x80, 0x01, 0, 0]); }
+      else if (c === END) break;
+      // kein Schnittbefehl im Format: die Maschine schneidet bei Sprüngen selbst
+    }
+    return f.out();
+  }
+
   /* ---------------- Lesen ---------------- */
   const s8 = (b) => (b > 127 ? b - 256 : b);
   const s12 = (b) => { b &= 0xfff; return b > 0x7ff ? b - 0x1000 : b; };
@@ -505,13 +674,122 @@
     return { cmds: finish(ev), colors: [] };
   }
 
+
+  function readXXX(B) {
+    const n = rd16(B, 0x27);
+    const ev = [];
+    let x = 0, y = 0, p = 0x100;
+    while (p < B.length) {
+      const b1 = B[p++];
+      if (b1 === 0x7d || b1 === 0x7e) { x += (rd16(B, p) << 16) >> 16; y -= (rd16(B, p + 2) << 16) >> 16; p += 4; ev.push({ x, y, cmd: 'jump' }); continue; }
+      const b2 = B[p++];
+      if (b1 !== 0x7f) { x += s8(b1); y -= s8(b2); ev.push({ x, y, cmd: 'stitch' }); continue; }
+      const b3 = B[p++], b4 = B[p++];
+      if (b2 === 0x01) { x += s8(b3); y -= s8(b4); ev.push({ x, y, cmd: 'jump' }); }
+      else if (b2 === 0x03) { ev.push({ x, y, cmd: 'trim' }); if (b3 || b4) { x += s8(b3); y -= s8(b4); ev.push({ x, y, cmd: 'jump' }); } }
+      else if (b2 === 0x08 || (b2 >= 0x0a && b2 <= 0x17)) ev.push({ x, y, cmd: 'color' });
+      else if (b2 === 0x7f || b2 === 0x18) break;
+    }
+    p += 2;
+    const cols = [];
+    for (let i = 0; i < n && p + 3 < B.length; i++, p += 4) cols.push(((B[p] << 24) | (B[p + 1] << 16) | (B[p + 2] << 8) | B[p + 3]) >>> 0);
+    return { cmds: finish(ev), colors: cols.map(intHex) };
+  }
+  function readVP3(B) {
+    const r16 = (p) => (B[p] << 8) | B[p + 1];
+    const r32 = (p) => ((B[p] << 24) | (B[p + 1] << 16) | (B[p + 2] << 8) | B[p + 3]) | 0;
+    let p = 6;
+    const skip = () => { p += 2 + r16(p); };
+    skip(); p += 7; skip(); p += 32;
+    const cx = r32(p) / 100, cy = -(r32(p + 4) / 100); p += 8;
+    p += 27; skip(); p += 24; skip();
+    const n = r16(p); p += 2;
+    const ev = [], cols = [];
+    let x = 0, y = 0;
+    for (let b = 0; b < n && p < B.length; b++) {
+      p += 3;
+      const end = r32(p) + p + 4; p += 4;
+      const sx = r32(p) / 100 + cx, sy = -(r32(p + 4) / 100) + cy; p += 8;
+      if (sx !== 0 && sy !== 0) { x = sx; y = sy; ev.push({ x, y, cmd: 'jump' }); }
+      const nc = B[p]; p += 2;
+      for (let m = 0; m < nc; m++) { cols.push((B[p] << 16) | (B[p + 1] << 8) | B[p + 2]); p += 6; }
+      p += 2; skip(); skip(); skip();
+      p += 15 + 3;
+      while (p + 1 < end) {
+        const a = s8(B[p]), c = s8(B[p + 1]);
+        p += 2;
+        if ((a & 0xff) !== 0x80) { x += a; y += c; ev.push({ x, y, cmd: 'stitch' }); continue; }
+        if (c === 0x01) { const dx = (r16(p) << 16) >> 16, dy = (r16(p + 2) << 16) >> 16; p += 6; x += dx; y += dy; if (Math.abs(dx) > 127 || Math.abs(dy) > 127) ev.push({ x, y, cmd: 'jump' }); ev.push({ x, y, cmd: 'stitch' }); }
+        else if (c === 0x03) ev.push({ x, y, cmd: 'trim' });
+      }
+      p = end;
+      if (b + 1 < n) ev.push({ x, y, cmd: 'color' });
+    }
+    const cmds = finish(ev);
+    return { cmds: cmds.some((c) => c.cmd === 'stitch') ? cmds : [], colors: cols.map(intHex) };
+  }
+  function readSEW(B) {
+    const n = rd16(B, 0), cols = [];
+    for (let i = 0; i < n; i++) cols.push(SEW[rd16(B, 2 + i * 2) % SEW.length]);
+    const ev = [];
+    let x = 0, y = 0;
+    for (let p = 0x1d78; p + 1 < B.length; ) {
+      const b0 = B[p], b1 = B[p + 1];
+      p += 2;
+      if (b0 !== 0x80) { x += s8(b0); y -= s8(b1); ev.push({ x, y, cmd: 'stitch' }); continue; }
+      if (p + 1 >= B.length) break;
+      const dx = s8(B[p]), dy = -s8(B[p + 1]);
+      p += 2;
+      if (b1 & 1) ev.push({ x, y, cmd: 'color' });
+      else if (b1 === 0x04 || b1 === 0x02) { x += dx; y += dy; ev.push({ x, y, cmd: 'jump' }); }
+      else if (b1 === 0x10) { x += dx; y += dy; ev.push({ x, y, cmd: 'stitch' }); }
+      else break;
+    }
+    return { cmds: finish(ev, (dx, dy, k) => Math.abs(dx) > 30 || Math.abs(dy) > 30 || k >= 3), colors: cols.map(intHex) };
+  }
+  // HUS-Daten entpacken: nur das eigene, unkomprimierte Blockformat (Literal-Tabelle) – fremde Dateien mit echter
+  // Kompression meldet der Leser als nicht lesbar
+  function husUnpack(B, p, end, n) {
+    const out = [];
+    while (p + 6 <= end && out.length < n) {
+      const len = B[p] | (B[p + 1] << 8);
+      if (B[p + 2] !== 0x02 || B[p + 3] !== 0xa0 || B[p + 4] !== 0x01 || B[p + 5] !== 0xfe) throw new Error('HUS: komprimierte Datei wird noch nicht gelesen');
+      p += 6;
+      for (let i = 0; i < len && p < end; i++) out.push(B[p++]);
+    }
+    return out;
+  }
+  function readHUS(B) {
+    const n = rd32(B, 4), nc = rd32(B, 8);
+    const co = rd32(B, 20), xo = rd32(B, 24), yo = rd32(B, 28);
+    const cols = [];
+    for (let i = 0; i < nc; i++) cols.push(HUS[rd16(B, 42 + i * 2) % HUS.length]);
+    const C = husUnpack(B, co, xo, n), X = husUnpack(B, xo, yo, n), Y = husUnpack(B, yo, B.length, n);
+    const ev = [];
+    let x = 0, y = 0;
+    for (let i = 0; i < Math.min(C.length, X.length, Y.length); i++) {
+      const dx = s8(X[i]), dy = -s8(Y[i]), c = C[i];
+      if (c === 0x80) { x += dx; y += dy; ev.push({ x, y, cmd: 'stitch' }); }
+      else if (c === 0x81) { x += dx; y += dy; ev.push({ x, y, cmd: 'jump' }); }
+      else if (c === 0x84) { x += dx; y += dy; ev.push({ x, y, cmd: 'color' }); }
+      else if (c === 0x88) { ev.push({ x, y, cmd: 'trim' }); if (dx || dy) { x += dx; y += dy; ev.push({ x, y, cmd: 'jump' }); } }
+      else break;
+    }
+    return { cmds: finish(ev), colors: cols.map(intHex) };
+  }
+
   /* ---------------- Schnittstelle ---------------- */
   const FORMATS = [
     { id: 'pes', ext: 'pes', name: 'Brother PES', desc: 'PES Version 1 mit PEC-Block (Brother, Babylock, Bernette)' },
     { id: 'jef', ext: 'jef', name: 'Janome JEF', desc: 'Janome/Elna/Kenmore, Rahmen wird automatisch gewählt' },
     { id: 'exp', ext: 'exp', name: 'Melco EXP', desc: 'Melco/Bernina Expanded, ohne Farbinformation' },
+    { id: 'vp3', ext: 'vp3', name: 'Pfaff/Husqvarna VP3', desc: 'Pfaff creative, Husqvarna Viking Designer (neuere Maschinen)' },
+    { id: 'hus', ext: 'hus', name: 'Husqvarna HUS', desc: 'Husqvarna Viking (ältere Maschinen), höchstens 65535 Stiche' },
+    { id: 'xxx', ext: 'xxx', name: 'Singer XXX', desc: 'Singer Futura und andere Singer-Stickmaschinen' },
+    { id: 'sew', ext: 'sew', name: 'Janome SEW', desc: 'ältere Janome/Elna-Maschinen, ohne Schnittbefehl' },
+    { id: 'pec', ext: 'pec', name: 'Brother PEC', desc: 'reiner Brother-Stichblock (ältere Brother/Babylock-Maschinen)' },
   ];
-  const MAX = { pes: 2047, jef: 127, exp: 127 };
+  const MAX = { pes: 2047, jef: 127, exp: 127, vp3: 255, hus: 127, xxx: 124, sew: 127, pec: 2047 };
 
   /**
    * Schreibt ein Design. cmds wie HW.dst.assemble (mm, Y nach unten), palette [{hex, ...}].
@@ -523,6 +801,11 @@
     const P = prepare(cmds, palette, opts, MAX[fmt]);
     if (fmt === 'pes') return writePES(P, opts);
     if (fmt === 'jef') return writeJEF(P, opts);
+    if (fmt === 'vp3') return writeVP3(P);
+    if (fmt === 'hus') return writeHUS(P);
+    if (fmt === 'xxx') return writeXXX(P);
+    if (fmt === 'sew') return writeSEW(P);
+    if (fmt === 'pec') return writePECFile(P, opts);
     return writeEXP(P);
   }
   /** Liest eine Datei: { cmds: [{x, y, cmd}] in mm (Y nach unten), colors: ['#rrggbb' je Farbblock] }. */
@@ -532,6 +815,10 @@
     if (fmt === 'pes' || fmt === 'pec') return readPES(B);
     if (fmt === 'jef') return readJEF(B);
     if (fmt === 'exp') return readEXP(B);
+    if (fmt === 'vp3') return readVP3(B);
+    if (fmt === 'hus') return readHUS(B);
+    if (fmt === 'xxx') return readXXX(B);
+    if (fmt === 'sew') return readSEW(B);
     throw new Error('Unbekanntes Format: ' + fmt);
   }
 
