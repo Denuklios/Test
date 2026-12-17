@@ -332,7 +332,21 @@ function wf_ki_tone(): string
 /** Kurze Produktliste für die KI: id|Name|Artikelnr.|Einheit|Preis (kr., 0 = kein Preis) */
 function wf_ki_products(PDO $db, int $limit = 300): array
 {
-    return $db->query("SELECT id, name, sku, unit, price, kind FROM products WHERE active = 1 ORDER BY sort, name COLLATE NOCASE LIMIT " . (int)$limit)->fetchAll();
+    $all = $db->query("SELECT id, name, sku, unit, price, kind FROM products WHERE active = 1 ORDER BY sort, name COLLATE NOCASE LIMIT " . (int)$limit)->fetchAll();
+    // Doppelte Leistungen ausblenden: gibt es die genaue Preisliste Veredelung (Stick klein/mittel/groß, Punchen, DTF-Druck),
+    // sieht die KI die allgemeinen Katalog-Leistungen nicht – sonst landet derselbe Stick zwei-, dreimal im Angebot
+    $names = implode("\n", array_column($all, 'name'));
+    $hide = [];
+    if (str_contains($names, 'Punchen Stickdatei')) {
+        $hide[] = 'WF-LS-001';   // Logo digitalisieren
+    }
+    if (preg_match('/^Stick (klein|mittel)/m', $names)) {
+        $hide[] = 'WF-LS-010';   // Stickerei je Position
+    }
+    if (preg_match('/^DTF-Druck/m', $names)) {
+        $hide[] = 'WF-LS-011';   // Druck je Position
+    }
+    return array_values(array_filter($all, fn($p) => !in_array((string)$p['sku'], $hide, true)));
 }
 
 function wf_ki_products_text(array $prods): string
@@ -1399,6 +1413,14 @@ function wf_ki_tick(PDO $db, int $maxSeconds = 25, bool $force = false): array
         }
         if ($s['areas']['offers']['on']) {
             wf_ki_offer_merge_dupes($db, $s);
+            // einmalig: offene Angebote mit den korrigierten Regeln komplett neu berechnen (doppelte Stick-/Druckpositionen)
+            if (wf_ki_meta($db, 'ki_offer_recalc1') === null) {
+                wf_ki_meta_set($db, 'ki_offer_recalc1', date('Y-m-d H:i:s'));
+                foreach ($db->query("SELECT id FROM ki_items WHERE area = 'offers' AND kind = 'offer' AND status IN ('pending','error','saved') AND created_at >= datetime('now', '-7 days') ORDER BY id DESC LIMIT 5")->fetchAll(PDO::FETCH_COLUMN) as $rid) {
+                    $rr = wf_ki_recalc($db, (int)$rid);
+                    wf_ki_log($db, 'offers', $rr['ok'] ? 'Angebot mit korrigierten Regeln neu berechnet' : '⚠ Neu berechnen: ' . $rr['error']);
+                }
+            }
         }
         if ($s['areas']['mail']['on'] || $s['areas']['offers']['on']) {
             // Postfach abgleichen, falls länger nicht geschehen (cron.php macht das sonst stündlich)
