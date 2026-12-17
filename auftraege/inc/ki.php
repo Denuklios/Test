@@ -596,6 +596,21 @@ function wf_ki_text_html(string $text): string
     return $out;
 }
 
+/** Linas Unterschrift: rundes Bild (eingebettet, wird beim Versand zum cid:-Teil) + Name/Hinweis; ohne Bild nur Text. */
+function wf_ki_sig_html(string $text): string
+{
+    $e = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+    [$first, $rest] = array_pad(explode("\n", $text, 2), 2, '');
+    $txt = '<b style="color:#2c0f52">' . $e($first) . '</b>' . ($rest !== '' ? '<br><span style="color:#6b6479;font-size:13px">' . nl2br($e($rest)) . '</span>' : '');
+    $img = @file_get_contents(__DIR__ . '/../assets/lina-ki.jpg');
+    if (!$img) {
+        return '<p>' . $txt . '</p>';
+    }
+    return '<table cellpadding="0" cellspacing="0" border="0" style="margin:14px 0 10px;border-collapse:collapse"><tr>'
+        . '<td style="padding:0 12px 0 0;vertical-align:middle"><img src="data:image/jpeg;base64,' . base64_encode($img) . '" width="64" height="64" alt="Lina" style="display:block;width:64px;height:64px;border-radius:50%"></td>'
+        . '<td style="vertical-align:middle;font-size:14px;line-height:1.45">' . $txt . '</td></tr></table>';
+}
+
 /** Antwort bzw. neue Mail senden (wie „Senden“ im Postfach: SMTP, Kopie in „Gesendet“, im Programm gespeichert). */
 function wf_ki_send_mail(PDO $db, array $item, array $user): void
 {
@@ -631,7 +646,7 @@ function wf_ki_send_mail(PDO $db, array $item, array $user): void
         'en' => "Lina – AI assistant at Wunsch-Fabrik\nIf you have any questions, Jannine and Robert are happy to help you personally.",
     ][(string)($d['lang'] ?? '')] ?? null;
     $kiSig ??= "Lina – KI-assistent hos Wunsch-Fabrik\nHar du spørgsmål, står Jannine og Robert gerne personligt til rådighed.";
-    $html = wf_ki_text_html((string)$d['text']) . wf_ki_text_html($kiSig) . $sig;
+    $html = wf_ki_text_html((string)$d['text']) . wf_ki_sig_html($kiSig) . $sig;
     $to = [['addr' => (string)$d['to'], 'name' => (string)($d['to_name'] ?? '')]];
     [$raw] = wf_mail_build($from, $to, [], (string)$d['subject'], $html, [], $irt, $refs);
     $GLOBALS['wf_mail_err'] = '';
