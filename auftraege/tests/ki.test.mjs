@@ -171,6 +171,9 @@ try {
     const n = aiCalls.length;
     await ki('run', { force: true });
     assert.ok(aiCalls.slice(n).some((c) => c.system.includes('Postfach-Mitarbeiter') && c.messages[0].content.includes('OFFENER VORGANG')), 'Postfach kennt den Vorgang');
+    const mc = aiCalls.slice(n).find((c) => c.system.includes('Postfach-Mitarbeiter'));
+    assert.ok(mc.messages[0].content.includes('BISHERIGER MAILVERLAUF') && mc.messages[0].content.includes('20 t-shirts med vores logo'), 'Postfach kennt die erste Mail des Kunden');
+    assert.ok(mc.system.includes('NIE nach SVG'), 'keine Rückfrage nach Vektordatei');
     const offers = (await ki('state')).j.items.filter((i) => i.area === 'offers');
     assert.equal(offers.length, 1, 'kein zweites Angebot');
     const o = offers[0]; assert.equal(o.id, first.id); assert.equal(o.data.case, first.data.case); assert.equal(o.data.version, 2);

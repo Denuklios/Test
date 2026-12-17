@@ -314,7 +314,7 @@ function wf_ki_tone(): string
         . "Immer duzen (Deutsch: du/dich/dir/dein, Dänisch: du/dig/din, Englisch: lockerer Ton). Sprich die Person mit Vornamen an, wenn er bekannt ist "
         . "(z. B. „Hallo Mette,“ / „Hej Mette,“ / „Hi Mette,“), sonst „Hallo,“ / „Hej,“ / „Hi,“. "
         . "Schreibe Fließtext in 2–4 kurzen Absätzen. KEINE Aufzählungen, keine nummerierten Listen, keine Spiegelstriche, keine Überschriften, kein Fettdruck. "
-        . "Baue Rückfragen natürlich in Sätze ein (höchstens zwei, drei). Keine steifen Floskeln wie „Vielen Dank für Ihre Anfrage“ oder „Wir freuen uns, Ihnen mitteilen zu können“ – "
+        . "Rückfragen nur, wenn wirklich etwas Wichtiges fehlt – dann natürlich in einen Satz eingebaut. Keine steifen Floskeln wie „Vielen Dank für Ihre Anfrage“ oder „Wir freuen uns, Ihnen mitteilen zu können“ – "
         . "lieber z. B. „Schön, dass du dich meldest!“. Höchstens ein Smiley, wenn es passt. "
         . "Beende die Mail mit einer lockeren Grußzeile in der Sprache der Mail (z. B. „Liebe Grüße“, „Kærlig hilsen“, „Best wishes“) – ohne Namen und ohne Signatur, die kommt automatisch.";
 }
@@ -367,7 +367,7 @@ function wf_ki_mail_schema(): array
             'reply_subject' => ['type' => 'string'],
             'reply_text' => ['type' => 'string', 'description' => 'Antwort in der Sprache der Mail, per du, als Fließtext ohne Listen. Am Ende nur eine lockere Grußzeile ohne Namen (Signatur kommt automatisch). Absätze mit Leerzeile.'],
             'offer_wanted' => ['type' => 'boolean', 'description' => 'true, wenn der Kunde Produkte/Veredelung mit Menge oder Preis anfragt'],
-            'offer_request' => ['type' => 'string', 'description' => 'Was genau angefragt wird (Produkte, Mengen, Motiv, Termin), sonst leer'],
+            'offer_request' => ['type' => 'string', 'description' => 'ALLE Angaben des Kunden aus Mail und Verlauf vollständig: jedes Produkt mit Menge, Größen, Farben, Veredelung, Position, Motiv/Logo (Dateityp, z. B. „nur JPG → wir digitalisieren“), Termin. Sonst leer'],
         ]];
 }
 
@@ -379,6 +379,45 @@ function wf_ki_own_addrs(): array
         $own[] = mb_strtolower((string)($c['user'] ?? ''));
     }
     return array_filter($own);
+}
+
+/**
+ * Bisheriger Mailverlauf mit dieser Adresse bzw. in diesem Thread (eingehend und gesendet, 60 Tage), älteste zuerst,
+ * damit die KI alles kennt, was der Kunde schon geschrieben hat, und nicht noch einmal fragt.
+ */
+function wf_ki_mail_history(PDO $db, array $m, int $max = 7000): string
+{
+    $addr = mb_strtolower(trim((string)$m['from_addr']));
+    $q = $db->prepare("SELECT id, folder, from_addr, from_name, to_json, subject, sent_at, body_text, body_html FROM mail_msgs
+        WHERE id <> ? AND created_at >= datetime('now', '-60 days') AND ((thread <> '' AND thread = ?) OR lower(from_addr) = ? OR (folder = 'sent' AND lower(to_json) LIKE ?))
+        ORDER BY sent_at DESC, id DESC LIMIT 12");
+    $q->execute([(int)$m['id'], (string)$m['thread'], $addr, '%' . str_replace(['%', '_'], '', $addr) . '%']);
+    $parts = [];
+    $len = 0;
+    foreach ($q->fetchAll() as $h) {
+        if (strtotime((string)$h['sent_at']) > strtotime((string)$m['sent_at']) + 60) {
+            continue;   // nur was vor dieser Mail war
+        }
+        $b = trim((string)$h['body_text']) !== '' ? (string)$h['body_text'] : wf_html_text((string)$h['body_html']);
+        $b = mb_substr(wf_mail_own_text($b), 0, 2500);
+        $who = $h['folder'] === 'sent' ? 'WIR (Wunsch-Fabrik) an Kunden' : 'KUNDE ' . trim($h['from_name'] . ' <' . $h['from_addr'] . '>');
+        $att = wf_ki_mail_atts($db, (int)$h['id']);
+        $t = "[$who · " . $h['sent_at'] . ' · Betreff: ' . $h['subject'] . ($att ? ' · Anhänge: ' . $att : '') . "]\n" . $b;
+        if ($len + mb_strlen($t) > $max) {
+            break;
+        }
+        $len += mb_strlen($t);
+        $parts[] = $t;
+    }
+    return implode("\n\n", array_reverse($parts));
+}
+
+/** Anhänge einer Mail als Text („logo.jpg (image/jpeg, 240 KB)“), ohne eingebettete Signaturbilder. */
+function wf_ki_mail_atts(PDO $db, int $id): string
+{
+    $q = $db->prepare('SELECT name, mime, size FROM mail_atts WHERE msg_id = ? AND inline = 0 ORDER BY id');
+    $q->execute([$id]);
+    return implode(', ', array_map(fn($a) => $a['name'] . ' (' . $a['mime'] . ', ' . max(1, (int)round($a['size'] / 1024)) . ' KB)', $q->fetchAll()));
 }
 
 /** Neue Mails (seit dem Einschalten) lesen. Rückgabe: Anzahl bearbeiteter Mails. */
@@ -419,16 +458,23 @@ function wf_ki_mail_run(PDO $db, array $s, int $max, float $until): int
         $body = mb_substr(wf_mail_own_text($body), 0, 6000);
         $sys = "Du bist der Postfach-Mitarbeiter im KI-Büro. " . wf_ki_context($db) . "\n"
             . "Du liest eingehende Mails und schreibst Antwort-Entwürfe, die der Inhaber vor dem Senden prüft.\n"
-            . "Antworte kurz und konkret in der Sprache der Mail (Dänisch, Deutsch oder Englisch).\n" . wf_ki_tone() . "\n"
-            . "Erfinde keine Preise, Liefertermine oder Zusagen, die nicht in der Produktliste stehen; frage stattdessen nach (Menge, Motiv/Logo, Größen, Wunschtermin).\n"
-            . "Wenn eine Anfrage nach einem Angebot aussieht, schreibe, dass ein Angebot folgt, und frage nur nach wirklich fehlenden Angaben.";
+            . "Antworte in der Sprache der Mail (Dänisch, Deutsch oder Englisch).\n" . wf_ki_tone() . "\n"
+            . "GANZ WICHTIG – so arbeitest du:\n"
+            . "1. Lies die neue Mail UND den kompletten bisherigen Verlauf vollständig. Sammle alles, was der Kunde schon angegeben hat: Produkte, Mengen, Größen (auch je Größe), Farben, Motiv/Logo, Position, Veredelung, Termin, Lieferadresse, Anhänge.\n"
+            . "2. Frage NIEMALS nach etwas, das irgendwo in der Mail oder im Verlauf schon steht. Bestätige stattdessen kurz in eigenen Worten, was du verstanden hast (als Fließtext, z. B. „3 schwarze Hoodies in M, L und XL und dazu …“), damit der Kunde sieht, dass alles angekommen ist.\n"
+            . "3. Frage nur nach dem, was für ein Angebot WIRKLICH fehlt und nicht sinnvoll angenommen werden kann – höchstens eine oder zwei Fragen. Fehlt nichts Wichtiges, stelle keine einzige Frage. Kleinigkeiten (z. B. genaue Stickposition, wenn Brust links üblich ist) nimmst du sinnvoll an und nennst sie als Annahme.\n"
+            . "4. Logo/Motiv: Hat der Kunde ein JPG/PNG/PDF oder Foto geschickt oder geschrieben, dass er nur das hat, dann ist das völlig in Ordnung – wir digitalisieren bzw. vektorisieren es selbst (das kommt als Position ins Angebot). Frage dann NIE nach SVG, Vektordatei oder besserer Qualität. Sagt der Kunde, er hat etwas nicht, frage nie wieder danach.\n"
+            . "5. Erfinde keine Preise oder Liefertermine. Bei einer Produktanfrage schreibe, dass das Angebot mit allen Positionen gleich hinterherkommt (die Angebots-Kollegin erstellt es).\n";
+        $hist = wf_ki_mail_history($db, $m);
+        $atts = !empty($m['has_att']) ? wf_ki_mail_atts($db, (int)$m['id']) : '';
         $prev = $s['areas']['offers']['on'] ? wf_ki_offer_open($db, (string)$m['from_addr'], (string)$m['subject']) : null;
         if ($prev) {
             $sys .= "\nZu diesem Kunden gibt es schon einen offenen Vorgang mit Angebot (siehe unten). Gehört die Mail dazu (Antworten auf Rückfragen, Ergänzungen, Änderungen), "
                 . "setze offer_wanted=true und beschreibe in offer_request genau, was der Kunde jetzt neu angibt oder ändert. Schreibe in der Antwort, dass du das Angebot "
                 . $prev['data']['case'] . " entsprechend anpasst, und frage nicht noch einmal nach Dingen, die schon geklärt sind.";
         }
-        $prompt = ($prev ? "OFFENER VORGANG:\n" . wf_ki_offer_brief($prev) . "\n\n---\n" : '') . "Produktliste (id|Name|Artikelnr.|Einheit|Preis kr.):\n" . wf_ki_products_text($prods) . "\n\n---\nMail von: " . $m['from_name'] . ' <' . $m['from_addr'] . ">\nBetreff: " . $m['subject'] . "\nDatum: " . $m['sent_at'] . "\n\n" . $body;
+        $prompt = ($prev ? "OFFENER VORGANG:\n" . wf_ki_offer_brief($prev) . "\n\n---\n" : '') . "Produktliste (id|Name|Artikelnr.|Einheit|Preis kr.):\n" . wf_ki_products_text($prods) . "\n\n---\n"
+            . ($hist !== '' ? "BISHERIGER MAILVERLAUF MIT DIESEM KUNDEN (älteste zuerst):\n" . $hist . "\n\n=== NEUE MAIL, auf die du antwortest ===\n" : '') . "Mail von: " . $m['from_name'] . ' <' . $m['from_addr'] . ">\nBetreff: " . $m['subject'] . "\nDatum: " . $m['sent_at'] . ($atts ? "\nAnhänge: " . $atts : '') . "\n\n" . $body;
         try {
             $r = wf_ki_ai($db, $sys, $prompt, wf_ki_mail_schema());
         } catch (RuntimeException $e) {
@@ -470,7 +516,8 @@ function wf_ki_mail_run(PDO $db, array $s, int $max, float $until): int
             wf_ki_offer_make($db, $s, [
                 'source' => 'mail', 'mail_id' => (int)$m['id'], 'order_id' => $m['order_id'] ? (int)$m['order_id'] : null,
                 'email' => (string)$m['from_addr'], 'name' => (string)($r['customer_name'] ?: $m['from_name']), 'lang' => $r['language'],
-                'request' => (string)$r['offer_request'] . "\n\nOriginal-Mail (Betreff: " . $m['subject'] . "):\n" . mb_substr($body, 0, 3000),
+                'request' => (string)$r['offer_request'] . "\n\nOriginal-Mail (Betreff: " . $m['subject'] . ($atts ? ', Anhänge: ' . $atts : '') . "):\n" . mb_substr($body, 0, 3000)
+                    . ($hist !== '' && !$prev ? "\n\nBisheriger Mailverlauf:\n" . mb_substr($hist, -4000) : ''),
                 'prev' => $prev, 'case' => $case,
             ], $prods);
         }
@@ -677,6 +724,7 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
         . "Du stellst aus einer Kundenanfrage ein Angebot zusammen: wähle passende Produkte aus der Produktliste (product_id), Mengen und Stückpreise.\n"
         . "Veredelung (Stick, Druck, Gravur) ist eine eigene Position, wenn es dafür ein Produkt/eine Leistung in der Liste gibt. Einrichtung/Digitalisierung nur, wenn in der Liste vorhanden.\n"
         . "Ist die Menge unklar, nimm die genannte oder 1 und schreibe es in open_questions. Erfinde keine Rabatte.\n"
+        . "Hat der Kunde nur ein JPG/PNG/Foto als Logo, nimm die Leistung zum Digitalisieren/Punchen (Stick) bzw. Vektorisieren (Druck) einmal mit auf. Größen/Farben gehören in note der jeweiligen Position.\n"
         . "Nimm IMMER alle Produkte auf, die der Kunde haben möchte – jedes gewünschte Produkt mit eigener Position (plus Veredelung).\n"
         . "Gibt es schon einen Vorgang mit Angebot, ist das eine Antwort oder Änderung des Kunden: gib das VOLLSTÄNDIGE, aktualisierte Angebot zurück. "
         . "Alle bisherigen Positionen bleiben drin, außer der Kunde will sie ausdrücklich nicht mehr (dann in removed nennen). Übernimm neue Angaben (Mengen, Größen, Farben, Motiv) in die passenden Positionen.";
