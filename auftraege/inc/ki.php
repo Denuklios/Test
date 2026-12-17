@@ -291,6 +291,14 @@ function wf_ki_diag(PDO $db): array
         $out['ki_offer_items'] = $db->query("SELECT id, status, order_id, created_at, decided_at, decided_by FROM ki_items WHERE area = 'offers' ORDER BY id DESC LIMIT 6")->fetchAll();
         $out['status_log'] = $db->query("SELECT order_id, what, at, user_name FROM status_log WHERE what IN ('ki_offer','confirm_sent') ORDER BY id DESC LIMIT 10")->fetchAll();
     }
+    if (!empty($_GET['ideas'])) {   // Fehlersuche Ideen/Social/Newsletter: Zeitplan, letzte Einträge, Protokoll (keine Kundendaten)
+        $s = wf_ki_settings($db);
+        foreach (['social', 'ideas', 'newsletter'] as $a) {
+            $out['plan'][$a] = ['settings' => $s['areas'][$a], 'last_day' => wf_ki_meta($db, 'ki_day_' . $a), 'due' => wf_ki_area_due($db, $s, $a)];
+        }
+        $out['ideas_items'] = $db->query("SELECT id, status, created_at, title FROM ki_items WHERE area = 'ideas' ORDER BY id DESC LIMIT 10")->fetchAll();
+        $out['log'] = $db->query("SELECT area, text, at FROM ki_log WHERE area IN ('social','ideas','newsletter') ORDER BY id DESC LIMIT 25")->fetchAll();
+    }
     if ($key !== '' && empty($_GET['quick'])) {
         foreach (array_keys(WF_KI_MODELS) as $m) {
             [$c, , $msg] = wf_ki_ai_call($key, $m, 'Antworte nur mit OK.', 'Test', null, 5);
