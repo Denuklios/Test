@@ -286,6 +286,11 @@ function wf_ki_diag(PDO $db): array
                 'open_questions' => $d['open_questions'] ?? '', 'request' => mb_substr((string)($d['request'] ?? ''), 0, 4000)];
         }
     }
+    if (!empty($_GET['conf'])) {   // Fehlersuche Bestätigungs-Links: nur Zeitstempel, keine Tokens
+        $out['conf'] = $db->query("SELECT c.id, c.order_id, o.nr, c.created_at, c.revoked_at, c.signed_at, c.expires_at FROM order_confirmations c LEFT JOIN orders o ON o.id = c.order_id ORDER BY c.id DESC LIMIT 8")->fetchAll();
+        $out['ki_offer_items'] = $db->query("SELECT id, status, order_id, created_at, decided_at, decided_by FROM ki_items WHERE area = 'offers' ORDER BY id DESC LIMIT 6")->fetchAll();
+        $out['status_log'] = $db->query("SELECT order_id, what, at, user_name FROM status_log WHERE what IN ('ki_offer','confirm_sent') ORDER BY id DESC LIMIT 10")->fetchAll();
+    }
     if ($key !== '' && empty($_GET['quick'])) {
         foreach (array_keys(WF_KI_MODELS) as $m) {
             [$c, , $msg] = wf_ki_ai_call($key, $m, 'Antworte nur mit OK.', 'Test', null, 5);
@@ -389,7 +394,7 @@ function wf_ki_mail_schema(): array
         'properties' => [
             'category' => ['type' => 'string', 'enum' => ['inquiry', 'question', 'order', 'complaint', 'supplier', 'newsletter_or_spam', 'other']],
             'language' => ['type' => 'string', 'enum' => ['da', 'de', 'en']],
-            'customer_name' => ['type' => 'string', 'description' => 'Name des Absenders, sonst leer'],
+            'customer_name' => ['type' => 'string', 'description' => 'Name, mit dem sich der Absender in DIESER Mail selbst nennt bzw. unterschreibt (Vorrang vor Absenderfeld/Mailadresse); nur wenn keiner genannt ist, der Absendername; sonst leer'],
             'summary_de' => ['type' => 'string', 'description' => 'Ein Satz auf Deutsch: worum geht es'],
             'reply_needed' => ['type' => 'boolean', 'description' => 'false bei Newsletter, Werbung, Spam, automatischen Meldungen, Rechnungen von Lieferanten'],
             'reply_subject' => ['type' => 'string'],
@@ -507,9 +512,10 @@ function wf_ki_mail_run(PDO $db, array $s, int $max, float $until, ?int $only = 
             . "2. Frage NIEMALS nach etwas, das in der Mail, im Vorgang oder in den bisherigen Mails schon steht. Bestätige stattdessen kurz in eigenen Worten, was du verstanden hast (als Fließtext, z. B. „3 schwarze Hoodies in M, L und XL und dazu …“), damit der Kunde sieht, dass alles angekommen ist.\n"
             . "3. Frage nur nach dem, was für ein Angebot WIRKLICH fehlt und nicht sinnvoll angenommen werden kann – höchstens eine oder zwei Fragen. Fehlt nichts Wichtiges, stelle keine einzige Frage. Kleinigkeiten (z. B. genaue Stickposition, wenn Brust links üblich ist) nimmst du sinnvoll an und nennst sie als Annahme.\n"
             . "4. Logo/Motiv: Hat der Kunde ein JPG/PNG/PDF oder Foto geschickt oder geschrieben, dass er nur das hat, dann ist das völlig in Ordnung – wir digitalisieren es selbst, wo nötig (das kommt als Position ins Angebot). Frage dann NIE nach SVG, Vektordatei oder besserer Qualität. Sagt der Kunde, er hat etwas nicht, frage nie wieder danach.\n"
-            . "5. Erfinde keine Preise oder Liefertermine. Bei einer Produktanfrage schreibe, dass das Angebot mit allen Positionen gleich hinterherkommt (die Angebots-Kollegin erstellt es).\n";
+            . "5. Erfinde keine Preise oder Liefertermine. Bei einer Produktanfrage schreibe, dass das Angebot mit allen Positionen gleich hinterherkommt (dein Kollege Kalle aus der Angebotsabteilung erstellt es).\n"
+            . "6. Anrede: Sprich den Kunden mit dem Namen an, mit dem er in der NEUEN Mail unterschreibt bzw. sich nennt (z. B. „Viele Grüße Paul“ → „Hallo Paul“). Dieser Name hat IMMER Vorrang vor dem Namen im Absenderfeld, in der Mailadresse oder in früheren Mails – mehrere Personen können dieselbe Adresse benutzen. Nur wenn die neue Mail gar keinen Namen enthält, nimm den Absendernamen. Trage genau diesen Namen in customer_name ein.\n";
         $atts = !empty($m['has_att']) ? wf_ki_mail_atts($db, (int)$m['id']) : '';
-        $prev = $s['areas']['offers']['on'] ? wf_ki_offer_open($db, (string)$m['from_addr'], (string)$m['subject']) : null;
+        $prev = $s['areas']['offers']['on'] ? wf_ki_offer_open($db, (string)$m['from_addr'], (string)$m['subject'], $m) : null;
         $hist = wf_ki_mail_history($db, $m, $prev);
         if ($prev) {
             $sys .= "\nZu diesem Kunden gibt es schon einen offenen Vorgang mit Angebot (siehe unten). Gehört die Mail dazu (Antworten auf Rückfragen, Ergänzungen, Änderungen), "
@@ -535,7 +541,7 @@ function wf_ki_mail_run(PDO $db, array $s, int $max, float $until, ?int $only = 
             wf_ki_log($db, 'mail', "Mail von $who gelesen – keine Antwort nötig");
             continue;
         }
-        $data = ['to' => (string)$m['from_addr'], 'to_name' => (string)$m['from_name'], 'subject' => (string)$r['reply_subject'] ?: 'Re: ' . $m['subject'],
+        $data = ['to' => (string)$m['from_addr'], 'to_name' => (string)($r['customer_name'] ?: $m['from_name']), 'subject' => (string)$r['reply_subject'] ?: 'Re: ' . $m['subject'],
             'text' => (string)$r['reply_text'], 'lang' => $r['language'], 'category' => $r['category'], 'reply_id' => (int)$m['id'],
             'orig_subject' => (string)$m['subject'], 'orig_excerpt' => mb_substr($body, 0, 600)];
         $wantOffer = $r['offer_wanted'] && $s['areas']['offers']['on'];
@@ -716,24 +722,41 @@ function wf_ki_case_next(PDO $db): string
  * Offener Vorgang zu einer Mail: zuerst über die Vorgangsnummer im Betreff, sonst das letzte Angebot an dieselbe Adresse
  * (45 Tage). Ein schon gesendetes Angebot zählt nur, solange der Auftrag noch „Angefragt“ und nicht unterschrieben ist.
  */
-function wf_ki_offer_open(PDO $db, string $email, string $subject): ?array
+function wf_ki_offer_open(PDO $db, string $email, string $subject, ?array $m = null): ?array
 {
-    $email = mb_strtolower(trim($email));
+    // Zuordnung NUR über die Vorgangsnummer im Betreff oder dieselbe Mail-Unterhaltung (Antwort/Verweis auf eine Mail des Vorgangs).
+    // Gleiche Absender-Adresse allein reicht nicht: eine neue Anfrage desselben Kunden ist ein neuer Vorgang.
     $case = preg_match('/\bA-(\d{4,7})\b/', $subject, $mm) ? 'A-' . $mm[1] : '';
+    $thread = $m ? trim((string)($m['thread'] ?? '')) : '';
+    if ($case === '' && $thread === '') {
+        return null;
+    }
     $q = $db->query("SELECT id FROM ki_items WHERE area = 'offers' AND kind = 'offer' AND status IN ('pending','error','saved','done')
         AND created_at >= datetime('now', '-45 days') ORDER BY id DESC LIMIT 300");
     $byMail = null;
-    foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $id) {
+    $ids = $q->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($ids as $id) {
         $it = wf_ki_item($db, (int)$id);
-        $d = $it['data'];
-        if ($case !== '' && ($d['case'] ?? '') === $case) {
+        if ($case !== '' && ($it['data']['case'] ?? '') === $case) {
             $byMail = $it;
             break;
         }
-        if (!$byMail && $email !== '' && mb_strtolower((string)($d['email'] ?? '')) === $email) {
-            $byMail = $it;
-            if ($case === '') {
-                break;
+    }
+    if (!$byMail && $thread !== '') {   // gleiche Mail-Unterhaltung wie eine Mail des Vorgangs
+        $th = $db->prepare('SELECT 1 FROM mail_msgs WHERE id = ? AND thread = ? LIMIT 1');
+        foreach ($ids as $id) {
+            $it = wf_ki_item($db, (int)$id);
+            foreach (array_filter(array_map('intval', $it['data']['mail_ids'] ?? [])) as $mid) {
+                if ($mid === (int)($m['id'] ?? 0)) {
+                    continue;
+                }
+                $th->execute([$mid, $thread]);
+                $hit = $th->fetchColumn();
+                $th->closeCursor();
+                if ($hit) {
+                    $byMail = $it;
+                    break 2;
+                }
             }
         }
     }

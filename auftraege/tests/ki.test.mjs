@@ -200,6 +200,27 @@ try {
     const o2 = (await ki('state')).j.items.find((i) => i.id === o.id);
     assert.equal(o2.data.case, o.data.case); assert.equal(o2.data.version, o.data.version + 1); assert.equal(o2.data.request, o.data.request);
   });
+  await ok('Neue Anfrage von derselben Adresse ohne Vorgangsnummer = neuer Vorgang; gleiche Unterhaltung = alter Vorgang', async () => {
+    const old = (await ki('state')).j.items.find((i) => i.area === 'offers' && i.data.email === 'mette@kunde.dk');
+    sql("UPDATE mail_msgs SET thread = 't-mette' WHERE from_addr = 'mette@kunde.dk'");
+    sql("INSERT INTO mail_msgs (folder, from_addr, from_name, subject, body_text, thread) VALUES ('in','mette@kunde.dk','Mette Sørensen','Skærebræt','Hej, jeg vil gerne have et skærebræt med tekst. Hilsen Paul','t-paul')");
+    let n = aiCalls.length;
+    await ki('run', { force: true });
+    const mc = aiCalls.slice(n).find((c) => c.system.includes('Postfach-Mitarbeiter'));
+    assert.ok(!mc.messages[0].content.includes('OFFENER VORGANG'), 'nicht dem alten Vorgang zugeordnet');
+    assert.ok(mc.system.includes('Vorrang vor dem Namen im Absenderfeld'), 'Anrede nach Unterschrift');
+    let offers = (await ki('state')).j.items.filter((i) => i.area === 'offers' && i.data.email === 'mette@kunde.dk');
+    assert.equal(offers.length, 2, 'zweites Angebot');
+    const neu = offers.find((i) => i.id !== old.id); assert.notEqual(neu.data.case, old.data.case);
+    assert.equal(offers.find((i) => i.id === old.id).data.version, old.data.version, 'altes Angebot unverändert');
+    // Antwort in der alten Unterhaltung (ohne Nummer im Betreff) → alter Vorgang
+    sql("INSERT INTO mail_msgs (folder, from_addr, from_name, subject, body_text, thread) VALUES ('in','mette@kunde.dk','Mette Sørensen','Re: T-shirts','Og 2 krus mere.','t-mette')");
+    n = aiCalls.length;
+    await ki('run', { force: true });
+    assert.ok(aiCalls.slice(n).find((c) => c.system.includes('Postfach-Mitarbeiter')).messages[0].content.includes('OFFENER VORGANG'), 'gleiche Unterhaltung erkannt');
+    offers = (await ki('state')).j.items.filter((i) => i.area === 'offers' && i.data.email === 'mette@kunde.dk');
+    assert.equal(offers.length, 2); assert.equal(offers.find((i) => i.id === old.id).data.version, old.data.version + 1);
+  });
   await ok('Mail schreiben lassen', async () => {
     assert.equal((await ki('compose', { to: 'kaputt', topic: 'x', lang: 'da' })).j.error, 'compose_failed');
     const r = await ki('compose', { to: 'lars@kunde.dk', topic: 'Vektordatei anfragen', lang: 'da' }); assert.equal(r.j.ok, true);
