@@ -216,6 +216,21 @@ try {
     assert.equal(a.newsletter.every, 7, 'ungültiger Wert → Standard');
     assert.equal(typeof a.mail.on, 'boolean');
   });
+  await ok('Einmalig: doppelte Angebote an dieselbe Adresse werden zusammengeführt, Kleinmengenzuschlag bei < 5 Teilen', async () => {
+    const d1 = JSON.stringify({ email: 'test@andere.dk', name: 'Robert', lang: 'de', title: 'Hoodies', total: 0, request: 'Hoodie mit Stick', lines: [
+      { product_id: null, sku: '', name: 'Hoodie', qty: 1, price: 200, price_src: 'own', extra: '' }, { product_id: null, sku: '', name: 'Stick Brust links', qty: 1, price: 55, price_src: 'own', extra: '' }] });
+    const d2 = JSON.stringify({ email: 'test@andere.dk', name: 'Robert', lang: 'de', title: 'Tassen', total: 0, request: 'Dazu 3 Tassen', lines: [{ product_id: null, sku: '', name: 'Tasse', qty: 3, price: 100, price_src: 'own', extra: '' }] });
+    sql(`INSERT INTO ki_items (area, kind, title, data) VALUES ('offers','offer','A1','${d1}'); INSERT INTO ki_items (area, kind, title, data) VALUES ('offers','offer','A2','${d2}'); DELETE FROM meta WHERE key = 'ki_offer_merge1';`);
+    await ki('run', { force: true });
+    const offers = (await ki('state')).j.items.filter((i) => i.area === 'offers' && i.data.email === 'test@andere.dk');
+    assert.equal(offers.length, 1, 'nur noch ein Angebot');
+    const o = offers[0]; assert.match(o.data.case, /^A-\d{4}$/); assert.equal(o.data.version, 2);
+    const names = o.data.lines.map((l) => l.name);
+    assert.ok(names.includes('Hoodie') && names.includes('Stick Brust links') && names.includes('Tasse mit Logo'), names.join(','));
+    const z = o.data.lines.find((l) => l.auto === 'small_qty'); assert.ok(z, 'Kleinmengenzuschlag'); assert.equal(z.price, 188);
+    const n = aiCalls.length; await ki('run', { force: true });
+    assert.equal((await ki('state')).j.items.filter((i) => i.area === 'offers' && i.data.email === 'test@andere.dk').length, 1, 'läuft nur einmal');
+  });
   await ok('Anstoß ohne Login: nur wenn Arbeit fällig ist, dann arbeitet das Postfach', async () => {
     const p1 = await (await fetch(`${B}/ki.php?a=ping`)).json(); assert.equal(p1.ok, true); assert.equal(p1.due, false, 'gerade erst gelaufen');
     sql("INSERT INTO mail_msgs (folder, from_addr, from_name, subject, body_text) VALUES ('in','lars@kunde.dk','Lars','Hue med navn','Hej, kan I brodere et navn på en hue?')");

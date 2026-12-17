@@ -319,7 +319,7 @@ function wf_ki_tone(): string
 /** Kurze Produktliste für die KI: id|Name|Artikelnr.|Einheit|Preis (kr., 0 = kein Preis) */
 function wf_ki_products(PDO $db, int $limit = 300): array
 {
-    return $db->query("SELECT id, name, sku, unit, price FROM products WHERE active = 1 ORDER BY sort, name COLLATE NOCASE LIMIT " . (int)$limit)->fetchAll();
+    return $db->query("SELECT id, name, sku, unit, price, kind FROM products WHERE active = 1 ORDER BY sort, name COLLATE NOCASE LIMIT " . (int)$limit)->fetchAll();
 }
 
 function wf_ki_products_text(array $prods): string
@@ -699,7 +699,7 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
         }
         $lines[] = $line;
     }
-    if ($prev && !empty($r['new_case'])) {
+    if ($prev && !empty($r['new_case']) && empty($req['same_case'])) {
         $prev = null;   // ganz neue Anfrage desselben Kunden: eigener Vorgang
     }
     if ($prev) {
@@ -712,6 +712,14 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
         }
         $kept = [];
         foreach ($prev['data']['lines'] ?? [] as $old) {
+            if (!empty($old['auto'])) {
+                continue;   // automatische Zuschläge werden unten neu berechnet
+            }
+            $op = $old['product_id'] ? ($byId[(int)$old['product_id']] ?? null) : null;
+            if ($op && (int)$op['price'] > 0) {   // aktueller Listenpreis (inkl. Moms)
+                $old['price'] = $grossF > 1 ? round((int)$op['price'] * $grossF / 100) : round((int)$op['price'] / 100, 2);
+                $old['price_src'] = 'own';
+            }
             $key = $old['product_id'] ? 'p' . $old['product_id'] : 'n' . $norm($old['name']);
             $nm = $norm($old['name']);
             $gone = $nm !== '' && array_filter($removed, fn($x) => $x !== '' && (str_contains($nm, $x) || str_contains($x, $nm)));
@@ -731,6 +739,32 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
     if (!$lines) {
         wf_ki_log($db, 'offers', 'Anfrage von ' . ($req['name'] ?: $req['email']) . ' gelesen – keine passenden Produkte gefunden');
         return null;
+    }
+    // Kleinmengenzuschlag: Veredelung (Stick, Druck …) bei weniger als 5 Teilen insgesamt
+    $smallP = null;
+    foreach ($prods as $p) {
+        if ($p['sku'] === 'WF-LS-021' || mb_stripos((string)$p['name'], 'kleinmengenzuschlag') !== false) {
+            $smallP = $p;
+            break;
+        }
+    }
+    $isSmall = fn($l) => !empty($l['auto']) || ($smallP && (int)($l['product_id'] ?? 0) === (int)$smallP['id']) || mb_stripos((string)$l['name'], 'kleinmengen') !== false;
+    $lines = array_values(array_filter($lines, fn($l) => !$isSmall($l)));
+    $goodsQty = 0;
+    $hasFinish = false;
+    foreach ($lines as $l) {
+        $kind = $l['product_id'] ? (string)($byId[(int)$l['product_id']]['kind'] ?? 'goods') : '';
+        $isFinish = $kind === 'services' || ($kind === '' && preg_match('/stick|druck|dtf|flex|flock|gravur|broderi|tryk|print/i', (string)$l['name']));
+        if ($isFinish) {
+            $hasFinish = $hasFinish || !preg_match('/punch|digitali|einricht|vektor|versand|express|verpack/i', (string)$l['name']);
+        } else {
+            $goodsQty += (int)$l['qty'];
+        }
+    }
+    if ($hasFinish && $goodsQty > 0 && $goodsQty < 5) {
+        $sp = $smallP && (int)$smallP['price'] > 0 ? (int)$smallP['price'] : 15000;
+        $lines[] = ['product_id' => $smallP ? (int)$smallP['id'] : null, 'sku' => (string)($smallP['sku'] ?? ''), 'name' => (string)($smallP['name'] ?? 'Kleinmengenzuschlag'),
+            'qty' => 1, 'extra' => 'unter 5 Teilen', 'price' => $grossF > 1 ? round($sp * $grossF / 100) : round($sp / 100, 2), 'price_src' => 'own', 'auto' => 'small_qty'];
     }
     $total = round(array_sum(array_map(fn($l) => $l['qty'] * $l['price'], $lines)), 2);
     $data = ['email' => (string)$req['email'], 'name' => (string)$req['name'], 'lang' => in_array($req['lang'], WF_DOC_LANGS, true) ? $req['lang'] : 'da',
@@ -765,6 +799,50 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
         wf_ki_try_send($db, $id, ['id' => 0, 'name' => 'KI (automatisch)']);
     }
     return $id;
+}
+
+/**
+ * Einmalig: doppelte Angebote an dieselbe Adresse (vor der Vorgangsnummer entstanden) zu einem Vorgang zusammenführen –
+ * das älteste bleibt, bekommt die Nummer und wird mit allen späteren Anfragen und den aktuellen Preisen neu berechnet.
+ */
+function wf_ki_offer_merge_dupes(PDO $db, array $s): int
+{
+    if (wf_ki_meta($db, 'ki_offer_merge1') !== null) {
+        return 0;
+    }
+    $ids = $db->query("SELECT id FROM ki_items WHERE area = 'offers' AND kind = 'offer' AND status IN ('pending','error','saved')
+        AND created_at >= datetime('now', '-14 days') ORDER BY id")->fetchAll(PDO::FETCH_COLUMN);
+    $groups = [];
+    foreach ($ids as $id) {
+        $it = wf_ki_item($db, (int)$id);
+        $e = mb_strtolower(trim((string)($it['data']['email'] ?? '')));
+        if ($e !== '') {
+            $groups[$e][] = $it;
+        }
+    }
+    $n = 0;
+    foreach ($groups as $its) {
+        if (count($its) < 2) {
+            continue;
+        }
+        $first = array_shift($its);
+        if (empty($first['data']['case'])) {
+            $first['data']['case'] = wf_ki_case_next($db);
+            $db->prepare('UPDATE ki_items SET data = ? WHERE id = ?')->execute([json_encode($first['data'], JSON_UNESCAPED_UNICODE), (int)$first['id']]);
+        }
+        $req = implode("\n\n", array_map(fn($x) => (string)($x['data']['request'] ?? ''), $its));
+        $res = wf_ki_offer_make($db, $s, ['source' => 'mail', 'mail_id' => null, 'order_id' => null, 'email' => (string)$first['data']['email'],
+            'name' => (string)($first['data']['name'] ?? ''), 'lang' => (string)($first['data']['lang'] ?? 'da'), 'request' => $req, 'prev' => $first, 'same_case' => true]);
+        if ($res === null) {
+            continue;
+        }
+        $in = implode(',', array_map(fn($x) => (int)$x['id'], $its));
+        $db->exec("UPDATE ki_items SET status = 'discarded', decided_at = datetime('now'), decided_by = 'KI (zusammengeführt)' WHERE id IN ($in)");
+        wf_ki_log($db, 'offers', count($its) + 1 . ' Angebote an ' . $first['data']['email'] . ' zu Vorgang ' . $first['data']['case'] . ' zusammengeführt und neu berechnet');
+        $n++;
+    }
+    wf_ki_meta_set($db, 'ki_offer_merge1', date('Y-m-d H:i:s'));
+    return $n;
 }
 
 /** Anfragen aus dem Webshop (Aufträge „Angefragt“ ohne Positionen) seit dem Einschalten. */
@@ -1170,6 +1248,9 @@ function wf_ki_tick(PDO $db, int $maxSeconds = 25, bool $force = false): array
     try {
         if (wf_ai_key() === '') {
             throw new RuntimeException('ai_no_key');
+        }
+        if ($s['areas']['offers']['on']) {
+            wf_ki_offer_merge_dupes($db, $s);
         }
         if ($s['areas']['mail']['on'] || $s['areas']['offers']['on']) {
             // Postfach abgleichen, falls länger nicht geschehen (cron.php macht das sonst stündlich)

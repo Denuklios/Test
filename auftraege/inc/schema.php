@@ -5,7 +5,7 @@ function wf_migrate(PDO $db): void
 {
     $db->exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
-    if ($v >= 32) {
+    if ($v >= 33) {
         return;
     }
     if ($v < 1) {
@@ -84,6 +84,20 @@ function wf_migrate(PDO $db): void
     wf_migrate_v30($db);
     wf_migrate_v31($db);
     wf_migrate_v32($db);
+    wf_migrate_v33($db);
+}
+
+/** Version 33: Zuschlag für mitgebrachte Textilien 15 → 32 kr netto (40 kr inkl. Moms, Risiko bei Fremdware). */
+function wf_migrate_v33(PDO $db): void
+{
+    $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
+    if ($v >= 33) {
+        return;
+    }
+    $db->beginTransaction();
+    $db->prepare("UPDATE products SET price = 3200 WHERE sku = 'WF-LS-017' AND price = 1500")->execute();
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '33')");
+    $db->commit();
 }
 
 /**

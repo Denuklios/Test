@@ -875,6 +875,7 @@ async function noteToOrder(note) {
   let NP;
   try { NP = (await api('note_parse', { body: { text: note } })).note; } catch (e) { return toForm(e.message); }
   const c = NP.customer || {};
+  const newCustBiz = +(c.is_business || 0);
   let cid = c.id, newCust = false;
   if (!cid && (c.name || c.company || c.phone)) {
     try {
@@ -892,7 +893,7 @@ async function noteToOrder(note) {
   try { const low = note.toLowerCase(); prod = (await api('products')).products.filter((p) => +p.active && low.includes(p.name.toLowerCase())).sort((a, b) => b.name.length - a.name.length)[0] || null; } catch (e) { /* ohne Preisliste weiter */ }
   let procs = (NP.processes || []).map((p) => { const pt = me.processes.find((x) => +x.id === +p.process_id); return { process_id: +p.process_id, per_piece: +p.per_piece || (pt ? +pt.default_pp : 10) || 10 }; });
   if (!procs.length && prod) procs = prod.processes;
-  const unit = NP.price ? Math.round(NP.price / q * 100) / 100 : (prod && (NP.currency || 'DKK') === 'DKK' ? +prod.price / 100 : 0);
+  const unit = NP.price ? Math.round(NP.price / q * 100) / 100 : (prod && (NP.currency || 'DKK') === 'DKK' ? Math.round(+prod.price * (me.company.moms_registered && !newCustBiz ? 1.25 : 1)) / 100 : 0);
   body.items = [{ product_id: prod ? prod.id : null, name: prod ? prod.name : (NP.article || body.title), qty: q, price: unit, processes: procs }];
   if (!NP.price && unit) body.price = Math.round(unit * q * 100) / 100;
   let r;
@@ -1135,9 +1136,11 @@ async function orderForm(o, presetCustomer, note = '') {
     if (cur === 'DKK') return dkkCents / 100;
     try { const r = await api('rate', { params: { cur } }); return Math.round(dkkCents / +r.rate) / 100; } catch (e) { return cur === 'EUR' ? Math.round(dkkCents / 7.46038) / 100 : dkkCents / 100; }
   };
+  // Preisliste ist netto: bei Privatkunden (Preise inkl. Moms) kommen 25 % Moms automatisch dazu
+  const grossPick = () => !!me.company.moms_registered && (!cust || (!+cust.is_business && (cust.country === 'DK' || me.eu.includes(cust.country))));
   const pickProd = async (p) => {
     psug.classList.add('hidden'); pq.value = '';
-    addItem({ product_id: p.id, name: p.name, sku: p.sku, extra: p.offer_text || '', optDefs: p.options, qty: items.length ? 1 : Math.max(1, +D.qty || 1), price: await toCur(+p.price), processes: p.processes }, true);
+    addItem({ product_id: p.id, name: p.name, sku: p.sku, extra: p.offer_text || '', optDefs: p.options, qty: items.length ? 1 : Math.max(1, +D.qty || 1), price: await toCur(grossPick() ? Math.round(+p.price * 1.25) : +p.price), processes: p.processes }, true);
     itemsChanged();
   };
   const drawPsug = () => {
@@ -2292,7 +2295,7 @@ async function invoiceEditor(inv, preset = {}) {
           if (!p) return;
           const last = rows[rows.length - 1];
           if (last && !last.desc.value.trim() && !last.price.value.trim()) { last.el.remove(); rows.pop(); }
-          addLine({ description: p.name, qty: 1, unit: p.unit, unit_price: p.price, kind: p.kind }); recalc();
+          addLine({ description: p.name, qty: 1, unit: p.unit, unit_price: incl.checked && !inclBox.classList.contains('hidden') ? Math.round(+p.price * 1.25) : p.price, kind: p.kind }); recalc();
         } }, h('option', { value: '' }, '+ ' + t('from_products')), products.map((p) => h('option', { value: p.id }, `${p.name} · ${cents(p.price, 'DKK')}`))) : null),
       h('div', { style: 'margin-top:14px' }, sumBox)),
     h('div', { class: 'card' }, h('label', {}, t('note_on_doc')), note),
