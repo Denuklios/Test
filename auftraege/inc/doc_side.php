@@ -16,19 +16,22 @@
 @font-face{font-family:"Cormorant Garamond";font-weight:700;src:url(assets/fonts/cormorant-garamond-latin-700-normal.woff2) format("woff2")}
 @page{size:A4;margin:0}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-:root{--ink:#1b1622;--side:#211b2b;--p1:#8B2BE2;--p2:#A855F7;--p3:#c9a0ff;--line:#e6dcf3;--muted:#6b6479}
+:root{--ink:#1b1622;--side:#2c0f52;--sideg:linear-gradient(180deg,#43177a 0%,#2c0f52 45%,#1e0a3a 100%);--p1:#8B2BE2;--p2:#A855F7;--p3:#c9a0ff;--line:#e6dcf3;--muted:#6b6479}
 body{margin:0;background:#e9e6ef;font:9.6pt/1.5 Outfit,Arial,sans-serif;color:var(--ink)}
 .bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;justify-content:center;padding:10px;background:var(--ink)}
 .bar button,.bar a{font:inherit;font-size:11pt;padding:8px 16px;border-radius:10px;border:1px solid var(--p1);background:var(--p1);color:#fff;text-decoration:none;cursor:pointer}
 .bar a{background:transparent}
 .page{width:210mm;min-height:297mm;margin:16px auto;background:#fff;display:grid;grid-template-columns:64mm 1fr;box-shadow:0 6px 30px rgba(0,0,0,.18);position:relative;overflow:hidden}
 /* Seitenleiste */
-.side{background:var(--side);color:#d9d2e6;padding:12mm 7mm 10mm 9mm;position:relative;overflow:hidden;font-size:8.6pt;line-height:1.55}
+.side{background:var(--sideg);color:#d9d2e6;padding:12mm 7mm 10mm 9mm;position:relative;overflow:hidden;font-size:8.6pt;line-height:1.55}
 .side::before{content:"";position:absolute;left:-30mm;top:-30mm;width:90mm;height:90mm;border-radius:50%;background:radial-gradient(circle,rgba(168,85,247,.35),rgba(139,43,226,0) 70%)}
 .side>*{position:relative}
 .logowrap{position:relative;margin:-4mm -4mm 6mm;padding:4mm;background:radial-gradient(closest-side,rgba(255,255,255,.28),rgba(255,255,255,.08) 60%,rgba(255,255,255,0))}
 .logowrap .logo{margin:0}
 .logo{display:block;height:15mm;width:auto;max-width:46mm;object-fit:contain;margin-bottom:10mm;filter:drop-shadow(0 0 .8mm #fff) drop-shadow(0 0 3mm rgba(255,255,255,.7)) drop-shadow(0 0 7mm rgba(233,213,255,.55))}
+.slogan{margin:-2mm 0 7mm;font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:13pt;line-height:1.12;color:#f3e8ff}
+.slogan::after{content:"";display:block;width:12mm;height:1mm;border-radius:1mm;background:linear-gradient(90deg,var(--p2),var(--p3));margin-top:3mm}
+.qr{display:flex;gap:3mm;align-items:center;font-size:7.8pt;color:#d9d2e6;line-height:1.35}.qr i{flex:0 0 19mm;height:19mm;padding:1.6mm;background:#fff;border-radius:2mm;display:block}.qr i svg{display:block;width:100%;height:100%}.qr b{display:block;font-size:7.4pt;letter-spacing:.16em;text-transform:uppercase;color:var(--p3);font-weight:600;margin-bottom:.6mm}
 .sec{padding:0 0 5mm;margin:0 0 5mm;border-bottom:1px solid rgba(201,160,255,.18)}
 .sec:last-child{border-bottom:0}
 .sec h4{margin:0 0 2mm;font-size:7.4pt;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--p3)}
@@ -66,7 +69,7 @@ table.items{width:100%;border-collapse:collapse;margin-top:11mm}
 .flow,.flow>tbody,.flow>tbody>tr,.flow-c{display:contents}
 .flow>thead,.flow>tfoot{display:none}
 @media print{body{background:#fff}.bar{display:none}.page{margin:0;box-shadow:none;overflow:visible;min-height:0}
-.page::after{content:"";position:fixed;left:0;top:0;bottom:0;width:64mm;background:var(--side);z-index:-1}
+.page::after{content:"";position:fixed;left:0;top:0;bottom:0;width:64mm;background:var(--sideg);z-index:-1}
 .main{display:block;padding:0 13mm 0 11mm}
 .flow{display:table;width:100%;border-collapse:collapse;min-height:297mm}.flow>thead{display:table-header-group}.flow>tfoot{display:table-footer-group}.flow>tbody{display:table-row-group}.flow>tbody>tr{display:table-row}
 .flow-c{display:table-cell;vertical-align:top;padding:0}.flow-sp{height:12mm;padding:0}
@@ -98,6 +101,7 @@ table.items{width:100%;border-collapse:collapse;margin-top:11mm}
 <?php if ($draft): ?><div class="wm"><?= $e($T['draft']) ?></div><?php endif; ?>
   <aside class="side">
     <div class="logowrap"><img class="logo" src="<?= $e($logoSrc) ?>" alt=""></div>
+    <div class="slogan"><?= $e(['da' => 'Så dit ønske ikke behøver at forblive et ønske', 'en' => "So your wish doesn't have to stay a wish"][$lang] ?? 'Damit dein Wunsch kein Wunsch bleiben muss') ?></div>
     <div class="sec"><h4><?= $e($T['to']) ?></h4><div class="cust"><?php
       $lines = array_filter([(string)($C['company'] ?? ''), (string)($C['name'] ?? '')]);
       if (($C['company'] ?? '') !== '' && ($C['name'] ?? '') === ($C['company'] ?? '')) {
@@ -140,6 +144,7 @@ table.items{width:100%;border-collapse:collapse;margin-top:11mm}
       <?php if (!empty($S['email'])): ?><?= $e($S['email']) ?><br><?php endif; ?>
       <?php if (!empty($S['web'])): ?><?= $e($S['web']) ?><?php endif; ?>
     </div>
+    <?php $qrSvg = @file_get_contents(__DIR__ . '/../assets/qr-web.svg'); if ($qrSvg): ?><div class="sec qr"><i><?= $qrSvg ?></i><span><b><?= $e(['da' => 'Se mere', 'en' => 'See more'][$lang] ?? 'Mehr sehen') ?></b><?= $e(['da' => 'Idéer, eksempler og priser på', 'en' => 'Ideas, examples and prices at'][$lang] ?? 'Ideen, Beispiele und Preise auf') ?> <span style="white-space:nowrap;color:#fff">wunsch-fabrik.dk</span></span></div><?php endif; ?>
   </aside>
   <main class="main"><table class="flow"><thead><tr><td class="flow-sp"></td></tr></thead><tfoot><tr><td class="flow-sp"></td></tr></tfoot><tbody><tr><td class="flow-c">
     <h1><?= $e($docName) ?></h1>
