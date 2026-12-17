@@ -186,6 +186,25 @@ try {
     const r = await ki('run', { force: true }); assert.equal(r.j.ok, false); assert.match(r.j.error, /Tageslimit/);
     assert.match((await ki('state')).j.error, /Tageslimit/);
   });
+  await ok('Zahnrad-Einstellungen je Mitarbeiter: Werte werden geprüft', async () => {
+    const st0 = (await ki('state')).j.settings.areas;
+    assert.equal(st0.mail.per_run, 10); assert.equal(st0.mail.interval, 15); assert.equal(st0.ideas.count, 3); assert.equal(st0.newsletter.every, 7);
+    const r = await ki('settings', { daily_limit: 80, areas: { mail: { interval: 10, per_run: 99 }, ideas: { count: 5, every: 2 }, newsletter: { every: 5 } } });
+    const a = r.j.settings.areas;
+    assert.equal(a.mail.interval, 10); assert.equal(a.mail.per_run, 25, 'auf Höchstwert begrenzt'); assert.equal(a.ideas.count, 5); assert.equal(a.ideas.every, 2);
+    assert.equal(a.newsletter.every, 7, 'ungültiger Wert → Standard');
+    assert.equal(typeof a.mail.on, 'boolean');
+  });
+  await ok('Anstoß ohne Login: nur wenn Arbeit fällig ist, dann arbeitet das Postfach', async () => {
+    const p1 = await (await fetch(`${B}/ki.php?a=ping`)).json(); assert.equal(p1.ok, true); assert.equal(p1.due, false, 'gerade erst gelaufen');
+    sql("INSERT INTO mail_msgs (folder, from_addr, from_name, subject, body_text) VALUES ('in','lars@kunde.dk','Lars','Hue med navn','Hej, kan I brodere et navn på en hue?')");
+    sql("UPDATE meta SET value = '0' WHERE key = 'ki_mail_last'");
+    const before = (await ki('state')).j.items.filter((i) => i.area === 'mail').length;
+    const p2 = await (await fetch(`${B}/ki.php?a=ping`)).json(); assert.equal(p2.due, true);
+    let after = before; for (let i = 0; i < 30 && after === before; i++) { await new Promise((r) => setTimeout(r, 200)); after = (await ki('state')).j.items.filter((x) => x.area === 'mail').length; }
+    assert.equal(after, before + 1, 'Antwort-Entwurf nach dem Anstoß');
+    const p3 = await (await fetch(`${B}/ki.php?a=ping`)).json(); assert.equal(p3.due, false, 'danach erst wieder nach 10 Minuten');
+  });
   await ok('Hauptschalter aus: nichts läuft mehr', async () => {
     await ki('settings', { master: false, daily_limit: 80 });
     const n = aiCalls.length; const r = await ki('run', { force: true }); assert.equal(r.j.off, true); assert.equal(aiCalls.length, n);

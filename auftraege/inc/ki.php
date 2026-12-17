@@ -17,6 +17,27 @@ require_once __DIR__ . '/mailbox.php';
 require_once __DIR__ . '/confirm.php';
 
 const WF_KI_AREAS = ['mail', 'social', 'ideas', 'offers', 'newsletter'];
+// Einstellungen je Mitarbeiter: [Standard, erlaubte Werte] (Liste = Auswahl, [min, max] bei 'range')
+const WF_KI_OPTS = [
+    'mail' => ['on' => [true], 'auto' => [false], 'interval' => [15, [10, 15, 30, 60, 120]], 'per_run' => [10, 'range', 1, 25]],
+    'social' => ['on' => [true], 'auto' => [false], 'count' => [2, 'range', 1, 5], 'every' => [1, [1, 2, 3, 7]]],
+    'ideas' => ['on' => [true], 'count' => [3, 'range', 1, 8], 'every' => [1, [1, 2, 3, 7]]],
+    'offers' => ['on' => [true], 'auto' => [false], 'per_run' => [3, 'range', 1, 10]],
+    'newsletter' => ['on' => [true], 'auto' => [false], 'every' => [7, [7, 14, 30]]],
+];
+
+function wf_ki_opt_value(string $a, string $k, $v)
+{
+    $o = WF_KI_OPTS[$a][$k];
+    if (is_bool($o[0])) {
+        return (bool)$v;
+    }
+    $v = (int)$v;
+    if (($o[1] ?? null) === 'range') {
+        return max($o[2], min($o[3], $v));
+    }
+    return in_array($v, $o[1], true) ? $v : $o[0];
+}
 // Preise je 1 Mio. Tokens in US-Dollar (Eingabe, Ausgabe) – nur für die Kostenanzeige
 const WF_KI_MODELS = [
     'claude-haiku-5-5' => ['Haiku 5.5 (klein, zum Testen)', 0.10, 0.50],
@@ -74,8 +95,12 @@ function wf_ki_meta_set(PDO $db, string $k, string $v): void
 /** Einstellungen: alles startet ausgeschaltet. */
 function wf_ki_settings(PDO $db): array
 {
-    $d = ['master' => false, 'model' => 'claude-haiku-5-5', 'daily_limit' => 80,
-        'areas' => ['mail' => ['on' => true, 'auto' => false], 'social' => ['on' => true, 'auto' => false], 'ideas' => ['on' => true], 'offers' => ['on' => true, 'auto' => false], 'newsletter' => ['on' => true, 'auto' => false]]];
+    $d = ['master' => false, 'model' => 'claude-haiku-5-5', 'daily_limit' => 80, 'areas' => []];
+    foreach (WF_KI_OPTS as $a => $opts) {
+        foreach ($opts as $k => $o) {
+            $d['areas'][$a][$k] = $o[0];
+        }
+    }
     $s = json_decode((string)wf_ki_meta($db, 'ki_settings', '{}'), true) ?: [];
     $out = $d;
     $out['master'] = (bool)($s['master'] ?? false);
@@ -83,7 +108,7 @@ function wf_ki_settings(PDO $db): array
     $out['daily_limit'] = max(5, min(2000, (int)($s['daily_limit'] ?? $d['daily_limit'])));
     foreach ($d['areas'] as $a => $def) {
         foreach ($def as $k => $v) {
-            $out['areas'][$a][$k] = (bool)($s['areas'][$a][$k] ?? $v);
+            $out['areas'][$a][$k] = wf_ki_opt_value($a, $k, $s['areas'][$a][$k] ?? $v);
         }
     }
     return $out;
@@ -108,7 +133,7 @@ function wf_ki_settings_save(PDO $db, array $in): array
         }
         foreach ((array)$vals as $k => $v) {
             if (array_key_exists($k, $s['areas'][$a])) {
-                $s['areas'][$a][$k] = (bool)$v;
+                $s['areas'][$a][$k] = wf_ki_opt_value($a, $k, $v);
             }
         }
     }
@@ -817,8 +842,8 @@ function wf_ki_social_run(PDO $db): bool
         ]]]]];
     $prods = array_slice(wf_ki_products($db), 0, 120);
     $r = wf_ki_ai($db, 'Du bist der Social-Media-Mitarbeiter im KI-Büro. ' . wf_ki_context($db) . "\nDu bereitest Posts für Instagram und TikTok vor. Gepostet wird von Hand – also konkrete, mit dem Handy in der Werkstatt umsetzbare Ideen (Maschine bei der Arbeit, vorher/nachher, Kundenwunsch, Geschenkidee). Beachte Jahreszeit und Anlässe in Dänemark.",
-        "Unsere Produkte (Auszug):\n" . implode(', ', array_column($prods, 'name')) . "\n\nSchon vorgeschlagen (nicht wiederholen):\n" . wf_ki_recent_titles($db, 'social') . "\n\nSchlage 2 neue Posts vor.", $schema, 5000);
-    foreach (array_slice($r['posts'], 0, 3) as $p) {
+        "Unsere Produkte (Auszug):\n" . implode(', ', array_column($prods, 'name')) . "\n\nSchon vorgeschlagen (nicht wiederholen):\n" . wf_ki_recent_titles($db, 'social') . "\n\nSchlage " . wf_ki_settings($db)['areas']['social']['count'] . " neue Posts vor.", $schema, 5000);
+    foreach (array_slice($r['posts'], 0, 5) as $p) {
         wf_ki_add($db, 'social', 'post', (string)$p['title_de'], (string)$p['why_de'], $p);
     }
     wf_ki_log($db, 'social', count($r['posts']) . ' Post-Ideen für Instagram/TikTok vorbereitet');
@@ -842,8 +867,8 @@ function wf_ki_ideas_run(PDO $db): bool
         ]]]]];
     $prods = array_slice(wf_ki_products($db), 0, 150);
     $r = wf_ki_ai($db, 'Du bist der Ideen-Mitarbeiter im KI-Büro. ' . wf_ki_context($db) . "\nDu schlägst neue Produkte vor, die wir mit unseren vorhandenen Maschinen selbst herstellen können, mit realistischer Kalkulation. Keine Produkte, die wir schon haben. Preise und Kosten ehrlich schätzen.",
-        "Haben wir schon:\n" . implode(', ', array_column($prods, 'name')) . "\n\nSchon vorgeschlagen (nicht wiederholen):\n" . wf_ki_recent_titles($db, 'ideas') . "\n\nSchlage 3 neue Produktideen vor (Saison, Anlässe, was gerade gefragt ist).", $schema, 5000);
-    foreach (array_slice($r['ideas'], 0, 4) as $p) {
+        "Haben wir schon:\n" . implode(', ', array_column($prods, 'name')) . "\n\nSchon vorgeschlagen (nicht wiederholen):\n" . wf_ki_recent_titles($db, 'ideas') . "\n\nSchlage " . wf_ki_settings($db)['areas']['ideas']['count'] . " neue Produktideen vor (Saison, Anlässe, was gerade gefragt ist).", $schema, 5000);
+    foreach (array_slice($r['ideas'], 0, 8) as $p) {
         wf_ki_add($db, 'ideas', 'idea', (string)$p['title_de'], (string)$p['why_de'], $p);
     }
     wf_ki_log($db, 'ideas', count($r['ideas']) . ' neue Produktideen gefunden');
@@ -916,6 +941,46 @@ function wf_ki_newsletter_to_site(array $it, array $user, bool $schedule = false
  * Ein Arbeitsdurchgang aller eingeschalteten Mitarbeiter. Läuft über cron.php, beim Öffnen des KI-Büros und per Knopf.
  * $force = Social/Ideen auch dann, wenn heute schon gelaufen.
  */
+/** Postfach fällig? (Abruf-Abstand aus den Einstellungen des Postfach-Mitarbeiters) */
+function wf_ki_mail_due(PDO $db, array $s): bool
+{
+    $iv = max(10, (int)$s['areas']['mail']['interval']) * 60;
+    return (int)wf_ki_meta($db, 'ki_mail_last', '0') <= time() - $iv + 30;
+}
+
+/** Ideen/Posts/Newsletter fällig? „alle N Tage“; ki_day_* hält das Datum des letzten Laufs. */
+function wf_ki_area_due(PDO $db, array $s, string $a): bool
+{
+    $last = (string)wf_ki_meta($db, 'ki_day_' . $a, '');
+    if (preg_match('/^(\d{4})-W(\d{2})$/', $last, $m)) {   // alter Wochen-Stempel des Newsletters
+        $last = (new DateTime())->setISODate((int)$m[1], (int)$m[2])->format('Y-m-d');
+    }
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $last)) {
+        return true;
+    }
+    $days = (int)floor((strtotime(date('Y-m-d')) - strtotime($last)) / 86400);
+    return $days >= max(1, (int)($s['areas'][$a]['every'] ?? 1));
+}
+
+/** Gibt es gerade etwas zu tun? (für den Anstoß durch Seitenbesuche) */
+function wf_ki_due(PDO $db): bool
+{
+    wf_ki_tables($db);
+    $s = wf_ki_settings($db);
+    if (!$s['master'] || wf_ai_key() === '' || (int)wf_ki_meta($db, 'ki_lock', '0') > time() - 150) {
+        return false;
+    }
+    if (($s['areas']['mail']['on'] || $s['areas']['offers']['on']) && wf_ki_mail_due($db, $s)) {
+        return true;
+    }
+    foreach (['social', 'ideas', 'newsletter'] as $a) {
+        if ($s['areas'][$a]['on'] && wf_ki_area_due($db, $s, $a)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 function wf_ki_tick(PDO $db, int $maxSeconds = 25, bool $force = false): array
 {
     wf_ki_tables($db);
@@ -936,7 +1001,11 @@ function wf_ki_tick(PDO $db, int $maxSeconds = 25, bool $force = false): array
         }
         if ($s['areas']['mail']['on'] || $s['areas']['offers']['on']) {
             // Postfach abgleichen, falls länger nicht geschehen (cron.php macht das sonst stündlich)
-            if (wf_imap_cfg() && (int)wf_ki_meta($db, 'ki_sync', '0') < time() - 300) {
+            $mailDue = $force || wf_ki_mail_due($db, $s);
+            if ($mailDue) {
+                wf_ki_meta_set($db, 'ki_mail_last', (string)time());
+            }
+            if ($mailDue && wf_imap_cfg() && (int)wf_ki_meta($db, 'ki_sync', '0') < time() - 240) {
                 wf_ki_meta_set($db, 'ki_sync', (string)time());
                 try {
                     wf_mail_sync($db, 10);
@@ -944,15 +1013,14 @@ function wf_ki_tick(PDO $db, int $maxSeconds = 25, bool $force = false): array
                     wf_ki_log($db, 'mail', '⚠ Postfach-Abgleich: ' . $e->getMessage());
                 }
             }
-            $res['mails'] = wf_ki_mail_run($db, $s, 4, $until);
+            $res['mails'] = $mailDue ? wf_ki_mail_run($db, $s, $s['areas']['mail']['per_run'], $until) : 0;
         }
-        if ($s['areas']['offers']['on'] && microtime(true) < $until) {
-            $res['shop'] = wf_ki_shop_inquiries($db, $s, 2, $until);
+        if ($s['areas']['offers']['on'] && microtime(true) < $until && ($mailDue ?? true)) {
+            $res['shop'] = wf_ki_shop_inquiries($db, $s, $s['areas']['offers']['per_run'], $until);
         }
         foreach (['social' => 'wf_ki_social_run', 'ideas' => 'wf_ki_ideas_run', 'newsletter' => 'wf_ki_newsletter_run'] as $a => $fn) {
-            $today = $a === 'newsletter' ? date('o-\\WW') : date('Y-m-d');   // Newsletter einmal pro Woche, sonst täglich
-            if ($s['areas'][$a]['on'] && microtime(true) < $until && ($force || wf_ki_meta($db, 'ki_day_' . $a) !== $today)) {
-                wf_ki_meta_set($db, 'ki_day_' . $a, $today);
+            if ($s['areas'][$a]['on'] && microtime(true) < $until && ($force || wf_ki_area_due($db, $s, $a))) {
+                wf_ki_meta_set($db, 'ki_day_' . $a, date('Y-m-d'));
                 try {
                     $res[$a] = $fn($db);
                 } catch (RuntimeException $e) {

@@ -794,6 +794,11 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
 .ki-desk{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:1rem;display:flex;flex-direction:column;gap:.6rem}
 .ki-desk.off .ki-scene,.ki-desk.off .ki-stats{opacity:.5;filter:grayscale(.8)}
 .ki-desk-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}
+.ki-head-btns{display:flex;align-items:center;gap:.4rem;flex:none}
+.ki-gear{width:32px;height:32px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card2);cursor:pointer;font-size:1rem;line-height:1;padding:0;transition:transform .3s}.ki-gear:hover{transform:rotate(60deg)}
+.ki-cfg{color:var(--purple-bright)!important;margin-top:.15rem}
+.ki-set-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--border)}.ki-set-row small{display:block;color:var(--text-dim);font-size:.78rem}
+.ki-step{display:flex;align-items:center;gap:.4rem;flex:none}.ki-step button{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card2);font-size:1.2rem;cursor:pointer}.ki-step b{min-width:2.2rem;text-align:center;font-size:1.1rem}
 .ki-desk-head b{font-size:1rem}.ki-desk-head small{display:block;color:var(--text-dim);font-size:.75rem;line-height:1.25}
 .ki-scene{background:linear-gradient(#f1eef7,#e9e4f3);border-radius:14px;height:166px;position:relative;overflow:hidden}
 .ki-scene.ki-3d-on{height:240px}.ki-scene.ki-3d-on svg{display:none}.ki-3d{position:absolute;inset:0}
@@ -4221,6 +4226,9 @@ async function kiApi(a, body) {
   return j;
 }
 
+// Anstoß fürs KI-Büro, solange der Admin-Bereich offen ist (Server entscheidet, ob Arbeit fällig ist)
+setInterval(() => { if (typeof ME !== 'undefined' && ME && !document.hidden) fetch(KI_API + '?a=ping', { credentials: 'omit' }).catch(() => {}); }, 120000);
+
 function kiOpen() {
   kiLoad(true);
   clearInterval(kiTimer);
@@ -4288,10 +4296,11 @@ function kiRender() {
     else if (a === 'offers') opt = `<span>Angebote automatisch senden</span><span class="swl">${s.areas.offers.auto ? 'AN' : 'AUS'} <button class="ki-sw sm ${s.areas.offers.auto ? 'on' : ''}" role="switch" aria-checked="${s.areas.offers.auto}" aria-label="Angebote automatisch senden" onclick="kiToggleAuto('offers')"></button></span>`;
     else if (a === 'social') opt = `<span>Posts automatisch veröffentlichen</span><span class="swl">${s.areas.social.auto ? 'AN' : 'AUS'} <button class="ki-sw sm ${s.areas.social.auto ? 'on' : ''}" role="switch" aria-checked="${s.areas.social.auto}" aria-label="Posts automatisch veröffentlichen" onclick="kiToggleAuto('social')"></button></span>${s.areas.social.auto ? '<small style="flex-basis:100%;color:var(--text-dim)">Noch kein TikTok-/Instagram-Konto verbunden – bis dahin bleiben die Posts hier zum Freigeben.</small>' : ''}`;
     else if (a === 'newsletter') opt = `<span>Newsletter automatisch verschicken</span><span class="swl">${s.areas.newsletter.auto ? 'AN' : 'AUS'} <button class="ki-sw sm ${s.areas.newsletter.auto ? 'on' : ''}" role="switch" aria-checked="${s.areas.newsletter.auto}" aria-label="Newsletter automatisch verschicken" onclick="kiToggleAuto('newsletter')"></button></span>`;
-    else opt = '<span>einmal am Tag neue Vorschläge</span>';
+    else opt = `<span>${kiAreaSummary(a)}</span>`;
     return `<div class="ki-desk ${on ? '' : 'off'} ${on && KI.running ? 'busy' : ''}">
-      <div class="ki-desk-head"><div><b>${d.icon} ${d.name}</b><small>${d.sub}</small></div>
-        <button class="ki-sw ${s.areas[a].on ? 'on' : ''}" role="switch" aria-checked="${s.areas[a].on}" aria-label="${d.name} ein- oder ausschalten" onclick="kiToggleArea('${a}')"></button></div>
+      <div class="ki-desk-head"><div><b>${d.icon} ${d.name}</b><small>${d.sub}</small><small class="ki-cfg">${kiAreaSummary(a)}</small></div>
+        <div class="ki-head-btns"><button class="ki-gear" title="Einstellungen für ${d.name}" aria-label="Einstellungen für ${d.name}" onclick="kiAreaSettings('${a}')">⚙️</button>
+        <button class="ki-sw ${s.areas[a].on ? 'on' : ''}" role="switch" aria-checked="${s.areas[a].on}" aria-label="${d.name} ein- oder ausschalten" onclick="kiToggleArea('${a}')"></button></div></div>
       <div class="ki-scene ${kiThreeOk ? 'ki-3d-on' : ''}"><div class="ki-bubble" title="${kiEsc(bubble)}"><i></i>${kiEsc(bubble)}</div><div class="ki-3d" data-a="${a}" data-on="${on ? 1 : 0}"></div>${kiFigure(d, a)}</div>
       <div class="ki-stats">${stats.map(([n, l]) => `<span><b>${+n || 0}</b>${l}</span>`).join('')}</div>
       <div class="ki-opt">${opt}</div>${kiDeskResults(a)}</div>`;
@@ -4419,6 +4428,52 @@ async function kiToggleMaster() {
   if (on && KI.has_key) kiRun(false);
 }
 function kiToggleArea(a) { kiSaveSettings({ areas: { [a]: { on: !KI.settings.areas[a].on } } }); }
+const KI_EVERY = { 1: 'jeden Tag', 2: 'alle 2 Tage', 3: 'alle 3 Tage', 7: 'einmal pro Woche', 14: 'alle 2 Wochen', 30: 'einmal im Monat' };
+const KI_IV = { 10: 'alle 10 Minuten', 15: 'alle 15 Minuten', 30: 'alle 30 Minuten', 60: 'jede Stunde', 120: 'alle 2 Stunden' };
+function kiAreaSummary(a) {
+  const x = (KI && KI.settings.areas[a]) || {};
+  if (a === 'mail') return `abrufen ${KI_IV[x.interval] || ''} · bis ${x.per_run} Mails`;
+  if (a === 'offers') return `bis ${x.per_run} Webshop-Anfragen pro Durchgang`;
+  if (a === 'social') return `${x.count} Post${x.count > 1 ? 's' : ''} ${KI_EVERY[x.every] || ''}`;
+  if (a === 'ideas') return `${x.count} Idee${x.count > 1 ? 'n' : ''} ${KI_EVERY[x.every] || ''}`;
+  if (a === 'newsletter') return `Newsletter ${KI_EVERY[x.every] || ''}`;
+  return '';
+}
+// Zahnrad: eigene Einstellungen je Mitarbeiter
+const KI_SET = {
+  mail: [['interval', 'Postfach abrufen', 'Wie oft neue Mails geholt und beantwortet werden', 'sel', KI_IV],
+         ['per_run', 'Mails pro Durchgang', 'Höchstens so viele Mails beantwortet er auf einmal', 'num', 1, 25]],
+  offers: [['per_run', 'Anfragen pro Durchgang', 'Webshop-Anfragen, für die er auf einmal Angebote vorbereitet', 'num', 1, 10]],
+  social: [['count', 'Posts pro Durchgang', 'Wie viele Post-Ideen er jedes Mal vorbereitet', 'num', 1, 5],
+           ['every', 'Wie oft', '', 'sel', { 1: 'jeden Tag', 2: 'alle 2 Tage', 3: 'alle 3 Tage', 7: 'einmal pro Woche' }]],
+  ideas: [['count', 'Ideen pro Durchgang', 'Wie viele neue Produktideen er jedes Mal sucht', 'num', 1, 8],
+          ['every', 'Wie oft', '', 'sel', { 1: 'jeden Tag', 2: 'alle 2 Tage', 3: 'alle 3 Tage', 7: 'einmal pro Woche' }]],
+  newsletter: [['every', 'Wie oft', 'Ein neuer Newsletter-Entwurf', 'sel', { 7: 'einmal pro Woche', 14: 'alle 2 Wochen', 30: 'einmal im Monat' }]]
+};
+let kiSetDraft = {};
+function kiAreaSettings(a) {
+  const d = KI_DESKS[a], x = KI.settings.areas[a];
+  kiSetDraft = {};
+  const rows = KI_SET[a].map(([k, label, hint, type, p1, p2]) => {
+    const ctl = type === 'sel'
+      ? `<select onchange="kiSetDraft['${k}']=+this.value">${Object.entries(p1).map(([v, l]) => `<option value="${v}" ${+v === x[k] ? 'selected' : ''}>${l}</option>`).join('')}</select>`
+      : `<div class="ki-step"><button type="button" onclick="kiStep('${k}',-1,${p1},${p2})" aria-label="weniger">−</button><b id="kiSet_${k}">${x[k]}</b><button type="button" onclick="kiStep('${k}',1,${p1},${p2})" aria-label="mehr">+</button></div>`;
+    return `<div class="ki-set-row"><div><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</div>${ctl}</div>`;
+  }).join('');
+  const note = a === 'mail' ? '<p class="ki-note" style="font-size:.8rem;margin-top:.8rem">Ohne geöffnete Seite stößt der Server die Mitarbeiter jede Stunde an. Kürzere Abstände klappen über Besuche auf deiner Webseite und das geöffnete Auftragstool – dabei schauen die Mitarbeiter nach, ob ihre Zeit um ist.</p>' : '';
+  kiModal(`<h3>⚙️ ${d.icon} ${d.name}</h3>${rows}${note}
+    <div class="ki-modal-foot"><button onclick="kiCloseModal()">Abbrechen</button><button class="ok" onclick="kiAreaSettingsSave('${a}')">Speichern</button></div>`);
+}
+function kiStep(k, dir, min, max) {
+  const el = document.getElementById('kiSet_' + k);
+  const v = Math.max(min, Math.min(max, (+el.textContent || 0) + dir));
+  el.textContent = v; kiSetDraft[k] = v;
+}
+async function kiAreaSettingsSave(a) {
+  if (Object.keys(kiSetDraft).length) await kiSaveSettings({ areas: { [a]: kiSetDraft } });
+  kiCloseModal(); toast('Einstellungen gespeichert ✅');
+}
+
 function kiToggleAuto(a) {
   const on = !KI.settings.areas[a].auto;
   const q = { mail: 'Antworten dann ohne deine Prüfung automatisch senden?',

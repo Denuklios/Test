@@ -13,6 +13,40 @@ if (($_GET['a'] ?? '') === 'diag') {
     wf_json(['ok' => true] + wf_ki_diag(wf_db()));
 }
 
+// Anstoß ohne Anmeldung: Webseite und Auftragstool rufen das beim Öffnen auf. Es passiert nur etwas, wenn laut
+// Einstellungen gerade Arbeit fällig ist (z. B. Postfach-Abruf alle 15 Minuten); sonst sofort Ende. Gibt nichts preis.
+if (($_GET['a'] ?? '') === 'ping') {
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();   // Sitzung nicht blockieren, während die Mitarbeiter arbeiten
+    }
+    $db = wf_db();
+    $due = wf_ki_due($db);
+    ignore_user_abort(true);
+    @set_time_limit(120);
+    $body = json_encode(['ok' => true, 'due' => $due]);
+    header('Content-Type: application/json');
+    header('Cache-Control: no-store');
+    header('Content-Length: ' . strlen($body));
+    header('Connection: close');
+    echo $body;
+    if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+    } else {
+        while (ob_get_level() > 0) {
+            @ob_end_flush();
+        }
+        flush();
+    }
+    if ($due) {
+        try {
+            wf_ki_tick($db, 50);
+        } catch (Throwable $e) {
+            // Fehler landen über wf_ki_tick im KI-Büro
+        }
+    }
+    exit;
+}
+
 $user = wf_require_user();
 if (!empty($user['app'])) {
     wf_fail('app_forbidden', 403);
