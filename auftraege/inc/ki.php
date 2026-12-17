@@ -272,6 +272,10 @@ function wf_ki_diag(PDO $db): array
         'imap_host' => (string)(wf_imap_cfg()['host'] ?? ''), 'smtp_host' => (string)(wf_smtp_cfg()['host'] ?? ''), 'models' => [],
         'cron_last' => wf_ki_meta($db, 'cron_last'), 'cron_result' => wf_ki_meta($db, 'cron_result'), 'cron_denied' => wf_ki_meta($db, 'cron_denied'),
         'ki_last' => wf_ki_meta($db, 'ki_last'), 'mail_drafts' => (int)$db->query("SELECT COUNT(*) FROM ki_items WHERE area = 'mail' AND kind = 'reply' AND status IN ('pending','error')")->fetchColumn(), 'ki_sync' => ($t = (int)wf_ki_meta($db, 'ki_sync', '0')) ? date('Y-m-d H:i:s', $t) : null, 'now' => date('Y-m-d H:i:s')];
+    if (!empty($_GET['social'])) {   // Fehlersuche Social: die letzten Post-Ideen (keine Kundendaten)
+        $out['social'] = array_map(fn($r) => json_decode((string)$r['data'], true) + ['title' => $r['title']],
+            $db->query("SELECT title, data FROM ki_items WHERE area = 'social' ORDER BY id DESC LIMIT 4")->fetchAll());
+    }
     if (!empty($_GET['offers'])) {   // Fehlersuche Angebote: nur Positionen und Anfragetext, keine Adressen
         $out['offers'] = [];
         foreach ($db->query("SELECT id FROM ki_items WHERE area = 'offers' AND kind = 'offer' ORDER BY id DESC LIMIT 3")->fetchAll(PDO::FETCH_COLUMN) as $oid) {
