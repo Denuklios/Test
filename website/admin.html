@@ -842,6 +842,10 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
 .ki-filter button{border:1px solid var(--border);background:#fff;border-radius:99px;padding:.15rem .6rem;font:600 .72rem Outfit,sans-serif;color:var(--text-muted);cursor:pointer}
 .ki-filter button.on{background:var(--purple);border-color:var(--purple);color:#fff}
 .ki-item{border:1px solid var(--border);border-radius:14px;background:#fff;margin-bottom:.6rem}
+/* lange Links/Adressen ohne Leerzeichen dürfen die Karte nicht breiter als den Bildschirm machen */
+.ki-desk,.ki-group,.ki-item,.ki-item-top,.ki-txt,.ki-detail,.ki-bubble{min-width:0;max-width:100%}
+.ki-item,.ki-bubble,.ki-log{overflow-wrap:anywhere;word-break:break-word}
+.ki-detail table{display:block;max-width:100%;overflow-x:auto}
 .ki-item.err{border-color:rgba(220,38,38,.4)}
 .ki-item-top{display:flex;gap:.8rem;align-items:flex-start;padding:.75rem;cursor:pointer}
 .ki-ico{font-size:1.25rem;width:38px;height:38px;border-radius:10px;background:var(--bg-card2);display:flex;align-items:center;justify-content:center;flex:none}
