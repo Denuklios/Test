@@ -37,6 +37,10 @@ const ai = createServer((req, res) => {
         ? { category: 'newsletter_or_spam', language: 'da', customer_name: '', summary_de: 'Werbung', reply_needed: false, reply_subject: '', reply_text: '', offer_wanted: false, offer_request: '' }
         : { category: 'inquiry', language: 'da', customer_name: 'Mette Sørensen', summary_de: 'Will 20 T-Shirts mit Logo', reply_needed: true,
           reply_subject: 'Re: T-shirts med logo', reply_text: 'Hej Mette,\n\ntak for din forespørgsel. Du får et tilbud i dag.', offer_wanted: true, offer_request: '20 T-Shirts mit Logo-Druck' };
+    } else if (j.system.includes('Angebots-Mitarbeiter') && j.messages[0].content.includes('BISHERIGER VORGANG')) {
+      // Nachtrag des Kunden: KI „vergisst“ die bisherigen Positionen und nennt nur das Neue
+      out = { title: '20 T-Shirts und 3 Tassen', note_customer: 'Opdateret tilbud.', open_questions: '', summary_de: 'Tassen ergänzt', new_case: false, removed: [],
+        lines: [{ product_id: 0, name: 'Tasse mit Logo', qty: 3, unit_price: 0, note: '' }] };
     } else if (j.system.includes('Angebots-Mitarbeiter')) {
       out = { title: '20 T-Shirts mit Logo', note_customer: 'Her er dit tilbud.', open_questions: 'Größen fehlen', summary_de: '20 T-Shirts mit Druck',
         lines: [{ product_id: productId, name: 'T-Shirt bedruckt', qty: 20, unit_price: 99, note: 'Größen offen' },
@@ -157,6 +161,23 @@ try {
     const mail = (await ki('state')).j.items.find((i) => i.area === 'mail');
     const r = await ki('send', { id: mail.id }); assert.equal(r.j.ok, false); assert.match(r.j.error, /Absender|Versand/);
     assert.equal((await ki('state')).j.items.find((i) => i.id === mail.id).status, 'error');
+  });
+  await ok('Nachtrag des Kunden: dasselbe Angebot (Vorgangsnummer) wird aktualisiert, nichts geht verloren', async () => {
+    const before = (await ki('state')).j.items.filter((i) => i.area === 'offers');
+    assert.equal(before.length, 1); const first = before[0]; assert.match(first.data.case, /^A-\d{4}$/);
+    const draft = (await ki('state')).j.items.find((i) => i.area === 'mail');
+    assert.ok(draft.data.subject.includes(first.data.case), 'Vorgangsnummer im Betreff der Antwort');
+    sql(`INSERT INTO mail_msgs (folder, from_addr, from_name, subject, body_text) VALUES ('in','mette@kunde.dk','Mette Sørensen','Re: T-shirts med logo [${first.data.case}]','Størrelser: 10 M, 10 L. Og 3 krus med logo.')`);
+    const n = aiCalls.length;
+    await ki('run', { force: true });
+    assert.ok(aiCalls.slice(n).some((c) => c.system.includes('Postfach-Mitarbeiter') && c.messages[0].content.includes('OFFENER VORGANG')), 'Postfach kennt den Vorgang');
+    const offers = (await ki('state')).j.items.filter((i) => i.area === 'offers');
+    assert.equal(offers.length, 1, 'kein zweites Angebot');
+    const o = offers[0]; assert.equal(o.id, first.id); assert.equal(o.data.case, first.data.case); assert.equal(o.data.version, 2);
+    const names = o.data.lines.map((l) => l.name);
+    assert.ok(names.includes('Tasse mit Logo'), 'neues Produkt drin'); assert.ok(names.includes('T-Shirt bedruckt'), 'bisheriges Produkt nicht vergessen');
+    assert.ok(names.includes('Einrichtung')); assert.equal(o.status, 'pending'); assert.ok(o.order_id, 'derselbe Auftrag');
+    assert.match(o.data.request, /Nachtrag/); assert.match(o.data.open_questions, /übernommen/);
   });
   await ok('Mail schreiben lassen', async () => {
     assert.equal((await ki('compose', { to: 'kaputt', topic: 'x', lang: 'da' })).j.error, 'compose_failed');

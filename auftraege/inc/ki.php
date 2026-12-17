@@ -418,7 +418,13 @@ function wf_ki_mail_run(PDO $db, array $s, int $max, float $until): int
             . "Antworte kurz und konkret in der Sprache der Mail (Dänisch, Deutsch oder Englisch).\n" . wf_ki_tone() . "\n"
             . "Erfinde keine Preise, Liefertermine oder Zusagen, die nicht in der Produktliste stehen; frage stattdessen nach (Menge, Motiv/Logo, Größen, Wunschtermin).\n"
             . "Wenn eine Anfrage nach einem Angebot aussieht, schreibe, dass ein Angebot folgt, und frage nur nach wirklich fehlenden Angaben.";
-        $prompt = "Produktliste (id|Name|Artikelnr.|Einheit|Preis kr.):\n" . wf_ki_products_text($prods) . "\n\n---\nMail von: " . $m['from_name'] . ' <' . $m['from_addr'] . ">\nBetreff: " . $m['subject'] . "\nDatum: " . $m['sent_at'] . "\n\n" . $body;
+        $prev = $s['areas']['offers']['on'] ? wf_ki_offer_open($db, (string)$m['from_addr'], (string)$m['subject']) : null;
+        if ($prev) {
+            $sys .= "\nZu diesem Kunden gibt es schon einen offenen Vorgang mit Angebot (siehe unten). Gehört die Mail dazu (Antworten auf Rückfragen, Ergänzungen, Änderungen), "
+                . "setze offer_wanted=true und beschreibe in offer_request genau, was der Kunde jetzt neu angibt oder ändert. Schreibe in der Antwort, dass du das Angebot "
+                . $prev['data']['case'] . " entsprechend anpasst, und frage nicht noch einmal nach Dingen, die schon geklärt sind.";
+        }
+        $prompt = ($prev ? "OFFENER VORGANG:\n" . wf_ki_offer_brief($prev) . "\n\n---\n" : '') . "Produktliste (id|Name|Artikelnr.|Einheit|Preis kr.):\n" . wf_ki_products_text($prods) . "\n\n---\nMail von: " . $m['from_name'] . ' <' . $m['from_addr'] . ">\nBetreff: " . $m['subject'] . "\nDatum: " . $m['sent_at'] . "\n\n" . $body;
         try {
             $r = wf_ki_ai($db, $sys, $prompt, wf_ki_mail_schema());
         } catch (RuntimeException $e) {
@@ -440,6 +446,15 @@ function wf_ki_mail_run(PDO $db, array $s, int $max, float $until): int
             'text' => (string)$r['reply_text'], 'lang' => $r['language'], 'category' => $r['category'], 'reply_id' => (int)$m['id'],
             'orig_subject' => (string)$m['subject'], 'orig_excerpt' => mb_substr($body, 0, 600)];
         $wantOffer = $r['offer_wanted'] && $s['areas']['offers']['on'];
+        $case = '';
+        if ($wantOffer) {
+            // Vorgangsnummer in den Betreff, damit die Antwort des Kunden demselben Angebot zugeordnet wird
+            $case = $prev ? (string)$prev['data']['case'] : wf_ki_case_next($db);
+            if (!str_contains($data['subject'], $case)) {
+                $data['subject'] = trim($data['subject']) . ' [' . $case . ']';
+            }
+            $data['case'] = $case;
+        }
         if ($s['areas']['mail']['on']) {
             $iid = wf_ki_add($db, 'mail', 'reply', 'Antwort an ' . $who . ' – „' . mb_substr((string)$m['subject'], 0, 80) . '“', $r['summary_de'], $data, '', (int)$m['id'], $m['order_id'] ? (int)$m['order_id'] : null);
             wf_ki_log($db, 'mail', "Mail von $who gelesen, Antwort-Entwurf geschrieben" . ($wantOffer ? ' → Anfrage an Angebote weitergegeben' : ''));
@@ -452,6 +467,7 @@ function wf_ki_mail_run(PDO $db, array $s, int $max, float $until): int
                 'source' => 'mail', 'mail_id' => (int)$m['id'], 'order_id' => $m['order_id'] ? (int)$m['order_id'] : null,
                 'email' => (string)$m['from_addr'], 'name' => (string)($r['customer_name'] ?: $m['from_name']), 'lang' => $r['language'],
                 'request' => (string)$r['offer_request'] . "\n\nOriginal-Mail (Betreff: " . $m['subject'] . "):\n" . mb_substr($body, 0, 3000),
+                'prev' => $prev, 'case' => $case,
             ], $prods);
         }
     }
@@ -556,7 +572,75 @@ function wf_ki_offer_schema(): array
             'note_customer' => ['type' => 'string', 'description' => 'Ein bis zwei Sätze zum Angebot für den Kunden in seiner Sprache'],
             'open_questions' => ['type' => 'string', 'description' => 'Auf Deutsch für den Inhaber: was ist unklar oder angenommen, sonst leer'],
             'summary_de' => ['type' => 'string', 'description' => 'Ein Satz auf Deutsch'],
+            'new_case' => ['type' => 'boolean', 'description' => 'Nur wenn es einen bisherigen Vorgang gibt: true, wenn die neue Mail eine ganz andere, getrennte Anfrage ist; false, wenn sie den Vorgang ergänzt, ändert oder Rückfragen beantwortet. Ohne bisherigen Vorgang: false'],
+            'removed' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Positionen des bisherigen Angebots, die der Kunde ausdrücklich nicht mehr will (Name), sonst leer'],
         ]];
+}
+
+/** Nächste Vorgangsnummer (A-1001, A-1002 …) – gilt für alle Mails und Angebote zu einer Kundenanfrage. */
+function wf_ki_case_next(PDO $db): string
+{
+    $n = max(1000, (int)wf_ki_meta($db, 'ki_case_seq', '1000')) + 1;
+    wf_ki_meta_set($db, 'ki_case_seq', (string)$n);
+    return 'A-' . $n;
+}
+
+/**
+ * Offener Vorgang zu einer Mail: zuerst über die Vorgangsnummer im Betreff, sonst das letzte Angebot an dieselbe Adresse
+ * (45 Tage). Ein schon gesendetes Angebot zählt nur, solange der Auftrag noch „Angefragt“ und nicht unterschrieben ist.
+ */
+function wf_ki_offer_open(PDO $db, string $email, string $subject): ?array
+{
+    $email = mb_strtolower(trim($email));
+    $case = preg_match('/\bA-(\d{4,7})\b/', $subject, $mm) ? 'A-' . $mm[1] : '';
+    $q = $db->query("SELECT id FROM ki_items WHERE area = 'offers' AND kind = 'offer' AND status IN ('pending','error','saved','done')
+        AND created_at >= datetime('now', '-45 days') ORDER BY id DESC LIMIT 300");
+    $byMail = null;
+    foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        $it = wf_ki_item($db, (int)$id);
+        $d = $it['data'];
+        if ($case !== '' && ($d['case'] ?? '') === $case) {
+            $byMail = $it;
+            break;
+        }
+        if (!$byMail && $email !== '' && mb_strtolower((string)($d['email'] ?? '')) === $email) {
+            $byMail = $it;
+            if ($case === '') {
+                break;
+            }
+        }
+    }
+    if (!$byMail) {
+        return null;
+    }
+    if ($byMail['status'] === 'done' && $byMail['order_id']) {
+        $o = $db->prepare("SELECT status FROM orders WHERE id = ? AND deleted_at IS NULL");
+        $o->execute([(int)$byMail['order_id']]);
+        $signed = $db->prepare('SELECT 1 FROM order_confirmations WHERE order_id = ? AND signed_at IS NOT NULL LIMIT 1');
+        $signed->execute([(int)$byMail['order_id']]);
+        if ($o->fetchColumn() !== 'inquiry' || $signed->fetchColumn()) {
+            return null;   // schon bestätigt oder in Arbeit: neue Anfrage = neuer Vorgang
+        }
+    }
+    if (empty($byMail['data']['case'])) {   // ältere Angebote ohne Nummer bekommen jetzt eine
+        $byMail['data']['case'] = wf_ki_case_next($db);
+        $db->prepare('UPDATE ki_items SET data = ? WHERE id = ?')->execute([json_encode($byMail['data'], JSON_UNESCAPED_UNICODE), (int)$byMail['id']]);
+    }
+    return $byMail;
+}
+
+/** Bisheriges Angebot als Text für die KI. */
+function wf_ki_offer_brief(array $it): string
+{
+    $d = $it['data'];
+    $l = array_map(fn($x) => '- ' . $x['qty'] . ' × ' . $x['name'] . ($x['extra'] !== '' ? ' (' . $x['extra'] . ')' : '') . ' à ' . number_format((float)$x['price'], 2, ',', '.') . ' kr', $d['lines'] ?? []);
+    return 'Vorgang ' . ($d['case'] ?? '?') . ($it['status'] === 'done' ? ' (Angebot wurde dem Kunden schon geschickt)' : ' (Angebot noch nicht verschickt)') . "
+"
+        . 'Titel: ' . ($d['title'] ?? '') . "
+Positionen bisher:
+" . implode("\n", $l) . "
+Bisherige Anfrage(n):
+" . mb_substr((string)($d['request'] ?? ''), -3000);
 }
 
 /**
@@ -573,9 +657,14 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
     $sys = 'Du bist der Angebots-Mitarbeiter im KI-Büro. ' . wf_ki_context($db) . "\n"
         . "Du stellst aus einer Kundenanfrage ein Angebot zusammen: wähle passende Produkte aus der Produktliste (product_id), Mengen und Stückpreise.\n"
         . "Veredelung (Stick, Druck, Gravur) ist eine eigene Position, wenn es dafür ein Produkt/eine Leistung in der Liste gibt. Einrichtung/Digitalisierung nur, wenn in der Liste vorhanden.\n"
-        . "Ist die Menge unklar, nimm die genannte oder 1 und schreibe es in open_questions. Erfinde keine Rabatte.";
-    $prompt = "Produktliste (id|Name|Artikelnr.|Einheit|Preis kr., 0 = kein Preis hinterlegt):\n" . wf_ki_products_text($prods)
-        . "\n\n---\nKunde: " . ($req['name'] ?: '?') . ' <' . ($req['email'] ?: '?') . ">\nSprache: " . ($req['lang'] ?: 'da') . "\nAnfrage:\n" . mb_substr((string)$req['request'], 0, 6000);
+        . "Ist die Menge unklar, nimm die genannte oder 1 und schreibe es in open_questions. Erfinde keine Rabatte.\n"
+        . "Nimm IMMER alle Produkte auf, die der Kunde haben möchte – jedes gewünschte Produkt mit eigener Position (plus Veredelung).\n"
+        . "Gibt es schon einen Vorgang mit Angebot, ist das eine Antwort oder Änderung des Kunden: gib das VOLLSTÄNDIGE, aktualisierte Angebot zurück. "
+        . "Alle bisherigen Positionen bleiben drin, außer der Kunde will sie ausdrücklich nicht mehr (dann in removed nennen). Übernimm neue Angaben (Mengen, Größen, Farben, Motiv) in die passenden Positionen.";
+    $prev = $req['prev'] ?? null;
+    $prompt = "Produktliste (id|Name|Artikelnr.|Einheit|Preis kr. netto ohne Moms, 0 = kein Preis hinterlegt):\n" . wf_ki_products_text($prods)
+        . ($prev ? "\n\n---\nBISHERIGER VORGANG:\n" . wf_ki_offer_brief($prev) : '')
+        . "\n\n---\nKunde: " . ($req['name'] ?: '?') . ' <' . ($req['email'] ?: '?') . ">\nSprache: " . ($req['lang'] ?: 'da') . "\n" . ($prev ? 'Neue Mail des Kunden:' : 'Anfrage:') . "\n" . mb_substr((string)$req['request'], 0, 6000);
     try {
         $r = wf_ki_ai($db, $sys, $prompt, wf_ki_offer_schema());
     } catch (RuntimeException $e) {
@@ -587,6 +676,7 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
     }
     $lines = [];
     $check = [];
+    $grossF = !empty(wf_company()['moms_registered']) ? 1.25 : 1.0;
     foreach (array_slice($r['lines'], 0, 30) as $l) {
         $qty = max(1, min(100000, (int)$l['qty']));
         $pid = (int)$l['product_id'];
@@ -594,7 +684,8 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
         $name = trim((string)$l['name']) ?: (string)($p['name'] ?? 'Position');
         $line = ['product_id' => $p ? $pid : null, 'sku' => (string)($p['sku'] ?? ''), 'name' => mb_substr($name, 0, 200), 'qty' => $qty, 'extra' => mb_substr(trim((string)$l['note']), 0, 500)];
         if ($p && (int)$p['price'] > 0) {
-            $line['price'] = round((int)$p['price'] / 100, 2);
+            // Preisliste ist netto; das Angebot rechnet wie bei Privatkunden mit Preisen inkl. 25 % Moms
+            $line['price'] = $grossF > 1 ? round((int)$p['price'] * $grossF / 100) : round((int)$p['price'] / 100, 2);
             $line['price_src'] = 'own';
         } elseif ($sug = wf_price_suggest($p['name'] ?? $name)) {
             $line['price'] = round($sug['mix']['incl'] / 100, 2);
@@ -608,6 +699,35 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
         }
         $lines[] = $line;
     }
+    if ($prev && !empty($r['new_case'])) {
+        $prev = null;   // ganz neue Anfrage desselben Kunden: eigener Vorgang
+    }
+    if ($prev) {
+        // Sicherheitsnetz: bisherige Positionen, die die KI vergessen hat und die der Kunde nicht abbestellt hat, bleiben drin
+        $norm = fn($t) => preg_replace('/[^a-z0-9æøåäöüß]+/u', '', mb_strtolower((string)$t));
+        $removed = array_map($norm, $r['removed'] ?? []);
+        $have = [];
+        foreach ($lines as $l) {
+            $have[] = $l['product_id'] ? 'p' . $l['product_id'] : 'n' . $norm($l['name']);
+        }
+        $kept = [];
+        foreach ($prev['data']['lines'] ?? [] as $old) {
+            $key = $old['product_id'] ? 'p' . $old['product_id'] : 'n' . $norm($old['name']);
+            $nm = $norm($old['name']);
+            $gone = $nm !== '' && array_filter($removed, fn($x) => $x !== '' && (str_contains($nm, $x) || str_contains($x, $nm)));
+            if (!in_array($key, $have, true) && !$gone) {
+                $lines[] = $old;
+                $have[] = $key;
+                $kept[] = $old['name'];
+                if (in_array($old['price_src'] ?? '', ['market', 'estimate', 'missing'], true)) {
+                    $check[] = $old['name'];
+                }
+            }
+        }
+        if ($kept) {
+            $r['open_questions'] = trim($r['open_questions'] . ' Aus dem bisherigen Angebot übernommen (in der neuen Mail nicht erwähnt): ' . implode(', ', $kept) . '.');
+        }
+    }
     if (!$lines) {
         wf_ki_log($db, 'offers', 'Anfrage von ' . ($req['name'] ?: $req['email']) . ' gelesen – keine passenden Produkte gefunden');
         return null;
@@ -615,10 +735,31 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
     $total = round(array_sum(array_map(fn($l) => $l['qty'] * $l['price'], $lines)), 2);
     $data = ['email' => (string)$req['email'], 'name' => (string)$req['name'], 'lang' => in_array($req['lang'], WF_DOC_LANGS, true) ? $req['lang'] : 'da',
         'title' => mb_substr((string)$r['title'], 0, 200), 'lines' => $lines, 'total' => $total, 'note_customer' => (string)$r['note_customer'],
-        'open_questions' => (string)$r['open_questions'], 'source' => $req['source'], 'request' => mb_substr((string)$req['request'], 0, 1500)];
+        'open_questions' => (string)$r['open_questions'], 'source' => $req['source'], 'request' => mb_substr((string)$req['request'], 0, 3000)];
     $who = $req['name'] ?: $req['email'];
-    $id = wf_ki_add($db, 'offers', 'offer', 'Angebot · ' . $who . ' – ' . $data['title'], (string)$r['summary_de'], $data, $check ? 'price_check' : '', $req['mail_id'] ?? null, $req['order_id'] ?? null);
-    wf_ki_log($db, 'offers', 'Angebot für ' . $who . ' vorbereitet (' . count($lines) . ' Positionen, ' . number_format($total, 0, ',', '.') . ' kr)' . ($check ? ' – Preis prüfen' : ''));
+    if ($prev) {
+        $pd = $prev['data'];
+        $data['case'] = (string)$pd['case'];
+        $data['email'] = (string)($pd['email'] ?? '') ?: $data['email'];
+        $data['name'] = (string)($pd['name'] ?? '') ?: $data['name'];
+        $data['request'] = mb_substr(trim((string)($pd['request'] ?? '')) . "\n\n— Nachtrag " . date('d.m.Y H:i') . " —\n" . $req['request'], -6000);
+        $data['version'] = (int)($pd['version'] ?? 1) + 1;
+        $data['mail_ids'] = array_values(array_unique(array_merge($pd['mail_ids'] ?? [], array_filter([$req['mail_id'] ?? null]))));
+        $id = (int)$prev['id'];
+        $wasSent = $prev['status'] === 'done';
+        $db->prepare("UPDATE ki_items SET title = ?, summary = ?, data = ?, flag = ?, status = 'pending', error = '', decided_at = NULL, decided_by = '',
+            order_id = COALESCE(order_id, ?), created_at = datetime('now') WHERE id = ?")
+            ->execute([mb_substr('Angebot ' . $data['case'] . ' · ' . $who . ' – ' . $data['title'], 0, 300), mb_substr((string)$r['summary_de'], 0, 2000),
+                json_encode($data, JSON_UNESCAPED_UNICODE), $check ? 'price_check' : '', $req['order_id'] ?? null, $id]);
+        wf_ki_log($db, 'offers', 'Angebot ' . $data['case'] . ' für ' . $who . ' aktualisiert (Version ' . $data['version'] . ', ' . count($lines) . ' Positionen, '
+            . number_format($total, 0, ',', '.') . ' kr)' . ($wasSent ? ' – schon gesendetes Angebot wird beim Senden ersetzt' : '') . ($check ? ' – Preis prüfen' : ''));
+    } else {
+        $data['case'] = (string)($req['case'] ?? '') ?: wf_ki_case_next($db);
+        $data['version'] = 1;
+        $data['mail_ids'] = array_values(array_filter([$req['mail_id'] ?? null]));
+        $id = wf_ki_add($db, 'offers', 'offer', 'Angebot ' . $data['case'] . ' · ' . $who . ' – ' . $data['title'], (string)$r['summary_de'], $data, $check ? 'price_check' : '', $req['mail_id'] ?? null, $req['order_id'] ?? null);
+        wf_ki_log($db, 'offers', 'Angebot ' . $data['case'] . ' für ' . $who . ' vorbereitet (' . count($lines) . ' Positionen, ' . number_format($total, 0, ',', '.') . ' kr)' . ($check ? ' – Preis prüfen' : ''));
+    }
     // Automatisch senden nur, wenn alle Preise aus der eigenen Liste stammen – geschätzte Preise prüft immer ein Mensch
     if ($s['areas']['offers']['auto'] && !$check && wf_email_ok((string)$req['email'])) {
         wf_ki_try_send($db, $id, ['id' => 0, 'name' => 'KI (automatisch)']);
@@ -688,7 +829,11 @@ function wf_ki_send_offer(PDO $db, array $item, array $user): array
                 $cid = (int)$db->lastInsertId();
             }
         }
-        $items = array_map(fn($l) => ['product_id' => $l['product_id'] ?: null, 'name' => $l['name'], 'qty' => (int)$l['qty'], 'price' => round((float)$l['price'], 2),
+        // Angebotspreise sind inkl. Moms (Privatkunde); Firmenkunden bekommen Nettopreise, sonst wären sie 25 % zu hoch
+        $bq = $db->prepare('SELECT is_business FROM customers WHERE id = ?');
+        $bq->execute([$cid]);
+        $div = (int)$bq->fetchColumn() && !empty(wf_company()['moms_registered']) ? 1.25 : 1.0;
+        $items = array_map(fn($l) => ['product_id' => $l['product_id'] ?: null, 'name' => $l['name'], 'qty' => (int)$l['qty'], 'price' => round((float)$l['price'] / $div, 2),
             'disc' => 0, 'disc_type' => 'pct', 'processes' => [], 'sku' => (string)($l['sku'] ?? ''), 'opts' => new stdClass(), 'sizes' => new stdClass(),
             'extra' => (string)($l['extra'] ?? ''), 'src_name' => '', 'src_url' => '', 'src_sku' => ''], $d['lines']);
         $qty = array_sum(array_column($items, 'qty'));
@@ -701,7 +846,7 @@ function wf_ki_send_offer(PDO $db, array $item, array $user): array
         } else {
             $nr = wf_next_order_nr($db);
             $db->prepare("INSERT INTO orders (nr, customer_id, title, description, qty, price, deposit, currency, pay_status, status, worker_id, notes, items, created_by) VALUES (?,?,?,?,?,?,0,'DKK','open','inquiry',1,?,?,?)")
-                ->execute([$nr, $cid, mb_substr((string)$d['title'] ?: 'Angebot', 0, 200), $desc, $qty, $total, 'Vom KI-Büro vorbereitet.', json_encode($items, JSON_UNESCAPED_UNICODE), $uid]);
+                ->execute([$nr, $cid, mb_substr((string)$d['title'] ?: 'Angebot', 0, 200), $desc, $qty, $total, 'Vom KI-Büro vorbereitet' . (!empty($d['case']) ? ' (Vorgang ' . $d['case'] . ')' : '') . '.', json_encode($items, JSON_UNESCAPED_UNICODE), $uid]);
             $oid = (int)$db->lastInsertId();
             if (!empty($item['mail_id'])) {
                 $db->prepare('UPDATE mail_msgs SET order_id = COALESCE(order_id, ?), customer_id = COALESCE(customer_id, ?) WHERE id = ?')->execute([$oid, $cid, (int)$item['mail_id']]);

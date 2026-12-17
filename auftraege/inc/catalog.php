@@ -411,7 +411,7 @@ function wf_catalog_prices(): array
         'WF-LS-003' => 45000,
         'WF-LS-004' => 25000,
         'WF-LS-005' => 20000,
-        'WF-LS-010' => 5500,
+        'WF-LS-010' => 5200,
         'WF-LS-011' => 6000,
         'WF-LS-012' => 1800,
         'WF-LS-013' => 5000,

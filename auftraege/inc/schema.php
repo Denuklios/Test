@@ -5,7 +5,7 @@ function wf_migrate(PDO $db): void
 {
     $db->exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
-    if ($v >= 31) {
+    if ($v >= 32) {
         return;
     }
     if ($v < 1) {
@@ -83,6 +83,34 @@ function wf_migrate(PDO $db): void
     wf_migrate_v29($db);
     wf_migrate_v30($db);
     wf_migrate_v31($db);
+    wf_migrate_v32($db);
+}
+
+/**
+ * Version 32: Stickpreise angehoben (Robert, Dez. 2026: kleiner Brust-Stick ca. 8–9 € für den Kunden, bei kleinen Mengen
+ * lohnt sich Stick sonst nicht; Mengenrabatte kommen später). Netto in Øre, so gewählt, dass inkl. 25 % Moms runde Preise
+ * herauskommen. Nur wenn noch der alte Standardpreis drinsteht,
+ * selbst geänderte Preise bleiben.
+ */
+function wf_migrate_v32(PDO $db): void
+{
+    $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
+    if ($v >= 32) {
+        return;
+    }
+    $db->beginTransaction();
+    $byName = $db->prepare('UPDATE products SET price = ? WHERE name = ? AND price = ?');
+    foreach ([
+        ['Stick klein bis 5.000 Stiche (ca. 8 cm)', 3500, 5200],      // 65 kr inkl. Moms ≈ 8,70 €
+        ['Stick mittel bis 10.000 Stiche (ca. 12 cm)', 5500, 6400],   // 80 kr inkl.
+        ['Stick groß bis 20.000 Stiche (ca. 20 cm)', 9000, 9600],     // 120 kr inkl.
+        ['Stick Name / Schriftzug (bis 15 Zeichen)', 4000, 4800],     // 60 kr inkl.
+    ] as [$name, $old, $new]) {
+        $byName->execute([$new, $name, $old]);
+    }
+    $db->prepare("UPDATE products SET price = 5200 WHERE sku = 'WF-LS-010' AND price = 5500")->execute();
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '32')");
+    $db->commit();
 }
 
 /** Version 31: Richtpreise für alle übrigen Katalogprodukte (siehe wf_catalog_prices), nur wo der Preis noch 0 ist. */
@@ -132,11 +160,11 @@ function wf_migrate_v29(PDO $db): void
         ['Stickdatei anpassen (bestehende Datei ändern)', 'stk', 15000],
         ['Grafikarbeit / Vektorisieren', 'timer', 45000],
         ['Siebdruck: Rahmen erstellen (je Farbe)', 'stk', 25000],
-        ['Stick klein bis 5.000 Stiche (ca. 8 cm)', 'stk', 3500],
-        ['Stick mittel bis 10.000 Stiche (ca. 12 cm)', 'stk', 5500],
-        ['Stick groß bis 20.000 Stiche (ca. 20 cm)', 'stk', 9000],
+        ['Stick klein bis 5.000 Stiche (ca. 8 cm)', 'stk', 5200],
+        ['Stick mittel bis 10.000 Stiche (ca. 12 cm)', 'stk', 6400],
+        ['Stick groß bis 20.000 Stiche (ca. 20 cm)', 'stk', 9600],
         ['Stick Rücken bis 40.000 Stiche (ca. 30 cm)', 'stk', 16000],
-        ['Stick Name / Schriftzug (bis 15 Zeichen)', 'stk', 4000],
+        ['Stick Name / Schriftzug (bis 15 Zeichen)', 'stk', 4800],
         ['DTF-Druck klein bis 10 × 10 cm', 'stk', 2500],
         ['DTF-Druck A5 bis 15 × 21 cm', 'stk', 4000],
         ['DTF-Druck A4 bis 21 × 30 cm', 'stk', 6000],
