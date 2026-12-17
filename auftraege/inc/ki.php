@@ -15,6 +15,7 @@ require_once __DIR__ . '/pricing.php';
 require_once __DIR__ . '/custmail.php';
 require_once __DIR__ . '/mailbox.php';
 require_once __DIR__ . '/confirm.php';
+require_once __DIR__ . '/kichat.php';
 
 const WF_KI_AREAS = ['mail', 'social', 'ideas', 'offers', 'newsletter'];
 // Einstellungen je Mitarbeiter: [Standard, erlaubte Werte] (Liste = Auswahl, [min, max] bei 'range')
@@ -24,6 +25,8 @@ const WF_KI_OPTS = [
     'ideas' => ['on' => [true], 'count' => [3, 'range', 1, 8], 'every' => [1, [1, 2, 3, 7]]],
     'offers' => ['on' => [true], 'auto' => [false], 'per_run' => [3, 'range', 1, 10]],
     'newsletter' => ['on' => [true], 'auto' => [false], 'every' => [7, [7, 14, 30]]],
+    // Website-Chat mit Lina: eigene Grenzen, zählt nicht gegen das Tageslimit der anderen Mitarbeiter
+    'chat' => ['on' => [true], 'per_chat' => [20, 'range', 5, 50], 'per_day' => [300, 'range', 20, 2000]],
 ];
 
 function wf_ki_opt_value(string $a, string $k, $v)
@@ -163,15 +166,16 @@ function wf_ki_usage(PDO $db): array
             $month += (float)($v['usd'] ?? 0);
         }
     }
-    return ['calls_today' => (int)$day['calls'], 'usd_today' => round((float)$day['usd'], 4), 'usd_month' => round($month, 4)];
+    return ['calls_today' => (int)$day['calls'], 'chat_today' => (int)($day['chat'] ?? 0), 'usd_today' => round((float)$day['usd'], 4), 'usd_month' => round($month, 4)];
 }
 
-function wf_ki_usage_add(PDO $db, string $model, int $in, int $out): void
+function wf_ki_usage_add(PDO $db, string $model, int $in, int $out, string $kind = 'calls'): void
 {
     $u = json_decode((string)wf_ki_meta($db, 'ki_usage', '{}'), true) ?: [];
     $p = WF_KI_MODELS[$model] ?? WF_KI_MODELS['claude-opus-5-5'];
     $d = date('Y-m-d');
-    $u[$d]['calls'] = (int)($u[$d]['calls'] ?? 0) + 1;
+    $u[$d]['calls'] = (int)($u[$d]['calls'] ?? 0);
+    $u[$d][$kind] = (int)($u[$d][$kind] ?? 0) + 1;   // Chat-Nachrichten zählen extra ('chat'), nicht gegen das Tageslimit
     $u[$d]['usd'] = (float)($u[$d]['usd'] ?? 0) + ($in * $p[1] + $out * $p[2]) / 1e6;
     $u = array_slice($u, -70, null, true);   // gut zwei Monate aufheben
     wf_ki_meta_set($db, 'ki_usage', json_encode($u));
@@ -1456,7 +1460,7 @@ function wf_ki_due(PDO $db): bool
             return true;
         }
     }
-    return false;
+    return wf_chat_pending($db) > 0;
 }
 
 function wf_ki_tick(PDO $db, int $maxSeconds = 25, bool $force = false): array
@@ -1506,6 +1510,9 @@ function wf_ki_tick(PDO $db, int $maxSeconds = 25, bool $force = false): array
         }
         if ($s['areas']['offers']['on'] && microtime(true) < $until && ($mailDue ?? true)) {
             $res['shop'] = wf_ki_shop_inquiries($db, $s, $s['areas']['offers']['per_run'], $until);
+        }
+        if (microtime(true) < $until) {
+            $res['chat'] = wf_chat_handoffs($db, $s, $until);   // Chat-Anfragen von Lina an Kalle
         }
         foreach (['social' => 'wf_ki_social_run', 'ideas' => 'wf_ki_ideas_run', 'newsletter' => 'wf_ki_newsletter_run'] as $a => $fn) {
             if ($s['areas'][$a]['on'] && microtime(true) < $until && ($force || wf_ki_area_due($db, $s, $a))) {
@@ -1576,6 +1583,7 @@ function wf_ki_state(PDO $db): array
     $mailIn = (int)$db->query("SELECT COUNT(*) FROM mail_msgs WHERE folder = 'in' AND archived = 0 AND seen = 0")->fetchColumn();
     return ['ok' => true, 'settings' => $s, 'models' => array_map(fn($m) => $m[0], WF_KI_MODELS), 'items' => $items, 'saved' => $saved, 'stats' => $stats,
         'log' => $db->query('SELECT at, area, text FROM ki_log ORDER BY id DESC LIMIT 25')->fetchAll(),
+        'chats' => wf_chat_list($db),
         'usage' => wf_ki_usage($db), 'has_key' => wf_ai_key() !== '', 'has_mailbox' => wf_imap_cfg() !== null, 'mail_unread' => $mailIn,
         'last_run' => wf_ki_meta($db, 'ki_last'), 'error' => wf_ki_meta($db, 'ki_error'),
         'running' => (int)wf_ki_meta($db, 'ki_lock', '0') > time() - 150, 'now' => date('Y-m-d H:i:s')];

@@ -29,7 +29,12 @@ const ai = createServer((req, res) => {
       return;
     }
     let out;
-    if (j.system.includes('Postfach-Mitarbeiter') && j.messages[0].content.includes('Schreibe eine Mail')) {
+    if (j.system.includes('Chatfenster')) {
+      const want = j.messages[0].content.includes('schickt mir ein Angebot');
+      out = want
+        ? { reply: 'Super, Kalle macht dir das Angebot per Mail!', lang: 'de', handoff: true, name: 'Paul', email: 'paul@example.com', request: '10 T-Shirts mit Logo-Stick' }
+        : { reply: 'Hallo! Bestickte T-Shirts gibt es ab ca. 150 kr.', lang: 'de', handoff: false, name: '', email: '', request: '' };
+    } else if (j.system.includes('Postfach-Mitarbeiter') && j.messages[0].content.includes('Schreibe eine Mail')) {
       out = { subject: 'Logo als Vektordatei', text: 'Hej Lars,\n\nkan du sende logoet som vektorfil?', summary_de: 'Bitte um Vektordatei' };
     } else if (j.system.includes('Postfach-Mitarbeiter')) {
       const spam = j.messages[0].content.includes('Rabatt-Newsletter');
@@ -282,6 +287,34 @@ try {
     let after = before; for (let i = 0; i < 30 && after === before; i++) { await new Promise((r) => setTimeout(r, 200)); after = (await ki('state')).j.items.filter((x) => x.area === 'mail').length; }
     assert.equal(after, before + 1, 'Antwort-Entwurf nach dem Anstoß');
     const p3 = await (await fetch(`${B}/ki.php?a=ping`)).json(); assert.equal(p3.due, false, 'danach erst wieder nach 10 Minuten');
+  });
+  await ok('Website-Chat: Lina antwortet, Grenzen greifen, Anfrage geht an Kalle', async () => {
+    await ki('settings', { master: true, daily_limit: 500, areas: { offers: { on: true } } });
+    const chat = (sid, text) => fetch(`${B}/chat.php`, { method: 'POST', headers: { 'content-type': 'application/json', origin: B }, body: JSON.stringify({ sid, text, lang: 'de', page: '/' }) })
+      .then(async (r) => ({ status: r.status, cookie: r.headers.get('set-cookie'), j: await r.json() }));
+    const sid = 'a'.repeat(32);
+    const r1 = await chat(sid, 'Was kostet ein besticktes T-Shirt?');
+    assert.equal(r1.j.ok, true); assert.match(r1.j.reply, /150 kr/); assert.equal(r1.j.handoff, false); assert.equal(r1.cookie, null, 'kein Cookie');
+    assert.equal((await chat('kurz', 'Hallo')).status, 400, 'ungültige Chat-Kennung');
+    const fremd = await fetch(`${B}/chat.php`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://boese.example' }, body: JSON.stringify({ sid, text: 'x' }) });
+    assert.equal(fremd.status, 403, 'nur von der eigenen Seite');
+    const r2 = await chat(sid, 'Ich heiße Paul, paul@example.com – schickt mir ein Angebot für 10 Shirts');
+    assert.equal(r2.j.handoff, true);
+    let st, c; for (let i = 0; i < 50; i++) { await new Promise((r) => setTimeout(r, 200)); st = (await ki('state')).j; c = st.chats.find((x) => x.email === 'paul@example.com'); if (c && c.handoff > 1) break; }
+    assert.ok(c, 'Chat im KI-Büro sichtbar'); assert.equal(c.name, 'Paul'); assert.equal(c.handoff, 2, 'an Kalle übergeben');
+    const off = st.items.find((i) => i.id === c.offer_item); assert.ok(off, 'Angebot aus dem Chat'); assert.equal(off.data.source, 'chat');
+    assert.ok(st.usage.chat_today >= 2, 'Chat-Nachrichten extra gezählt');
+    // Grenze je Chat
+    await ki('settings', { areas: { chat: { per_chat: 5 } } });
+    const chatCalls = () => aiCalls.filter((x) => x.system.includes('Chatfenster')).length;
+    const n = chatCalls(); let last;
+    for (let i = 0; i < 5; i++) last = await chat(sid, 'Noch eine Frage ' + i);
+    assert.match(last.j.reply, /hej@wunsch-fabrik\.dk/); assert.equal(chatCalls() - n, 3, 'nach 5 Nachrichten keine KI-Aufrufe mehr');
+    // Chat ausgeschaltet
+    await ki('settings', { areas: { chat: { on: false } } });
+    const n2 = chatCalls(); const r3 = await chat('b'.repeat(32), 'Hallo?');
+    assert.match(r3.j.reply, /Pause/); assert.equal(chatCalls(), n2);
+    await ki('settings', { areas: { chat: { on: true, per_chat: 20 } } });
   });
   await ok('Hauptschalter aus: nichts läuft mehr', async () => {
     await ki('settings', { master: false, daily_limit: 80 });

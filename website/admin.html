@@ -4302,7 +4302,8 @@ function kiRender() {
       : [[x.waiting, a === 'social' ? 'Posts fertig' : 'neue Ideen'], [x.saved, 'gemerkt'], [x.week, 'diese Woche']];
     let opt = '';
     if (a === 'mail') opt = `<button class="ki-link" onclick="kiComposeDialog()" ${on ? '' : 'disabled'}>✍️ Mail schreiben lassen</button>
-      <span class="swl" title="Antworten ohne Prüfung sofort senden">Auto-Senden <button class="ki-sw sm ${s.areas.mail.auto ? 'on' : ''}" role="switch" aria-checked="${s.areas.mail.auto}" aria-label="Antworten automatisch senden" onclick="kiToggleAuto('mail')"></button></span>`;
+      <span class="swl" title="Antworten ohne Prüfung sofort senden">Auto-Senden <button class="ki-sw sm ${s.areas.mail.auto ? 'on' : ''}" role="switch" aria-checked="${s.areas.mail.auto}" aria-label="Antworten automatisch senden" onclick="kiToggleAuto('mail')"></button></span>
+      <span class="swl" title="Lina beantwortet Fragen im Chat auf der Webseite (Knopf unten rechts)">Website-Chat <button class="ki-sw sm ${s.areas.chat.on ? 'on' : ''}" role="switch" aria-checked="${s.areas.chat.on}" aria-label="Website-Chat ein- oder ausschalten" onclick="kiToggleArea('chat')"></button></span>`;
     else if (a === 'offers') opt = `<span>Angebote automatisch senden</span><span class="swl">${s.areas.offers.auto ? 'AN' : 'AUS'} <button class="ki-sw sm ${s.areas.offers.auto ? 'on' : ''}" role="switch" aria-checked="${s.areas.offers.auto}" aria-label="Angebote automatisch senden" onclick="kiToggleAuto('offers')"></button></span>`;
     else if (a === 'social') opt = `<span>Posts automatisch veröffentlichen</span><span class="swl">${s.areas.social.auto ? 'AN' : 'AUS'} <button class="ki-sw sm ${s.areas.social.auto ? 'on' : ''}" role="switch" aria-checked="${s.areas.social.auto}" aria-label="Posts automatisch veröffentlichen" onclick="kiToggleAuto('social')"></button></span>${s.areas.social.auto ? '<small style="flex-basis:100%;color:var(--text-dim)">Noch kein TikTok-/Instagram-Konto verbunden – bis dahin bleiben die Posts hier zum Freigeben.</small>' : ''}`;
     else if (a === 'newsletter') opt = `<span>Newsletter automatisch verschicken</span><span class="swl">${s.areas.newsletter.auto ? 'AN' : 'AUS'} <button class="ki-sw sm ${s.areas.newsletter.auto ? 'on' : ''}" role="switch" aria-checked="${s.areas.newsletter.auto}" aria-label="Newsletter automatisch verschicken" onclick="kiToggleAuto('newsletter')"></button></span>`;
@@ -4354,6 +4355,7 @@ function kiDeskResults(a) {
   const label = { mail: 'Antworten zum Freigeben', offers: 'Angebote zum Freigeben', social: 'Fertige Posts', ideas: 'Neue Ideen', newsletter: 'Newsletter-Entwürfe' }[a];
   let out = grp(a, label, items, kiItemHtml, KI.settings.master ? 'Gerade nichts – alles erledigt.' : 'Hauptschalter ist aus.');
   if (a === 'social' || a === 'ideas') out += grp(a + '_saved', '⭐ Gemerkt', saved, kiSavedHtml, 'Noch nichts gemerkt.');
+  if (a === 'mail') out += grp('chat', '💬 Website-Chats (30 Tage)', KI.chats || [], kiChatHtml, KI.settings.areas.chat.on ? 'Noch keine Chats auf der Webseite.' : 'Website-Chat ist ausgeschaltet.');
   return out;
 }
 
@@ -4414,6 +4416,22 @@ function kiDetailHtml(i) {
   return `<div class="box">${kiEsc(d.description_de)}</div>
     <div class="lbl">Herstellung</div><div class="box">${kiEsc(d.process)} · Material ca. ${kiKr(d.material_cost_dkk)} pro Stück</div>
     <div class="lbl">Üblicher Verkaufspreis in DK</div><div class="box">${kiKr(d.price_low_dkk)} – ${kiKr(d.price_high_dkk)} · Zielgruppe: ${kiEsc(d.target)}</div>`;
+}
+
+// Ein Chat von der Webseite: wer, wann, ob an Kalle übergeben – aufgeklappt der ganze Verlauf
+function kiChatHtml(c) {
+  const k = 'c' + c.id, d = kiDate(c.updated_at), today = d && d.toDateString() === new Date().toDateString();
+  const when = d ? (today ? 'heute ' : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ') + kiTime(c.updated_at) : '';
+  const who = c.name || c.email ? kiEsc(c.name || '') + (c.email ? ' &lt;' + kiEsc(c.email) + '&gt;' : '') : 'Besucher';
+  const state = { 1: '⏳ geht gerade an Kalle', 2: '✅ Angebot von Kalle vorbereitet', 3: '⚠ bitte selbst beantworten' }[c.handoff] || '';
+  const flag = { da: '🇩🇰', de: '🇩🇪', en: '🇬🇧' }[c.lang] || '';
+  const first = (c.msgs.find(m => m.r === 'u') || {}).t || '';
+  const msgs = c.msgs.map(m => m.r === 'x'
+    ? `<div style="text-align:center;font-size:.78rem;color:#15803d;margin:.3rem 0">✓ ${kiEsc(m.t)}</div>`
+    : `<div style="display:flex;justify-content:${m.r === 'u' ? 'flex-end' : 'flex-start'};margin:.25rem 0"><div style="max-width:85%;padding:.45rem .7rem;border-radius:12px;white-space:pre-wrap;font-size:.86rem;${m.r === 'u' ? 'background:#8B2BE2;color:#fff' : 'background:#f1ecf8;color:#2c0f52'}">${kiEsc(m.t)}<div style="font-size:.68rem;opacity:.65;margin-top:2px">${m.r === 'u' ? 'Kunde' : 'Lina'} · ${kiTime(m.at)}</div></div></div>`).join('');
+  return `<div class="ki-item ${kiOpenItems.has(k) ? 'open' : ''}" id="kiItem${k}"><div class="ki-item-top" onclick="kiToggleItem('${k}')"><div class="ki-ico">💬</div>
+    <div class="ki-txt"><b class="ki-title">${flag} ${who} · ${when}</b><p class="ki-sum">${c.user_msgs} Nachrichten${state ? ' · <b>' + state + '</b>' : ''}<br>„${kiEsc(first.slice(0, 120))}${first.length > 120 ? '…' : ''}“</p></div></div>
+    <div class="ki-detail">${c.request ? `<div class="ki-warn" style="background:#f5f0ff;color:#2c0f52">📋 An Kalle: ${kiEsc(c.request)}</div>` : ''}${msgs}</div></div>`;
 }
 
 function kiSavedHtml(i) {

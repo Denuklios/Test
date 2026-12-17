@@ -123,6 +123,9 @@ Für die Bestenliste speichern wir den von dir gewählten Spielernamen und dein 
 Google-Bewertung
 Der Knopf „Auch auf Google bewerten“ ist ein einfacher Link. Erst wenn du ihn anklickst, öffnet sich Google (Google Ireland Ltd.); dann gelten die Datenschutzbestimmungen von Google.
 
+Chat mit Lina (KI-Assistentin)
+Unten rechts auf der Seite kannst du mit Lina chatten. Lina ist eine KI-Assistentin, kein Mensch; ihre Antworten sind unverbindlich. Damit Lina antworten kann, werden deine Nachrichten an unseren KI-Dienstleister Anthropic (Anthropic PBC, USA) übertragen und dort verarbeitet. Anthropic verarbeitet die Daten in unserem Auftrag und nutzt sie nicht zum Training seiner KI; die Übermittlung in die USA erfolgt auf Grundlage der EU-Standardvertragsklauseln. Wir speichern den Chatverlauf und – zum Schutz vor Missbrauch – eine täglich wechselnde Prüfsumme deiner IP-Adresse (nicht die IP selbst) und löschen beides nach 90 Tagen. Nennst du Lina deinen Namen und deine E-Mail-Adresse und möchtest ein Angebot, verarbeiten wir die Angaben wie bei einer Anfrage über das Kontaktformular (Art. 6 Abs. 1 lit. b DSGVO); sonst ist die Rechtsgrundlage unser berechtigtes Interesse, Fragen schnell zu beantworten (Art. 6 Abs. 1 lit. f DSGVO). Bis du den Tab schließt, liegt der Chat außerdem im Sitzungsspeicher deines Browsers; Cookies werden nicht gesetzt. Bitte gib im Chat keine sensiblen Daten ein.
+
 WhatsApp
 Der WhatsApp-Knopf ist ein einfacher Link. Erst wenn du ihn anklickst, öffnet sich WhatsApp (Meta Platforms Ireland Ltd.); dann gelten die Datenschutzbestimmungen von WhatsApp.
 
@@ -170,6 +173,9 @@ Til topliste gemmer vi dit valgte spillernavn og resultat. Vinder du et gavekort
 Google-anmeldelse
 Knappen „Bedøm os også på Google“ er et almindeligt link. Først når du klikker, åbnes Google (Google Ireland Ltd.), og så gælder Googles privatlivspolitik.
 
+Chat med Lina (KI-assistent)
+Nederst til højre på siden kan du chatte med Lina. Lina er en KI-assistent, ikke et menneske, og hendes svar er uforpligtende. For at Lina kan svare, sendes dine beskeder til vores KI-leverandør Anthropic (Anthropic PBC, USA) og behandles der. Anthropic behandler oplysningerne på vores vegne og bruger dem ikke til at træne sin KI; overførslen til USA sker på grundlag af EU's standardkontraktbestemmelser. Vi gemmer chatforløbet og – for at beskytte mod misbrug – en daglig skiftende kontrolsum af din IP-adresse (ikke selve IP-adressen) og sletter begge dele efter 90 dage. Giver du Lina dit navn og din e-mail og ønsker et tilbud, behandler vi oplysningerne som ved en henvendelse via kontaktformularen (art. 6, stk. 1, litra b, GDPR); ellers er retsgrundlaget vores legitime interesse i at besvare spørgsmål hurtigt (art. 6, stk. 1, litra f, GDPR). Indtil du lukker fanen, ligger chatten desuden i din browsers sessionslager; der sættes ingen cookies. Skriv venligst ingen følsomme oplysninger i chatten.
+
 WhatsApp
 WhatsApp-knappen er et almindeligt link. Først når du klikker, åbnes WhatsApp (Meta Platforms Ireland Ltd.), og så gælder WhatsApps privatlivspolitik.
 
@@ -216,6 +222,9 @@ For the leaderboard we store the player name you choose and your score. If you w
 
 Google review
 The “Also review us on Google” button is a plain link. Only when you click it does Google (Google Ireland Ltd.) open; Google's privacy policy then applies.
+
+Chat with Lina (AI assistant)
+At the bottom right of the page you can chat with Lina. Lina is an AI assistant, not a human, and her answers are not binding. So that Lina can reply, your messages are sent to and processed by our AI provider Anthropic (Anthropic PBC, USA). Anthropic processes the data on our behalf and does not use it to train its AI; the transfer to the USA is based on the EU Standard Contractual Clauses. We store the chat history and – to prevent abuse – a daily changing checksum of your IP address (not the IP address itself) and delete both after 90 days. If you give Lina your name and email address and would like a quote, we process this information as with a request via the contact form (Art. 6(1)(b) GDPR); otherwise the legal basis is our legitimate interest in answering questions quickly (Art. 6(1)(f) GDPR). Until you close the tab, the chat is also kept in your browser's session storage; no cookies are set. Please do not enter sensitive data in the chat.
 
 WhatsApp
 The WhatsApp button is a plain link. Only when you click it does WhatsApp (Meta Platforms Ireland Ltd.) open; WhatsApp's privacy policy then applies.

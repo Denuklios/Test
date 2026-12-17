@@ -248,6 +248,7 @@ function wf_ensure_tables($mysqli) {
     ");
     // Rechtstexte: neues Impressum und neue Datenschutzerklärung (Stand Oktober 2026) einmalig übernehmen
     wf_legal_update_2026($mysqli);
+    wf_legal_add_chat($mysqli);
     require_once __DIR__ . '/newsletter_lib.php';
     wf_nl_legal($mysqli);
     wf_brand_wunsch($mysqli);
@@ -723,6 +724,38 @@ function wf_legal_update_2026($mysqli) {
         $k = 'legal_2026_' . $mysqli->real_escape_string($type);
         $mysqli->query("INSERT IGNORE INTO wf_meta (k, v) VALUES ('$k', NOW())");
     }
+}
+
+/**
+ * Einmalig: Absatz „Chat mit Lina (KI-Assistentin)“ in die gespeicherte Datenschutzerklärung (de/da/en) einfügen –
+ * vor dem Abschnitt „WhatsApp“, sonst ans Ende. Im Admin geänderte Texte bleiben ansonsten unverändert.
+ */
+function wf_legal_add_chat($mysqli) {
+    $mysqli->query("CREATE TABLE IF NOT EXISTS wf_meta (k VARCHAR(64) PRIMARY KEY, v VARCHAR(255) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $done = $mysqli->query("SELECT v FROM wf_meta WHERE k = 'legal_chat_1'");
+    if ($done && $done->num_rows) return;
+    if (!$mysqli->query("SHOW TABLES LIKE 'legal_texts'")->num_rows) return;
+    $add = ['content_de' => 'Chat mit Lina (KI-Assistentin)
+Unten rechts auf der Seite kannst du mit Lina chatten. Lina ist eine KI-Assistentin, kein Mensch; ihre Antworten sind unverbindlich. Damit Lina antworten kann, werden deine Nachrichten an unseren KI-Dienstleister Anthropic (Anthropic PBC, USA) übertragen und dort verarbeitet. Anthropic verarbeitet die Daten in unserem Auftrag und nutzt sie nicht zum Training seiner KI; die Übermittlung in die USA erfolgt auf Grundlage der EU-Standardvertragsklauseln. Wir speichern den Chatverlauf und – zum Schutz vor Missbrauch – eine täglich wechselnde Prüfsumme deiner IP-Adresse (nicht die IP selbst) und löschen beides nach 90 Tagen. Nennst du Lina deinen Namen und deine E-Mail-Adresse und möchtest ein Angebot, verarbeiten wir die Angaben wie bei einer Anfrage über das Kontaktformular (Art. 6 Abs. 1 lit. b DSGVO); sonst ist die Rechtsgrundlage unser berechtigtes Interesse, Fragen schnell zu beantworten (Art. 6 Abs. 1 lit. f DSGVO). Bis du den Tab schließt, liegt der Chat außerdem im Sitzungsspeicher deines Browsers; Cookies werden nicht gesetzt. Bitte gib im Chat keine sensiblen Daten ein.',
+        'content_da' => 'Chat med Lina (KI-assistent)
+Nederst til højre på siden kan du chatte med Lina. Lina er en KI-assistent, ikke et menneske, og hendes svar er uforpligtende. For at Lina kan svare, sendes dine beskeder til vores KI-leverandør Anthropic (Anthropic PBC, USA) og behandles der. Anthropic behandler oplysningerne på vores vegne og bruger dem ikke til at træne sin KI; overførslen til USA sker på grundlag af EU\'s standardkontraktbestemmelser. Vi gemmer chatforløbet og – for at beskytte mod misbrug – en daglig skiftende kontrolsum af din IP-adresse (ikke selve IP-adressen) og sletter begge dele efter 90 dage. Giver du Lina dit navn og din e-mail og ønsker et tilbud, behandler vi oplysningerne som ved en henvendelse via kontaktformularen (art. 6, stk. 1, litra b, GDPR); ellers er retsgrundlaget vores legitime interesse i at besvare spørgsmål hurtigt (art. 6, stk. 1, litra f, GDPR). Indtil du lukker fanen, ligger chatten desuden i din browsers sessionslager; der sættes ingen cookies. Skriv venligst ingen følsomme oplysninger i chatten.',
+        'content_en' => 'Chat with Lina (AI assistant)
+At the bottom right of the page you can chat with Lina. Lina is an AI assistant, not a human, and her answers are not binding. So that Lina can reply, your messages are sent to and processed by our AI provider Anthropic (Anthropic PBC, USA). Anthropic processes the data on our behalf and does not use it to train its AI; the transfer to the USA is based on the EU Standard Contractual Clauses. We store the chat history and – to prevent abuse – a daily changing checksum of your IP address (not the IP address itself) and delete both after 90 days. If you give Lina your name and email address and would like a quote, we process this information as with a request via the contact form (Art. 6(1)(b) GDPR); otherwise the legal basis is our legitimate interest in answering questions quickly (Art. 6(1)(f) GDPR). Until you close the tab, the chat is also kept in your browser\'s session storage; no cookies are set. Please do not enter sensitive data in the chat.'];
+    $res = $mysqli->query("SELECT content_de, content_da, content_en FROM legal_texts WHERE type = 'datenschutz'");
+    $row = $res ? $res->fetch_assoc() : null;
+    if (!$row) return;
+    foreach ($add as $col => $txt) {
+        $cur = (string)$row[$col];
+        if ($cur === '' || strpos($cur, 'Lina') !== false) continue;
+        $cur = str_replace("\r\n", "\n", $cur);
+        $pos = strpos($cur, "\n\nWhatsApp\n");
+        $new = $pos !== false ? substr($cur, 0, $pos) . "\n\n" . $txt . substr($cur, $pos) : rtrim($cur) . "\n\n" . $txt;
+        $stmt = $mysqli->prepare("UPDATE legal_texts SET $col = ? WHERE type = 'datenschutz'");
+        $stmt->bind_param('s', $new);
+        $stmt->execute();
+        $stmt->close();
+    }
+    $mysqli->query("INSERT IGNORE INTO wf_meta (k, v) VALUES ('legal_chat_1', NOW())");
 }
 
 /**
