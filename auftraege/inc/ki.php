@@ -1326,6 +1326,12 @@ function wf_ki_state(PDO $db): array
 {
     wf_ki_tables($db);
     $s = wf_ki_settings($db);
+    // Mails, bei denen nur das Ablegen der Kopie an einer Datenbank-Sperre scheiterte, sind schon verschickt worden
+    // (geschrieben wird erst nach dem Versand) – als gesendet abhaken, damit niemand doppelt sendet
+    foreach ($db->query("SELECT id, data FROM ki_items WHERE area = 'mail' AND status = 'error' AND error LIKE '%General error: 5%'")->fetchAll() as $r) {
+        $db->prepare("UPDATE ki_items SET status = 'done', error = '', decided_at = datetime('now'), decided_by = 'KI (gesendet)' WHERE id = ?")->execute([(int)$r['id']]);
+        wf_ki_log($db, 'mail', 'Mail an ' . ((json_decode((string)$r['data'], true) ?: [])['to'] ?? '?') . ' war schon gesendet – Fehlermeldung entfernt');
+    }
     $items = [];
     foreach ($db->query("SELECT * FROM ki_items WHERE status IN ('pending','error') ORDER BY CASE status WHEN 'error' THEN 0 ELSE 1 END, id DESC LIMIT 100")->fetchAll() as $r) {
         $r['data'] = json_decode((string)$r['data'], true) ?: new stdClass();
