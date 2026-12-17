@@ -4137,11 +4137,11 @@ const kiOpenItems = new Set();
 let kiOfficeLast = '';
 const kiGroupOpen = {};   // auf-/zugeklappte Ergebnis-Listen unter den Mitarbeitern
 const KI_DESKS = {
-  mail:   { icon: '✉️', name: 'Postfach', sub: 'liest &amp; beantwortet Mails', shirt: '#8B2BE2', hair: '#3b2a1a', hair3d: '#3a2a22', skin3d: '#e9b896', screen: '#7c3aed', scr: 'lines', act: 'type' },
-  social: { icon: '📱', name: 'TikTok &amp; Instagram', sub: 'bereitet Posts vor', shirt: '#ec4899', hair: '#111', hair3d: '#1c1a1f', skin3d: '#c98e6a', style3d: 'long', screen: '#db2777', scr: 'play', act: 'write' },
-  ideas:  { icon: '💡', name: 'Ideen', sub: 'neue Produkte für deine Maschinen', shirt: '#f59e0b', hair: '#7c4a1e', hair3d: '#7a4a22', skin3d: '#f1c7a5', screen: '#b45309', scr: 'bulb', act: 'write' },
-  offers: { icon: '🧾', name: 'Angebote', sub: 'Produkte raussuchen, Angebot vorbereiten', shirt: '#059669', hair: '#5b3a29', hair3d: '#5a3420', skin3d: '#e2ad8a', style3d: 'ponytail', screen: '#047857', scr: 'doc', act: 'type' },
-  newsletter: { icon: '📰', name: 'Newsletter', sub: 'schreibt jede Woche einen Newsletter', shirt: '#2563eb', hair: '#a16207', hair3d: '#b98a45', skin3d: '#efc3a0', screen: '#1d4ed8', scr: 'mailenv', act: 'type' }
+  mail:   { icon: '✉️', name: 'Lina · Postfach', sub: 'liest &amp; beantwortet Mails', shirt: '#8B2BE2', hair: '#3b2a1a', hair3d: '#6b3a1e', skin3d: '#e9b896', style3d: 'ponytail', screen: '#7c3aed', scr: 'lines', act: 'type' },
+  social: { icon: '📱', name: 'Maja · TikTok &amp; Instagram', sub: 'bereitet Posts vor', shirt: '#ec4899', hair: '#111', hair3d: '#1c1a1f', skin3d: '#c98e6a', style3d: 'long', screen: '#db2777', scr: 'play', act: 'write' },
+  ideas:  { icon: '💡', name: 'Benni · Ideen', sub: 'neue Produkte für deine Maschinen', shirt: '#f59e0b', hair: '#7c4a1e', hair3d: '#7a4a22', skin3d: '#f1c7a5', screen: '#b45309', scr: 'bulb', act: 'write' },
+  offers: { icon: '🧾', name: 'Kalle · Angebote', sub: 'Produkte raussuchen, Angebot vorbereiten', shirt: '#059669', hair: '#5b3a29', hair3d: '#5a3420', skin3d: '#e2ad8a', screen: '#047857', scr: 'doc', act: 'type' },
+  newsletter: { icon: '📰', name: 'Olli · Newsletter', sub: 'schreibt jede Woche einen Newsletter', shirt: '#2563eb', hair: '#a16207', hair3d: '#b98a45', skin3d: '#efc3a0', screen: '#1d4ed8', scr: 'mailenv', act: 'type' }
 };
 const KI_ICON = { mail: '✉️', offers: '🧾', social: '📱', ideas: '💡', newsletter: '📰' };
 const KI_SCR = {
@@ -4156,7 +4156,7 @@ function kiKr(n) { return (Math.round((+n || 0) * 100) / 100).toLocaleString('da
 // Server speichert UTC → in deutscher/dänischer Ortszeit anzeigen
 function kiDate(s) { if (!s) return null; const d = new Date(String(s).replace(' ', 'T') + (/[zZ+]/.test(String(s).slice(19)) ? '' : 'Z')); return isNaN(d) ? null : d; }
 function kiTime(s) { const d = kiDate(s); return d ? d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : (s ? String(s).slice(11, 16) : ''); }
-const KI_LOG_NAME = { mail: 'Postfach', social: 'TikTok &amp; Instagram', ideas: 'Ideen', offers: 'Angebote', newsletter: 'Newsletter' };
+const KI_LOG_NAME = { mail: 'Lina (Postfach)', social: 'Maja (Social)', ideas: 'Benni (Ideen)', offers: 'Kalle (Angebote)', newsletter: 'Olli (Newsletter)' };
 // 3D-Mitarbeiter (Three.js, website/ki3d/ki3d.js). Ohne WebGL bleibt die einfache Zeichnung stehen.
 let kiThreeOk = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
 let kiThreeMod = null;

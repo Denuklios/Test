@@ -624,7 +624,14 @@ function wf_ki_send_mail(PDO $db, array $item, array $user): void
     // Die Grußzeile schreibt die KI selbst (locker, in der Sprache der Mail) – in der Signatur darum keine zweite Grußformel
     $sig = (string)wf_mail_signature($db, $sigUser)['html'];
     $sig = preg_replace('~^(\s*<p>)?\s*(Mit freundlichen Grüßen|Viele Grüße|Liebe Grüße|Beste Grüße|Venlig hilsen|Mange hilsner|Kærlig hilsen|Kind regards|Best regards)\s*,?\s*(<br\s*/?>|\n)~iu', '$1', $sig, 1);
-    $html = wf_ki_text_html((string)$d['text']) . $sig;
+    // Lina unterschreibt offen als KI-Assistentin (EU-KI-Gesetz: Kunde soll erkennen, dass eine KI schreibt)
+    $kiSig = [
+        'de' => "Lina – KI-Assistentin der Wunsch-Fabrik\nBei Fragen sind Jannine und Robert gern persönlich für dich da.",
+        'da' => "Lina – KI-assistent hos Wunsch-Fabrik\nHar du spørgsmål, står Jannine og Robert gerne personligt til rådighed.",
+        'en' => "Lina – AI assistant at Wunsch-Fabrik\nIf you have any questions, Jannine and Robert are happy to help you personally.",
+    ][(string)($d['lang'] ?? '')] ?? null;
+    $kiSig ??= "Lina – KI-assistent hos Wunsch-Fabrik\nHar du spørgsmål, står Jannine og Robert gerne personligt til rådighed.";
+    $html = wf_ki_text_html((string)$d['text']) . wf_ki_text_html($kiSig) . $sig;
     $to = [['addr' => (string)$d['to'], 'name' => (string)($d['to_name'] ?? '')]];
     [$raw] = wf_mail_build($from, $to, [], (string)$d['subject'], $html, [], $irt, $refs);
     $GLOBALS['wf_mail_err'] = '';
