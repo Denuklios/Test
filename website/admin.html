@@ -4373,7 +4373,7 @@ function kiItemHtml(i) {
   const acts = i.area === 'newsletter'
     ? `<button class="ok" onclick="event.stopPropagation();kiSend(${i.id},this)">📰 In Newsletter übernehmen</button>`
     : send
-    ? `<button class="ok" onclick="event.stopPropagation();kiSend(${i.id},this)">✅ ${i.status === 'error' ? 'Erneut senden' : 'Senden'}</button><button onclick="event.stopPropagation();kiEditDialog(${i.id})">✏️ Ändern</button>${i.area === 'mail' && i.kind === 'reply' ? `<button onclick="event.stopPropagation();kiRedo(${i.id},this)">🔄 Neu schreiben</button>` : ''}`
+    ? `<button class="ok" onclick="event.stopPropagation();kiSend(${i.id},this)">✅ ${i.status === 'error' ? 'Erneut senden' : 'Senden'}</button><button onclick="event.stopPropagation();kiEditDialog(${i.id})">✏️ Ändern</button>${i.area === 'mail' && i.kind === 'reply' ? `<button onclick="event.stopPropagation();kiRedo(${i.id},this)">🔄 Neu schreiben</button>` : ''}${i.area === 'offers' && i.kind === 'offer' ? `<button onclick="event.stopPropagation();kiRedo(${i.id},this,'recalc')">🔄 Neu berechnen</button>` : ''}`
     : `<button class="ok" onclick="event.stopPropagation();kiDecide(${i.id},'saved')">⭐ Merken</button>`;
   return `<div class="ki-item ${i.status === 'error' ? 'err' : ''} ${open ? 'open' : ''}" id="kiItem${i.id}">
     <div class="ki-item-top" onclick="kiToggleItem(${i.id})"><div class="ki-ico">${icon}</div>
@@ -4501,10 +4501,10 @@ async function kiSend(id, btn) {
   else toast('⚠ ' + (r.error || 'Senden fehlgeschlagen'));
   kiLoad(false);
 }
-async function kiRedo(id, btn) {
-  btn.disabled = true; btn.textContent = '⏳ schreibt neu …';
-  const r = await kiApi('redo', { id });
-  toast(r.ok ? 'Neu geschrieben ✅' : '⚠ ' + (r.error || 'Fehler'));
+async function kiRedo(id, btn, what = 'redo') {
+  btn.disabled = true; btn.textContent = what === 'recalc' ? '⏳ rechnet neu …' : '⏳ schreibt neu …';
+  const r = await kiApi(what, { id });
+  toast(r.ok ? (what === 'recalc' ? 'Neu berechnet ✅' : 'Neu geschrieben ✅') : '⚠ ' + (r.error || 'Fehler'));
   kiLoad(false);
 }
 async function kiDecide(id, status) {

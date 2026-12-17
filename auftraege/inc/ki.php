@@ -272,6 +272,16 @@ function wf_ki_diag(PDO $db): array
         'imap_host' => (string)(wf_imap_cfg()['host'] ?? ''), 'smtp_host' => (string)(wf_smtp_cfg()['host'] ?? ''), 'models' => [],
         'cron_last' => wf_ki_meta($db, 'cron_last'), 'cron_result' => wf_ki_meta($db, 'cron_result'), 'cron_denied' => wf_ki_meta($db, 'cron_denied'),
         'ki_last' => wf_ki_meta($db, 'ki_last'), 'mail_drafts' => (int)$db->query("SELECT COUNT(*) FROM ki_items WHERE area = 'mail' AND kind = 'reply' AND status IN ('pending','error')")->fetchColumn(), 'ki_sync' => ($t = (int)wf_ki_meta($db, 'ki_sync', '0')) ? date('Y-m-d H:i:s', $t) : null, 'now' => date('Y-m-d H:i:s')];
+    if (!empty($_GET['offers'])) {   // Fehlersuche Angebote: nur Positionen und Anfragetext, keine Adressen
+        $out['offers'] = [];
+        foreach ($db->query("SELECT id FROM ki_items WHERE area = 'offers' AND kind = 'offer' ORDER BY id DESC LIMIT 3")->fetchAll(PDO::FETCH_COLUMN) as $oid) {
+            $it = wf_ki_item($db, (int)$oid);
+            $d = $it['data'];
+            $out['offers'][] = ['id' => $it['id'], 'status' => $it['status'], 'created' => $it['created_at'], 'case' => $d['case'] ?? '', 'version' => $d['version'] ?? 1, 'total' => $d['total'] ?? 0,
+                'lines' => array_map(fn($l) => [$l['qty'], $l['name'], $l['price'], $l['price_src'] ?? '', $l['extra'] ?? '', $l['product_id'] ?? null], $d['lines'] ?? []),
+                'open_questions' => $d['open_questions'] ?? '', 'request' => mb_substr((string)($d['request'] ?? ''), 0, 4000)];
+        }
+    }
     if ($key !== '' && empty($_GET['quick'])) {
         foreach (array_keys(WF_KI_MODELS) as $m) {
             [$c, , $msg] = wf_ki_ai_call($key, $m, 'Antworte nur mit OK.', 'Test', null, 5);
@@ -711,9 +721,12 @@ function wf_ki_offer_open(PDO $db, string $email, string $subject): ?array
 }
 
 /** Bisheriges Angebot als Text für die KI. */
-function wf_ki_offer_brief(array $it): string
+function wf_ki_offer_brief(array $it, bool $withLines = true): string
 {
     $d = $it['data'];
+    if (!$withLines) {
+        $d['lines'] = [];
+    }
     $l = array_map(fn($x) => '- ' . $x['qty'] . ' × ' . $x['name'] . ($x['extra'] !== '' ? ' (' . $x['extra'] . ')' : '') . ' à ' . number_format((float)$x['price'], 2, ',', '.') . ' kr', $d['lines'] ?? []);
     return 'Vorgang ' . ($d['case'] ?? '?') . ($it['status'] === 'done' ? ' (Angebot wurde dem Kunden schon geschickt)' : ' (Angebot noch nicht verschickt)') . "
 "
@@ -739,13 +752,16 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
         . "Du stellst aus einer Kundenanfrage ein Angebot zusammen: wähle passende Produkte aus der Produktliste (product_id), Mengen und Stückpreise.\n"
         . "Veredelung (Stick, Druck, Gravur) ist eine eigene Position, wenn es dafür ein Produkt/eine Leistung in der Liste gibt. Einrichtung/Digitalisierung nur, wenn in der Liste vorhanden.\n"
         . "Ist die Menge unklar, nimm die genannte oder 1 und schreibe es in open_questions. Erfinde keine Rabatte.\n"
+        . "So ist die Produktliste gemeint: Textilien (T-Shirts, Hoodies, Polos, Caps, Taschen …) sind Rohware OHNE Veredelung – dazu kommt je Textilprodukt GENAU EINE Veredelungsposition (Stick ODER Druck, so wie der Kunde es will; Menge = Anzahl der Teile). "
+        . "Tassen, Gläser, Flaschen, Holz, Metall, Acryl, Foto- und Werbeartikel sind INKLUSIVE Standard-Veredelung (Druck bzw. Gravur, 1 Motiv) – dafür KEINE zusätzliche Druck-/Gravurposition. "
+        . "Wähle pro Veredelung nur die eine passende Größe (z. B. Stick klein bis 8 cm für ein Brustlogo), nie mehrere Stick- oder Druckarten für dasselbe Teil. Nur Positionen, die der Kunde wirklich braucht – nichts dazuerfinden.\n"
         . "Hat der Kunde nur ein JPG/PNG/Foto als Logo, nimm die Leistung zum Digitalisieren/Punchen (Stick) bzw. Vektorisieren (Druck) einmal mit auf. Größen/Farben gehören in note der jeweiligen Position.\n"
         . "Nimm IMMER alle Produkte auf, die der Kunde haben möchte – jedes gewünschte Produkt mit eigener Position (plus Veredelung).\n"
         . "Gibt es schon einen Vorgang mit Angebot, ist das eine Antwort oder Änderung des Kunden: gib das VOLLSTÄNDIGE, aktualisierte Angebot zurück. "
         . "Alle bisherigen Positionen bleiben drin, außer der Kunde will sie ausdrücklich nicht mehr (dann in removed nennen). Übernimm neue Angaben (Mengen, Größen, Farben, Motiv) in die passenden Positionen.";
     $prev = $req['prev'] ?? null;
     $prompt = "Produktliste (id|Name|Artikelnr.|Einheit|Preis kr. netto ohne Moms, 0 = kein Preis hinterlegt):\n" . wf_ki_products_text($prods)
-        . ($prev ? "\n\n---\nBISHERIGER VORGANG:\n" . wf_ki_offer_brief($prev) : '')
+        . ($prev ? "\n\n---\nBISHERIGER VORGANG:\n" . wf_ki_offer_brief($prev, empty($req['fresh'])) . (!empty($req['fresh']) ? "\n(Das Angebot wird komplett neu berechnet: stelle es allein aus den Anfragen oben vollständig neu zusammen.)" : '') : '')
         . "\n\n---\nKunde: " . ($req['name'] ?: '?') . ' <' . ($req['email'] ?: '?') . ">\nSprache: " . ($req['lang'] ?: 'da') . "\n" . ($prev ? 'Neue Mail des Kunden:' : 'Anfrage:') . "\n" . mb_substr((string)$req['request'], 0, 6000);
     try {
         $r = wf_ki_ai($db, $sys, $prompt, wf_ki_offer_schema());
@@ -784,7 +800,7 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
     if ($prev && !empty($r['new_case']) && empty($req['same_case'])) {
         $prev = null;   // ganz neue Anfrage desselben Kunden: eigener Vorgang
     }
-    if ($prev) {
+    if ($prev && empty($req['fresh'])) {
         // Sicherheitsnetz: bisherige Positionen, die die KI vergessen hat und die der Kunde nicht abbestellt hat, bleiben drin
         $norm = fn($t) => preg_replace('/[^a-z0-9æøåäöüß]+/u', '', mb_strtolower((string)$t));
         $removed = array_map($norm, $r['removed'] ?? []);
@@ -798,6 +814,11 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
                 continue;   // automatische Zuschläge werden unten neu berechnet
             }
             $op = $old['product_id'] ? ($byId[(int)$old['product_id']] ?? null) : null;
+            // nur Waren (Hoodie, Tasse …) zurückholen; Veredelung, Punchen, Zuschläge stellt die KI jedes Mal neu zusammen,
+            // sonst stünden alte und neue Stick-/Druckarten doppelt drin
+            if (($op && $op['kind'] === 'services') || (!$op && preg_match('/stick|druck|dtf|flex|flock|gravur|punch|digitali|vektor|einricht|zuschlag|versand|broderi|tryk/i', (string)$old['name']))) {
+                continue;
+            }
             if ($op && (int)$op['price'] > 0) {   // aktueller Listenpreis (inkl. Moms)
                 $old['price'] = $grossF > 1 ? round((int)$op['price'] * $grossF / 100) : round((int)$op['price'] / 100, 2);
                 $old['price_src'] = 'own';
@@ -858,7 +879,7 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
         $data['case'] = (string)$pd['case'];
         $data['email'] = (string)($pd['email'] ?? '') ?: $data['email'];
         $data['name'] = (string)($pd['name'] ?? '') ?: $data['name'];
-        $data['request'] = mb_substr(trim((string)($pd['request'] ?? '')) . "\n\n— Nachtrag " . date('d.m.Y H:i') . " —\n" . $req['request'], -6000);
+        $data['request'] = !empty($req['fresh']) ? (string)($pd['request'] ?? '') : mb_substr(trim((string)($pd['request'] ?? '')) . "\n\n— Nachtrag " . date('d.m.Y H:i') . " —\n" . $req['request'], -6000);
         $data['version'] = (int)($pd['version'] ?? 1) + 1;
         $data['mail_ids'] = array_values(array_unique(array_merge($pd['mail_ids'] ?? [], array_filter([$req['mail_id'] ?? null]))));
         $id = (int)$prev['id'];
@@ -1085,6 +1106,25 @@ function wf_ki_try_send(PDO $db, int $id, array $user): array
         wf_ki_log($db, $it['area'], '⚠ ' . $msg);
         return ['ok' => false, 'error' => $msg];
     }
+}
+
+/** Angebot komplett neu berechnen lassen (aus allen Anfragen des Vorgangs, ohne die alten Positionen). */
+function wf_ki_recalc(PDO $db, int $id): array
+{
+    $it = wf_ki_item($db, $id);
+    if (!$it || $it['area'] !== 'offers' || $it['kind'] !== 'offer' || !in_array($it['status'], ['pending', 'error', 'saved'], true)) {
+        return ['ok' => false, 'error' => 'Angebot nicht mehr offen'];
+    }
+    $d = $it['data'];
+    $s = wf_ki_settings($db);
+    $s['areas']['offers']['auto'] = false;
+    try {
+        $r = wf_ki_offer_make($db, $s, ['source' => (string)($d['source'] ?? 'mail'), 'mail_id' => null, 'order_id' => null, 'email' => (string)($d['email'] ?? ''),
+            'name' => (string)($d['name'] ?? ''), 'lang' => (string)($d['lang'] ?? 'da'), 'request' => '(siehe Vorgang)', 'prev' => $it, 'same_case' => true, 'fresh' => true]);
+    } catch (RuntimeException $e) {
+        return ['ok' => false, 'error' => wf_ki_err_text($e->getMessage())];
+    }
+    return $r ? ['ok' => true, 'id' => $r] : ['ok' => false, 'error' => 'Neu berechnen hat nicht geklappt'];
 }
 
 /** Antwort-Entwurf verwerfen und die Mail neu lesen lassen (mit Vorgang, bisherigen Mails und aktuellen Regeln). */

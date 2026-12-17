@@ -113,6 +113,12 @@ switch ($a) {
         @set_time_limit(90);
         wf_json(wf_ki_try_send($db, (int)($in['id'] ?? 0), $user));
 
+    case 'recalc':
+        ki_need_post();
+        session_write_close();
+        @set_time_limit(90);
+        wf_json(wf_ki_recalc($db, (int)($in['id'] ?? 0)));
+
     case 'redo':
         ki_need_post();
         session_write_close();

@@ -40,7 +40,7 @@ const ai = createServer((req, res) => {
     } else if (j.system.includes('Angebots-Mitarbeiter') && j.messages[0].content.includes('BISHERIGER VORGANG')) {
       // Nachtrag des Kunden: KI „vergisst“ die bisherigen Positionen und nennt nur das Neue
       out = { title: '20 T-Shirts und 3 Tassen', note_customer: 'Opdateret tilbud.', open_questions: '', summary_de: 'Tassen ergänzt', new_case: false, removed: [],
-        lines: [{ product_id: 0, name: 'Tasse mit Logo', qty: 3, unit_price: 0, note: '' }] };
+        lines: [{ product_id: 0, name: 'Tasse mit Logo', qty: 3, unit_price: 0, note: '' }, { product_id: 0, name: 'Stick Brust links', qty: 1, unit_price: 65, note: '' }] };
     } else if (j.system.includes('Angebots-Mitarbeiter')) {
       out = { title: '20 T-Shirts mit Logo', note_customer: 'Her er dit tilbud.', open_questions: 'Größen fehlen', summary_de: '20 T-Shirts mit Druck',
         lines: [{ product_id: productId, name: 'T-Shirt bedruckt', qty: 20, unit_price: 99, note: 'Größen offen' },
@@ -179,7 +179,7 @@ try {
     const o = offers[0]; assert.equal(o.id, first.id); assert.equal(o.data.case, first.data.case); assert.equal(o.data.version, 2);
     const names = o.data.lines.map((l) => l.name);
     assert.ok(names.includes('Tasse mit Logo'), 'neues Produkt drin'); assert.ok(names.includes('T-Shirt bedruckt'), 'bisheriges Produkt nicht vergessen');
-    assert.ok(names.includes('Einrichtung')); assert.equal(o.status, 'pending'); assert.ok(o.order_id, 'derselbe Auftrag');
+    assert.ok(!names.includes('Einrichtung'), 'Leistungen werden nicht aus dem alten Angebot doppelt übernommen'); assert.equal(o.status, 'pending'); assert.ok(o.order_id, 'derselbe Auftrag');
     assert.match(o.data.request, /Nachtrag/); assert.match(o.data.open_questions, /übernommen/);
   });
   await ok('Antwort neu schreiben lassen: alter Entwurf weg, neuer Entwurf zur selben Mail', async () => {
@@ -189,6 +189,16 @@ try {
     const s = (await ki('state')).j;
     assert.ok(!s.items.some((i) => i.id === it.id)); assert.equal(s.items.filter((i) => i.area === 'mail' && i.mail_id === it.mail_id).length, 1);
     assert.equal(s.items.filter((i) => i.area === 'offers' && i.data.email === 'mette@kunde.dk').length, 1, 'weiterhin ein Angebot');
+  });
+  await ok('Angebot neu berechnen: ohne alte Positionen, gleiche Vorgangsnummer, nächste Version', async () => {
+    const o = (await ki('state')).j.items.find((i) => i.area === 'offers' && i.data.email === 'mette@kunde.dk');
+    const n = aiCalls.length;
+    const r = await ki('recalc', { id: o.id }); assert.equal(r.j.ok, true, JSON.stringify(r.j));
+    const call = aiCalls.slice(n).find((c) => c.system.includes('Angebots-Mitarbeiter'));
+    assert.ok(call.messages[0].content.includes('komplett neu berechnet') && !call.messages[0].content.includes('T-Shirt bedruckt'), 'alte Positionen nicht vorgegeben');
+    assert.ok(call.system.includes('KEINE zusätzliche Druck'), 'Tassen inkl. Druck erklärt');
+    const o2 = (await ki('state')).j.items.find((i) => i.id === o.id);
+    assert.equal(o2.data.case, o.data.case); assert.equal(o2.data.version, o.data.version + 1); assert.equal(o2.data.request, o.data.request);
   });
   await ok('Mail schreiben lassen', async () => {
     assert.equal((await ki('compose', { to: 'kaputt', topic: 'x', lang: 'da' })).j.error, 'compose_failed');
