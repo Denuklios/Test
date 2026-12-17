@@ -502,7 +502,7 @@ function wf_ki_mail_run(PDO $db, array $s, int $max, float $until, ?int $only = 
             . "1. Lies die neue Mail UND alles zu diesem Vorgang (offener Vorgang mit Angebot und bisherige Mails dazu) vollständig. Sammle alles, was der Kunde schon angegeben hat: Produkte, Mengen, Größen (auch je Größe), Farben, Motiv/Logo, Position, Veredelung, Termin, Lieferadresse, Anhänge.\n"
             . "2. Frage NIEMALS nach etwas, das in der Mail, im Vorgang oder in den bisherigen Mails schon steht. Bestätige stattdessen kurz in eigenen Worten, was du verstanden hast (als Fließtext, z. B. „3 schwarze Hoodies in M, L und XL und dazu …“), damit der Kunde sieht, dass alles angekommen ist.\n"
             . "3. Frage nur nach dem, was für ein Angebot WIRKLICH fehlt und nicht sinnvoll angenommen werden kann – höchstens eine oder zwei Fragen. Fehlt nichts Wichtiges, stelle keine einzige Frage. Kleinigkeiten (z. B. genaue Stickposition, wenn Brust links üblich ist) nimmst du sinnvoll an und nennst sie als Annahme.\n"
-            . "4. Logo/Motiv: Hat der Kunde ein JPG/PNG/PDF oder Foto geschickt oder geschrieben, dass er nur das hat, dann ist das völlig in Ordnung – wir digitalisieren bzw. vektorisieren es selbst (das kommt als Position ins Angebot). Frage dann NIE nach SVG, Vektordatei oder besserer Qualität. Sagt der Kunde, er hat etwas nicht, frage nie wieder danach.\n"
+            . "4. Logo/Motiv: Hat der Kunde ein JPG/PNG/PDF oder Foto geschickt oder geschrieben, dass er nur das hat, dann ist das völlig in Ordnung – wir digitalisieren es selbst, wo nötig (das kommt als Position ins Angebot). Frage dann NIE nach SVG, Vektordatei oder besserer Qualität. Sagt der Kunde, er hat etwas nicht, frage nie wieder danach.\n"
             . "5. Erfinde keine Preise oder Liefertermine. Bei einer Produktanfrage schreibe, dass das Angebot mit allen Positionen gleich hinterherkommt (die Angebots-Kollegin erstellt es).\n";
         $atts = !empty($m['has_att']) ? wf_ki_mail_atts($db, (int)$m['id']) : '';
         $prev = $s['areas']['offers']['on'] ? wf_ki_offer_open($db, (string)$m['from_addr'], (string)$m['subject']) : null;
@@ -769,7 +769,7 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
         . "So ist die Produktliste gemeint: Textilien (T-Shirts, Hoodies, Polos, Caps, Taschen …) sind Rohware OHNE Veredelung – dazu kommt je Textilprodukt GENAU EINE Veredelungsposition (Stick ODER Druck, so wie der Kunde es will; Menge = Anzahl der Teile). "
         . "Tassen, Gläser, Flaschen, Holz, Metall, Acryl, Foto- und Werbeartikel sind INKLUSIVE Standard-Veredelung (Druck bzw. Gravur, 1 Motiv) – dafür KEINE zusätzliche Druck-/Gravurposition. "
         . "Wähle pro Veredelung nur die eine passende Größe (z. B. Stick klein bis 8 cm für ein Brustlogo), nie mehrere Stick- oder Druckarten für dasselbe Teil. Nur Positionen, die der Kunde wirklich braucht – nichts dazuerfinden.\n"
-        . "Hat der Kunde nur ein JPG/PNG/Foto als Logo, nimm die Leistung zum Digitalisieren/Punchen (Stick) bzw. Vektorisieren (Druck) einmal mit auf. Größen/Farben gehören in note der jeweiligen Position.\n"
+        . "Hat der Kunde nur ein JPG/PNG/Foto als Logo: für Stick einmal Punchen/Digitalisieren aufnehmen. Für DTF-Druck, Sublimation und Tassen-/Fotodruck reicht das JPG/PNG – dafür KEIN Vektorisieren. Vektorisieren nur bei Plot (Flex/Flock), Siebdruck oder Lasergravur. Größen/Farben gehören in note der jeweiligen Position.\n"
         . "Nimm IMMER alle Produkte auf, die der Kunde haben möchte – jedes gewünschte Produkt mit eigener Position (plus Veredelung).\n"
         . "Gibt es schon einen Vorgang mit Angebot, ist das eine Antwort oder Änderung des Kunden: gib das VOLLSTÄNDIGE, aktualisierte Angebot zurück. "
         . "Alle bisherigen Positionen bleiben drin, außer der Kunde will sie ausdrücklich nicht mehr (dann in removed nennen). Übernimm neue Angaben (Mengen, Größen, Farben, Motiv) in die passenden Positionen.";
@@ -1414,8 +1414,8 @@ function wf_ki_tick(PDO $db, int $maxSeconds = 25, bool $force = false): array
         if ($s['areas']['offers']['on']) {
             wf_ki_offer_merge_dupes($db, $s);
             // einmalig: offene Angebote mit den korrigierten Regeln komplett neu berechnen (doppelte Stick-/Druckpositionen)
-            if (wf_ki_meta($db, 'ki_offer_recalc1') === null) {
-                wf_ki_meta_set($db, 'ki_offer_recalc1', date('Y-m-d H:i:s'));
+            if (wf_ki_meta($db, 'ki_offer_recalc2') === null) {
+                wf_ki_meta_set($db, 'ki_offer_recalc2', date('Y-m-d H:i:s'));
                 foreach ($db->query("SELECT id FROM ki_items WHERE area = 'offers' AND kind = 'offer' AND status IN ('pending','error','saved') AND created_at >= datetime('now', '-7 days') ORDER BY id DESC LIMIT 5")->fetchAll(PDO::FETCH_COLUMN) as $rid) {
                     $rr = wf_ki_recalc($db, (int)$rid);
                     wf_ki_log($db, 'offers', $rr['ok'] ? 'Angebot mit korrigierten Regeln neu berechnet' : '⚠ Neu berechnen: ' . $rr['error']);
