@@ -607,7 +607,7 @@ function wf_ki_sig_html(string $text): string
         return '<p>' . $txt . '</p>';
     }
     return '<table cellpadding="0" cellspacing="0" border="0" style="margin:14px 0 10px;border-collapse:collapse"><tr>'
-        . '<td style="padding:0 12px 0 0;vertical-align:middle"><img src="data:image/jpeg;base64,' . base64_encode($img) . '" width="64" height="64" alt="Lina" style="display:block;width:64px;height:64px;border-radius:50%"></td>'
+        . '<td style="padding:0 12px 0 0;vertical-align:middle"><img src="data:image/jpeg;base64,' . base64_encode($img) . '" width="64" height="64" alt="Lina" style="display:block;width:64px;height:64px;border-radius:50%;border:2px solid #8B2BE2"></td>'
         . '<td style="vertical-align:middle;font-size:14px;line-height:1.45">' . $txt . '</td></tr></table>';
 }
 
