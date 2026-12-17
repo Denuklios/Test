@@ -4163,7 +4163,7 @@ let kiThreeMod = null;
 const kiAgents3d = {};   // je Bereich: { el, ag } – bleibt beim Neuzeichnen erhalten, damit die Figuren nicht neu starten
 async function kiMount3d() {
   if (!kiThreeOk) return;
-  try { kiThreeMod = kiThreeMod || await import('./ki3d/ki3d.js'); }
+  try { kiThreeMod = kiThreeMod || await import('./ki3d/ki3d.js?v=20261217b'); }
   catch (e) { kiThreeOk = false; document.querySelectorAll('.ki-scene.ki-3d-on').forEach(x => x.classList.remove('ki-3d-on')); return; }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelectorAll('#kiOffice .ki-3d').forEach((el, i) => {

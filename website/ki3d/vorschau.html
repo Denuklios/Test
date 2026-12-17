@@ -43,7 +43,7 @@
   if (names[key]) document.querySelector('.head').lastChild.textContent = names[key];
   document.querySelectorAll('.farben a').forEach(a => { if (a.getAttribute('href').slice(3).toLowerCase() === key) a.classList.add('on'); });
   const screens = { '8b2be2': 'mail', 'ec4899': 'social', 'f59e0b': 'ideas', '059669': 'offers', '2563eb': 'newsletter' };
-  const agent = createAgentScene(document.getElementById('scene'), { color, screen: screens[key] || 'mail', hairStyle: { ec4899: 'long', '059669': 'ponytail' }[key], hair: { ec4899: '#1c1a1f', '059669': '#5a3420' }[key], skin: { ec4899: '#c98e6a', '059669': '#e2ad8a' }[key], coffeeAt: q.has('kaffee') ? 1 : undefined, capture: q.has('capture'), pixelRatio: q.has('capture') ? 2 : undefined });
+  const agent = createAgentScene(document.getElementById('scene'), { color, screen: screens[key] || 'mail', hairStyle: { ec4899: 'long', '059669': 'ponytail' }[key], hair: { ec4899: '#1c1a1f', '059669': '#5a3420' }[key], skin: { ec4899: '#c98e6a', '059669': '#e2ad8a' }[key], coffeeAt: q.has('kaffee') ? 1 : (q.has('akt') ? 999 : undefined), action: q.get('akt') || undefined, actionAt: q.has('akt') ? 1 : undefined, actionRepeat: q.has('akt'), night: q.has('nacht') ? true : (q.has('tag') ? false : undefined), capture: q.has('capture'), pixelRatio: q.has('capture') ? 2 : undefined });
   window.ki3d = agent;
   if (!q.has('capture')) agent.start();
   window.ki3dReady = true;

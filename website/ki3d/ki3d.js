@@ -33,7 +33,7 @@ export function createAgentScene(container, opts = {}) {
   cam.lookAt(0.0, o.lookY ?? 0.5, -0.3);
 
   // Licht
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d2ea, 1.25));
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xd9d2ea, 1.25); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 1.9);
   sun.position.set(-1.6, 3.6, 2.2);
   sun.castShadow = true;
@@ -198,8 +198,9 @@ export function createAgentScene(container, opts = {}) {
     const a1 = add(new THREE.CylinderGeometry(0.007, 0.007, 0.26, 8), mat.metal, x, deskY + 0.15, z + 0.03); a1.rotation.x = -0.25;
     const a2 = add(new THREE.CylinderGeometry(0.007, 0.007, 0.2, 8), mat.metal, x, deskY + 0.3, z + 0.1); a2.rotation.x = 1.1;
     const sh = add(new THREE.ConeGeometry(0.06, 0.09, 20, 1, true), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, side: THREE.DoubleSide }), x, deskY + 0.29, z + 0.2); sh.rotation.x = -0.6;
-    add(new THREE.SphereGeometry(0.022, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff6d5' }), x, deskY + 0.265, z + 0.215, scene, false);
+    lampBulb = add(new THREE.SphereGeometry(0.022, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff6d5' }), x, deskY + 0.265, z + 0.215, scene, false);
   }
+  let lampBulb = null;
   function papers(x, z, n = 5) { for (let i = 0; i < n; i++) { const pp = add(new THREE.BoxGeometry(0.2, 0.004, 0.27), mat.paper, x, deskY + 0.024 + i * 0.005, z); pp.rotation.y = (i % 2 ? 0.06 : -0.05) * (i + 1) * 0.5; } }
   function standingFrame(x, z, kind) { const f = frame(kind, 0.1, 0.13, '#b08a5a'); f.position.set(x, deskY + 0.095, z); f.rotation.set(-0.15, -0.5, 0); scene.add(f); }
 
@@ -211,6 +212,7 @@ export function createAgentScene(container, opts = {}) {
     const tray = add(rbox(0.22, 0.05, 0.28, 0.006), mat.dark, 0.55, deskY + 0.045, -0.75);
     for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.19, 0.004, 0.13), i === 1 ? mat.accent : mat.paper, 0.55, deskY + 0.06 + i * 0.006, -0.75 + (i - 1) * 0.02);
     tray.castShadow = true;
+    lamp(-0.44, -0.97, hex);
   } else if (theme === 'social') {
     onBack(frame('heart', 0.22, 0.22, '#ffffff'), -0.48, 1.0);
     onBack(frame('abstract', 0.34, 0.24, '#ffffff'), 0.62, 0.95);
@@ -220,6 +222,7 @@ export function createAgentScene(container, opts = {}) {
     add(new THREE.CylinderGeometry(0.008, 0.008, 0.36, 8), mat.dark, 0.5, deskY + 0.2, -0.8);
     const ring = add(new THREE.TorusGeometry(0.1, 0.014, 10, 36), new THREE.MeshBasicMaterial({ color: '#fff4f8' }), 0.5, deskY + 0.46, -0.8, scene, false); ring.rotation.y = 0.5;
     const phone = add(rbox(0.05, 0.1, 0.008, 0.006), mat.dark, 0.5, deskY + 0.46, -0.8); phone.rotation.y = 0.5;
+    lamp(-0.44, -0.97, hex);
   } else if (theme === 'ideas') {
     const cork = new THREE.Group(); add(rbox(0.46, 0.32, 0.025, 0.008), M('#b9875a', 0.95), 0, 0, 0, cork);
     ['#fde68a', '#fbcfe8', '#bae6fd', '#bbf7d0', '#fde68a', '#fed7aa'].forEach((c, i) => { const n = add(rbox(0.085, 0.085, 0.006, 0.002), M(c, 0.8), -0.15 + (i % 3) * 0.15, 0.065 - Math.floor(i / 3) * 0.13, 0.016, cork, false); n.rotation.z = (i % 2 ? 0.08 : -0.1); });
@@ -235,6 +238,7 @@ export function createAgentScene(container, opts = {}) {
     const calc = add(rbox(0.11, 0.018, 0.16, 0.008), mat.dark, 0.55, deskY + 0.03, -0.72); calc.rotation.y = -0.2;
     const disp = add(new THREE.BoxGeometry(0.08, 0.004, 0.035), M('#a7f3d0', 0.4), 0.545, deskY + 0.04, -0.775, scene, false); disp.rotation.y = -0.2;
     papers(0.36, -0.82, 6);
+    lamp(-0.44, -0.97, hex);
   } else if (theme === 'newsletter') {
     onBack(frame('news', 0.22, 0.17, '#ffffff'), -0.5, 1.04);
     onBack(frame('news', 0.16, 0.12, '#ffffff'), -0.62, 0.86);
@@ -243,6 +247,40 @@ export function createAgentScene(container, opts = {}) {
     lamp(0.56, -0.86, '#2563eb');
     papers(0.38, -0.66, 4);
   }
+
+  // ---------- Nacht: kleine Schreibtischlampe an, Raum gedimmt ----------
+  const lampLight = new THREE.PointLight(0xffc977, 0, 1.7, 1.4);
+  if (lampBulb) { lampLight.position.copy(lampBulb.position).add(new THREE.Vector3(0, -0.03, 0)); scene.add(lampLight); }
+  const screenGlow = new THREE.PointLight(0xbfd4ff, 0, 1.2, 1.6); screenGlow.position.set(0, deskY + 0.33, -0.62); scene.add(screenGlow);
+  let night = null;
+  function setNight(on) {
+    if (on === night) return; night = on;
+    hemi.intensity = on ? 0.32 : 1.25; hemi.color.set(on ? '#9fa6d8' : '#ffffff');
+    sun.intensity = on ? 0.22 : 1.9; sun.color.set(on ? '#9fb2ff' : '#ffffff'); fill.intensity = on ? 0.08 : 0.45;
+    wallM.emissiveIntensity = on ? 0.05 : 0.45;
+    lampLight.intensity = on && lampBulb ? 2.2 : 0; screenGlow.intensity = on ? 0.9 : 0;
+    if (lampBulb) lampBulb.material.color.set(on ? '#fff1b8' : '#e9e4d6');
+  }
+  const isNight = () => opts.night !== undefined ? !!opts.night : (h => h >= 18 || h < 7)(new Date().getHours());
+  setNight(isNight());
+
+  // Handy, Notizblock und Stift vorne auf dem Tisch (für Handy, Telefonat, Notizen)
+  const phoneHome = new THREE.Vector3(-0.25, deskY + 0.027, -0.25);
+  const phoneG = new THREE.Group(); phoneG.position.copy(phoneHome); phoneG.rotation.y = -0.3; scene.add(phoneG);
+  add(rbox(0.048, 0.009, 0.095, 0.006), mat.dark, 0, 0, 0, phoneG);
+  const phoneScr = add(new THREE.PlaneGeometry(0.04, 0.084), new THREE.MeshBasicMaterial({ color: '#1f2230', toneMapped: false }), 0, 0.0051, 0, phoneG, false); phoneScr.rotation.x = -Math.PI / 2;
+  const noteCv = document.createElement('canvas'); noteCv.width = 64; noteCv.height = 80; const nctx = noteCv.getContext('2d');
+  const noteTex = new THREE.CanvasTexture(noteCv); noteTex.colorSpace = THREE.SRGBColorSpace;
+  function noteClear() { nctx.fillStyle = '#fff8c4'; nctx.fillRect(0, 0, 64, 80); nctx.fillStyle = '#e8d97a'; nctx.fillRect(0, 0, 64, 6); noteTex.needsUpdate = true; }
+  noteClear();
+  const notePos = new THREE.Vector3(0.09, deskY + 0.025, -0.27);
+  const note = add(rbox(0.1, 0.008, 0.125, 0.003), mat.paper, notePos.x, notePos.y - 0.004, notePos.z, scene, false); note.rotation.y = -0.12;
+  const noteTop = new THREE.Mesh(new THREE.PlaneGeometry(0.096, 0.12), new THREE.MeshStandardMaterial({ map: noteTex, roughness: 0.9 }));
+  noteTop.rotation.x = -Math.PI / 2; noteTop.position.y = 0.0042; note.add(noteTop);
+  const penHome = new THREE.Vector3(0.175, deskY + 0.027, -0.26);
+  const penG = new THREE.Group(); penG.position.copy(penHome); penG.rotation.set(0, 0.2, Math.PI / 2); scene.add(penG);
+  add(new THREE.CylinderGeometry(0.0045, 0.0045, 0.12, 8), mat.accent, 0, 0, 0, penG);
+  add(new THREE.ConeGeometry(0.0045, 0.014, 8), mat.dark, 0, -0.067, 0, penG).rotation.x = Math.PI;
 
   // ---------- Mitarbeiter ----------
   const limb = (r, len, m, parent = scene) => add(new THREE.CapsuleGeometry(r, len, 6, 14), m, 0, 0, 0, parent);
@@ -334,6 +372,7 @@ export function createAgentScene(container, opts = {}) {
   const nextLen = () => Math.floor(lineMax * (0.45 + rand() * 0.55));
   const lines = []; let curLine = 0, curLen = 0, lineTarget = nextLen();
   function typeChar() {
+    if (awayScreen) return;
     lastKeyT = nowT;
     if (!lines[curLine]) lines[curLine] = [];
     if (rand() < 0.17 && curLen > 0) lines[curLine].push(-1); else lines[curLine].push(1);
@@ -361,8 +400,17 @@ export function createAgentScene(container, opts = {}) {
     ctx.bezierCurveTo(x + r * 0.6, y - r * 1.3, x + r * 1.6, y - r * 0.2, x, y + r * 0.9); ctx.fill();
   }
   const light = '#' + new THREE.Color('#ffffff').lerp(accent, 0.14).getHexString();
+  let awayScreen = false;
   function drawScreen(blink = true) {
     const kind = o.screen || 'mail';
+    if (awayScreen) {   // Sperrbildschirm, solange der Mitarbeiter kurz weg ist
+      const g = ctx.createLinearGradient(0, 0, 512, 300); g.addColorStop(0, '#1e1b2e'); g.addColorStop(1, hex);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 300);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = 'bold 54px sans-serif';
+      const d = new Date(); ctx.fillText(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), 256, 130);
+      ctx.font = '600 26px sans-serif'; ctx.fillText('Bin gleich zurück …', 256, 190); ctx.textAlign = 'left';
+      tex.needsUpdate = true; return;
+    }
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 512, 300);
     ctx.fillStyle = hex; ctx.fillRect(0, 0, 512, 34);
     ctx.fillStyle = 'rgba(255,255,255,.85)';
@@ -434,6 +482,7 @@ export function createAgentScene(container, opts = {}) {
   let pauseUntil = 0, nextPause = 4 + rand() * 4, mouseUntil = 0, nextMouse = 7 + rand() * 6, lastT = 0;
   const tmp = V(0, 0, 0), fingerTap = [0, 0];
   function updateArm(arm, t, i) {
+    if (actOn(t)) { arm.inCoffee = true; actArm(arm, t); return; }
     if (arm.side < 0 && coffeeOn(t)) { arm.inCoffee = true; coffeeArm(arm, t); return; }
     if (arm.inCoffee) { arm.inCoffee = false; arm.from.copy(arm.lastTip); arm.to.copy(arm.lastTip); arm.t0 = t; arm.dur = 0.01; arm.key = null; arm.mode = 'rest'; }
     const p = Math.min(1, (t - arm.t0) / arm.dur);
@@ -493,10 +542,127 @@ export function createAgentScene(container, opts = {}) {
     poseArm(arm, tip, tip.clone().add(V(-0.06 + 0.03 * up, -0.005 - 0.04 * up, 0.045 - 0.01 * up)), hold ? -0.9 : 0, V(-0.9 + 0.65 * up, -0.6 - 0.4 * up, 0.55 - 0.95 * up));
   }
 
+  // ---------- Zwischendurch: Handy, Telefonat, Notiz, Strecken, Nacken, kurz weg ----------
+  const personMats = [mat.skin, mat.hair, mat.shirt, mat.shirtDark, mat.pants, mat.shoe];
+  function setFade(a) {
+    personMats.forEach(m => { const tr = a < 0.999; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = a; m.depthWrite = !tr || a > 0.5; });
+  }
+  const ACT = {
+    phone: { dur: 6.5, hand: -1, obj: 'phone' }, call: { dur: 8, hand: -1, obj: 'phone' }, note: { dur: 6, hand: 1, obj: 'pen' },
+    stretch: { dur: 3.8 }, neck: { dur: 4.6 }, away: { dur: 13 },
+  };
+  const W8 = { mail: { call: 3, phone: 2, note: 2, stretch: 2, neck: 2, away: 1 }, social: { phone: 5, call: 1, note: 1, stretch: 2, neck: 1, away: 1 },
+    ideas: { note: 5, phone: 1, call: 1, stretch: 2, neck: 2, away: 1 }, offers: { call: 3, note: 3, neck: 2, stretch: 1, phone: 1, away: 1 },
+    newsletter: { note: 2, neck: 3, stretch: 3, phone: 1, call: 1, away: 1 } }[theme] || { phone: 1, call: 1, note: 1, stretch: 1, neck: 1, away: 1 };
+  let act = null, actT0 = -99, nextAct = opts.actionAt ?? (7 + rand() * 9), lastAway = -999, firstAct = opts.action || null;
+  const actStart = [V(0, 0, 0), V(0, 0, 0)];
+  const actOn = t => act && t >= actT0 && t < actT0 + ACT[act].dur;
+  function pickAct(t) {
+    if (firstAct) { const a = firstAct; firstAct = opts.actionRepeat ? firstAct : null; return a; }
+    const ent = Object.entries(W8).filter(([k]) => k !== 'away' || (t - lastAway > 110 && t > 40));
+    let r = rand() * ent.reduce((s, [, w]) => s + w, 0);
+    for (const [k, w] of ent) { r -= w; if (r <= 0) return k; }
+    return ent[0][0];
+  }
+  const restPose = arm => { const tip = restPoint(arm).add(V(0, 0.03, 0.03)); return { tip, wrist: tip.clone().add(V(arm.side * 0.012, 0.035, 0.075)), curl: 0, pole: V(arm.side * 0.9, -0.6, 0.55) }; };
+  const grabPose = (arm, at) => ({ tip: at.clone(), wrist: at.clone().add(V(arm.side * 0.01, 0.045, 0.065)), curl: -0.7, pole: V(arm.side * 0.9, -0.6, 0.55) });
+  const mixPose = (a, b, e) => ({ tip: a.tip.clone().lerp(b.tip, e), wrist: a.wrist.clone().lerp(b.wrist, e), curl: a.curl + (b.curl - a.curl) * e, pole: a.pole.clone().lerp(b.pole, e).normalize() });
+  const shoulderW = arm => { const S = V(0, 0, 0); (arm.side < 0 ? shoulderL : shoulderR).getWorldPosition(S); return S; };
+  let noteLine = 0, noteX = 0;
+  function holdPose(arm, c) {
+    const D = ACT[act].dur;
+    if (act === 'stretch') {
+      const S = shoulderW(arm), tip = S.clone().add(V(arm.side * 0.07, 0.47, 0.0));
+      return { tip, wrist: S.clone().add(V(arm.side * 0.064, 0.41, 0.0)), curl: 0.25, pole: V(arm.side, 0.1, 0.4) };
+    }
+    if (arm.side !== ACT[act].hand) {   // freie Hand: liegt ruhig, beim Notizen hält sie den Block
+      if (act === 'note') { const tp = notePos.clone().add(V(-0.06, 0.008, 0.02)); return { tip: tp, wrist: tp.clone().add(V(-0.02, 0.03, 0.07)), curl: -0.2, pole: V(-0.9, -0.6, 0.55) }; }
+      return restPose(arm);
+    }
+    if (act === 'phone') {
+      const tip = torso.localToWorld(V(-0.1, 0.36, -0.24));
+      const tap = Math.max(0, Math.sin(c * 9)) * 0.25;
+      return { tip, wrist: tip.clone().add(V(-0.03, -0.05, 0.07)), curl: -0.9 + tap, pole: V(-0.9, -0.9, 0.3) };
+    }
+    if (act === 'call') {
+      const ear = head.localToWorld(V(-0.1, -0.035, -0.035));
+      return { tip: ear, wrist: ear.clone().add(V(-0.03, -0.085, 0.035)), curl: -1.0, pole: V(-0.55, -1, 0.15) };
+    }
+    if (act === 'note') {
+      const k = (c * 1.6) % 1, line = Math.floor(c * 1.6) % 6;
+      const tp = notePos.clone().add(V(-0.03 + 0.06 * k, 0.012 + 0.004 * Math.abs(Math.sin(c * 30)), -0.04 + line * 0.015 + 0.003 * Math.sin(c * 40)));
+      if (c > 1 && c < D - 1.2) {   // Striche auf dem Zettel
+        const px = 10 + k * 44, py = 14 + line * 10;
+        if (line !== noteLine) { noteLine = line; noteX = px; if (line === 0) noteClear(); }
+        nctx.strokeStyle = '#3b3f58'; nctx.lineWidth = 1.4; nctx.beginPath(); nctx.moveTo(noteX, py + Math.sin(noteX) * 1.5); nctx.lineTo(px, py + Math.sin(px * 1.7) * 1.5); nctx.stroke(); noteX = px; noteTex.needsUpdate = true;
+      }
+      return { tip: tp, wrist: tp.clone().add(V(0.035, 0.04, 0.06)), curl: -0.8, pole: V(0.9, -0.6, 0.5) };
+    }
+    return restPose(arm);
+  }
+  function actArm(arm, t) {
+    const A = ACT[act], c = t - actT0, D = A.dur, i = arm.side < 0 ? 0 : 1;
+    const start = { tip: actStart[i].clone(), wrist: actStart[i].clone().add(V(arm.side * 0.012, 0.035, 0.075)), curl: 0, pole: V(arm.side * 0.9, -0.6, 0.55) };
+    const mine = A.obj && arm.side === A.hand;
+    const home = A.obj === 'phone' ? phoneHome : penHome;
+    let pose;
+    if (act === 'away') pose = restPose(arm);
+    else if (mine) {
+      if (c < 0.55) pose = mixPose(start, grabPose(arm, home), ss(c / 0.55));
+      else if (c < 1.1) pose = mixPose(grabPose(arm, home), holdPose(arm, c), ss((c - 0.55) / 0.55));
+      else if (c < D - 1.1) pose = holdPose(arm, c);
+      else if (c < D - 0.55) pose = mixPose(holdPose(arm, c), grabPose(arm, home), ss((c - D + 1.1) / 0.55));
+      else pose = mixPose(grabPose(arm, home), restPose(arm), ss((c - D + 0.55) / 0.55));
+      const held = c >= 0.55 && c < D - 0.55;
+      const obj = A.obj === 'phone' ? phoneG : penG;
+      if (held) {
+        obj.position.copy(pose.tip);
+        if (A.obj === 'phone') {
+          if (act === 'call') { obj.position.add(V(-0.012, -0.025, -0.025)); obj.rotation.set(-(Math.PI / 2 - 0.55), 0, -Math.PI / 2); }
+          else { obj.position.add(V(0.01, 0.012, -0.01)); obj.rotation.set(-1.05, -0.15, 0); }
+          phoneScr.material.color.set(act === 'phone' ? '#7dd3fc' : '#a7f3d0');
+        } else { obj.position.add(V(0.02, 0.05, 0.028)); obj.rotation.set(0.55, 0, -0.38); }
+      } else {
+        if (A.obj === 'phone') { obj.position.copy(phoneHome); obj.rotation.set(0, -0.3, 0); phoneScr.material.color.set('#1f2230'); }
+        else { obj.position.copy(penHome); obj.rotation.set(0, 0.2, Math.PI / 2); }
+      }
+    } else {
+      const e1 = ss(c / 0.7), e2 = ss((D - c) / 0.7);
+      pose = c < 0.7 ? mixPose(start, holdPose(arm, c), e1) : c > D - 0.7 ? mixPose(restPose(arm), holdPose(arm, c), e2) : holdPose(arm, c);
+    }
+    poseArm(arm, pose.tip, pose.wrist, pose.curl, pose.pole);
+  }
+  // Körper/Kopf während einer Aktion (Hüllkurve: weich rein und raus)
+  function actBody(t) {
+    if (!actOn(t)) return null;
+    const c = t - actT0, D = ACT[act].dur, env = ss(c / 0.8) * ss((D - c) / 0.8);
+    switch (act) {
+      case 'phone': return { tx: 0.06 * env, hx: 0.3 * env, hy: 0.15 * env, hz: 0 };
+      case 'call': return { tx: -0.06 * env, hx: -0.05 * env, hy: -0.25 * env + 0.08 * Math.sin(c * 1.3) * env, hz: -0.12 * env };
+      case 'note': return { tx: 0.08 * env, hx: 0.34 * env, hy: -0.18 * env, hz: 0 };
+      case 'stretch': return { tx: -0.2 * env, hx: -0.3 * env, hy: 0, hz: 0.04 * Math.sin(c * 2) * env };
+      case 'neck': { const k = Math.max(0, Math.min(1, (c - 0.6) / (D - 1.2))); return { tx: -0.04 * env, hx: -0.05 * env, hy: 0.15 * Math.sin(k * Math.PI * 2) * env, hz: 0.42 * Math.sin(k * Math.PI * 4) * env }; }
+      case 'away': {
+        const out = ss(c / 1.3), back = ss((D - c) / 1.3), gone = Math.min(out, back);
+        setFade(1 - ss((Math.min(c, D - c) - 0.35) / 0.8));
+        chair.rotation.y = 0.55 * gone; chair.position.z = 0.1 + 0.14 * gone;
+        return { tx: 0.25 * gone, hx: 0, hy: 0, hz: 0, ty: 0.12 * gone, away: c > 1.1 && c < D - 1.1 };
+      }
+    }
+    return null;
+  }
+
   function render(t) {
+    if (Math.floor(t / 60) !== Math.floor(lastT / 60) || t === 0) setNight(isNight());
+    if (!actOn(t) && act) { if (act === 'away') { setFade(1); chair.rotation.y = 0; chair.position.z = 0.1; } act = null; awayScreen = false; drawScreen(); }
+    if (t >= nextAct && !actOn(t) && !coffeeOn(t) && t > pauseUntil && t > mouseUntil) {
+      act = pickAct(t); actT0 = t; nextAct = t + ACT[act].dur + 12 + rand() * 18;
+      if (act === 'away') lastAway = t;
+      actStart[0].copy(arms[0].lastTip); actStart[1].copy(arms[1].lastTip);
+    }
     if (t >= nextPause) { pauseUntil = t + 0.9 + rand() * 1.2; nextPause = t + 5 + rand() * 5; }
     if (t >= nextMouse && t > pauseUntil) { mouseUntil = t + 1.2 + rand() * 1.2; nextMouse = t + 8 + rand() * 6; }
-    if (t >= nextCoffee && t > pauseUntil && t > mouseUntil) { coffeeT0 = t; coffeeStart.copy(arms[0].lastTip); nextCoffee = t + 16 + rand() * 10; }
+    if (t >= nextCoffee && t > pauseUntil && t > mouseUntil && !actOn(t)) { coffeeT0 = t; coffeeStart.copy(arms[0].lastTip); nextCoffee = t + 16 + rand() * 10; }
     const paused = t < pauseUntil;
     const cc = t - coffeeT0, sip = cc > 1.25 && cc < 2.65 ? Math.sin(Math.PI * (cc - 1.25) / 1.4) : 0;
     // Atmen, leichtes Wiegen, Kopf schaut zum Bildschirm
@@ -507,6 +673,12 @@ export function createAgentScene(container, opts = {}) {
     head.rotation.x = 0.16 + Math.sin(t * 2.1) * 0.015 + (paused ? -0.08 : 0) - 0.32 * sip;
     head.rotation.y = Math.sin(t * 0.37) * 0.06 + (paused ? 0.18 * Math.sin(t * 0.8) : 0) + (t < mouseUntil ? -0.1 : 0);
     head.rotation.y = head.rotation.y * (1 - sip) - 0.12 * sip;
+    head.rotation.z = 0; torso.position.y = 0.55;
+    const ab = actBody(t);
+    if (ab) {
+      torso.rotation.x += ab.tx; head.rotation.x += ab.hx; head.rotation.y += ab.hy; head.rotation.z += ab.hz; torso.position.y = 0.55 + (ab.ty || 0);
+      if (!!ab.away !== awayScreen) { awayScreen = !!ab.away; drawScreen(); }
+    }
     torso.updateMatrixWorld(true);
     arms.forEach((a, i) => updateArm(a, t, i));
     nowT = t;
