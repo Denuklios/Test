@@ -670,7 +670,7 @@ function wf_ki_offer_schema(): array
                     'unit_price' => ['type' => 'number', 'description' => 'Stückpreis in DKK inkl. Moms; Preis aus der Liste übernehmen, sonst deine Schätzung des üblichen Marktpreises in Dänemark, 0 wenn unklar'],
                     'note' => ['type' => 'string', 'description' => 'Ausführung (Größen, Farben, Motiv), sonst leer'],
                 ]]],
-            'note_customer' => ['type' => 'string', 'description' => 'Ein bis zwei Sätze zum Angebot für den Kunden in seiner Sprache'],
+            'note_customer' => ['type' => 'string', 'description' => 'Ein bis zwei kurze, persönliche Sätze zum Angebot für den Kunden in seiner Sprache, per du (Deutsch du, Dänisch du), locker und herzlich – keine Floskeln wie „Vielen Dank für Ihre Anfrage“, keine Anrede mit Herr/Frau'],
             'open_questions' => ['type' => 'string', 'description' => 'Auf Deutsch für den Inhaber: was ist unklar oder angenommen, sonst leer'],
             'summary_de' => ['type' => 'string', 'description' => 'Ein Satz auf Deutsch'],
             'new_case' => ['type' => 'boolean', 'description' => 'Nur wenn es einen bisherigen Vorgang gibt: true, wenn die neue Mail eine ganz andere, getrennte Anfrage ist; false, wenn sie den Vorgang ergänzt, ändert oder Rückfragen beantwortet. Ohne bisherigen Vorgang: false'],

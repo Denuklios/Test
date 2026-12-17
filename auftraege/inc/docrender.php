@@ -148,6 +148,24 @@ table.items{width:100%;border-collapse:separate;border-spacing:0;margin-top:6mm}
 .wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-size:46pt;font-weight:700;color:rgba(248,113,113,.18);transform:rotate(-24deg);text-align:center;z-index:3}
 @media print{body{background:#fff}.bar{display:none}.page{margin:0;box-shadow:none;width:210mm;min-height:297mm}}
 @media screen and (max-width:820px){.page{width:auto;min-height:0;margin:0}.hero{flex-direction:column;padding:8mm 6mm}.seller{text-align:left;align-self:flex-start}.body{padding:6mm}.top2,.after,.pay{grid-template-columns:1fr}.foot{padding:4mm 6mm}}
+
+/* Handy: Positionen als Karten statt breiter Tabelle (Druck/PDF unverändert) */
+@media screen and (max-width:820px){
+.items,.items tbody{display:block;width:100%}
+.items tr:first-child{display:none}
+.items tr{display:grid;grid-template-columns:9mm auto auto 1fr auto;column-gap:1.6mm;row-gap:1.6mm;padding:3.4mm 1mm;border-bottom:1px solid var(--line);align-items:baseline}
+.items tr:nth-child(even){background:#fbf8fe}
+.items td{display:block;border:0!important;padding:0!important;background:none!important;width:auto!important}
+.items td.no{grid-row:1/span 2}
+.items td.d{grid-column:2/-1;grid-row:1}
+.items td.q{grid-column:2;grid-row:2;text-align:left;color:var(--muted)}
+.items td.u{grid-column:3;grid-row:2;color:var(--muted)}
+.items td.pr{grid-column:4;grid-row:2;text-align:left;color:var(--muted)}
+.items td.pr::before{content:"× "}
+.items td.dc{grid-column:2/-1;grid-row:3;text-align:left}
+.items td.amt{grid-column:5;grid-row:2;font-size:1.08em}
+.items .d .dx{line-height:1.45}
+}
 </style>
 </head>
 <body>
@@ -202,8 +220,8 @@ table.items{width:100%;border-collapse:separate;border-spacing:0;margin-top:6mm}
   <table class="items">
     <tr><th></th><th><?= $e($T['desc']) ?></th><th class="n"><?= $e($T['qty']) ?></th><th><?= $e($T['unit']) ?></th><th class="n"><?= $e($T['price']) ?></th><?php if ($hasDisc): ?><th class="n"><?= $e($T['disc']) ?></th><?php endif; ?><th class="n"><?= $e($T['amount']) ?></th></tr>
     <?php foreach (array_values($i['lines']) as $k => $l): ?>
-    <tr><td class="no"><?= sprintf('%02d', $k + 1) ?></td><td class="d"><?php $dl = explode("\n", (string)$l['description'], 2); ?><?= $e($dl[0]) ?><?php if (isset($dl[1])): ?><span class="dx"><?= nl2br($e($dl[1])) ?></span><?php endif; ?></td><td class="n"><?= $e(wf_doc_num((float)$l['qty'], $lang)) ?></td><td><?= $e($T['units'][$l['unit']] ?? $l['unit']) ?></td>
-      <td class="n"><?= $e(wf_doc_money((int)$l['unit_price'], '', $lang)) ?><?php if (isset($l['eff_unit'])): ?><br><small class="doff"><?= $e(wf_doc_money((int)$l['eff_unit'], '', $lang)) ?> <?= $e($T['each_disc']) ?></small><?php endif; ?></td><?php if ($hasDisc): ?><td class="n"><?php if ((float)$l['discount']): ?><?= $e(wf_doc_num((float)$l['discount'], $lang)) ?> %<br><small class="doff">−<?= $e(wf_doc_money($lineOff($l), '', $lang)) ?></small><?php endif; ?></td><?php endif; ?>
+    <tr><td class="no"><?= sprintf('%02d', $k + 1) ?></td><td class="d"><?php $dl = explode("\n", (string)$l['description'], 2); ?><?= $e($dl[0]) ?><?php if (isset($dl[1])): ?><span class="dx"><?= nl2br($e($dl[1])) ?></span><?php endif; ?></td><td class="n q"><?= $e(wf_doc_num((float)$l['qty'], $lang)) ?></td><td class="u"><?= $e($T['units'][$l['unit']] ?? $l['unit']) ?></td>
+      <td class="n pr"><?= $e(wf_doc_money((int)$l['unit_price'], '', $lang)) ?><?php if (isset($l['eff_unit'])): ?><br><small class="doff"><?= $e(wf_doc_money((int)$l['eff_unit'], '', $lang)) ?> <?= $e($T['each_disc']) ?></small><?php endif; ?></td><?php if ($hasDisc): ?><td class="n dc"><?php if ((float)$l['discount']): ?><?= $e(wf_doc_num((float)$l['discount'], $lang)) ?> %<br><small class="doff">−<?= $e(wf_doc_money($lineOff($l), '', $lang)) ?></small><?php endif; ?></td><?php endif; ?>
       <td class="n amt"><?= $e(wf_doc_money((int)$l['amount'], '', $lang)) ?></td></tr>
     <?php endforeach; ?>
   </table>
