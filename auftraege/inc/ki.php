@@ -603,17 +603,17 @@ function wf_ki_text_html(string $text): string
 }
 
 /** Linas Unterschrift: rundes Bild (eingebettet, wird beim Versand zum cid:-Teil) + Name/Hinweis; ohne Bild nur Text. */
-function wf_ki_sig_html(string $text): string
+function wf_ki_sig_html(string $text, string $img = 'lina-ki.jpg', string $alt = 'Lina'): string
 {
     $e = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
     [$first, $rest] = array_pad(explode("\n", $text, 2), 2, '');
     $txt = '<b style="color:#2c0f52">' . $e($first) . '</b>' . ($rest !== '' ? '<br><span style="color:#6b6479;font-size:13px">' . nl2br($e($rest)) . '</span>' : '');
-    $img = @file_get_contents(__DIR__ . '/../assets/lina-ki.jpg');
+    $img = @file_get_contents(__DIR__ . '/../assets/' . basename($img));
     if (!$img) {
         return '<p>' . $txt . '</p>';
     }
     return '<table cellpadding="0" cellspacing="0" border="0" style="margin:14px 0 10px;border-collapse:collapse"><tr>'
-        . '<td style="padding:0 12px 0 0;vertical-align:middle"><img src="data:image/jpeg;base64,' . base64_encode($img) . '" width="64" height="64" alt="Lina" style="display:block;width:64px;height:64px;border-radius:50%;border:2px solid #8B2BE2"></td>'
+        . '<td style="padding:0 12px 0 0;vertical-align:middle"><img src="data:image/jpeg;base64,' . base64_encode($img) . '" width="64" height="64" alt="' . $e($alt) . '" style="display:block;width:64px;height:64px;border-radius:50%;border:2px solid #8B2BE2"></td>'
         . '<td style="vertical-align:middle;font-size:14px;line-height:1.45">' . $txt . '</td></tr></table>';
 }
 
@@ -1122,7 +1122,15 @@ function wf_ki_send_offer(PDO $db, array $item, array $user): array
     if (!wf_mail_settings()['offer']) {
         throw new RuntimeException('Auftrag ' . $ord['nr'] . ' ist angelegt, aber die Angebots-Mail ist im Auftragsprogramm (Einstellungen) ausgeschaltet – Link dort von Hand senden');
     }
-    if (!wf_cm_offer($db, $oid, wf_public_base($db) . 'bestaetigung.php?t=' . $token)) {
+    // Kalle unterschreibt offen als KI-Assistent (mit Bild, sobald assets/kalle-ki.jpg da ist)
+    $kalle = ['make' => function (string $lang): array {
+        $txt = [
+            'de' => "Kalle – KI-Assistent der Wunsch-Fabrik (Angebote)\nBei Fragen sind Jeannine und Robert gern persönlich für dich da.",
+            'en' => "Kalle – AI assistant at Wunsch-Fabrik (quotes)\nIf you have any questions, Jeannine and Robert are happy to help you personally.",
+        ][$lang] ?? "Kalle – KI-assistent hos Wunsch-Fabrik (tilbud)\nHar du spørgsmål, står Jeannine og Robert gerne personligt til rådighed.";
+        return ['text' => $txt, 'html' => wf_ki_sig_html($txt, 'kalle-ki.jpg', 'Kalle')];
+    }];
+    if (!wf_cm_offer($db, $oid, wf_public_base($db) . 'bestaetigung.php?t=' . $token, $kalle)) {
         throw new RuntimeException('Auftrag ' . $ord['nr'] . ' ist angelegt, aber die Mail ging nicht raus: ' . ((string)($GLOBALS['wf_mail_err'] ?? '') ?: 'Server hat abgelehnt'));
     }
     return ['order_id' => $oid, 'nr' => $ord['nr']];

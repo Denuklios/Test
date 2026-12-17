@@ -88,9 +88,25 @@ function wf_mail(string $to, string $from, string $subject, string $text, array 
     $plain = "Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($text));
     if ($html !== null) {
         // Text + HTML (mit klickbaren Knöpfen); Mailprogramme zeigen die beste Variante
+        // Eingebettete Bilder (data:) als cid-Teile, damit sie ohne „Bilder laden“ sichtbar sind
+        $inline = [];
+        $html = preg_replace_callback('#src=(["\'])data:(image/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)\1#i', function ($m) use (&$inline, $from) {
+            $cid = 'img' . count($inline) . '.' . bin2hex(random_bytes(6)) . '@' . (explode('@', $from)[1] ?? 'localhost');
+            $inline[] = ['cid' => $cid, 'mime' => strtolower($m[2]), 'data' => (string)base64_decode(preg_replace('/\s+/', '', $m[3]) ?? '')];
+            return 'src="cid:' . $cid . '"';
+        }, $html) ?? $html;
         $a = 'wa' . bin2hex(random_bytes(12));
-        $body = "--$b\r\nContent-Type: multipart/alternative; boundary=\"$a\"\r\n\r\n--$a\r\n$plain\r\n--$a\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
-            . chunk_split(base64_encode($html)) . "\r\n--$a--\r\n";
+        $htmlPart = "Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html));
+        if ($inline) {
+            $r = 'wr' . bin2hex(random_bytes(12));
+            $rel = "Content-Type: multipart/related; boundary=\"$r\"\r\n\r\n--$r\r\n$htmlPart\r\n";
+            foreach ($inline as $i => $im) {
+                $ext = explode('/', $im['mime'])[1] ?? 'png';
+                $rel .= "--$r\r\nContent-Type: {$im['mime']}; name=\"bild$i.$ext\"\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <{$im['cid']}>\r\nContent-Disposition: inline; filename=\"bild$i.$ext\"\r\n\r\n" . chunk_split(base64_encode($im['data'])) . "\r\n";
+            }
+            $htmlPart = $rel . "--$r--\r\n";
+        }
+        $body = "--$b\r\nContent-Type: multipart/alternative; boundary=\"$a\"\r\n\r\n--$a\r\n$plain\r\n--$a\r\n" . $htmlPart . "\r\n--$a--\r\n";
     } else {
         $body = "--$b\r\n$plain\r\n";
     }

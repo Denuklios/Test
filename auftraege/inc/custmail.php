@@ -182,7 +182,7 @@ function wf_cm_ctx(PDO $db, int $orderId): ?array
 /**
  * HTML-Fassung: Absätze, eine Zeile nur mit Link wird zum Knopf (Beschriftung je nach Ziel), Links im Text sind klickbar.
  */
-function wf_cm_html(string $text, array $B, string $track): string
+function wf_cm_html(string $text, array $B, string $track, string $extra = ''): string
 {
     $e = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
     $label = function (string $u) use ($B, $track): string {
@@ -218,10 +218,10 @@ function wf_cm_html(string $text, array $B, string $track): string
     }
     return '<!doctype html><html><body style="margin:0;padding:0;background:#f1eef7"><div style="max-width:560px;margin:0 auto;padding:24px 16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1f1a2b">'
         . '<div style="font-family:Georgia,serif;letter-spacing:4px;font-weight:bold;margin-bottom:18px">WUNSCH-<span style="color:#9333EA">FABRIK</span></div>'
-        . '<div style="background:#ffffff;border:1px solid #e3dbf0;border-radius:14px;padding:22px">' . $out . '</div></div></body></html>';
+        . '<div style="background:#ffffff;border:1px solid #e3dbf0;border-radius:14px;padding:22px">' . $out . $extra . '</div></div></body></html>';
 }
 
-function wf_cm_send(PDO $db, array $x, string $subject, string $body, string $what): bool
+function wf_cm_send(PDO $db, array $x, string $subject, string $body, string $what, ?array $sig = null): bool
 {
     $s = wf_mail_settings();
     if (!wf_email_ok($s['from'])) {
@@ -233,11 +233,13 @@ function wf_cm_send(PDO $db, array $x, string $subject, string $body, string $wh
         return false;
     }
     $text = strtr($x['T']['hello'], $x['vars']) . "\n\n" . $body . "\n\n" . strtr($x['T']['regards'], $x['vars']);
+    // Unterschrift eines KI-Mitarbeiters (Text für die Textfassung, HTML mit Bild für die HTML-Fassung)
+    $sigText = $sig ? "\n\n" . (string)($sig['text'] ?? '') : '';
     // Hinweis auf den Newsletter (nur wenn noch nicht angemeldet): Anmeldung bleibt freiwillig mit Bestätigungsmail
     if (($nl = wf_nl_join_url($db, (string)$x['o']['c_email'], $x['lang'], (string)$x['o']['c_name'])) !== null) {
         $text .= "\n\n— " . $x['T']['nl_line'] . ' ' . $nl;
     }
-    $ok = wf_mail($x['o']['c_email'], $s['from'], strtr($subject, $x['vars']), $text, [], $s['name'], wf_cm_html($text, $x['T']['buttons'], $x['track']));
+    $ok = wf_mail($x['o']['c_email'], $s['from'], strtr($subject, $x['vars']), $text . $sigText, [], $s['name'], wf_cm_html($text, $x['T']['buttons'], $x['track'], (string)($sig['html'] ?? '')));
     // Verlauf: gesendet (an wen) oder fehlgeschlagen (mit Grund)
     $db->prepare('INSERT INTO status_log (order_id, user_name, what) VALUES (?,?,?)')->execute([(int)$x['o']['id'], 'System',
         $ok ? 'mail:' . $what . '|' . $x['o']['c_email'] : 'mailfail:' . $what . '|' . mb_substr((string)($GLOBALS['wf_mail_err'] ?? ''), 0, 200)]);
@@ -245,7 +247,8 @@ function wf_cm_send(PDO $db, array $x, string $subject, string $body, string $wh
 }
 
 /** Angebot zum Unterschreiben per Mail (Link mit Token, das nur jetzt im Klartext existiert). */
-function wf_cm_offer(PDO $db, int $orderId, string $signUrl): bool
+/** $sig: optionale Unterschrift ['text' => …, 'html' => …] (z. B. Kalle aus dem KI-Büro). */
+function wf_cm_offer(PDO $db, int $orderId, string $signUrl, ?array $sig = null): bool
 {
     $x = wf_cm_ctx($db, $orderId);
     if (!$x) {
@@ -255,7 +258,10 @@ function wf_cm_offer(PDO $db, int $orderId, string $signUrl): bool
     if (wf_mail_settings()['followup'] && !$x['o']['no_followup']) {
         $body .= "\n\n" . strtr($x['T']['offer_note'], $x['vars']);
     }
-    return wf_cm_send($db, $x, $x['T']['offer_subj'], $body, 'offer');
+    if (is_callable($sig['make'] ?? null)) {
+        $sig = ($sig['make'])($x['lang']);
+    }
+    return wf_cm_send($db, $x, $x['T']['offer_subj'], $body, 'offer', $sig);
 }
 
 /** Nach der Unterschrift: Dank für die Freigabe + Verfolgungslink + Link zur unterschriebenen Bestätigung. */
