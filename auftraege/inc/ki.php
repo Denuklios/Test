@@ -770,6 +770,7 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
         . "Tassen, Gläser, Flaschen, Holz, Metall, Acryl, Foto- und Werbeartikel sind INKLUSIVE Standard-Veredelung (Druck bzw. Gravur, 1 Motiv) – dafür KEINE zusätzliche Druck-/Gravurposition. "
         . "Wähle pro Veredelung nur die eine passende Größe (z. B. Stick klein bis 8 cm für ein Brustlogo), nie mehrere Stick- oder Druckarten für dasselbe Teil. Nur Positionen, die der Kunde wirklich braucht – nichts dazuerfinden.\n"
         . "Hat der Kunde nur ein JPG/PNG/Foto als Logo: für Stick einmal Punchen/Digitalisieren aufnehmen. Für DTF-Druck, Sublimation und Tassen-/Fotodruck reicht das JPG/PNG – dafür KEIN Vektorisieren. Vektorisieren nur bei Plot (Flex/Flock), Siebdruck oder Lasergravur. Größen/Farben gehören in note der jeweiligen Position.\n"
+        . "Die Umrechnung der Listenpreise auf Preise inkl. Moms macht das Programm selbst – erwähne Moms/netto nicht in open_questions.\n"
         . "Nimm IMMER alle Produkte auf, die der Kunde haben möchte – jedes gewünschte Produkt mit eigener Position (plus Veredelung).\n"
         . "Gibt es schon einen Vorgang mit Angebot, ist das eine Antwort oder Änderung des Kunden: gib das VOLLSTÄNDIGE, aktualisierte Angebot zurück. "
         . "Alle bisherigen Positionen bleiben drin, außer der Kunde will sie ausdrücklich nicht mehr (dann in removed nennen). Übernimm neue Angaben (Mengen, Größen, Farben, Motiv) in die passenden Positionen.";
