@@ -33,6 +33,24 @@ if (isset($_GET['id']) && wf_user()) {
     $st = $db->prepare("SELECT * FROM order_confirmations WHERE token_hash = ? AND revoked_at IS NULL AND (signed_at IS NOT NULL OR expires_at > datetime('now'))");
     $st->execute([hash('sha256', $token)]);
     $c = $st->fetch();
+    $st->closeCursor();
+    if (!$c) {
+        // Link aus einer älteren Angebotsmail (inzwischen durch eine neuere Version ersetzt): zur aktuellen Version weiterleiten
+        $old = $db->prepare('SELECT order_id FROM order_confirmations WHERE token_hash = ? AND revoked_at IS NOT NULL');
+        $old->execute([hash('sha256', $token)]);
+        $oid = $old->fetchColumn();
+        $old->closeCursor();
+        if ($oid) {
+            $nw = $db->prepare("SELECT token FROM order_confirmations WHERE order_id = ? AND revoked_at IS NULL AND token IS NOT NULL AND token <> '' AND (signed_at IS NOT NULL OR expires_at > datetime('now')) ORDER BY id DESC LIMIT 1");
+            $nw->execute([(int)$oid]);
+            $newTok = (string)$nw->fetchColumn();
+            $nw->closeCursor();
+            if (preg_match('/^[0-9a-f]{48}$/', $newTok) && $newTok !== $token) {
+                header('Location: bestaetigung.php?t=' . $newTok, true, 302);
+                exit;
+            }
+        }
+    }
 }
 if (!$c && !$limited && !isset($_GET['id'])) {
     $db->prepare('INSERT INTO rate_limit (ip, at) VALUES (?, ?)')->execute([$ip, time()]);

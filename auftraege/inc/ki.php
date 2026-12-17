@@ -1086,8 +1086,8 @@ function wf_ki_send_offer(PDO $db, array $item, array $user): array
         $desc = trim((string)($d['note_customer'] ?? ''));
         $uid = !empty($user['id']) ? (int)$user['id'] : null;
         if ($o) {
-            $db->prepare("UPDATE orders SET items = ?, qty = ?, price = ?, title = CASE WHEN title = '' THEN ? ELSE title END, description = CASE WHEN description = '' THEN ? ELSE description END, updated_at = datetime('now') WHERE id = ?")
-                ->execute([json_encode($items, JSON_UNESCAPED_UNICODE), $qty, $total, $d['title'], $desc, $oid]);
+            $db->prepare("UPDATE orders SET items = ?, qty = ?, price = ?, title = CASE WHEN ? <> '' THEN ? ELSE title END, description = CASE WHEN description = '' THEN ? ELSE description END, updated_at = datetime('now') WHERE id = ?")
+                ->execute([json_encode($items, JSON_UNESCAPED_UNICODE), $qty, $total, mb_substr((string)($d['title'] ?? ''), 0, 200), mb_substr((string)($d['title'] ?? ''), 0, 200), $desc, $oid]);   // neue Version = neuer Titel, damit die Mails unterscheidbar sind
         } else {
             $nr = wf_next_order_nr($db);
             $db->prepare("INSERT INTO orders (nr, customer_id, title, description, qty, price, deposit, currency, pay_status, status, worker_id, notes, items, created_by) VALUES (?,?,?,?,?,?,0,'DKK','open','inquiry',1,?,?,?)")
