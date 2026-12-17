@@ -290,7 +290,10 @@ function wf_ki_err_text(string $code): string
         'ai_busy' => 'Claude ist gerade überlastet, nächster Versuch beim nächsten Durchlauf',
         'ai_unreachable' => 'Claude nicht erreichbar (Internet des Servers?)',
         'ki_limit' => 'Tageslimit für KI-Aufrufe erreicht',
-    ][$base] ?? 'KI-Fehler';
+    ][$base] ?? (str_contains($code, 'database is locked') || str_contains($code, 'General error: 5') ? 'Datenbank war kurz belegt, nächster Durchlauf macht weiter' : 'KI-Fehler');
+    if (str_starts_with($text, 'Datenbank')) {
+        return $text;
+    }
     return $text . (str_contains($code, ':') ? ' (' . trim(explode(':', $code, 2)[1]) . ')' : '');
 }
 
@@ -342,6 +345,7 @@ function wf_ki_item(PDO $db, int $id): ?array
     $q = $db->prepare('SELECT * FROM ki_items WHERE id = ?');
     $q->execute([$id]);
     $r = $q->fetch();
+    $q->closeCursor();
     if (!$r) {
         return null;
     }
@@ -519,7 +523,9 @@ function wf_ki_send_mail(PDO $db, array $item, array $user): void
     if (!empty($d['reply_id'])) {
         $o = $db->prepare('SELECT message_id, refs, customer_id, order_id FROM mail_msgs WHERE id = ?');
         $o->execute([(int)$d['reply_id']]);
-        if ($orig = $o->fetch()) {
+        $orig = $o->fetch();
+        $o->closeCursor();   // keine Lesesperre über den (langsamen) Versand hinweg halten
+        if ($orig) {
             $irt = (string)$orig['message_id'];
             $refs = array_values(array_filter(array_merge(preg_split('/\s+/', (string)$orig['refs']) ?: [], [$irt])));
         }
@@ -547,10 +553,19 @@ function wf_ki_send_mail(PDO $db, array $item, array $user): void
             // Kopie in „Gesendet“ ist nur Komfort
         }
     }
-    $mid = wf_mail_store($db, $raw, 'sent', null, true, false, (string)$user['name']);
-    if ($mid && $orig) {
-        $db->prepare('UPDATE mail_msgs SET customer_id = COALESCE(customer_id, ?), order_id = COALESCE(order_id, ?) WHERE id = ?')->execute([$orig['customer_id'], $orig['order_id'], $mid]);
+    // Die Mail ist raus: Fehler beim Ablegen der Kopie dürfen nicht als „nicht gesendet“ gelten (sonst doppelter Versand)
+    for ($try = 0; $try < 3; $try++) {
+        try {
+            $mid = wf_mail_store($db, $raw, 'sent', null, true, false, (string)$user['name']);
+            if ($mid && $orig) {
+                $db->prepare('UPDATE mail_msgs SET customer_id = COALESCE(customer_id, ?), order_id = COALESCE(order_id, ?) WHERE id = ?')->execute([$orig['customer_id'], $orig['order_id'], $mid]);
+            }
+            return;
+        } catch (PDOException $e) {
+            usleep(700000);
+        }
     }
+    wf_ki_log($db, 'mail', 'Mail an ' . $d['to'] . ' gesendet, Kopie wird beim nächsten Postfach-Abgleich übernommen');
 }
 
 // ---------- Angebots-Mitarbeiter ----------
@@ -616,9 +631,13 @@ function wf_ki_offer_open(PDO $db, string $email, string $subject): ?array
     if ($byMail['status'] === 'done' && $byMail['order_id']) {
         $o = $db->prepare("SELECT status FROM orders WHERE id = ? AND deleted_at IS NULL");
         $o->execute([(int)$byMail['order_id']]);
+        $ost = $o->fetchColumn();
+        $o->closeCursor();
         $signed = $db->prepare('SELECT 1 FROM order_confirmations WHERE order_id = ? AND signed_at IS NOT NULL LIMIT 1');
         $signed->execute([(int)$byMail['order_id']]);
-        if ($o->fetchColumn() !== 'inquiry' || $signed->fetchColumn()) {
+        $isSigned = $signed->fetchColumn();
+        $signed->closeCursor();
+        if ($ost !== 'inquiry' || $isSigned) {
             return null;   // schon bestätigt oder in Arbeit: neue Anfrage = neuer Vorgang
         }
     }
@@ -990,6 +1009,9 @@ function wf_ki_try_send(PDO $db, int $id, array $user): array
         return ['ok' => true] + $extra;
     } catch (Throwable $e) {
         $msg = $e instanceof RuntimeException ? $e->getMessage() : 'Programmfehler: ' . $e->getMessage();
+        if ($e instanceof PDOException && str_contains($msg, 'General error: 5')) {
+            $msg = 'Datenbank war gerade belegt (KI arbeitete parallel) – bitte gleich noch einmal versuchen';
+        }
         // Auftrag wurde schon angelegt (nur die Mail fehlte): merken, damit beim nächsten Versuch kein zweiter entsteht
         if (preg_match('/^Auftrag (\S+) ist angelegt/', $msg, $mm)) {
             $q = $db->prepare('SELECT id FROM orders WHERE nr = ?');
