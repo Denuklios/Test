@@ -296,7 +296,7 @@ function wf_ki_diag(PDO $db): array
         foreach (['social', 'ideas', 'newsletter'] as $a) {
             $out['plan'][$a] = ['settings' => $s['areas'][$a], 'last_day' => wf_ki_meta($db, 'ki_day_' . $a), 'due' => wf_ki_area_due($db, $s, $a)];
         }
-        $out['ideas_items'] = $db->query("SELECT id, status, created_at, title FROM ki_items WHERE area = 'ideas' ORDER BY id DESC LIMIT 10")->fetchAll();
+        $out['ideas_items'] = $db->query("SELECT id, status, created_at, decided_at, decided_by, title FROM ki_items WHERE area = 'ideas' ORDER BY id DESC LIMIT 10")->fetchAll();
         $out['log'] = $db->query("SELECT area, text, at FROM ki_log WHERE area IN ('social','ideas','newsletter') ORDER BY id DESC LIMIT 25")->fetchAll();
     }
     if ($key !== '' && empty($_GET['quick'])) {
