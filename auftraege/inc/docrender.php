@@ -146,7 +146,15 @@ table.items{width:100%;border-collapse:separate;border-spacing:0;margin-top:6mm}
 .foot{margin-top:auto;background:var(--ink);color:#bfb6cf;font-size:7.4pt;text-align:center;padding:4mm 16mm;letter-spacing:.04em}
 .foot b{color:#fff;letter-spacing:.2em}
 .wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-size:46pt;font-weight:700;color:rgba(248,113,113,.18);transform:rotate(-24deg);text-align:center;z-index:3}
-@media print{body{background:#fff}.bar{display:none}.page{margin:0;box-shadow:none;width:210mm;min-height:297mm}}
+/* Fließ-Hülle: am Bildschirm unsichtbar; beim Drucken oberer/unterer Rand auf jeder Seite, Fußleiste unten auf jeder Seite */
+.flow,.flow>tbody,.flow>tbody>tr,.flow-c{display:contents}
+.flow>thead,.flow>tfoot{display:none}
+@media print{body{background:#fff}.bar{display:none}.page{margin:0;box-shadow:none;width:210mm;min-height:0;overflow:visible;display:block}
+.body{padding-top:0}
+.flow{display:table;width:100%;border-collapse:collapse}.flow>thead{display:table-header-group}.flow>tfoot{display:table-footer-group}.flow>tbody{display:table-row-group}.flow>tbody>tr{display:table-row}
+.flow-c{display:table-cell;vertical-align:top;padding:0}.flow-sp{height:12mm;padding:0}.flow-spf{height:16mm}
+.foot{position:fixed;left:0;right:0;bottom:0}
+.items tr,.after,.pay,.thanks,.note,.legal{break-inside:avoid}}
 @media screen and (max-width:820px){.page{width:auto;min-height:0;margin:0}.hero{flex-direction:column;padding:8mm 6mm}.seller{text-align:left;align-self:flex-start}.body{padding:6mm}.top2,.after,.pay{grid-template-columns:1fr}.foot{padding:4mm 6mm}}
 
 /* Handy: Positionen als Karten statt breiter Tabelle (Druck/PDF unverändert) */
@@ -185,7 +193,7 @@ table.items{width:100%;border-collapse:separate;border-spacing:0;margin-top:6mm}
       <?= $e(implode(' · ', array_filter([$S['phone'] ?? '', $S['email'] ?? '']))) ?><?php if (!empty($S['web'])): ?><br><?= $e($S['web']) ?><?php endif; ?>
     </div>
   </header>
-  <div class="body">
+  <div class="body"><table class="flow"><thead><tr><td class="flow-sp"></td></tr></thead><tfoot><tr><td class="flow-sp flow-spf"></td></tr></tfoot><tbody><tr><td class="flow-c">
   <?php if ($orig): ?><div class="ref"><?= $e($tr('refers', ['{n}' => $orig['number'], '{d}' => wf_doc_date($orig['issue_date'], $lang)])) ?></div><?php endif; ?>
   <div class="top2">
     <div><div class="lbl"><?= $e($T['to'] ?? '') ?></div><div class="cust"><?php
@@ -261,7 +269,7 @@ table.items{width:100%;border-collapse:separate;border-spacing:0;margin-top:6mm}
   </div>
   <div class="thanks"><?= $e($T['thanks']) ?></div>
   <?php endif; ?>
-  </div>
+  </td></tr></tbody></table></div>
   <footer class="foot"><b><?= $e(mb_strtoupper((string)($S['name'] ?? ''))) ?></b> &nbsp;·&nbsp; <?= $e(implode(' · ', array_filter([trim(($S['street'] ?? '') . ', ' . ($S['zip'] ?? '') . ' ' . ($S['city'] ?? ''), ', '), 'CVR ' . ($S['cvr'] ?? ''), $S['email'] ?? '', $S['web'] ?? '']))) ?></footer>
 </div>
 </body>

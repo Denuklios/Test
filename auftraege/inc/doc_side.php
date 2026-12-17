@@ -62,7 +62,15 @@ table.items{width:100%;border-collapse:collapse;margin-top:11mm}
 .thanks small{display:block;font-family:Outfit,Arial,sans-serif;font-size:8pt;letter-spacing:.2em;text-transform:uppercase;color:var(--p1);margin-top:2mm}
 .sig{text-align:right;font-size:8.4pt;color:var(--muted)}.sig b{display:block;color:var(--ink);font-size:10.5pt}
 .wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-size:46pt;font-weight:700;color:rgba(248,113,113,.18);transform:rotate(-24deg);z-index:3}
-@media print{body{background:#fff}.bar{display:none}.page{margin:0;box-shadow:none}}
+/* Fließ-Hülle: am Bildschirm unsichtbar; beim Drucken wiederholen thead/tfoot einen oberen/unteren Rand auf jeder Seite */
+.flow,.flow>tbody,.flow>tbody>tr,.flow-c{display:contents}
+.flow>thead,.flow>tfoot{display:none}
+@media print{body{background:#fff}.bar{display:none}.page{margin:0;box-shadow:none;overflow:visible;min-height:0}
+.page::after{content:"";position:fixed;left:0;top:0;bottom:0;width:64mm;background:var(--side);z-index:-1}
+.main{display:block;padding:0 13mm 0 11mm}
+.flow{display:table;width:100%;border-collapse:collapse;min-height:297mm}.flow>thead{display:table-header-group}.flow>tfoot{display:table-footer-group}.flow>tbody{display:table-row-group}.flow>tbody>tr{display:table-row}
+.flow-c{display:table-cell;vertical-align:top;padding:0}.flow-sp{height:12mm;padding:0}
+.items tr,.sum,.terms li,.end,.note,.legal{break-inside:avoid}.end{margin-top:0}}
 @media screen and (max-width:820px){.page{width:auto;min-height:0;margin:0;grid-template-columns:1fr}.main{padding:7mm 6mm}.side{padding:8mm 6mm}}
 
 /* Handy: Positionen als Karten statt breiter Tabelle (Druck/PDF unverändert) */
@@ -133,7 +141,7 @@ table.items{width:100%;border-collapse:collapse;margin-top:11mm}
       <?php if (!empty($S['web'])): ?><?= $e($S['web']) ?><?php endif; ?>
     </div>
   </aside>
-  <main class="main">
+  <main class="main"><table class="flow"><thead><tr><td class="flow-sp"></td></tr></thead><tfoot><tr><td class="flow-sp"></td></tr></tfoot><tbody><tr><td class="flow-c">
     <h1><?= $e($docName) ?></h1>
     <div class="co"><?= $e($S['name'] ?? '') ?></div>
     <div class="rule"></div>
@@ -165,7 +173,7 @@ table.items{width:100%;border-collapse:collapse;margin-top:11mm}
       <div class="thanks"><?= $e($isOffer ? $T['offer_thanks'] : $T['thanks']) ?><small><?= $e($S['web'] ?? ($S['name'] ?? '')) ?></small></div>
       <?php if (!empty($S['owner'])): ?><div class="sig"><b><?= $e($S['owner']) ?></b><?= $e($S['name'] ?? '') ?></div><?php endif; ?>
     </div>
-  </main>
+  </td></tr></tbody></table></main>
 </div>
 </body>
 </html>
