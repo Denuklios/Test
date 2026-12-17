@@ -549,7 +549,7 @@ export function createAgentScene(container, opts = {}) {
   }
   const ACT = {
     phone: { dur: 6.5, hand: -1, obj: 'phone' }, call: { dur: 8, hand: -1, obj: 'phone' }, note: { dur: 6, hand: 1, obj: 'pen' },
-    stretch: { dur: 3.8 }, neck: { dur: 4.6 }, away: { dur: 13 },
+    stretch: { dur: 6.8 }, neck: { dur: 4.6 }, away: { dur: 13 },
   };
   const W8 = { mail: { call: 3, phone: 2, note: 2, stretch: 2, neck: 2, away: 1 }, social: { phone: 5, call: 1, note: 1, stretch: 2, neck: 1, away: 1 },
     ideas: { note: 5, phone: 1, call: 1, stretch: 2, neck: 2, away: 1 }, offers: { call: 3, note: 3, neck: 2, stretch: 1, phone: 1, away: 1 },
@@ -572,8 +572,12 @@ export function createAgentScene(container, opts = {}) {
   function holdPose(arm, c) {
     const D = ACT[act].dur;
     if (act === 'stretch') {
-      const S = shoulderW(arm), tip = S.clone().add(V(arm.side * 0.07, 0.47, 0.0));
-      return { tip, wrist: S.clone().add(V(arm.side * 0.064, 0.41, 0.0)), curl: 0.25, pole: V(arm.side, 0.1, 0.4) };
+      // Arme gestreckt nach oben, kurz halten, dann langsam seitlich im Bogen absenken
+      const D = ACT.stretch.dur, k = ss((c - 2.2) / (D - 3.0));
+      const th = 0.1 + k * 2.25;   // Winkel von senkrecht oben (0) bis schräg unten neben dem Körper
+      const dir = V(arm.side * Math.sin(th), Math.cos(th), 0.04);
+      const S = shoulderW(arm);
+      return { tip: S.clone().add(dir.clone().multiplyScalar(0.5)), wrist: S.clone().add(dir.clone().multiplyScalar(0.44)), curl: 0.15, pole: V(0, -0.1, 1) };
     }
     if (arm.side !== ACT[act].hand) {   // freie Hand: liegt ruhig, beim Notizen hält sie den Block
       if (act === 'note') { const tp = notePos.clone().add(V(-0.06, 0.008, 0.02)); return { tip: tp, wrist: tp.clone().add(V(-0.02, 0.03, 0.07)), curl: -0.2, pole: V(-0.9, -0.6, 0.55) }; }
@@ -640,7 +644,7 @@ export function createAgentScene(container, opts = {}) {
       case 'phone': return { tx: 0.06 * env, hx: 0.3 * env, hy: 0.15 * env, hz: 0 };
       case 'call': return { tx: -0.06 * env, hx: -0.05 * env, hy: -0.25 * env + 0.08 * Math.sin(c * 1.3) * env, hz: -0.12 * env };
       case 'note': return { tx: 0.08 * env, hx: 0.34 * env, hy: -0.18 * env, hz: 0 };
-      case 'stretch': return { tx: -0.2 * env, hx: -0.3 * env, hy: 0, hz: 0.04 * Math.sin(c * 2) * env };
+      case 'stretch': { const up = 1 - ss((c - 2.2) / (D - 3.0)); return { tx: (-0.08 - 0.14 * up) * env, hx: -0.28 * up * env, hy: 0, hz: 0 }; }
       case 'neck': { const k = Math.max(0, Math.min(1, (c - 0.6) / (D - 1.2))); return { tx: -0.04 * env, hx: -0.05 * env, hy: 0.15 * Math.sin(k * Math.PI * 2) * env, hz: 0.42 * Math.sin(k * Math.PI * 4) * env }; }
       case 'away': {
         const out = ss(c / 1.3), back = ss((D - c) / 1.3), gone = Math.min(out, back);
