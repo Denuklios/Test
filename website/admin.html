@@ -4145,7 +4145,9 @@ const KI_SCR = {
 };
 function kiEsc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function kiKr(n) { return (Math.round((+n || 0) * 100) / 100).toLocaleString('da-DK', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' kr'; }
-function kiTime(s) { return s ? String(s).slice(11, 16) : ''; }
+// Server speichert UTC → in deutscher/dänischer Ortszeit anzeigen
+function kiDate(s) { if (!s) return null; const d = new Date(String(s).replace(' ', 'T') + (/[zZ+]/.test(String(s).slice(19)) ? '' : 'Z')); return isNaN(d) ? null : d; }
+function kiTime(s) { const d = kiDate(s); return d ? d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : (s ? String(s).slice(11, 16) : ''); }
 const KI_LOG_NAME = { mail: 'Postfach', social: 'TikTok &amp; Instagram', ideas: 'Ideen', offers: 'Angebote', newsletter: 'Newsletter' };
 // 3D-Mitarbeiter (Three.js, website/ki3d/ki3d.js). Ohne WebGL bleibt die einfache Zeichnung stehen.
 let kiThreeOk = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
@@ -4310,7 +4312,7 @@ function kiRender() {
   if (kiOfficeLast !== officeHtml) { officeEl.innerHTML = officeHtml; kiOfficeLast = officeHtml; kiMount3d(); }
 
   document.getElementById('kiLog').innerHTML = KI.log.length ? KI.log.slice(0, 14).map(l => `<div><time>${kiTime(l.at)}</time><span><b>${KI_LOG_NAME[l.area] || 'KI-Büro'}:</b> ${kiEsc(l.text)}</span></div>`).join('') : '<div>Noch nichts passiert.</div>';
-  document.getElementById('kiLastRun').textContent = KI.last_run ? 'Letzter Durchlauf: ' + new Date(KI.last_run.replace(' ', 'T')).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : 'Noch kein Durchlauf.';
+  document.getElementById('kiLastRun').textContent = KI.last_run ? 'Letzter Durchlauf: ' + (kiDate(KI.last_run) || new Date()).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : 'Noch kein Durchlauf.';
 
   // Einstellungen
   const sel = document.getElementById('kiModel');

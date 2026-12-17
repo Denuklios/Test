@@ -271,7 +271,7 @@ function wf_ki_diag(PDO $db): array
         'error' => wf_ki_meta($db, 'ki_error'), 'model' => wf_ki_settings($db)['model'], 'has_mailbox' => wf_imap_cfg() !== null,
         'imap_host' => (string)(wf_imap_cfg()['host'] ?? ''), 'smtp_host' => (string)(wf_smtp_cfg()['host'] ?? ''), 'models' => [],
         'cron_last' => wf_ki_meta($db, 'cron_last'), 'cron_result' => wf_ki_meta($db, 'cron_result'), 'cron_denied' => wf_ki_meta($db, 'cron_denied'),
-        'ki_last' => wf_ki_meta($db, 'ki_last'), 'ki_sync' => ($t = (int)wf_ki_meta($db, 'ki_sync', '0')) ? date('Y-m-d H:i:s', $t) : null, 'now' => date('Y-m-d H:i:s')];
+        'ki_last' => wf_ki_meta($db, 'ki_last'), 'mail_drafts' => (int)$db->query("SELECT COUNT(*) FROM ki_items WHERE area = 'mail' AND kind = 'reply' AND status IN ('pending','error')")->fetchColumn(), 'ki_sync' => ($t = (int)wf_ki_meta($db, 'ki_sync', '0')) ? date('Y-m-d H:i:s', $t) : null, 'now' => date('Y-m-d H:i:s')];
     if ($key !== '' && empty($_GET['quick'])) {
         foreach (array_keys(WF_KI_MODELS) as $m) {
             [$c, , $msg] = wf_ki_ai_call($key, $m, 'Antworte nur mit OK.', 'Test', null, 5);
@@ -373,6 +373,14 @@ function wf_ki_mail_run(PDO $db, array $s, int $max, float $until): int
         AND NOT EXISTS (SELECT 1 FROM ki_items k WHERE k.mail_id = m.id) ORDER BY m.id LIMIT " . (int)($max * 3));
     $q->execute([$since]);
     $own = wf_ki_own_addrs();
+    // einmalig: früher still übersprungene Testmails von der eigenen Adresse noch einmal bearbeiten
+    if (wf_ki_meta($db, 'ki_own_fix') === null && $own) {
+        wf_ki_meta_set($db, 'ki_own_fix', '1');
+        $in = implode(',', array_fill(0, count($own), '?'));
+        $db->prepare("DELETE FROM ki_items WHERE kind = 'skip' AND summary = 'übersprungen (automatische Mail)' AND created_at >= datetime('now', '-3 days')
+            AND mail_id IN (SELECT id FROM mail_msgs WHERE lower(from_addr) IN ($in) AND NOT (lower(subject) LIKE 're:%' OR lower(subject) LIKE 'aw:%' OR lower(subject) LIKE 'sv:%'))")->execute(array_values($own));
+        $q->execute([$since]);
+    }
     $prods = null;
     $done = 0;
     foreach ($q->fetchAll() as $m) {
@@ -380,10 +388,14 @@ function wf_ki_mail_run(PDO $db, array $s, int $max, float $until): int
             break;
         }
         $from = mb_strtolower((string)$m['from_addr']);
-        // eigene Mails, Absender ohne Antwortmöglichkeit und vom Filter aussortierte Mails überspringen (merken, damit sie nicht wiederkommen)
-        if (in_array($from, $own, true) || preg_match('/(no-?reply|mailer-daemon|postmaster|notifications?@|newsletter@)/i', $from)) {
+        // Mails von der eigenen Adresse (z. B. Testmails) bekommen einen Entwurf, werden aber nie automatisch beantwortet –
+        // eigene Antworten (Re:/AW:/SV:) werden übersprungen, damit keine Schleife entsteht.
+        $isOwn = in_array($from, $own, true);
+        $ownReply = $isOwn && preg_match('/^\s*(re|aw|sv|vs|fw|fwd|wg)\s*:/i', (string)$m['subject']);
+        if ($ownReply || preg_match('/(no-?reply|mailer-daemon|postmaster|notifications?@|newsletter@)/i', $from)) {
             wf_ki_add($db, 'mail', 'skip', (string)$m['subject'], 'übersprungen (automatische Mail)', [], '', (int)$m['id']);
             $db->prepare("UPDATE ki_items SET status = 'discarded', decided_by = 'KI' WHERE mail_id = ? AND kind = 'skip'")->execute([(int)$m['id']]);
+            wf_ki_log($db, 'mail', ($ownReply ? 'Eigene Antwort' : 'Automatische Mail') . ' von ' . $from . ' übersprungen');
             continue;
         }
         $prods ??= wf_ki_products($db);
@@ -419,7 +431,7 @@ function wf_ki_mail_run(PDO $db, array $s, int $max, float $until): int
         if ($s['areas']['mail']['on']) {
             $iid = wf_ki_add($db, 'mail', 'reply', 'Antwort an ' . $who . ' – „' . mb_substr((string)$m['subject'], 0, 80) . '“', $r['summary_de'], $data, '', (int)$m['id'], $m['order_id'] ? (int)$m['order_id'] : null);
             wf_ki_log($db, 'mail', "Mail von $who gelesen, Antwort-Entwurf geschrieben" . ($wantOffer ? ' → Anfrage an Angebote weitergegeben' : ''));
-            if ($s['areas']['mail']['auto']) {
+            if ($s['areas']['mail']['auto'] && !$isOwn) {
                 wf_ki_try_send($db, $iid, ['id' => 0, 'name' => 'KI (automatisch)']);
             }
         }
