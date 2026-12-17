@@ -304,6 +304,18 @@ function wf_ki_context(PDO $db): string
         . 'Webseite: ' . ($co['web'] ?? 'wunsch-fabrik.dk') . '. Heute ist ' . date('Y-m-d') . '. Preise in DKK inkl. 25 % Moms, wenn nicht anders gesagt.';
 }
 
+/** Schreibstil für alle Mails: persönlich, per du, Fließtext. */
+function wf_ki_tone(): string
+{
+    return "Schreibstil: persönlich, herzlich und locker – so, wie der Inhaber selbst einem netten Kunden schreiben würde. "
+        . "Immer duzen (Deutsch: du/dich/dir/dein, Dänisch: du/dig/din, Englisch: lockerer Ton). Sprich die Person mit Vornamen an, wenn er bekannt ist "
+        . "(z. B. „Hallo Mette,“ / „Hej Mette,“ / „Hi Mette,“), sonst „Hallo,“ / „Hej,“ / „Hi,“. "
+        . "Schreibe Fließtext in 2–4 kurzen Absätzen. KEINE Aufzählungen, keine nummerierten Listen, keine Spiegelstriche, keine Überschriften, kein Fettdruck. "
+        . "Baue Rückfragen natürlich in Sätze ein (höchstens zwei, drei). Keine steifen Floskeln wie „Vielen Dank für Ihre Anfrage“ oder „Wir freuen uns, Ihnen mitteilen zu können“ – "
+        . "lieber z. B. „Schön, dass du dich meldest!“. Höchstens ein Smiley, wenn es passt. "
+        . "Beende die Mail mit einer lockeren Grußzeile in der Sprache der Mail (z. B. „Liebe Grüße“, „Kærlig hilsen“, „Best wishes“) – ohne Namen und ohne Signatur, die kommt automatisch.";
+}
+
 /** Kurze Produktliste für die KI: id|Name|Artikelnr.|Einheit|Preis (kr., 0 = kein Preis) */
 function wf_ki_products(PDO $db, int $limit = 300): array
 {
@@ -349,7 +361,7 @@ function wf_ki_mail_schema(): array
             'summary_de' => ['type' => 'string', 'description' => 'Ein Satz auf Deutsch: worum geht es'],
             'reply_needed' => ['type' => 'boolean', 'description' => 'false bei Newsletter, Werbung, Spam, automatischen Meldungen, Rechnungen von Lieferanten'],
             'reply_subject' => ['type' => 'string'],
-            'reply_text' => ['type' => 'string', 'description' => 'Antwort in der Sprache der Mail, ohne Grußformel/Signatur am Ende (die kommt automatisch). Absätze mit Leerzeile.'],
+            'reply_text' => ['type' => 'string', 'description' => 'Antwort in der Sprache der Mail, per du, als Fließtext ohne Listen. Am Ende nur eine lockere Grußzeile ohne Namen (Signatur kommt automatisch). Absätze mit Leerzeile.'],
             'offer_wanted' => ['type' => 'boolean', 'description' => 'true, wenn der Kunde Produkte/Veredelung mit Menge oder Preis anfragt'],
             'offer_request' => ['type' => 'string', 'description' => 'Was genau angefragt wird (Produkte, Mengen, Motiv, Termin), sonst leer'],
         ]];
@@ -403,7 +415,7 @@ function wf_ki_mail_run(PDO $db, array $s, int $max, float $until): int
         $body = mb_substr(wf_mail_own_text($body), 0, 6000);
         $sys = "Du bist der Postfach-Mitarbeiter im KI-Büro. " . wf_ki_context($db) . "\n"
             . "Du liest eingehende Mails und schreibst Antwort-Entwürfe, die der Inhaber vor dem Senden prüft.\n"
-            . "Regeln: Antworte freundlich, kurz und konkret in der Sprache der Mail (Dänisch, Deutsch oder Englisch). Duzen auf Dänisch ist normal.\n"
+            . "Antworte kurz und konkret in der Sprache der Mail (Dänisch, Deutsch oder Englisch).\n" . wf_ki_tone() . "\n"
             . "Erfinde keine Preise, Liefertermine oder Zusagen, die nicht in der Produktliste stehen; frage stattdessen nach (Menge, Motiv/Logo, Größen, Wunschtermin).\n"
             . "Wenn eine Anfrage nach einem Angebot aussieht, schreibe, dass ein Angebot folgt, und frage nur nach wirklich fehlenden Angaben.";
         $prompt = "Produktliste (id|Name|Artikelnr.|Einheit|Preis kr.):\n" . wf_ki_products_text($prods) . "\n\n---\nMail von: " . $m['from_name'] . ' <' . $m['from_addr'] . ">\nBetreff: " . $m['subject'] . "\nDatum: " . $m['sent_at'] . "\n\n" . $body;
@@ -453,10 +465,10 @@ function wf_ki_compose(PDO $db, string $to, string $topic, string $lang): int
         throw new RuntimeException('mail_bad_addr');
     }
     $schema = ['type' => 'object', 'additionalProperties' => false, 'required' => ['subject', 'text', 'summary_de'], 'properties' => [
-        'subject' => ['type' => 'string'], 'text' => ['type' => 'string', 'description' => 'Mailtext ohne Grußformel/Signatur am Ende. Absätze mit Leerzeile.'],
+        'subject' => ['type' => 'string'], 'text' => ['type' => 'string', 'description' => 'Mailtext per du, Fließtext ohne Listen, am Ende nur eine lockere Grußzeile ohne Namen (Signatur kommt automatisch). Absätze mit Leerzeile.'],
         'summary_de' => ['type' => 'string', 'description' => 'Ein Satz auf Deutsch, was die Mail sagt']]];
     $langName = ['da' => 'Dänisch', 'de' => 'Deutsch', 'en' => 'Englisch'][$lang] ?? 'Dänisch';
-    $r = wf_ki_ai($db, 'Du bist der Postfach-Mitarbeiter im KI-Büro. ' . wf_ki_context($db) . "\nDu schreibst Mails im Namen der Firma: freundlich, kurz, klar. Erfinde keine Preise oder Zusagen.",
+    $r = wf_ki_ai($db, 'Du bist der Postfach-Mitarbeiter im KI-Büro. ' . wf_ki_context($db) . "\nDu schreibst Mails im Namen der Firma: kurz und klar. Erfinde keine Preise oder Zusagen.\n" . wf_ki_tone(),
         "Schreibe eine Mail auf $langName an $to.\nWorum es geht: $topic", $schema, 3000);
     $id = wf_ki_add($db, 'mail', 'compose', 'Neue Mail an ' . $to . ' – „' . mb_substr((string)$r['subject'], 0, 80) . '“', (string)$r['summary_de'],
         ['to' => $to, 'to_name' => '', 'subject' => (string)$r['subject'], 'text' => (string)$r['text'], 'lang' => $lang, 'reply_id' => 0, 'topic' => $topic]);
@@ -497,7 +509,10 @@ function wf_ki_send_mail(PDO $db, array $item, array $user): void
         }
     }
     $sigUser = $user['id'] ? $user : (wf_db()->query('SELECT id, name FROM users WHERE active = 1 ORDER BY id LIMIT 1')->fetch() ?: ['id' => 0, 'name' => '']);
-    $html = wf_ki_text_html((string)$d['text']) . wf_mail_signature($db, $sigUser)['html'];
+    // Die Grußzeile schreibt die KI selbst (locker, in der Sprache der Mail) – in der Signatur darum keine zweite Grußformel
+    $sig = (string)wf_mail_signature($db, $sigUser)['html'];
+    $sig = preg_replace('~^(\s*<p>)?\s*(Mit freundlichen Grüßen|Viele Grüße|Liebe Grüße|Beste Grüße|Venlig hilsen|Mange hilsner|Kærlig hilsen|Kind regards|Best regards)\s*,?\s*(<br\s*/?>|\n)~iu', '$1', $sig, 1);
+    $html = wf_ki_text_html((string)$d['text']) . $sig;
     $to = [['addr' => (string)$d['to'], 'name' => (string)($d['to_name'] ?? '')]];
     [$raw] = wf_mail_build($from, $to, [], (string)$d['subject'], $html, [], $irt, $refs);
     $GLOBALS['wf_mail_err'] = '';
