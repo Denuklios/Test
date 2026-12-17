@@ -246,7 +246,7 @@ function wf_ki_diag(PDO $db): array
         'error' => wf_ki_meta($db, 'ki_error'), 'model' => wf_ki_settings($db)['model'], 'has_mailbox' => wf_imap_cfg() !== null,
         'imap_host' => (string)(wf_imap_cfg()['host'] ?? ''), 'smtp_host' => (string)(wf_smtp_cfg()['host'] ?? ''), 'models' => [],
         'cron_last' => wf_ki_meta($db, 'cron_last'), 'cron_result' => wf_ki_meta($db, 'cron_result'), 'cron_denied' => wf_ki_meta($db, 'cron_denied'),
-        'ki_sync' => ($t = (int)wf_ki_meta($db, 'ki_sync', '0')) ? date('Y-m-d H:i:s', $t) : null, 'now' => date('Y-m-d H:i:s')];
+        'ki_last' => wf_ki_meta($db, 'ki_last'), 'ki_sync' => ($t = (int)wf_ki_meta($db, 'ki_sync', '0')) ? date('Y-m-d H:i:s', $t) : null, 'now' => date('Y-m-d H:i:s')];
     if ($key !== '' && empty($_GET['quick'])) {
         foreach (array_keys(WF_KI_MODELS) as $m) {
             [$c, , $msg] = wf_ki_ai_call($key, $m, 'Antworte nur mit OK.', 'Test', null, 5);
