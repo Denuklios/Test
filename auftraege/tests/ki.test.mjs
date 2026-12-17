@@ -182,6 +182,14 @@ try {
     assert.ok(names.includes('Einrichtung')); assert.equal(o.status, 'pending'); assert.ok(o.order_id, 'derselbe Auftrag');
     assert.match(o.data.request, /Nachtrag/); assert.match(o.data.open_questions, /übernommen/);
   });
+  await ok('Antwort neu schreiben lassen: alter Entwurf weg, neuer Entwurf zur selben Mail', async () => {
+    const it = (await ki('state')).j.items.find((i) => i.area === 'mail' && i.kind === 'reply' && i.status === 'pending');
+    assert.ok(it, 'offener Entwurf');
+    const r = await ki('redo', { id: it.id }); assert.equal(r.j.ok, true, JSON.stringify(r.j)); assert.notEqual(r.j.id, it.id);
+    const s = (await ki('state')).j;
+    assert.ok(!s.items.some((i) => i.id === it.id)); assert.equal(s.items.filter((i) => i.area === 'mail' && i.mail_id === it.mail_id).length, 1);
+    assert.equal(s.items.filter((i) => i.area === 'offers' && i.data.email === 'mette@kunde.dk').length, 1, 'weiterhin ein Angebot');
+  });
   await ok('Mail schreiben lassen', async () => {
     assert.equal((await ki('compose', { to: 'kaputt', topic: 'x', lang: 'da' })).j.error, 'compose_failed');
     const r = await ki('compose', { to: 'lars@kunde.dk', topic: 'Vektordatei anfragen', lang: 'da' }); assert.equal(r.j.ok, true);

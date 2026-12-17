@@ -113,6 +113,12 @@ switch ($a) {
         @set_time_limit(90);
         wf_json(wf_ki_try_send($db, (int)($in['id'] ?? 0), $user));
 
+    case 'redo':
+        ki_need_post();
+        session_write_close();
+        @set_time_limit(90);
+        wf_json(wf_ki_redo($db, (int)($in['id'] ?? 0)));
+
     case 'decide':
         ki_need_post();
         wf_json(wf_ki_decide($db, (int)($in['id'] ?? 0), (string)($in['status'] ?? ''), $user));

@@ -436,11 +436,11 @@ function wf_ki_mail_atts(PDO $db, int $id): string
 }
 
 /** Neue Mails (seit dem Einschalten) lesen. Rückgabe: Anzahl bearbeiteter Mails. */
-function wf_ki_mail_run(PDO $db, array $s, int $max, float $until): int
+function wf_ki_mail_run(PDO $db, array $s, int $max, float $until, ?int $only = null): int
 {
-    $since = wf_ki_meta($db, 'ki_since', date('Y-m-d H:i:s'));
-    $q = $db->prepare("SELECT m.* FROM mail_msgs m WHERE m.folder = 'in' AND m.archived = 0 AND m.created_at >= ?
-        AND NOT EXISTS (SELECT 1 FROM ki_items k WHERE k.mail_id = m.id) ORDER BY m.id LIMIT " . (int)($max * 3));
+    $since = $only ? '2000-01-01' : wf_ki_meta($db, 'ki_since', date('Y-m-d H:i:s'));
+    $q = $db->prepare("SELECT m.* FROM mail_msgs m WHERE m.folder = 'in' AND m.archived = 0 AND m.created_at >= ?" . ($only ? ' AND m.id = ' . (int)$only : '') . "
+        AND NOT EXISTS (SELECT 1 FROM ki_items k WHERE k.mail_id = m.id" . ($only ? " AND k.area = 'mail'" : '') . ") ORDER BY m.id LIMIT " . (int)($max * 3));
     $q->execute([$since]);
     $own = wf_ki_own_addrs();
     // einmalig: früher still übersprungene Testmails von der eigenen Adresse noch einmal bearbeiten
@@ -1085,6 +1085,29 @@ function wf_ki_try_send(PDO $db, int $id, array $user): array
         wf_ki_log($db, $it['area'], '⚠ ' . $msg);
         return ['ok' => false, 'error' => $msg];
     }
+}
+
+/** Antwort-Entwurf verwerfen und die Mail neu lesen lassen (mit Vorgang, bisherigen Mails und aktuellen Regeln). */
+function wf_ki_redo(PDO $db, int $id): array
+{
+    $it = wf_ki_item($db, $id);
+    if (!$it || $it['area'] !== 'mail' || $it['kind'] !== 'reply' || !in_array($it['status'], ['pending', 'error'], true) || !$it['mail_id']) {
+        return ['ok' => false, 'error' => 'Entwurf nicht mehr offen'];
+    }
+    $s = wf_ki_settings($db);
+    $db->prepare('DELETE FROM ki_items WHERE id = ?')->execute([$id]);
+    try {
+        $s['areas']['mail']['on'] = true;
+        $s['areas']['mail']['auto'] = false;   // neu geschrieben wird nur als Entwurf
+        wf_ki_mail_run($db, $s, 1, microtime(true) + 60, (int)$it['mail_id']);
+    } catch (RuntimeException $e) {
+        wf_ki_add($db, 'mail', 'reply', $it['title'], $it['summary'], $it['data'], '', (int)$it['mail_id'], $it['order_id'] ? (int)$it['order_id'] : null);
+        return ['ok' => false, 'error' => wf_ki_err_text($e->getMessage())];
+    }
+    $n = $db->prepare("SELECT id FROM ki_items WHERE area = 'mail' AND mail_id = ? ORDER BY id DESC LIMIT 1");
+    $n->execute([(int)$it['mail_id']]);
+    $new = (int)$n->fetchColumn();
+    return $new ? ['ok' => true, 'id' => $new] : ['ok' => false, 'error' => 'Neu schreiben hat nicht geklappt'];
 }
 
 function wf_ki_decide(PDO $db, int $id, string $status, array $user): array

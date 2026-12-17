@@ -844,8 +844,12 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
 .ki-item{border:1px solid var(--border);border-radius:14px;background:#fff;margin-bottom:.6rem}
 /* lange Links/Adressen ohne Leerzeichen dürfen die Karte nicht breiter als den Bildschirm machen */
 .ki-desk,.ki-group,.ki-item,.ki-item-top,.ki-txt,.ki-detail,.ki-bubble{min-width:0;max-width:100%}
-.ki-item,.ki-bubble,.ki-log{overflow-wrap:anywhere;word-break:break-word}
-.ki-detail table{display:block;max-width:100%;overflow-x:auto}
+.ki-item,.ki-bubble,.ki-log{overflow-wrap:break-word}
+.ki-item .ki-txt,.ki-bubble{overflow-wrap:anywhere}
+.ki-detail{overflow-x:auto}
+.ki-detail table td,.ki-detail table th{overflow-wrap:normal;word-break:normal}
+.ki-detail table td:first-child{min-width:9.5em}
+.ki-detail table td:not(:first-child),.ki-detail table th{white-space:nowrap}
 .ki-item.err{border-color:rgba(220,38,38,.4)}
 .ki-item-top{display:flex;gap:.8rem;align-items:flex-start;padding:.75rem;cursor:pointer}
 .ki-ico{font-size:1.25rem;width:38px;height:38px;border-radius:10px;background:var(--bg-card2);display:flex;align-items:center;justify-content:center;flex:none}
@@ -4369,7 +4373,7 @@ function kiItemHtml(i) {
   const acts = i.area === 'newsletter'
     ? `<button class="ok" onclick="event.stopPropagation();kiSend(${i.id},this)">📰 In Newsletter übernehmen</button>`
     : send
-    ? `<button class="ok" onclick="event.stopPropagation();kiSend(${i.id},this)">✅ ${i.status === 'error' ? 'Erneut senden' : 'Senden'}</button><button onclick="event.stopPropagation();kiEditDialog(${i.id})">✏️ Ändern</button>`
+    ? `<button class="ok" onclick="event.stopPropagation();kiSend(${i.id},this)">✅ ${i.status === 'error' ? 'Erneut senden' : 'Senden'}</button><button onclick="event.stopPropagation();kiEditDialog(${i.id})">✏️ Ändern</button>${i.area === 'mail' && i.kind === 'reply' ? `<button onclick="event.stopPropagation();kiRedo(${i.id},this)">🔄 Neu schreiben</button>` : ''}`
     : `<button class="ok" onclick="event.stopPropagation();kiDecide(${i.id},'saved')">⭐ Merken</button>`;
   return `<div class="ki-item ${i.status === 'error' ? 'err' : ''} ${open ? 'open' : ''}" id="kiItem${i.id}">
     <div class="ki-item-top" onclick="kiToggleItem(${i.id})"><div class="ki-ico">${icon}</div>
@@ -4495,6 +4499,12 @@ async function kiSend(id, btn) {
   const r = await kiApi('send', { id });
   if (r.ok) toast(r.nr ? `Angebot ${r.nr} gesendet ✅` : r.nl_id ? 'Als Entwurf unter „Newsletter“ angelegt ✅' : 'Gesendet ✅');
   else toast('⚠ ' + (r.error || 'Senden fehlgeschlagen'));
+  kiLoad(false);
+}
+async function kiRedo(id, btn) {
+  btn.disabled = true; btn.textContent = '⏳ schreibt neu …';
+  const r = await kiApi('redo', { id });
+  toast(r.ok ? 'Neu geschrieben ✅' : '⚠ ' + (r.error || 'Fehler'));
   kiLoad(false);
 }
 async function kiDecide(id, status) {
