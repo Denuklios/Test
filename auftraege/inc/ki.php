@@ -382,16 +382,31 @@ function wf_ki_own_addrs(): array
 }
 
 /**
- * Bisheriger Mailverlauf mit dieser Adresse bzw. in diesem Thread (eingehend und gesendet, 60 Tage), älteste zuerst,
- * damit die KI alles kennt, was der Kunde schon geschrieben hat, und nicht noch einmal fragt.
+ * Mails, die zu diesem Vorgang gehören – nicht der ganze Posteingang: mit Vorgangsnummer alle Mails dieses Vorgangs
+ * (gemerkte Mail-IDs, Nummer im Betreff, gleicher Thread), ohne Nummer nur derselbe Mail-Thread. Älteste zuerst.
  */
-function wf_ki_mail_history(PDO $db, array $m, int $max = 7000): string
+function wf_ki_mail_history(PDO $db, array $m, ?array $prev, int $max = 6000): string
 {
-    $addr = mb_strtolower(trim((string)$m['from_addr']));
-    $q = $db->prepare("SELECT id, folder, from_addr, from_name, to_json, subject, sent_at, body_text, body_html FROM mail_msgs
-        WHERE id <> ? AND created_at >= datetime('now', '-60 days') AND ((thread <> '' AND thread = ?) OR lower(from_addr) = ? OR (folder = 'sent' AND lower(to_json) LIKE ?))
-        ORDER BY sent_at DESC, id DESC LIMIT 12");
-    $q->execute([(int)$m['id'], (string)$m['thread'], $addr, '%' . str_replace(['%', '_'], '', $addr) . '%']);
+    $where = [];
+    $args = [(int)$m['id']];
+    if ((string)$m['thread'] !== '') {
+        $where[] = 'thread = ?';
+        $args[] = (string)$m['thread'];
+    }
+    if ($prev) {
+        $ids = array_values(array_filter(array_map('intval', $prev['data']['mail_ids'] ?? [])));
+        if ($ids) {
+            $where[] = 'id IN (' . implode(',', $ids) . ')';
+        }
+        $where[] = 'subject LIKE ?';
+        $args[] = '%' . (string)$prev['data']['case'] . '%';
+    }
+    if (!$where) {
+        return '';
+    }
+    $q = $db->prepare('SELECT id, folder, from_addr, from_name, subject, sent_at, body_text, body_html FROM mail_msgs
+        WHERE id <> ? AND (' . implode(' OR ', $where) . ') ORDER BY sent_at DESC, id DESC LIMIT 10');
+    $q->execute($args);
     $parts = [];
     $len = 0;
     foreach ($q->fetchAll() as $h) {
@@ -460,21 +475,21 @@ function wf_ki_mail_run(PDO $db, array $s, int $max, float $until): int
             . "Du liest eingehende Mails und schreibst Antwort-Entwürfe, die der Inhaber vor dem Senden prüft.\n"
             . "Antworte in der Sprache der Mail (Dänisch, Deutsch oder Englisch).\n" . wf_ki_tone() . "\n"
             . "GANZ WICHTIG – so arbeitest du:\n"
-            . "1. Lies die neue Mail UND den kompletten bisherigen Verlauf vollständig. Sammle alles, was der Kunde schon angegeben hat: Produkte, Mengen, Größen (auch je Größe), Farben, Motiv/Logo, Position, Veredelung, Termin, Lieferadresse, Anhänge.\n"
-            . "2. Frage NIEMALS nach etwas, das irgendwo in der Mail oder im Verlauf schon steht. Bestätige stattdessen kurz in eigenen Worten, was du verstanden hast (als Fließtext, z. B. „3 schwarze Hoodies in M, L und XL und dazu …“), damit der Kunde sieht, dass alles angekommen ist.\n"
+            . "1. Lies die neue Mail UND alles zu diesem Vorgang (offener Vorgang mit Angebot und bisherige Mails dazu) vollständig. Sammle alles, was der Kunde schon angegeben hat: Produkte, Mengen, Größen (auch je Größe), Farben, Motiv/Logo, Position, Veredelung, Termin, Lieferadresse, Anhänge.\n"
+            . "2. Frage NIEMALS nach etwas, das in der Mail, im Vorgang oder in den bisherigen Mails schon steht. Bestätige stattdessen kurz in eigenen Worten, was du verstanden hast (als Fließtext, z. B. „3 schwarze Hoodies in M, L und XL und dazu …“), damit der Kunde sieht, dass alles angekommen ist.\n"
             . "3. Frage nur nach dem, was für ein Angebot WIRKLICH fehlt und nicht sinnvoll angenommen werden kann – höchstens eine oder zwei Fragen. Fehlt nichts Wichtiges, stelle keine einzige Frage. Kleinigkeiten (z. B. genaue Stickposition, wenn Brust links üblich ist) nimmst du sinnvoll an und nennst sie als Annahme.\n"
             . "4. Logo/Motiv: Hat der Kunde ein JPG/PNG/PDF oder Foto geschickt oder geschrieben, dass er nur das hat, dann ist das völlig in Ordnung – wir digitalisieren bzw. vektorisieren es selbst (das kommt als Position ins Angebot). Frage dann NIE nach SVG, Vektordatei oder besserer Qualität. Sagt der Kunde, er hat etwas nicht, frage nie wieder danach.\n"
             . "5. Erfinde keine Preise oder Liefertermine. Bei einer Produktanfrage schreibe, dass das Angebot mit allen Positionen gleich hinterherkommt (die Angebots-Kollegin erstellt es).\n";
-        $hist = wf_ki_mail_history($db, $m);
         $atts = !empty($m['has_att']) ? wf_ki_mail_atts($db, (int)$m['id']) : '';
         $prev = $s['areas']['offers']['on'] ? wf_ki_offer_open($db, (string)$m['from_addr'], (string)$m['subject']) : null;
+        $hist = wf_ki_mail_history($db, $m, $prev);
         if ($prev) {
             $sys .= "\nZu diesem Kunden gibt es schon einen offenen Vorgang mit Angebot (siehe unten). Gehört die Mail dazu (Antworten auf Rückfragen, Ergänzungen, Änderungen), "
                 . "setze offer_wanted=true und beschreibe in offer_request genau, was der Kunde jetzt neu angibt oder ändert. Schreibe in der Antwort, dass du das Angebot "
                 . $prev['data']['case'] . " entsprechend anpasst, und frage nicht noch einmal nach Dingen, die schon geklärt sind.";
         }
         $prompt = ($prev ? "OFFENER VORGANG:\n" . wf_ki_offer_brief($prev) . "\n\n---\n" : '') . "Produktliste (id|Name|Artikelnr.|Einheit|Preis kr.):\n" . wf_ki_products_text($prods) . "\n\n---\n"
-            . ($hist !== '' ? "BISHERIGER MAILVERLAUF MIT DIESEM KUNDEN (älteste zuerst):\n" . $hist . "\n\n=== NEUE MAIL, auf die du antwortest ===\n" : '') . "Mail von: " . $m['from_name'] . ' <' . $m['from_addr'] . ">\nBetreff: " . $m['subject'] . "\nDatum: " . $m['sent_at'] . ($atts ? "\nAnhänge: " . $atts : '') . "\n\n" . $body;
+            . ($hist !== '' ? "BISHERIGE MAILS ZU DIESEM VORGANG (älteste zuerst):\n" . $hist . "\n\n=== NEUE MAIL, auf die du antwortest ===\n" : '') . "Mail von: " . $m['from_name'] . ' <' . $m['from_addr'] . ">\nBetreff: " . $m['subject'] . "\nDatum: " . $m['sent_at'] . ($atts ? "\nAnhänge: " . $atts : '') . "\n\n" . $body;
         try {
             $r = wf_ki_ai($db, $sys, $prompt, wf_ki_mail_schema());
         } catch (RuntimeException $e) {
@@ -517,7 +532,7 @@ function wf_ki_mail_run(PDO $db, array $s, int $max, float $until): int
                 'source' => 'mail', 'mail_id' => (int)$m['id'], 'order_id' => $m['order_id'] ? (int)$m['order_id'] : null,
                 'email' => (string)$m['from_addr'], 'name' => (string)($r['customer_name'] ?: $m['from_name']), 'lang' => $r['language'],
                 'request' => (string)$r['offer_request'] . "\n\nOriginal-Mail (Betreff: " . $m['subject'] . ($atts ? ', Anhänge: ' . $atts : '') . "):\n" . mb_substr($body, 0, 3000)
-                    . ($hist !== '' && !$prev ? "\n\nBisheriger Mailverlauf:\n" . mb_substr($hist, -4000) : ''),
+                    . ($hist !== '' && !$prev ? "\n\nBisherige Mails dazu:\n" . mb_substr($hist, -4000) : ''),
                 'prev' => $prev, 'case' => $case,
             ], $prods);
         }
