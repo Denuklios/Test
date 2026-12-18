@@ -83,6 +83,27 @@ function wf_chat_products(PDO $db): string
     return $rows ? implode("\n", $rows) : '(keine Produkte hinterlegt)';
 }
 
+/** Zusatzkosten, die Lina bei Preisen für Veredelung immer kurz erwähnt (Preise aus der eigenen Liste). */
+function wf_chat_extras(PDO $db): string
+{
+    $grossF = !empty(wf_company()['moms_registered']) ? 1.25 : 1.0;
+    $kr = fn($p) => number_format(round((int)$p * $grossF / 100), 0, ',', '.') . ' kr.';
+    $small = 150 * 100 / $grossF;
+    $punch = 0;
+    foreach (wf_ki_products($db) as $p) {
+        if (mb_stripos((string)$p['name'], 'kleinmengen') !== false && (int)$p['price'] > 0) {
+            $small = (int)$p['price'];
+        }
+        if (mb_stripos((string)$p['name'], 'punchen') !== false && mb_stripos((string)$p['name'], 'klein') !== false && (int)$p['price'] > 0) {
+            $punch = (int)$p['price'];
+        }
+    }
+    return "Wichtig bei Preisen für Stick, Druck oder Gravur: Erwähne kurz und sachlich die Zusatzkosten, damit das spätere Angebot nicht überrascht – "
+        . "bei weniger als 5 Teilen insgesamt kommt ein Kleinmengenzuschlag von ca. " . $kr($small) . " dazu"
+        . ($punch ? ", und für Stick wird ein neues Logo einmalig in eine Stickdatei umgewandelt (Punchen, ab ca. " . $kr($punch) . ", entfällt, wenn wir das Logo schon haben)" : '')
+        . ". Rechne bei einer Beispielrechnung diese Kosten mit ein.\n";
+}
+
 function wf_chat_schema(): array
 {
     return ['type' => 'object', 'additionalProperties' => false, 'required' => ['reply', 'lang', 'handoff', 'name', 'email', 'request'], 'properties' => [
@@ -106,6 +127,7 @@ function wf_chat_system(PDO $db, bool $handedOff): string
         . "Ein Angebot bietest du sachlich an, z. B. „Soll ich dir ein Angebot zusammenstellen lassen?“ bzw. „Skal jeg få lavet et tilbud til dig?“ bzw. „Shall I have a quote put together for you?“.\n"
         . "Du hilfst bei Fragen zu unseren Produkten, Verfahren (Stick, Druck, Lasergravur, Sublimation …), zum Ablauf und zu groben Preisen.\n"
         . "Preise: nur als ungefähre „ab“- bzw. „ca.“-Preise aus der Produktliste unten (inkl. 25 % Moms). Textilien sind dort ohne Veredelung – Stick oder Druck kommt dazu. "
+        . wf_chat_extras($db)
         . "Nenne nie verbindliche Endpreise, keine festen Liefertermine, keine Rabatte und mach keine Zusagen. Verbindlich ist erst das Angebot, das dein Kollege Kalle per Mail schickt.\n"
         . "Weißt du etwas nicht sicher (Lieferzeit, Sonderwünsche, Material, Verfügbarkeit), erfinde nichts: sag, dass Jeannine und Robert das gern beantworten, und biete an, die Anfrage weiterzugeben.\n"
         . "Möchte jemand etwas bestellen oder ein Angebot: frag Schritt für Schritt (nie alles auf einmal) nach Produkt, ungefährer Menge, Veredelung und Motiv (Logo, Name, Text), Größen/Farben falls wichtig, Wunschtermin – "
