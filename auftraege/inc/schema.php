@@ -5,7 +5,7 @@ function wf_migrate(PDO $db): void
 {
     $db->exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
-    if ($v >= 33) {
+    if ($v >= 34) {
         return;
     }
     if ($v < 1) {
@@ -85,6 +85,34 @@ function wf_migrate(PDO $db): void
     wf_migrate_v31($db);
     wf_migrate_v32($db);
     wf_migrate_v33($db);
+    wf_migrate_v34($db);
+}
+
+/** Version 34: T-Shirts ins Marktmittelfeld (Basic 84 → 109 kr inkl. Moms usw.); nur Preise, die noch auf dem alten Wert stehen. */
+function wf_migrate_v34(PDO $db): void
+{
+    $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
+    if ($v >= 34) {
+        return;
+    }
+    $db->beginTransaction();
+    $q = $db->prepare('UPDATE products SET price = ? WHERE sku = ? AND price = ?');
+    foreach ([
+        ['WF-TS-001', 6727, 8720],    // Basic Unisex 84 → 109
+        ['WF-TS-002', 9520, 11120],   // Premium 119 → 139
+        ['WF-TS-003', 8720, 10320],   // Bio 109 → 129
+        ['WF-TS-004', 7120, 8720],    // Damen 89 → 109
+        ['WF-TS-005', 5520, 6320],    // Kinder 69 → 79
+        ['WF-TS-006', 7120, 8720],    // V-Neck 89 → 109
+        ['WF-TS-007', 9520, 11120],   // Longsleeve 119 → 139
+        ['WF-TS-008', 6320, 7120],    // Tanktop 79 → 89
+        ['WF-TS-009', 7920, 9520],    // Funktionsshirt 99 → 119
+        ['WF-TS-010', 7120, 7920],    // Funktionsshirt Kinder 89 → 99
+    ] as [$sku, $old, $new]) {
+        $q->execute([$new, $sku, $old]);
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '34')");
+    $db->commit();
 }
 
 /** Version 33: Zuschlag für mitgebrachte Textilien 15 → 32 kr netto (40 kr inkl. Moms, Risiko bei Fremdware). */
