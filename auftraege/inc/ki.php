@@ -361,9 +361,6 @@ function wf_ki_products(PDO $db, int $limit = 300): array
     // sieht die KI die allgemeinen Katalog-Leistungen nicht – sonst landet derselbe Stick zwei-, dreimal im Angebot
     $names = implode("\n", array_column($all, 'name'));
     $hide = [];
-    if (str_contains($names, 'Punchen Stickdatei')) {
-        $hide[] = 'WF-LS-001';   // Logo digitalisieren
-    }
     if (preg_match('/^Stick (klein|mittel)/m', $names)) {
         $hide[] = 'WF-LS-010';   // Stickerei je Position
     }
@@ -833,7 +830,10 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
         . "So ist die Produktliste gemeint: Textilien (T-Shirts, Hoodies, Polos, Caps, Taschen …) sind Rohware OHNE Veredelung – dazu kommt je Textilprodukt GENAU EINE Veredelungsposition (Stick ODER Druck, so wie der Kunde es will; Menge = Anzahl der Teile). "
         . "Tassen, Gläser, Flaschen, Holz, Metall, Acryl, Foto- und Werbeartikel sind INKLUSIVE Standard-Veredelung (Druck bzw. Gravur, 1 Motiv) – dafür KEINE zusätzliche Druck-/Gravurposition. "
         . "Wähle pro Veredelung nur die eine passende Größe (z. B. Stick klein bis 8 cm für ein Brustlogo), nie mehrere Stick- oder Druckarten für dasselbe Teil. Nur Positionen, die der Kunde wirklich braucht – nichts dazuerfinden.\n"
-        . "Hat der Kunde nur ein JPG/PNG/Foto als Logo: für Stick einmal Punchen/Digitalisieren aufnehmen. Für DTF-Druck, Sublimation und Tassen-/Fotodruck reicht das JPG/PNG – dafür KEIN Vektorisieren. Vektorisieren nur bei Plot (Flex/Flock), Siebdruck oder Lasergravur. Größen/Farben gehören in note der jeweiligen Position.\n"
+        . "Stick: Für ein neues Logo, von dem wir noch keine Stickdatei haben, einmal Punchen (Stickdatei erstellen) aufnehmen – passend zur Größe (klein/groß). "
+        . "„Logo digitalisieren“ ist etwas anderes: das heißt, ein schlechtes Bild (unscharfes Handyfoto, Screenshot, sehr kleine/pixelige Datei, abfotografierter Druck) sauber neu aufbauen, damit es in guter Qualität verarbeitet werden kann. "
+        . "Das nur aufnehmen, wenn die Vorlage wirklich schlecht ist oder der Kunde das sagt – ein sauberes JPG/PNG braucht das nicht. Bei Stick mit schlechter Vorlage also Digitalisieren UND Punchen. Ist die Qualität unklar, kein Digitalisieren, sondern in open_questions vermerken. "
+        . "Für DTF-Druck, Sublimation und Tassen-/Fotodruck reicht das JPG/PNG – dafür KEIN Vektorisieren. Vektorisieren nur bei Plot (Flex/Flock), Siebdruck oder Lasergravur. Größen/Farben gehören in note der jeweiligen Position.\n"
         . "Die Umrechnung der Listenpreise auf Preise inkl. Moms macht das Programm selbst – erwähne Moms/netto nicht in open_questions.\n"
         . "Nimm IMMER alle Produkte auf, die der Kunde haben möchte – jedes gewünschte Produkt mit eigener Position (plus Veredelung).\n"
         . "Gibt es schon einen Vorgang mit Angebot, ist das eine Antwort oder Änderung des Kunden: gib das VOLLSTÄNDIGE, aktualisierte Angebot zurück. "

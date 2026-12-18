@@ -90,6 +90,7 @@ function wf_chat_extras(PDO $db): string
     $kr = fn($p) => number_format(round((int)$p * $grossF / 100), 0, ',', '.') . ' kr.';
     $small = 150 * 100 / $grossF;
     $punch = 0;
+    $digi = 0;
     foreach (wf_ki_products($db) as $p) {
         if (mb_stripos((string)$p['name'], 'kleinmengen') !== false && (int)$p['price'] > 0) {
             $small = (int)$p['price'];
@@ -97,11 +98,16 @@ function wf_chat_extras(PDO $db): string
         if (mb_stripos((string)$p['name'], 'punchen') !== false && mb_stripos((string)$p['name'], 'klein') !== false && (int)$p['price'] > 0) {
             $punch = (int)$p['price'];
         }
+        if (mb_stripos((string)$p['name'], 'digitalisieren') !== false && (int)$p['price'] > 0) {
+            $digi = (int)$p['price'];
+        }
     }
     return "Wichtig bei Preisen für Stick, Druck oder Gravur: Erwähne kurz und sachlich die Zusatzkosten, damit das spätere Angebot nicht überrascht – "
         . "bei weniger als 5 Teilen insgesamt kommt ein Kleinmengenzuschlag von ca. " . $kr($small) . " dazu"
         . ($punch ? ", und für Stick wird ein neues Logo einmalig in eine Stickdatei umgewandelt (Punchen, ab ca. " . $kr($punch) . ", entfällt, wenn wir das Logo schon haben)" : '')
-        . ". Rechne bei einer Beispielrechnung diese Kosten mit ein.\n";
+        . ". Rechne bei einer Beispielrechnung diese Kosten mit ein."
+        . ($digi ? " Ist die Vorlage nur ein schlechtes Foto oder eine pixelige Datei, muss das Logo vorher sauber neu aufgebaut werden (Digitalisieren, ca. " . $kr($digi) . ") – das nur erwähnen, wenn der Kunde so eine Vorlage hat oder danach fragt." : '')
+        . "\n";
 }
 
 function wf_chat_schema(): array

@@ -209,7 +209,7 @@ function wf_catalog(): array
         ['Aufnäher & Transfers', 'Transfers', 'WF-TR-004', 'Rückennummer / Name (Flex)', 'stk', 'goods', [$O('Höhe', ['Nummer 20 cm', 'Nummer 25 cm', 'Name 6 cm', 'Brustnummer 10 cm']), $F(['Weiß', 'Schwarz', 'Rot', 'Gold', 'Silber', 'Gelb'])]],
 
         // ---------- Leistungen ----------
-        ['Leistungen', 'Vorbereitung', 'WF-LS-001', 'Logo digitalisieren (Stickprogramm)', 'stk', 'services', [$O('Umfang', ['bis 10.000 Stiche', 'bis 25.000 Stiche', 'über 25.000 Stiche'])]],
+        ['Leistungen', 'Vorbereitung', 'WF-LS-001', 'Logo digitalisieren (schlechtes Foto/Bild sauber neu aufbauen)', 'stk', 'services', [$O('Umfang', ['bis 10.000 Stiche', 'bis 25.000 Stiche', 'über 25.000 Stiche'])]],
         ['Leistungen', 'Vorbereitung', 'WF-LS-002', 'Logo vektorisieren', 'stk', 'services', [$O('Umfang', ['einfach', 'mittel', 'aufwendig'])]],
         ['Leistungen', 'Vorbereitung', 'WF-LS-003', 'Grafik- / Designarbeit', 'timer', 'services', []],
         ['Leistungen', 'Vorbereitung', 'WF-LS-004', 'Siebdruck: Einrichtung je Farbe', 'stk', 'services', []],

@@ -5,7 +5,7 @@ function wf_migrate(PDO $db): void
 {
     $db->exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
-    if ($v >= 35) {
+    if ($v >= 36) {
         return;
     }
     if ($v < 1) {
@@ -87,6 +87,27 @@ function wf_migrate(PDO $db): void
     wf_migrate_v33($db);
     wf_migrate_v34($db);
     wf_migrate_v35($db);
+    wf_migrate_v36($db);
+}
+
+/**
+ * Version 36: „Logo digitalisieren“ heißt: schlechtes Foto/Bild sauber neu aufbauen (nicht Stickdatei) – Name klargestellt.
+ * „Stickdatei Erstellung“ ist dasselbe wie „Punchen Stickdatei klein/groß“ und wird ausgeblendet.
+ */
+function wf_migrate_v36(PDO $db): void
+{
+    $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
+    if ($v >= 36) {
+        return;
+    }
+    $db->beginTransaction();
+    $db->prepare("UPDATE products SET name = ? WHERE sku = 'WF-LS-001' AND name = 'Logo digitalisieren (Stickprogramm)'")
+        ->execute(['Logo digitalisieren (schlechtes Foto/Bild sauber neu aufbauen)']);
+    if ((int)$db->query("SELECT COUNT(*) FROM products WHERE name LIKE 'Punchen Stickdatei%' AND active = 1")->fetchColumn() > 0) {
+        $db->exec("UPDATE products SET active = 0 WHERE sku = 'WF-LS-025' AND name = 'Stickdatei Erstellung'");
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '36')");
+    $db->commit();
 }
 
 /**
