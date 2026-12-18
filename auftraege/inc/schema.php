@@ -5,7 +5,7 @@ function wf_migrate(PDO $db): void
 {
     $db->exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
-    if ($v >= 34) {
+    if ($v >= 35) {
         return;
     }
     if ($v < 1) {
@@ -86,6 +86,57 @@ function wf_migrate(PDO $db): void
     wf_migrate_v32($db);
     wf_migrate_v33($db);
     wf_migrate_v34($db);
+    wf_migrate_v35($db);
+}
+
+/**
+ * Version 35: Preise unter dem dänischen Marktmittel angehoben (Vergleich mit wf_price_refs, Stand Oktober 2026):
+ * Hoodies/Sweats, Polos, Caps/Mützen, Stofftaschen, gravierte Gläser. Mit Veredelung bleiben alle unter dem typischen Marktpreis.
+ * Nur Preise, die noch auf dem alten Wert stehen (von Hand geänderte bleiben).
+ */
+function wf_migrate_v35(PDO $db): void
+{
+    $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
+    if ($v >= 35) {
+        return;
+    }
+    $db->beginTransaction();
+    $q = $db->prepare('UPDATE products SET price = ? WHERE sku = ? AND price = ?');
+    foreach ([
+        ['WF-SW-001', 15920, 18320],   // Sweatshirt 199 → 229
+        ['WF-SW-002', 19920, 22320],   // Hoodie (Kapuzenpullover) 249 → 279
+        ['WF-SW-003', 23920, 26320],   // Zip-Hoodie (Kapuzenjacke) 299 → 329
+        ['WF-SW-004', 21520, 23920],   // Sweatjacke ohne Kapuze 269 → 299
+        ['WF-SW-005', 23920, 26320],   // Hoodie Bio-Baumwolle 299 → 329
+        ['WF-SW-006', 14320, 15920],   // Hoodie Kinder 179 → 199
+        ['WF-SW-007', 11920, 13520],   // Sweatshirt Kinder 149 → 169
+        ['WF-PO-001', 12720, 14320],   // Poloshirt Unisex 159 → 179
+        ['WF-PO-002', 12720, 14320],   // Poloshirt Damen 159 → 179
+        ['WF-PO-003', 9520, 10320],   // Poloshirt Kinder 119 → 129
+        ['WF-PO-004', 14320, 15920],   // Funktionspolo 179 → 199
+        ['WF-PO-005', 15920, 17520],   // Poloshirt Langarm 199 → 219
+        ['WF-KO-001', 7920, 9520],   // Baseball-Cap 99 → 119
+        ['WF-KO-002', 7920, 9520],   // Trucker-Cap (Mesh) 99 → 119
+        ['WF-KO-003', 10320, 11120],   // Snapback-Cap 129 → 139
+        ['WF-KO-004', 6320, 7120],   // Kinder-Cap 79 → 89
+        ['WF-KO-005', 6320, 7920],   // Beanie / Strickmütze 79 → 99
+        ['WF-KO-006', 7920, 9520],   // Bommelmütze 99 → 119
+        ['WF-KO-007', 10320, 11120],   // Bucket Hat (Fischerhut) 129 → 139
+        ['WF-TA-001', 3120, 4720],   // Baumwolltasche kurze Henkel 39 → 59
+        ['WF-TA-002', 3120, 4720],   // Baumwolltasche lange Henkel 39 → 59
+        ['WF-TA-003', 4720, 5520],   // Jutebeutel 59 → 69
+        ['WF-TA-004', 3920, 5520],   // Turnbeutel (Gymsac) 49 → 69
+        ['WF-GL-001', 12720, 14320],   // Weinglas 159 → 179
+        ['WF-GL-002', 12720, 14320],   // Sektglas 159 → 179
+        ['WF-GL-003', 11920, 12720],   // Bierglas / Willibecher 149 → 159
+        ['WF-GL-004', 13520, 14320],   // Weizenbierglas 169 → 179
+        ['WF-GL-006', 12720, 14320],   // Whiskyglas (Tumbler) 159 → 179
+        ['WF-GL-009', 14320, 15920],   // Ginglas (Ballon) 179 → 199
+    ] as [$sku, $old, $new]) {
+        $q->execute([$new, $sku, $old]);
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '35')");
+    $db->commit();
 }
 
 /** Version 34: T-Shirts ins Marktmittelfeld (Basic 84 → 109 kr inkl. Moms usw.); nur Preise, die noch auf dem alten Wert stehen. */
