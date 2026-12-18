@@ -81,7 +81,7 @@ function wf_chat_products(PDO $db): string
 {
     $grossF = !empty(wf_company()['moms_registered']) ? 1.25 : 1.0;
     $rows = [];
-    foreach (array_slice(wf_ki_products($db), 0, 160) as $p) {
+    foreach (wf_ki_products($db, 400) as $p) {
         $rows[] = $p['name'] . ((int)$p['price'] > 0 ? ' – ' . number_format(round((int)$p['price'] * $grossF / 100), 0, ',', '.') . ' kr./' . ($p['unit'] ?: 'Stk.') : '');
     }
     return $rows ? implode("\n", $rows) : '(keine Produkte hinterlegt)';
@@ -108,7 +108,7 @@ function wf_chat_extras(PDO $db): string
     }
     return "Wichtig bei Preisen für Stick, Druck oder Gravur: Erwähne kurz und sachlich die Zusatzkosten, damit das spätere Angebot nicht überrascht – "
         . "bei weniger als 5 Teilen insgesamt kommt ein Kleinmengenzuschlag von ca. " . $kr($small) . " dazu"
-        . ($punch ? ", und für Stick wird ein neues Logo einmalig in eine Stickdatei umgewandelt (Punchen, ab ca. " . $kr($punch) . ", entfällt, wenn wir das Logo schon haben)" : '')
+        . ($punch ? ", und für Stick wird ein neues Logo einmalig in eine Stickdatei umgewandelt (Punchen, ab ca. " . $kr($punch) . ", entfällt, wenn wir das Logo schon haben – und bei reinen Namen/Schriftzügen fällt es nie an)" : '')
         . ". Rechne bei einer Beispielrechnung diese Kosten mit ein."
         . ($digi ? " Ist die Vorlage nur ein schlechtes Foto oder eine pixelige Datei, muss das Logo vorher sauber neu aufgebaut werden (Digitalisieren, ca. " . $kr($digi) . ") – das nur erwähnen, wenn der Kunde so eine Vorlage hat oder danach fragt." : '')
         . "\n";
