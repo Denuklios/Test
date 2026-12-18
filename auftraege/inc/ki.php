@@ -827,12 +827,13 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
         . "Du stellst aus einer Kundenanfrage ein Angebot zusammen: wähle passende Produkte aus der Produktliste (product_id), Mengen und Stückpreise.\n"
         . "Veredelung (Stick, Druck, Gravur) ist eine eigene Position, wenn es dafür ein Produkt/eine Leistung in der Liste gibt. Einrichtung/Digitalisierung nur, wenn in der Liste vorhanden.\n"
         . "Ist die Menge unklar, nimm die genannte oder 1 und schreibe es in open_questions. Erfinde keine Rabatte.\n"
-        . "So ist die Produktliste gemeint: Textilien (T-Shirts, Hoodies, Polos, Caps, Taschen …) sind Rohware OHNE Veredelung – dazu kommt je Textilprodukt GENAU EINE Veredelungsposition (Stick ODER Druck, so wie der Kunde es will; Menge = Anzahl der Teile). "
+        . "So ist die Produktliste gemeint: Textilien (T-Shirts, Hoodies, Polos, Caps, Taschen …) sind Rohware OHNE Veredelung – dazu kommt je Textilprodukt GENAU EINE Veredelungsposition (Stick ODER Druck ODER Strass/Glitzersteine, so wie der Kunde es will; Menge = Anzahl der Teile). "
         . "Tassen, Gläser, Flaschen, Holz, Metall, Acryl, Foto- und Werbeartikel sind INKLUSIVE Standard-Veredelung (Druck bzw. Gravur, 1 Motiv) – dafür KEINE zusätzliche Druck-/Gravurposition. "
         . "Wähle pro Veredelung nur die eine passende Größe (z. B. Stick klein bis 8 cm für ein Brustlogo), nie mehrere Stick- oder Druckarten für dasselbe Teil. Nur Positionen, die der Kunde wirklich braucht – nichts dazuerfinden.\n"
         . "Stick: Für ein neues Logo, von dem wir noch keine Stickdatei haben, einmal Punchen (Stickdatei erstellen) aufnehmen – passend zur Größe (klein/groß). "
         . "„Logo digitalisieren“ ist etwas anderes: das heißt, ein schlechtes Bild (unscharfes Handyfoto, Screenshot, sehr kleine/pixelige Datei, abfotografierter Druck) sauber neu aufbauen, damit es in guter Qualität verarbeitet werden kann. "
         . "Das nur aufnehmen, wenn die Vorlage wirklich schlecht ist oder der Kunde das sagt – ein sauberes JPG/PNG braucht das nicht. Bei Stick mit schlechter Vorlage also Digitalisieren UND Punchen. Ist die Qualität unklar, kein Digitalisieren, sondern in open_questions vermerken. "
+        . "Strass/Glitzersteine (Hotfix): Namen bis 10 Zeichen mit „Strass-Name“, sonst Strass-Motiv in der passenden Größe; für ein eigenes Logo/Motiv einmal „Strass-Schablone erstellen“ (bei reinen Namen/Schriftzügen nicht). Steinfarbe in note. "
         . "Für DTF-Druck, Sublimation und Tassen-/Fotodruck reicht das JPG/PNG – dafür KEIN Vektorisieren. Vektorisieren nur bei Plot (Flex/Flock), Siebdruck oder Lasergravur. Größen/Farben gehören in note der jeweiligen Position.\n"
         . "Die Umrechnung der Listenpreise auf Preise inkl. Moms macht das Programm selbst – erwähne Moms/netto nicht in open_questions.\n"
         . "Nimm IMMER alle Produkte auf, die der Kunde haben möchte – jedes gewünschte Produkt mit eigener Position (plus Veredelung).\n"
@@ -936,9 +937,9 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
     $hasFinish = false;
     foreach ($lines as $l) {
         $kind = $l['product_id'] ? (string)($byId[(int)$l['product_id']]['kind'] ?? 'goods') : '';
-        $isFinish = $kind === 'services' || ($kind === '' && preg_match('/stick|druck|dtf|flex|flock|gravur|broderi|tryk|print/i', (string)$l['name']));
+        $isFinish = $kind === 'services' || ($kind === '' && preg_match('/stick|druck|dtf|flex|flock|gravur|strass|broderi|tryk|print/i', (string)$l['name']));
         if ($isFinish) {
-            $hasFinish = $hasFinish || !preg_match('/punch|digitali|einricht|vektor|versand|express|verpack/i', (string)$l['name']);
+            $hasFinish = $hasFinish || !preg_match('/punch|digitali|einricht|vektor|schablone|versand|express|verpack/i', (string)$l['name']);
         } else {
             $goodsQty += (int)$l['qty'];
         }
@@ -1059,8 +1060,12 @@ function wf_ki_send_offer(PDO $db, array $item, array $user): array
 {
     $d = $item['data'];
     $email = trim((string)($d['email'] ?? ''));
-    if (!wf_email_ok($email)) {
+    $chatId = (int)($d['chat_id'] ?? 0);   // Anfrage aus dem Website-Chat: Link erscheint (auch) dort
+    if (!wf_email_ok($email) && !$chatId) {
         throw new RuntimeException('Kunde hat keine gültige E-Mail-Adresse');
+    }
+    if (!wf_email_ok($email)) {
+        $email = '';
     }
     foreach ($d['lines'] as $l) {
         if ((float)$l['price'] <= 0) {
@@ -1080,12 +1085,16 @@ function wf_ki_send_offer(PDO $db, array $item, array $user): array
         if ($o) {
             $cid = (int)$o['customer_id'];
         } else {
-            $c = $db->prepare('SELECT id FROM customers WHERE lower(email) = lower(?) AND anonymized_at IS NULL ORDER BY id DESC LIMIT 1');
-            $c->execute([$email]);
-            $cid = (int)$c->fetchColumn();
+            $cid = 0;
+            if ($email !== '') {
+                $c = $db->prepare('SELECT id FROM customers WHERE lower(email) = lower(?) AND anonymized_at IS NULL ORDER BY id DESC LIMIT 1');
+                $c->execute([$email]);
+                $cid = (int)$c->fetchColumn();
+            }
             if (!$cid) {
-                $db->prepare('INSERT INTO customers (name, email, country, doc_lang) VALUES (?,?,?,?)')
-                    ->execute([mb_substr(trim((string)$d['name']) ?: $email, 0, 200), $email, $lang === 'de' ? 'DE' : ($lang === 'en' ? '' : 'DK'), $lang]);
+                $db->prepare('INSERT INTO customers (name, email, country, doc_lang, notes) VALUES (?,?,?,?,?)')
+                    ->execute([mb_substr(trim((string)$d['name']) ?: ($email ?: 'Website-Chat ' . date('d.m.Y')), 0, 200), $email, $lang === 'de' ? 'DE' : ($lang === 'en' ? '' : 'DK'), $lang,
+                        $email === '' ? 'Aus dem Website-Chat, ohne E-Mail-Adresse' : '']);
                 $cid = (int)$db->lastInsertId();
             }
         }
@@ -1133,6 +1142,13 @@ function wf_ki_send_offer(PDO $db, array $item, array $user): array
         throw $e;
     }
     wf_touch();
+    $url = wf_public_base($db) . 'bestaetigung.php?t=' . $token;
+    if ($chatId) {
+        wf_chat_offer_ready($db, $chatId, $url);
+        if ($email === '') {
+            return ['order_id' => $oid, 'nr' => $ord['nr'], 'chat' => true];
+        }
+    }
     $GLOBALS['wf_mail_err'] = '';
     if (!wf_mail_settings()['offer']) {
         throw new RuntimeException('Auftrag ' . $ord['nr'] . ' ist angelegt, aber die Angebots-Mail ist im Auftragsprogramm (Einstellungen) ausgeschaltet – Link dort von Hand senden');

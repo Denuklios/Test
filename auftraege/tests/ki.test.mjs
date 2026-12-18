@@ -31,9 +31,12 @@ const ai = createServer((req, res) => {
     let out;
     if (j.system.includes('Chatfenster')) {
       const want = j.messages[0].content.includes('schickt mir ein Angebot');
-      out = want
-        ? { reply: 'Super, Kalle macht dir das Angebot per Mail!', lang: 'de', handoff: true, name: 'Paul', email: 'paul@example.com', request: '10 T-Shirts mit Logo-Stick' }
-        : { reply: 'Hallo! Bestickte T-Shirts gibt es ab ca. 150 kr.', lang: 'de', handoff: false, name: '', email: '', request: '' };
+      const inChat = j.messages[0].content.includes('lieber hier im Chat');
+      out = inChat
+        ? { reply: 'Gern, mein Kollege Kalle stellt dir das Angebot zusammen – es erscheint hier im Chat.', lang: 'de', handoff: true, name: 'Ole', email: '', deliver: 'chat', request: '5 Hoodies mit Stick' }
+        : want
+        ? { reply: 'Super, Kalle macht dir das Angebot per Mail!', lang: 'de', handoff: true, name: 'Paul', email: 'paul@example.com', deliver: 'mail', request: '10 T-Shirts mit Logo-Stick' }
+        : { reply: 'Hallo! Bestickte T-Shirts gibt es ab ca. 150 kr.', lang: 'de', handoff: false, name: '', email: '', deliver: '', request: '' };
     } else if (j.system.includes('Postfach-Mitarbeiter') && j.messages[0].content.includes('Schreibe eine Mail')) {
       out = { subject: 'Logo als Vektordatei', text: 'Hej Lars,\n\nkan du sende logoet som vektorfil?', summary_de: 'Bitte um Vektordatei' };
     } else if (j.system.includes('Postfach-Mitarbeiter')) {
@@ -304,6 +307,25 @@ try {
     assert.ok(c, 'Chat im KI-Büro sichtbar'); assert.equal(c.name, 'Paul'); assert.equal(c.handoff, 2, 'an Kalle übergeben');
     const off = st.items.find((i) => i.id === c.offer_item); assert.ok(off, 'Angebot aus dem Chat'); assert.equal(off.data.source, 'chat');
     assert.ok(st.usage.chat_today >= 2, 'Chat-Nachrichten extra gezählt');
+    // Angebot ohne E-Mail: erscheint nach dem Senden im Chat (Abfrage per GET)
+    const sid2 = 'c'.repeat(32);
+    const r4 = await chat(sid2, 'Ich bin Ole, die Mail gebe ich nicht so gern – lieber hier im Chat');
+    assert.equal(r4.j.handoff, true, 'Übergabe auch ohne E-Mail');
+    let c2; for (let i = 0; i < 50; i++) { await new Promise((r) => setTimeout(r, 200)); c2 = (await ki('state')).j.chats.find((x) => x.name === 'Ole'); if (c2 && c2.handoff > 1) break; }
+    assert.equal(c2.handoff, 2); assert.equal(c2.email, '');
+    let off2 = (await ki('state')).j.items.find((i) => i.id === c2.offer_item);
+    assert.equal(off2.data.chat_id, c2.id, 'Angebot kennt seinen Chat');
+    const lines2 = off2.data.lines.map((l) => ({ ...l, price: l.price > 0 ? l.price : 100 }));
+    await ki('edit', { id: off2.id, data: { lines: lines2 } });
+    const sent = await ki('send', { id: off2.id });
+    assert.equal(sent.j.ok, true, JSON.stringify(sent.j));
+    const poll = await (await fetch(`${B}/chat.php?sid=${sid2}`)).json();
+    assert.equal(poll.ok, true); assert.equal(poll.waiting, false);
+    assert.match(poll.msgs.at(-1).t, /bestaetigung\.php\?t=[a-f0-9]+/, 'Link zum Angebot im Chat');
+    assert.match(poll.msgs.at(-1).t, /meinem Kollegen Kalle/);
+    const link = poll.msgs.at(-1).t.match(/(http\S+)/)[1].replace(/^https?:\/\/[^/]+/, B).replace('/auftraege/', '/');
+    assert.equal((await fetch(link)).status, 200, 'Angebotsseite öffnet');
+    assert.equal((await fetch(`${B}/chat.php?sid=${'f'.repeat(32)}`)).status, 404);
     // Grenze je Chat
     await ki('settings', { areas: { chat: { per_chat: 5 } } });
     const chatCalls = () => aiCalls.filter((x) => x.system.includes('Chatfenster')).length;

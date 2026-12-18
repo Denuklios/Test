@@ -249,6 +249,7 @@ function wf_ensure_tables($mysqli) {
     // Rechtstexte: neues Impressum und neue Datenschutzerklärung (Stand Oktober 2026) einmalig übernehmen
     wf_legal_update_2026($mysqli);
     wf_legal_add_chat($mysqli);
+    wf_legal_chat_2($mysqli);
     require_once __DIR__ . '/newsletter_lib.php';
     wf_nl_legal($mysqli);
     wf_brand_wunsch($mysqli);
@@ -756,6 +757,30 @@ At the bottom right of the page you can chat with Lina. Lina is an AI assistant,
         $stmt->close();
     }
     $mysqli->query("INSERT IGNORE INTO wf_meta (k, v) VALUES ('legal_chat_1', NOW())");
+}
+
+/**
+ * Einmalig: Chat-Absatz der Datenschutzerklärung an das Angebot im Chat anpassen (Chat 14 Tage im Browser, Angebot auch ohne E-Mail).
+ */
+function wf_legal_chat_2($mysqli) {
+    $done = $mysqli->query("SELECT v FROM wf_meta WHERE k = 'legal_chat_2'");
+    if (!$done || $done->num_rows) return;
+    foreach ([
+        ['Bis du den Tab schließt, liegt der Chat außerdem im Sitzungsspeicher deines Browsers; Cookies werden nicht gesetzt.', 'Damit du den Chat beim nächsten Besuch fortsetzen und ein Angebot dort abrufen kannst, bleibt er außerdem bis zu 14 Tage im Speicher deines Browsers (mit „Neuer Chat“ löschst du ihn sofort); Cookies werden nicht gesetzt.'],
+        ['Nennst du Lina deinen Namen und deine E-Mail-Adresse und möchtest ein Angebot,', 'Möchtest du über Lina ein Angebot (per E-Mail oder direkt im Chat),'],
+        ['Indtil du lukker fanen, ligger chatten desuden i din browsers sessionslager; der sættes ingen cookies.', 'For at du kan fortsætte chatten ved dit næste besøg og hente et tilbud dér, gemmes den desuden i op til 14 dage i din browsers lager (med „Ny chat“ sletter du den med det samme); der sættes ingen cookies.'],
+        ['Giver du Lina dit navn og din e-mail og ønsker et tilbud,', 'Ønsker du et tilbud via Lina (på mail eller direkte i chatten),'],
+        ['Until you close the tab, the chat is also kept in your browser\'s session storage; no cookies are set.', 'So that you can continue the chat on your next visit and pick up a quote there, it is also kept in your browser\'s storage for up to 14 days (“New chat” deletes it immediately); no cookies are set.'],
+        ['If you give Lina your name and email address and would like a quote,', 'If you request a quote via Lina (by email or directly in the chat),']
+    ] as [$old, $new]) {
+        foreach (['content_de', 'content_da', 'content_en'] as $col) {
+            $stmt = $mysqli->prepare("UPDATE legal_texts SET $col = REPLACE($col, ?, ?) WHERE type = 'datenschutz'");
+            $stmt->bind_param('ss', $old, $new);
+            $stmt->execute();
+            $stmt->close();
+        }
+    }
+    $mysqli->query("INSERT IGNORE INTO wf_meta (k, v) VALUES ('legal_chat_2', NOW())");
 }
 
 /**

@@ -1,6 +1,7 @@
 /* Website-Chat mit Lina (KI-Assistentin der Wunsch-Fabrik).
  * Einbinden: <script src="lina-chat.js" defer></script>  – Server: auftraege/chat.php
- * Kein Cookie: Chat-Kennung und Verlauf liegen nur im Sitzungsspeicher des Browsers (weg, wenn der Tab zu ist). */
+ * Kein Cookie: Chat-Kennung und Verlauf liegen im Speicher des Browsers (14 Tage, „Neuer Chat“ löscht sofort),
+ * damit ein später fertiges Angebot beim nächsten Besuch im Chat erscheint. */
 (function () {
   'use strict';
   if (window.__linaChat) return;
@@ -10,6 +11,7 @@
   const IMG = 'auftraege/assets/lina-ki.jpg';
   const KEY = 'wf_chat';
   const MAXLEN = 800;
+  const KEEP = 14 * 86400000;   // Chat 14 Tage im Browser aufheben
 
   const T = {
     de: {
@@ -17,7 +19,7 @@
       sub: 'KI-Assistentin der Wunsch-Fabrik', tip: 'Fragen? Frag Lina 👋',
       note: 'Ich bin eine KI – meine Antworten sind unverbindlich. Bitte keine sensiblen Daten eingeben.', privacy: 'Datenschutz',
       ph: 'Schreib deine Frage …', send: 'Senden', close: 'Chat schließen', open: 'Chat mit Lina öffnen', reset: 'Neuer Chat',
-      handoff: '✓ An Kalle aus der Angebotsabteilung weitergegeben – dein Angebot kommt per Mail.',
+      handoff: '✓ An meinen Kollegen Kalle aus der Angebotsabteilung weitergegeben.',
       err: 'Das hat leider nicht geklappt. Versuch es bitte nochmal oder schreib an hej@wunsch-fabrik.dk.',
       chips: ['Was kostet ein besticktes T-Shirt?', 'Ich möchte ein Angebot', 'Wie lange dauert eine Bestellung?'],
     },
@@ -26,7 +28,7 @@
       sub: 'Wunsch-Fabriks KI-assistent', tip: 'Spørgsmål? Spørg Lina 👋',
       note: 'Jeg er en KI – mine svar er uforpligtende. Skriv venligst ingen følsomme oplysninger.', privacy: 'Privatlivspolitik',
       ph: 'Skriv dit spørgsmål …', send: 'Send', close: 'Luk chat', open: 'Åbn chat med Lina', reset: 'Ny chat',
-      handoff: '✓ Givet videre til Kalle i tilbudsafdelingen – dit tilbud kommer på mail.',
+      handoff: '✓ Givet videre til min kollega Kalle i tilbudsafdelingen.',
       err: 'Det lykkedes desværre ikke. Prøv igen eller skriv til hej@wunsch-fabrik.dk.',
       chips: ['Hvad koster en broderet T-shirt?', 'Jeg vil gerne have et tilbud', 'Hvor lang tid tager en bestilling?'],
     },
@@ -35,7 +37,7 @@
       sub: "Wunsch-Fabrik's AI assistant", tip: 'Questions? Ask Lina 👋',
       note: "I'm an AI – my answers are not binding. Please don't enter sensitive data.", privacy: 'Privacy policy',
       ph: 'Type your question …', send: 'Send', close: 'Close chat', open: 'Open chat with Lina', reset: 'New chat',
-      handoff: '✓ Passed on to Kalle from our quotes team – your quote will arrive by email.',
+      handoff: '✓ Passed on to my colleague Kalle from our quotes team.',
       err: "Sorry, that didn't work. Please try again or write to hej@wunsch-fabrik.dk.",
       chips: ['How much is an embroidered T-shirt?', "I'd like a quote", 'How long does an order take?'],
     },
@@ -50,15 +52,20 @@
 
   // ---- Zustand (nur Sitzungsspeicher) ----
   function load() {
-    try { const s = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (s && /^[a-f0-9]{32}$/.test(s.sid)) return s; } catch (e) { /* neu */ }
+    try {
+      sessionStorage.removeItem(KEY);   // alte Fassung
+      const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (s && /^[a-f0-9]{32}$/.test(s.sid) && Date.now() - (s.at || 0) < KEEP) return s;
+      localStorage.removeItem(KEY);
+    } catch (e) { /* neu */ }
     return null;
   }
   function fresh() {
     const b = new Uint8Array(16); crypto.getRandomValues(b);
-    return { sid: Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(''), msgs: [], open: false };
+    return { sid: Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(''), msgs: [], open: false, at: Date.now(), wait: false };
   }
   let S = load() || fresh();
-  const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* egal */ } };
+  const save = () => { try { if (S.msgs.length) { S.at = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } else localStorage.removeItem(KEY); } catch (e) { /* egal */ } };
 
   // ---- Aussehen ----
   const css = `
@@ -68,6 +75,7 @@
   #linaBtn img{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover}
   #linaBtn::after{content:'';position:absolute;right:1px;bottom:3px;width:13px;height:13px;border-radius:50%;background:#22c55e;border:2px solid #fff}
   #linaBtn.hide,body.noscroll #linaBtn{display:none}
+  #linaBtn.new::before{content:'1';position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#ef4444;color:#fff;font:700 12px/20px system-ui,sans-serif;text-align:center;border:2px solid #fff}
   @keyframes linaIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
   #linaTip{position:fixed;right:calc(1.8rem + 74px);bottom:calc(1.8rem + 12px);z-index:210;background:#fff;color:#2c0f52;font:600 .85rem/1.3 system-ui,sans-serif;
     padding:.55rem .85rem;border-radius:14px 14px 4px 14px;box-shadow:0 6px 24px rgba(0,0,0,.25);opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap}
@@ -117,7 +125,9 @@
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const fmt = (s) => esc(s).replace(/([\w.+-]+@[\w-]+\.[\w.-]+\w)/g, '<a href="mailto:$1">$1</a>');
+  const fmt = (s) => esc(s)
+    .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[\s(])([\w.+-]+@[\w-]+\.[\w.-]+\w)/g, '$1<a href="mailto:$2">$2</a>');
 
   const btn = document.createElement('button');
   btn.id = 'linaBtn'; btn.type = 'button';
@@ -154,6 +164,7 @@
   function open(on) {
     S.open = on; save();
     box.classList.toggle('open', on); btn.classList.toggle('hide', on); tip.classList.remove('show');
+    if (on) btn.classList.remove('new');
     if (on) { texts(); draw(); setTimeout(() => ta.focus(), 50); }
   }
   async function send(text) {
@@ -169,8 +180,27 @@
     } catch (e) { /* Fehlertext bleibt */ }
     busy = false;
     S.msgs.push({ r: 'a', t: reply });
-    if (handoff) S.msgs.push({ r: 'x', t: '' });
+    if (handoff) { S.msgs.push({ r: 'x', t: '' }); S.wait = true; }
     save(); draw();
+    if (handoff) setTimeout(poll, 20000);
+  }
+
+  // Wartet der Kunde auf ein Angebot im Chat: regelmäßig nachsehen, ob es fertig ist (auch beim nächsten Besuch)
+  async function poll() {
+    if (!S.wait || busy) return;
+    try {
+      const r = await fetch(API + '?sid=' + S.sid, { cache: 'no-store' });
+      if (r.status === 404) { S.wait = false; save(); return; }
+      const j = await r.json();
+      if (j && j.ok && Array.isArray(j.msgs)) {
+        if (j.msgs.length > S.msgs.length) {
+          S.msgs = j.msgs; save(); draw();
+          if (!S.open) btn.classList.add('new');
+        }
+        S.wait = !!j.waiting; save();
+      }
+    } catch (e) { /* später nochmal */ }
+    if (S.wait) setTimeout(poll, S.open ? 20000 : 60000);
   }
 
   btn.addEventListener('click', () => open(true));
@@ -185,6 +215,7 @@
 
   texts();
   if (S.open) open(true);
+  if (S.wait) setTimeout(poll, 1500);
   // Einmal pro Besuch kurz „Fragen? Frag Lina“ zeigen
   try {
     if (!sessionStorage.getItem('wf_chat_tip') && !S.open) {

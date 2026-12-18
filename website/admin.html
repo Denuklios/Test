@@ -4369,7 +4369,7 @@ function kiItemHtml(i) {
     warn = '⚠ Preis prüfen: ' + ln.map(l => `„${kiEsc(l.name)}“ ${l.price_src === 'missing' ? 'ohne Preis' : kiKr(l.price) + (l.price_src === 'market' ? ' (Marktpreis-Mittel DK/DE' + (l.price_range ? ', ' + l.price_range[0] + '–' + l.price_range[1] + ' kr' : '') + ')' : ' (geschätzt)')}`).join(', ') + '. Passt das?';
   }
   let sub = kiEsc(i.summary);
-  if (i.area === 'offers') sub = `${d.case ? '<b>Vorgang ' + kiEsc(d.case) + '</b>' + (d.version > 1 ? ' · Version ' + d.version + ' (vom Kunden geändert)' : '') + ' · ' : ''}${(d.lines || []).length} Positionen · gesamt <b>${kiKr(d.total)}</b> inkl. Moms · an ${kiEsc(d.email || '– keine E-Mail –')}${i.summary ? '<br>' + kiEsc(i.summary) : ''}`;
+  if (i.area === 'offers') sub = `${d.case ? '<b>Vorgang ' + kiEsc(d.case) + '</b>' + (d.version > 1 ? ' · Version ' + d.version + ' (vom Kunden geändert)' : '') + ' · ' : ''}${(d.lines || []).length} Positionen · gesamt <b>${kiKr(d.total)}</b> inkl. Moms · ${d.email ? 'an ' + kiEsc(d.email) + (d.chat_id ? ' + 💬 Website-Chat' : '') : d.chat_id ? '💬 erscheint im Website-Chat (keine E-Mail)' : 'an – keine E-Mail –'}${i.summary ? '<br>' + kiEsc(i.summary) : ''}`;
   if (i.area === 'newsletter') sub = `„${kiEsc(d.de?.subject)}“<br>${kiEsc(i.summary)}`;
   if (i.area === 'mail') sub = `An ${kiEsc(d.to)} · „${kiEsc(d.subject)}“<br>${kiEsc(i.summary)}`;
   const acts = i.area === 'newsletter'

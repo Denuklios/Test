@@ -5,7 +5,7 @@ function wf_migrate(PDO $db): void
 {
     $db->exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
-    if ($v >= 37) {
+    if ($v >= 38) {
         return;
     }
     if ($v < 1) {
@@ -89,6 +89,46 @@ function wf_migrate(PDO $db): void
     wf_migrate_v35($db);
     wf_migrate_v36($db);
     wf_migrate_v37($db);
+    wf_migrate_v38($db);
+}
+
+/**
+ * Version 38: neue Kategorie „Strass & Glitzersteine“ (Hotfix-Strass auf Textil). Preise inkl. Moms nach Marktvergleich Dezember 2026:
+ * Strass-Namen als Bügelbild in DE ca. 3,50–15 € (glitzerstudio.de, schwabendesign.de), Etsy DK ca. 104 kr;
+ * fertiges Shirt mit Strass-Namen ca. 33–38 € bzw. 37 $ (Etsy, justjen.com). Textil kommt wie bei Stick/Druck als eigene Position dazu.
+ */
+function wf_migrate_v38(PDO $db): void
+{
+    $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
+    if ($v >= 38) {
+        return;
+    }
+    $db->beginTransaction();
+    $cat = (int)$db->query("SELECT id FROM product_categories WHERE name = 'Strass & Glitzersteine' AND parent_id IS NULL LIMIT 1")->fetchColumn();
+    if (!$cat) {
+        $sort = (int)$db->query('SELECT COALESCE(MAX(sort),0)+1 FROM product_categories')->fetchColumn();
+        $db->prepare("INSERT INTO product_categories (parent_id, name, sort, sku_code) VALUES (NULL, 'Strass & Glitzersteine', ?, 'ST')")->execute([$sort]);
+        $cat = (int)$db->lastInsertId();
+    }
+    $has = $db->prepare("SELECT 1 FROM products WHERE sku = ?");
+    $ins = $db->prepare("INSERT INTO products (name, unit, price, kind, active, processes, category_id, sku, options, sort) VALUES (?, 'stk', ?, ?, 1, '[]', ?, ?, ?, ?)");
+    $sort = (int)$db->query('SELECT COALESCE(MAX(sort),0) FROM products')->fetchColumn();
+    $farbe = json_encode([['name' => 'Steinfarbe', 'values' => ['Kristall', 'Silber', 'Gold', 'Rosé', 'Schwarz', 'Bunt / gemischt'], 'split' => false]], JSON_UNESCAPED_UNICODE);
+    foreach ([
+        ['WF-ST-001', 'Strass-Name / Schriftzug bis 10 Zeichen', 7920, 'services', $farbe],                 // 99 kr inkl. Moms
+        ['WF-ST-002', 'Strass-Motiv klein bis 10 × 10 cm', 9520, 'services', $farbe],                       // 119 kr
+        ['WF-ST-003', 'Strass-Motiv A5 bis 15 × 21 cm', 14320, 'services', $farbe],                         // 179 kr
+        ['WF-ST-004', 'Strass-Motiv A4 bis 21 × 30 cm', 21520, 'services', $farbe],                         // 269 kr
+        ['WF-ST-005', 'Strass-Schablone erstellen (eigenes Logo/Motiv, einmalig)', 19920, 'services', '[]'], // 249 kr
+        ['WF-ST-006', 'Strass-Transfer zum Aufbügeln (Name/Motiv, ohne Textil)', 7120, 'goods', $farbe],     // 89 kr
+    ] as [$sku, $name, $price, $kind, $opts]) {
+        $has->execute([$sku]);
+        if (!$has->fetchColumn()) {
+            $ins->execute([$name, $price, $kind, $cat, $sku, $opts, ++$sort]);
+        }
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '38')");
+    $db->commit();
 }
 
 /** Version 37: doppelte Leistungen ausblenden (laut Robert dasselbe) – es bleiben „Siebdruck: Rahmen erstellen“ und „Grafikarbeit / Vektorisieren“. */

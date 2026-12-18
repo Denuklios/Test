@@ -5,6 +5,12 @@ define('WF_NO_SESSION', true);
 require __DIR__ . '/inc/bootstrap.php';
 require_once __DIR__ . '/inc/ki.php';
 
+// Abfragen (GET ?sid=…): Verlauf, damit ein später fertiges Angebot im Chatfenster erscheint
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    $db = wf_db();
+    $p = wf_chat_poll($db, (string)($_GET['sid'] ?? ''));
+    wf_json($p === null ? ['ok' => false, 'error' => 'not_found'] : ['ok' => true] + $p, $p === null ? 404 : 200);
+}
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     wf_fail('post_required', 405);
 }
