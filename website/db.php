@@ -250,6 +250,7 @@ function wf_ensure_tables($mysqli) {
     wf_legal_update_2026($mysqli);
     wf_legal_add_chat($mysqli);
     wf_legal_chat_2($mysqli);
+    wf_legal_chat_3($mysqli);
     require_once __DIR__ . '/newsletter_lib.php';
     wf_nl_legal($mysqli);
     wf_brand_wunsch($mysqli);
@@ -781,6 +782,23 @@ function wf_legal_chat_2($mysqli) {
         }
     }
     $mysqli->query("INSERT IGNORE INTO wf_meta (k, v) VALUES ('legal_chat_2', NOW())");
+}
+
+/** Einmalig: Datenschutz – Linas Stimme (Vorlesen vom eigenen Rechner) und Mikrofon (Spracherkennung des Browsers). */
+function wf_legal_chat_3($mysqli) {
+    $done = $mysqli->query("SELECT v FROM wf_meta WHERE k = 'legal_chat_3'");
+    if (!$done || $done->num_rows) return;
+    foreach ([
+        ['content_de', 'Bitte gib im Chat keine sensiblen Daten ein.', 'Sprechen (freiwillig): Schaltest du den Lautsprecher ein, liest Lina ihre Antworten mit einer Computerstimme vor; den Ton erzeugen wir auf unserem eigenen Rechner aus dem Antworttext, er wird nicht an Dritte gegeben und nach 24 Stunden gelöscht. Tippst du auf das Mikrofon, wandelt die Spracherkennung deines Browsers deine Sprache in Text um – je nach Browser schickt dieser die Aufnahme dazu an seinen Anbieter (z. B. Google bei Chrome, Apple bei Safari, Microsoft bei Edge); wir selbst erhalten nur den fertigen Text, keine Aufnahme. Das Mikrofon ist nur aktiv, solange der Knopf rot leuchtet. Bitte gib im Chat keine sensiblen Daten ein.'],
+        ['content_da', 'Skriv venligst ingen følsomme oplysninger i chatten.', 'Tale (frivilligt): Slår du højttaleren til, læser Lina sine svar op med en computerstemme; lyden laver vi på vores egen computer ud fra svarteksten, den gives ikke videre og slettes efter 24 timer. Trykker du på mikrofonen, omsætter din browsers talegenkendelse din tale til tekst – afhængigt af browseren sendes optagelsen til dens udbyder (fx Google ved Chrome, Apple ved Safari, Microsoft ved Edge); vi modtager kun den færdige tekst, ingen optagelse. Mikrofonen er kun aktiv, så længe knappen lyser rødt. Skriv venligst ingen følsomme oplysninger i chatten.'],
+        ['content_en', 'Please do not enter sensitive data in the chat.', 'Voice (optional): If you switch on the speaker, Lina reads her answers aloud with a computer voice; we generate the audio on our own computer from the answer text, it is not passed on and is deleted after 24 hours. If you tap the microphone, your browser\'s speech recognition turns your speech into text – depending on the browser, the recording is sent to its provider for this (e.g. Google for Chrome, Apple for Safari, Microsoft for Edge); we only receive the finished text, never a recording. The microphone is only active while the button glows red. Please do not enter sensitive data in the chat.'],
+    ] as [$col, $old, $new]) {
+        $stmt = $mysqli->prepare("UPDATE legal_texts SET $col = REPLACE($col, ?, ?) WHERE type = 'datenschutz' AND $col NOT LIKE '%Spracherkennung%' AND $col NOT LIKE '%talegenkendelse%' AND $col NOT LIKE '%speech recognition%'");
+        $stmt->bind_param('ss', $old, $new);
+        $stmt->execute();
+        $stmt->close();
+    }
+    $mysqli->query("INSERT IGNORE INTO wf_meta (k, v) VALUES ('legal_chat_3', NOW())");
 }
 
 /**

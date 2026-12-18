@@ -8,6 +8,7 @@
   window.__linaChat = true;
 
   const API = 'auftraege/chat.php';
+  const TTS = 'auftraege/tts.php';
   const IMG = 'auftraege/assets/lina-ki.jpg';
   const KEY = 'wf_chat';
   const MAXLEN = 800;
@@ -22,6 +23,8 @@
       handoff: '✓ An meinen Kollegen Kalle aus der Angebotsabteilung weitergegeben.',
       err: 'Das hat leider nicht geklappt. Versuch es bitte nochmal oder schreib an hej@wunsch-fabrik.dk.',
       chips: ['Was kostet ein besticktes T-Shirt?', 'Ich möchte ein Angebot', 'Wie lange dauert eine Bestellung?'],
+      spkOn: 'Lina spricht – zum Ausschalten tippen', spkOff: 'Lina vorlesen lassen', mic: 'Mit Lina sprechen', micStop: 'Gespräch beenden',
+      listen: 'Ich höre zu …', micErr: 'Das Mikrofon ist nicht freigegeben. Du kannst es in den Browser-Einstellungen erlauben.',
     },
     da: {
       hello: 'Hej! Jeg er Lina, Wunsch-Fabriks KI-assistent 👋 Spørg mig gerne om broderi, tryk, gravering og priser – eller jeg hjælper dig med at få et tilbud.',
@@ -31,6 +34,8 @@
       handoff: '✓ Givet videre til min kollega Kalle i tilbudsafdelingen.',
       err: 'Det lykkedes desværre ikke. Prøv igen eller skriv til hej@wunsch-fabrik.dk.',
       chips: ['Hvad koster en broderet T-shirt?', 'Jeg vil gerne have et tilbud', 'Hvor lang tid tager en bestilling?'],
+      spkOn: 'Lina taler – tryk for at slå fra', spkOff: 'Lad Lina læse op', mic: 'Tal med Lina', micStop: 'Afslut samtale',
+      listen: 'Jeg lytter …', micErr: 'Mikrofonen er ikke tilladt. Du kan tillade den i browserens indstillinger.',
     },
     en: {
       hello: "Hi! I'm Lina, Wunsch-Fabrik's AI assistant 👋 Ask me anything about embroidery, printing, engraving and prices – or I'll help you request a quote.",
@@ -40,6 +45,8 @@
       handoff: '✓ Passed on to my colleague Kalle from our quotes team.',
       err: "Sorry, that didn't work. Please try again or write to hej@wunsch-fabrik.dk.",
       chips: ['How much is an embroidered T-shirt?', "I'd like a quote", 'How long does an order take?'],
+      spkOn: 'Lina is speaking – tap to turn off', spkOff: 'Let Lina read aloud', mic: 'Talk to Lina', micStop: 'End conversation',
+      listen: "I'm listening …", micErr: 'The microphone is blocked. You can allow it in your browser settings.',
     },
   };
   function lang() {
@@ -115,6 +122,12 @@
   .lc-in textarea:focus{border-color:#a855f7}
   .lc-in button{width:42px;height:42px;border-radius:50%;border:0;background:#8B2BE2;color:#fff;cursor:pointer;font-size:1.1rem;flex:0 0 auto}
   .lc-in button:disabled{opacity:.5;cursor:default}
+  .lc-head .lc-spk[hidden]{display:none}
+  .lc-head .lc-spk.on{background:#22c55e}
+  .lc-in .lc-mic{background:#2a2438;border:1px solid rgba(168,85,247,.5)}
+  .lc-in .lc-mic[hidden]{display:none}
+  .lc-in .lc-mic.on{background:#ef4444;border-color:#ef4444;animation:lcPulse 1.2s infinite}
+  @keyframes lcPulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.6)}50%{box-shadow:0 0 0 8px rgba(239,68,68,0)}}
   @media (max-width:560px){
     #linaBtn{right:1rem;bottom:1rem;width:56px;height:56px}
     #linaTip{right:calc(1rem + 66px);bottom:calc(1rem + 10px)}
@@ -135,12 +148,12 @@
   const tip = document.createElement('div'); tip.id = 'linaTip';
   const box = document.createElement('div'); box.id = 'linaBox'; box.setAttribute('role', 'dialog');
   box.innerHTML = `<div class="lc-head"><img src="${IMG}" alt=""><div class="sp"><b>Lina</b><small class="lc-sub"></small></div>
-      <button type="button" class="lc-reset" title="">↺</button><button type="button" class="lc-close" title="">✕</button></div>
+      <button type="button" class="lc-spk" title="" hidden>🔈</button><button type="button" class="lc-reset" title="">↺</button><button type="button" class="lc-close" title="">✕</button></div>
     <div class="lc-note"></div><div class="lc-list" aria-live="polite"></div><div class="lc-chips"></div>
-    <form class="lc-in"><textarea rows="1" maxlength="${MAXLEN}"></textarea><button type="submit">➤</button></form>`;
+    <form class="lc-in"><button type="button" class="lc-mic" hidden>🎙</button><textarea rows="1" maxlength="${MAXLEN}"></textarea><button type="submit">➤</button></form>`;
   document.body.append(btn, tip, box);
   const $ = (s) => box.querySelector(s);
-  const list = $('.lc-list'), ta = $('textarea'), sendBtn = $('.lc-in button');
+  const list = $('.lc-list'), ta = $('textarea'), sendBtn = $('.lc-in button[type=submit]'), spk = $('.lc-spk'), mic = $('.lc-mic');
   let busy = false;
 
   function texts() {
@@ -151,7 +164,77 @@
     $('.lc-reset').title = t('reset'); $('.lc-reset').setAttribute('aria-label', t('reset'));
     box.setAttribute('aria-label', 'Lina – ' + t('sub'));
     $('.lc-note').innerHTML = esc(t('note')) + (typeof window.openLegal === 'function' ? ` <a href="#" class="lc-priv">${esc(t('privacy'))}</a>` : '');
-    ta.placeholder = t('ph'); sendBtn.title = t('send'); sendBtn.setAttribute('aria-label', t('send'));
+    ta.placeholder = talking ? t('listen') : t('ph'); sendBtn.title = t('send'); sendBtn.setAttribute('aria-label', t('send'));
+    voiceUi();
+  }
+
+  // ---- Stimme: Lina spricht (Stimme kommt von unserem eigenen PC), Besucher spricht (Spracherkennung des Browsers) ----
+  const au = new Audio();
+  let canVoice = false, playing = 0, talking = false, rec = null;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const browserVoice = () => lang() === 'da' && 'speechSynthesis' in window && speechSynthesis.getVoices().some((v) => /^da/i.test(v.lang));
+  const voiceOk = () => (canVoice && lang() !== 'da') || browserVoice();
+  function voiceUi() {
+    spk.hidden = !voiceOk();
+    spk.classList.toggle('on', !!S.voice);
+    spk.textContent = S.voice ? '🔊' : '🔈';
+    spk.title = S.voice ? t('spkOn') : t('spkOff'); spk.setAttribute('aria-label', spk.title);
+    mic.hidden = !SR;
+    mic.classList.toggle('on', talking);
+    mic.title = talking ? t('micStop') : t('mic'); mic.setAttribute('aria-label', mic.title);
+  }
+  function unlock() { try { au.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; au.play().catch(() => {}); } catch (e) { /* egal */ } }
+  function stopVoice() { playing++; try { au.pause(); } catch (e) { /* egal */ } if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function playUrl(url, run) {
+    return new Promise((res) => {
+      if (run !== playing) return res();
+      au.onended = au.onerror = () => res();
+      au.src = url; au.play().catch(() => res());
+    });
+  }
+  async function speak(id, text, l) {
+    const run = ++playing;
+    if (l === 'da' || !id) {
+      if (!browserVoice() || l !== 'da') return;
+      await new Promise((res) => {
+        const u = new SpeechSynthesisUtterance(text.replace(/https?:\/\/\S+/g, ''));
+        u.lang = 'da-DK'; u.voice = speechSynthesis.getVoices().find((v) => /^da/i.test(v.lang)) || null;
+        u.onend = u.onerror = () => res(); speechSynthesis.speak(u);
+      });
+      return;
+    }
+    let next = 0;
+    const end = Date.now() + 90000;
+    while (run === playing && Date.now() < end) {
+      let s = null;
+      try { s = await (await fetch(`${TTS}?a=st&sid=${S.sid}&id=${id}`, { cache: 'no-store' })).json(); } catch (e) { /* nochmal */ }
+      if (s && s.ok && s.parts > next) {
+        await playUrl(`${TTS}?a=get&sid=${S.sid}&id=${id}&part=${next}`, run);
+        next++;
+        continue;
+      }
+      if (s && (s.failed || (s.done && next >= s.parts) || s.ok === false)) break;
+      await sleep(600);
+    }
+  }
+  async function checkVoice() {
+    try { const j = await (await fetch(TTS + '?a=on', { cache: 'no-store' })).json(); canVoice = !!(j && j.voice); } catch (e) { canVoice = false; }
+    if (!voiceOk() && S.voice && lang() !== 'da') { /* PC gerade aus: Lina schreibt nur */ }
+    voiceUi();
+  }
+  function listen() {
+    if (!SR || !talking || busy) return;
+    stopVoice();
+    rec = new SR();
+    rec.lang = { de: 'de-DE', da: 'da-DK', en: 'en-GB' }[lang()];
+    rec.interimResults = true; rec.maxAlternatives = 1;
+    let heard = '';
+    rec.onresult = (e) => { heard = Array.from(e.results).map((r) => r[0].transcript).join(' '); ta.value = heard; };
+    rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { talking = false; S.msgs.push({ r: 'a', t: t('micErr') }); save(); draw(); } };
+    rec.onend = () => { rec = null; ta.value = ''; if (heard.trim()) send(heard); else { talking = false; texts(); } };
+    try { rec.start(); } catch (e) { talking = false; }
+    texts();
   }
   function draw() {
     const all = [{ r: 'a', t: t('hello') }, ...S.msgs];
@@ -160,29 +243,35 @@
     list.scrollTop = list.scrollHeight;
     $('.lc-chips').innerHTML = S.msgs.length ? '' : t('chips').map((c) => `<button type="button">${esc(c)}</button>`).join('');
     sendBtn.disabled = busy;
+    voiceUi();
   }
   function open(on) {
     S.open = on; save();
     box.classList.toggle('open', on); btn.classList.toggle('hide', on); tip.classList.remove('show');
     if (on) btn.classList.remove('new');
-    if (on) { texts(); draw(); setTimeout(() => ta.focus(), 50); }
+    if (on) { texts(); draw(); checkVoice(); setTimeout(() => ta.focus(), 50); }
+    if (!on) { talking = false; if (rec) rec.abort(); stopVoice(); }
   }
   async function send(text) {
     text = text.trim().slice(0, MAXLEN);
     if (!text || busy) return;
     S.msgs.push({ r: 'u', t: text }); busy = true; save(); draw();
-    let reply = t('err'), handoff = false;
+    stopVoice();
+    if (S.voice) unlock();
+    let reply = t('err'), handoff = false, tts = 0, rl = lang();
     try {
       const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sid: S.sid, text, lang: lang(), page: location.pathname }) });
+        body: JSON.stringify({ sid: S.sid, text, lang: lang(), page: location.pathname, voice: !!S.voice }) });
       const j = await r.json();
-      if (j && j.ok && j.reply) { reply = j.reply; handoff = !!j.handoff; }
+      if (j && j.ok && j.reply) { reply = j.reply; handoff = !!j.handoff; tts = j.tts || 0; rl = j.lang || rl; }
     } catch (e) { /* Fehlertext bleibt */ }
     busy = false;
     S.msgs.push({ r: 'a', t: reply });
     if (handoff) { S.msgs.push({ r: 'x', t: '' }); S.wait = true; }
     save(); draw();
     if (handoff) setTimeout(poll, 20000);
+    if (S.voice) await speak(tts, reply, rl);
+    if (talking) listen();
   }
 
   // Wartet der Kunde auf ein Angebot im Chat: regelmäßig nachsehen, ob es fertig ist (auch beim nächsten Besuch)
@@ -205,7 +294,16 @@
 
   btn.addEventListener('click', () => open(true));
   $('.lc-close').addEventListener('click', () => open(false));
-  $('.lc-reset').addEventListener('click', () => { if (busy) return; S = fresh(); S.open = true; save(); draw(); ta.focus(); });
+  $('.lc-reset').addEventListener('click', () => { if (busy) return; const v = S.voice; stopVoice(); S = fresh(); S.open = true; S.voice = v; save(); draw(); ta.focus(); });
+  spk.addEventListener('click', () => { S.voice = !S.voice; if (S.voice) unlock(); else stopVoice(); save(); voiceUi(); });
+  mic.addEventListener('click', () => {
+    if (talking) { talking = false; if (rec) rec.abort(); stopVoice(); texts(); return; }
+    talking = true;
+    if (voiceOk() && !S.voice) { S.voice = true; save(); }   // wer spricht, will auch eine gesprochene Antwort
+    if (S.voice) unlock();
+    listen();
+  });
+  if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => voiceUi();
   $('.lc-note').addEventListener('click', (e) => { if (e.target.closest('.lc-priv')) { e.preventDefault(); window.openLegal('datenschutz'); } });
   $('.lc-chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) send(b.textContent); });
   $('.lc-in').addEventListener('submit', (e) => { e.preventDefault(); const v = ta.value; ta.value = ''; ta.style.height = ''; send(v); });

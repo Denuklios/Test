@@ -16,6 +16,7 @@ require_once __DIR__ . '/custmail.php';
 require_once __DIR__ . '/mailbox.php';
 require_once __DIR__ . '/confirm.php';
 require_once __DIR__ . '/kichat.php';
+require_once __DIR__ . '/kitts.php';
 
 const WF_KI_AREAS = ['mail', 'social', 'ideas', 'offers', 'newsletter'];
 // Einstellungen je Mitarbeiter: [Standard, erlaubte Werte] (Liste = Auswahl, [min, max] bei 'range')
@@ -26,7 +27,7 @@ const WF_KI_OPTS = [
     'offers' => ['on' => [true], 'auto' => [false], 'per_run' => [3, 'range', 1, 10]],
     'newsletter' => ['on' => [true], 'auto' => [false], 'every' => [7, [7, 14, 30]]],
     // Website-Chat mit Lina: eigene Grenzen, zählt nicht gegen das Tageslimit der anderen Mitarbeiter
-    'chat' => ['on' => [true], 'per_chat' => [20, 'range', 5, 50], 'per_day' => [300, 'range', 20, 2000]],
+    'chat' => ['on' => [true], 'voice' => [true], 'per_chat' => [20, 'range', 5, 50], 'per_day' => [300, 'range', 20, 2000]],
 ];
 
 function wf_ki_opt_value(string $a, string $k, $v)
@@ -1606,6 +1607,7 @@ function wf_ki_state(PDO $db): array
     return ['ok' => true, 'settings' => $s, 'models' => array_map(fn($m) => $m[0], WF_KI_MODELS), 'items' => $items, 'saved' => $saved, 'stats' => $stats,
         'log' => $db->query('SELECT at, area, text FROM ki_log ORDER BY id DESC LIMIT 25')->fetchAll(),
         'chats' => wf_chat_list($db),
+        'tts' => wf_tts_info($db),
         'usage' => wf_ki_usage($db), 'has_key' => wf_ai_key() !== '', 'has_mailbox' => wf_imap_cfg() !== null, 'mail_unread' => $mailIn,
         'last_run' => wf_ki_meta($db, 'ki_last'), 'error' => wf_ki_meta($db, 'ki_error'),
         'running' => (int)wf_ki_meta($db, 'ki_lock', '0') > time() - 150, 'now' => date('Y-m-d H:i:s')];

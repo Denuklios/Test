@@ -237,7 +237,7 @@ function wf_chat_message(PDO $db, string $sid, string $text, string $lang, strin
                 $handoff ? mb_substr(trim((string)$r['request']), 0, 3000) : '', $handoff ? 1 : 0]);
         wf_ki_log($db, 'mail', 'Neuer Website-Chat');
     }
-    return ['reply' => $reply, 'handoff' => $handoff];
+    return ['reply' => $reply, 'handoff' => $handoff, 'lang' => $newLang];
 }
 
 /** Wie viele Chat-Anfragen warten auf Kalle? */
