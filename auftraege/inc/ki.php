@@ -296,7 +296,7 @@ function wf_ki_diag(PDO $db): array
         $out['status_log'] = $db->query("SELECT order_id, what, at, user_name FROM status_log WHERE what IN ('ki_offer','confirm_sent') ORDER BY id DESC LIMIT 10")->fetchAll();
     }
     if (!empty($_GET['prices'])) {   // Fehlersuche Preise: eigene Produktliste (nur Name, Artikelnr., Preis netto in Øre)
-        $out['prices'] = $db->query("SELECT sku, name, unit, price FROM products WHERE active = 1 AND (sku LIKE 'WF-TS-%' OR sku LIKE 'WF-PO-%' OR sku LIKE 'WF-SW-%' OR sku LIKE 'WF-LS-%' OR name LIKE 'Stick%' OR name LIKE 'Punchen%' OR name LIKE 'DTF%') ORDER BY sku, name")->fetchAll();
+        $out['prices'] = $db->query("SELECT p.id, p.sku, p.name, p.unit, p.price, p.kind, p.active, p.shop, c.name AS cat FROM products p LEFT JOIN product_categories c ON c.id = p.category_id ORDER BY p.sku, p.name")->fetchAll();
     }
     if (!empty($_GET['ideas'])) {   // Fehlersuche Ideen/Social/Newsletter: Zeitplan, letzte Einträge, Protokoll (keine Kundendaten)
         $s = wf_ki_settings($db);
