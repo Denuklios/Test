@@ -833,7 +833,7 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
         . "Stick: Für ein neues Logo, von dem wir noch keine Stickdatei haben, einmal Punchen (Stickdatei erstellen) aufnehmen – passend zur Größe (klein/groß). "
         . "„Logo digitalisieren“ ist etwas anderes: das heißt, ein schlechtes Bild (unscharfes Handyfoto, Screenshot, sehr kleine/pixelige Datei, abfotografierter Druck) sauber neu aufbauen, damit es in guter Qualität verarbeitet werden kann. "
         . "Das nur aufnehmen, wenn die Vorlage wirklich schlecht ist oder der Kunde das sagt – ein sauberes JPG/PNG braucht das nicht. Bei Stick mit schlechter Vorlage also Digitalisieren UND Punchen. Ist die Qualität unklar, kein Digitalisieren, sondern in open_questions vermerken. "
-        . "Strass/Glitzersteine (Hotfix): Namen bis 10 Zeichen mit „Strass-Name“, sonst Strass-Motiv in der passenden Größe; für ein eigenes Logo/Motiv einmal „Strass-Schablone erstellen“ (bei reinen Namen/Schriftzügen nicht). Steinfarbe in note. "
+        . "Strass/Glitzersteine (Hotfix): Namen bis 10 Zeichen mit „Strass-Name“. Ein vorgefertigtes Motiv aus unseren Vorlagen hat einen Festpreis (Strass-Motiv aus unseren Vorlagen in der passenden Größe). Ein WUNSCHMOTIV oder eigenes Logo braucht IMMER zuerst einmal „Strass-Schablone für Wunschmotiv/Logo erstellen“ (Menge 1) und wird dann nach Anzahl der Steine berechnet: „Strass-Wunschmotiv: Steine aufbringen, je angefangene 100 Steine“ mit Menge = Hunderter-Pakete × Anzahl Teile. Steinanzahl grob schätzen (Richtwert: Schriftzug/Umriss ca. 100–200 Steine, gefülltes Motiv 10 × 10 cm ca. 300–400, A5 ca. 600–900, A4 ca. 1.200–1.800) und in open_questions vermerken, dass Aufwand und Steinanzahl nach dem Erstellen der Schablone noch genau festgelegt werden. KEIN Strass-Motiv aus unseren Vorlagen für Wunschmotive. Steinfarbe in note. "
         . "Für DTF-Druck, Sublimation und Tassen-/Fotodruck reicht das JPG/PNG – dafür KEIN Vektorisieren. Vektorisieren nur bei Plot (Flex/Flock), Siebdruck oder Lasergravur. Größen/Farben gehören in note der jeweiligen Position.\n"
         . "Die Umrechnung der Listenpreise auf Preise inkl. Moms macht das Programm selbst – erwähne Moms/netto nicht in open_questions.\n"
         . "Nimm IMMER alle Produkte auf, die der Kunde haben möchte – jedes gewünschte Produkt mit eigener Position (plus Veredelung).\n"
@@ -874,6 +874,9 @@ function wf_ki_offer_make(PDO $db, array $s, array $req, ?array $prods = null): 
             $line['price'] = round(max(0, (float)$l['unit_price']), 2);
             $line['price_src'] = $line['price'] > 0 ? 'estimate' : 'missing';
             $check[] = $name;
+        }
+        if (in_array($line['sku'], ['WF-ST-005', 'WF-ST-007'], true)) {
+            $check[] = $name;   // Strass-Wunschmotiv: Aufwand und Steinanzahl prüft Robert selbst
         }
         $lines[] = $line;
     }

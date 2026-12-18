@@ -110,6 +110,8 @@ function wf_chat_extras(PDO $db): string
         . "bei weniger als 5 Teilen insgesamt kommt ein Kleinmengenzuschlag von ca. " . $kr($small) . " dazu"
         . ($punch ? ", und für Stick wird ein neues Logo einmalig in eine Stickdatei umgewandelt (Punchen, ab ca. " . $kr($punch) . ", entfällt, wenn wir das Logo schon haben – und bei reinen Namen/Schriftzügen fällt es nie an)" : '')
         . ". Rechne bei einer Beispielrechnung diese Kosten mit ein."
+        . " Strass/Glitzersteine: Namen und Motive aus unseren Vorlagen haben Festpreise. Ein Wunschmotiv oder eigenes Logo braucht zuerst einmalig eine Schablone (je nach Aufwand ab dem Listenpreis), "
+        . "danach richtet sich der Preis nach der Anzahl der Steine – nenne dafür nur grobe Ab-Preise und sag, dass mein Kollege Kalle das nach Größe und Motiv genau berechnet."
         . ($digi ? " Ist die Vorlage nur ein schlechtes Foto oder eine pixelige Datei, muss das Logo vorher sauber neu aufgebaut werden (Digitalisieren, ca. " . $kr($digi) . ") – das nur erwähnen, wenn der Kunde so eine Vorlage hat oder danach fragt." : '')
         . "\n";
 }

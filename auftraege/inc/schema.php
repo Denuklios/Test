@@ -5,7 +5,7 @@ function wf_migrate(PDO $db): void
 {
     $db->exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
-    if ($v >= 38) {
+    if ($v >= 39) {
         return;
     }
     if ($v < 1) {
@@ -90,6 +90,39 @@ function wf_migrate(PDO $db): void
     wf_migrate_v36($db);
     wf_migrate_v37($db);
     wf_migrate_v38($db);
+    wf_migrate_v39($db);
+}
+
+/**
+ * Version 39: Strass nach Roberts Vorgabe – vorgefertigte Motive (unsere Vorlagen) zum Festpreis; ein Wunschmotiv braucht
+ * immer zuerst eine Schablone (Preis nach Aufwand) und wird nach Anzahl der Steine berechnet.
+ */
+function wf_migrate_v39(PDO $db): void
+{
+    $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
+    if ($v >= 39) {
+        return;
+    }
+    $db->beginTransaction();
+    $ren = $db->prepare('UPDATE products SET name = ? WHERE sku = ? AND name = ?');
+    foreach ([
+        ['WF-ST-002', 'Strass-Motiv klein bis 10 × 10 cm', 'Strass-Motiv aus unseren Vorlagen, klein bis 10 × 10 cm (Festpreis)'],
+        ['WF-ST-003', 'Strass-Motiv A5 bis 15 × 21 cm', 'Strass-Motiv aus unseren Vorlagen, A5 bis 15 × 21 cm (Festpreis)'],
+        ['WF-ST-004', 'Strass-Motiv A4 bis 21 × 30 cm', 'Strass-Motiv aus unseren Vorlagen, A4 bis 21 × 30 cm (Festpreis)'],
+        ['WF-ST-005', 'Strass-Schablone erstellen (eigenes Logo/Motiv, einmalig)', 'Strass-Schablone für Wunschmotiv/Logo erstellen (einmalig, je nach Aufwand ab)'],
+    ] as [$sku, $old, $new]) {
+        $ren->execute([$new, $sku, $old]);
+    }
+    $cat = (int)$db->query("SELECT category_id FROM products WHERE sku = 'WF-ST-001'")->fetchColumn();
+    if ($cat && !$db->query("SELECT 1 FROM products WHERE sku = 'WF-ST-007'")->fetchColumn()) {
+        $opts = (string)$db->query("SELECT options FROM products WHERE sku = 'WF-ST-001'")->fetchColumn();
+        $sort = (int)$db->query('SELECT COALESCE(MAX(sort),0)+1 FROM products')->fetchColumn();
+        // 39 kr inkl. Moms je angefangene 100 Steine (Steine + Aufbringen); Schablone kommt einmalig dazu
+        $db->prepare("INSERT INTO products (name, unit, price, kind, active, processes, category_id, sku, options, sort) VALUES (?, 'stk', 3120, 'services', 1, '[]', ?, 'WF-ST-007', ?, ?)")
+            ->execute(['Strass-Wunschmotiv: Steine aufbringen, je angefangene 100 Steine', $cat, $opts ?: '[]', $sort]);
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '39')");
+    $db->commit();
 }
 
 /**
