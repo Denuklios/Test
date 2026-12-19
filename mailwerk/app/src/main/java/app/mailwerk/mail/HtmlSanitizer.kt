@@ -81,8 +81,57 @@ object HtmlSanitizer {
 
     private val fixedWidth = Regex("(?i)(?<![-\\w])(min-width|width)\\s*:\\s*(\\d{3,4})(\\.\\d+)?px")
 
+    private val longToken = Regex("\\S{28,}")
+
+    /**
+     * Sehr lange Wörter/Links (ohne Leerzeichen) bekommen unsichtbare Umbruchstellen –
+     * sonst schieben sie die ganze Mail über den Bildschirmrand. Normale Wörter bleiben ganz.
+     */
+    private fun breakLongTokens(doc: Document) {
+        doc.body().select("*").flatMap { it.textNodes() }.forEach { tn ->
+            val t = tn.wholeText
+            if (!longToken.containsMatchIn(t)) return@forEach
+            tn.text(t.replace(longToken) { m ->
+                val sb = StringBuilder(); var run = 0
+                m.value.forEach { ch ->
+                    sb.append(ch); run++
+                    if (ch in "/?&=.-_,;:#" || run >= 18) { sb.append('\u200B'); run = 0 }
+                }
+                sb.toString()
+            })
+        }
+    }
+
+    /** feste Breite eines Elements in px (Attribut oder style), null = keine */
+    private fun pxWidth(el: Element): Int? {
+        el.attr("width").trim().takeIf { it.isNotEmpty() && !it.contains('%') }?.filter { it.isDigit() }?.toIntOrNull()?.let { return it }
+        return Regex("(?i)(?<![-\\w])width\\s*:\\s*(\\d{2,4})(\\.\\d+)?px").find(el.attr("style"))?.groupValues?.get(1)?.toIntOrNull()
+    }
+
+    /**
+     * Spalten nebeneinander (Text links, großes Bild rechts) passen nicht aufs Handy:
+     * solche Zeilen werden untereinander gestapelt – wie es Mail-Apps auf dem Handy machen.
+     * Nur bei breiten Spalten (≥ 200 px oder großes Bild), damit normale Tabellen (Rechnungen) bleiben.
+     */
+    private fun stackWideColumns(doc: Document) {
+        doc.select("tr").forEach { tr ->
+            val cells = tr.children().filter { it.tagName() == "td" || it.tagName() == "th" }
+            val filled = cells.filter { c -> c.text().isNotBlank() || c.select("img").isNotEmpty() }
+            if (filled.size < 2) return@forEach
+            val wide = cells.any { c -> (pxWidth(c) ?: 0) >= 200 || c.select("img").any { (pxWidth(it) ?: 0) >= 200 } }
+            if (!wide) return@forEach
+            cells.forEach { c ->
+                // leere Abstandsspalten weglassen, Inhaltsspalten volle Breite
+                if (c.text().isBlank() && c.select("img").isEmpty()) c.attr("style", c.attr("style") + ";display:none!important")
+                else c.addClass("mw-stack")
+            }
+        }
+    }
+
     /** Newsletter sind oft fest 600–800 px breit -> auf Displaybreite umrechnen, nichts abschneiden. */
     fun fitToWidth(doc: Document) {
+        stackWideColumns(doc)
+        breakLongTokens(doc)
         doc.select("[width]").forEach { el ->
             val v = el.attr("width").trim()
             val n = v.filter { it.isDigit() }.toIntOrNull()
@@ -121,14 +170,16 @@ object HtmlSanitizer {
             "body{background:transparent;color:#e4e5ee} a{color:#9ecaff} img{filter:brightness(.9)} " +
                 "body *{background-color:transparent!important;color:inherit!important;border-color:#444!important}"
         else "body{background:#fff;color:#1b1b1f} a{color:#0b57d0}"
-        return """<!doctype html><html><head><meta charset="utf-8">
+        return """<!doctype html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>html,body{margin:0;padding:0}body{padding:4px 2px;font-family:sans-serif;font-size:15px;line-height:1.45;word-wrap:break-word;overflow-wrap:anywhere}
+<style>html,body{margin:0;padding:0}body{padding:4px 2px;font-family:sans-serif;font-size:15px;line-height:1.45;word-wrap:break-word;overflow-wrap:break-word}
 *{max-width:100%!important;box-sizing:border-box}
 html,body{width:100%!important;overflow-x:hidden}
 img{max-width:100%!important;height:auto!important}
 table{max-width:100%!important;table-layout:auto!important}
-td,th{word-break:break-word;overflow-wrap:anywhere}
+td,th{word-break:normal;overflow-wrap:break-word;hyphens:auto}
+.mw-stack{display:block!important;width:100%!important;max-width:100%!important;float:none!important}
+.mw-stack img{height:auto!important}
 pre,code{white-space:pre-wrap!important;word-break:break-word}
 blockquote{margin:0 0 0 6px;padding-left:10px;border-left:3px solid #8886} $css</style></head><body>$body</body></html>"""
     }

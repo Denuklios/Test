@@ -37,6 +37,29 @@ class RenderingTest {
         assertEquals(1, r.remoteImages)
     }
 
+    /** TikTok-Mail: Text links + großes Bild rechts -> auf dem Handy war der Text nur ein Buchstabe breit */
+    @Test fun sideBySideColumnsStackAndWordsStayWhole() {
+        val html = """<table width="600" style="width:600px"><tr>
+            <td style="padding:0 24px"><h1>Dein großer Moment ist da</h1></td>
+            <td width="320"><img src="https://cdn.x/hero.png" width="320" height="400"></td></tr>
+            <tr><td colspan="2">Hallo</td></tr></table>
+            <table width="600"><tr><td><table width="100%"><tr><th>Artikel</th><th>Menge</th><th>Preis</th></tr>
+            <tr><td>Kappe</td><td>12</td><td>144,00 €</td></tr></table>
+            <p>https://www.example.com/sehr/langer/pfad/zur/rechnung/2026117/download?token=abcdefghijklmnopqrstuvwxyz</p></td></tr></table>"""
+        val doc = org.jsoup.Jsoup.parse(HtmlSanitizer.sanitize(html, blockRemote = true, darkMode = false).html)
+        // nebeneinander -> untereinander
+        assertEquals(2, doc.select("td.mw-stack").size)
+        assertTrue(doc.select("td.mw-stack").first()!!.text().contains("Dein großer Moment"))
+        // normale Tabellen (Rechnung) bleiben Tabellen
+        assertTrue(doc.select("td:contains(Kappe)").none { it.hasClass("mw-stack") })
+        // keine Trennung mitten im Wort mehr …
+        val css = doc.select("style").html()
+        assertFalse(css.contains("overflow-wrap:anywhere"))
+        // … aber lange Links bekommen Umbruchstellen, damit nichts über den Rand ragt
+        assertTrue(doc.select("p").last()!!.text(), doc.select("p").last()!!.wholeText().contains("\u200B"))
+        assertTrue(doc.select("h1").text() == "Dein großer Moment ist da")
+    }
+
     @Test fun fixedWidthNewsletterFitsPhone() {
         val html = """<html><head><style>.wrap{width:640px;min-width:640px} @media only screen{.x{width:600px}}</style></head><body>
             <table width="640" cellpadding="0" style="width:640px;margin:0 auto"><tr><td width="640" nowrap>
