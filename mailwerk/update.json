@@ -1,6 +1,6 @@
 {
-  "versionCode": 39,
-  "versionName": "1.32",
+  "versionCode": 40,
+  "versionName": "1.33",
   "apk": "Mailwerk.apk",
-  "notes": "Behoben: Mails, die Buchstabe für Buchstabe untereinander standen (TikTok u. a.). Neu: Mail als Datei teilen"
+  "notes": "Neu: Im Mail-Menü „An Claude schicken“, wenn eine Mail falsch aussieht"
 }

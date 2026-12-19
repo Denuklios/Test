@@ -44,6 +44,8 @@ object I18n {
         "Vorschau zeigen" to "Show preview",
         "Als Datei teilen (.eml)" to "Share as file (.eml)",
         "Teilen fehlgeschlagen: {0}" to "Sharing failed: {0}",
+        "An Claude schicken (sieht falsch aus)" to "Send to Claude (looks wrong)",
+        "Diese Mail wird in Mailwerk falsch angezeigt: {0}" to "This email displays incorrectly in Mailwerk: {0}",
         "Alle von {0} löschen ({1})" to "Delete all from {0} ({1})",
         "Alle {0} Mails von {1} löschen?" to "Delete all {0} emails from {1}?",
         "Sie kommen in den Papierkorb. Mit „Rückgängig“ holst du sie zurück." to "They go to the trash. Use “Undo” to bring them back.",
