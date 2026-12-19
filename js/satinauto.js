@@ -691,12 +691,6 @@
         if (!segIn(sh(0.04), sh(0.96))) continue;
         prs.push({ v, q, L });
       }
-      prs.sort((a, b) => a.L - b.L);
-      for (const pr of prs) {
-        if (pr.v.used || pr.q.used) continue;
-        pr.v.used = pr.q.used = true; pr.v.paired = pr.q.paired = true;
-        cuts.push({ a: pr.v.p, b: pr.q.p, len: pr.L, snap: { q: pr.q, len: pr.L }, pair: true });
-      }
       // 2b) Kante gerade weiterführen (wie geschrieben): läuft die lange Kante eines Strichs über die Innenecke
       //     hinaus genau auf eine andere Innenecke zu, endet der kreuzende Strich dort (K: Arm bis in den Stamm,
       //     das Bein setzt am Arm an)
@@ -708,7 +702,7 @@
           const d = len >= 1.5 ? dL : d0; // lange Kante: Richtung über die ganze Kante, nicht aus der Eckrundung
           for (const q of reflex) {
             // Ziel darf schon Serifenecke sein (Stammkante läuft bis an die Serife)
-            if (q === v || (q.used && len < 1.5)) continue;
+            if (q === v) continue;
             // kurze Kanten nur, wenn beide Ecken auf derselben Linie liegen (Fußoberkante links und rechts vom Bein)
             if (len < 1.5 && (len < 0.5 || Math.min(q.lin, q.lout) > 1.2)) continue;
             const dx = q.p.x - v.p.x, dy = q.p.y - v.p.y, t = dx * d.x + dy * d.y, off = Math.abs(dx * d.y - dy * d.x);
@@ -716,17 +710,45 @@
             const L = Math.hypot(dx, dy), nx = -dy / L * 0.1, ny = dx / L * 0.1;
             const sh = (s, sg) => ({ x: v.p.x + dx * s + nx * sg, y: v.p.y + dy * s + ny * sg });
             const inFr = (sg) => { let k = 0, n = 0; for (let f = 0.1; f <= 0.9; f += 0.02, n++) if (inS(sh(f, sg)) || inS(sh(f, 0))) k++; return k / n; };
-            if (Math.max(inFr(1), inFr(-1)) < 0.95) continue;
-            ecs.push({ v, q, L, off });
+            if (Math.max(inFr(1), inFr(-1)) < 0.95 || Math.min(inFr(1), inFr(-1)) < 0.6) continue; // nicht an der Kontur entlang
+            ecs.push({ v, q, L, off, len: Math.min(len, 6), d: { x: dx / L, y: dy / L } });
           }
         }
       }
-      ecs.sort((a, b) => a.off / a.L - b.off / b.L);
+      // Schnitte an einer Ecke: höchstens einer geht von ihr aus; weitere dürfen ankommen, wenn sie quer
+      // dazu liegen (T-Stoß: Stammkante nach unten, Balkenkante zur Seite)
+      const dirsAt = new Map();
+      const angOK = (v, d) => (dirsAt.get(v) || []).every((e) => e.x * d.x + e.y * d.y < Math.cos((75 * Math.PI) / 180));
+      const addDir = (v, d) => { if (!dirsAt.has(v)) dirsAt.set(v, []); dirsAt.get(v).push(d); };
+      // längere Kante zuerst: der durchlaufende Strich (Stamm) hat Vorrang vor dem ansetzenden (Balken)
+      ecs.sort((a, b) => (b.len >= 1.5) - (a.len >= 1.5) || b.len - a.len || a.off / a.L - b.off / b.L);
+      const targets = [];
+      // Schnitte dürfen einander nicht kreuzen (nur an gemeinsamen Ecken treffen)
+      const crosses = (a, b) => cuts.some((c) => {
+        const o = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+        const near = (p, q) => G.dist(p, q) < 0.15;
+        if (near(a, c.a) || near(a, c.b) || near(b, c.a) || near(b, c.b)) return false;
+        return o(a, b, c.a) * o(a, b, c.b) < 0 && o(c.a, c.b, a) * o(c.a, c.b, b) < 0;
+      });
       for (const e of ecs) {
-        if (e.v.used || e.q.edgeCut) continue;
-        e.v.used = e.q.used = true; e.v.edgeCut = e.q.edgeCut = true;
+        if (e.v.orig || e.v.used) continue;
+        const md = { x: -e.d.x, y: -e.d.y };
+        if (!angOK(e.v, e.d) || !angOK(e.q, md) || crosses(e.v.p, e.q.p)) continue;
+        e.v.orig = e.v.used = true; addDir(e.v, e.d); addDir(e.q, md); targets.push(e.q);
+        // läuft die Kante des Ziels geradeaus weiter, geht der Strich dort durch: kein Querschnitt mehr an dieser Ecke
+        const cc = Math.cos((15 * Math.PI) / 180), q = e.q;
+        if ((q.lin >= 1.5 && md.x * q.dinL.x + md.y * q.dinL.y > cc) || (q.lout >= 1.5 && -(md.x * q.doutL.x + md.y * q.doutL.y) > cc)) q.used = true;
         cuts.push({ a: e.v.p, b: e.q.p, len: e.L, snap: { q: e.q, len: e.L }, pair: true });
       }
+      prs.sort((a, b) => a.L - b.L);
+      for (const pr of prs) {
+        if (pr.v.used || pr.q.used) continue;
+        const d = norm2(pr.q.p.x - pr.v.p.x, pr.q.p.y - pr.v.p.y), md = { x: -d.x, y: -d.y };
+        if (!angOK(pr.v, d) || !angOK(pr.q, md) || crosses(pr.v.p, pr.q.p)) continue;
+        pr.v.used = pr.q.used = true; pr.v.paired = pr.q.paired = true; addDir(pr.v, d); addDir(pr.q, md);
+        cuts.push({ a: pr.v.p, b: pr.q.p, len: pr.L, snap: { q: pr.q, len: pr.L }, pair: true });
+      }
+      for (const q of targets) q.used = true;
     }
     for (const v of reflex) {
       if (v.used) continue;
@@ -1263,7 +1285,13 @@
         const gi = gs[0], s = S[gi];
         const small = Math.max(s.len, s.wid) <= satinMax * 1.2;
         // Strichstück zwischen genau zwei Schnitten (K-Bein zwischen Arm und Fuß): von Schnitt zu Schnitt
-        if (bnd[gi].length === 2 && Math.max(s.len, s.wid) >= 1.5 * Math.min(s.len, s.wid)) {
+        const ax = s.wid > s.len ? s.nn : s.d, Lax = Math.max(s.len, s.wid);
+        const endsOpp = bnd[gi].length === 2 && (() => {
+          const [c1, c2] = bnd[gi], m1 = G.lerp(c1.a, c1.b, 0.5), m2 = G.lerp(c2.a, c2.b, 0.5);
+          const cr = (c) => { const u = norm2(c.b.x - c.a.x, c.b.y - c.a.y); return Math.abs(u.x * ax.x + u.y * ax.y) < Math.cos((35 * Math.PI) / 180); };
+          return Math.abs((m2.x - m1.x) * ax.x + (m2.y - m1.y) * ax.y) >= 0.6 * Lax && cr(c1) && cr(c2);
+        })();
+        if (endsOpp && Lax >= 1.5 * Math.min(s.len, s.wid)) {
           const E = { A: bnd[gi][0].a, B: bnd[gi][0].b }, X = { A: bnd[gi][1].a, B: bnd[gi][1].b };
           const pr = midRails(gi, E, X);
           if (pr && pr.length >= 3 && Math.max(...pr.map((q) => G.dist(q[0], q[1]))) <= satinMax) pairs = [cutPair(E)].concat(pr.slice(1, -1), [cutPair(X)]);
