@@ -74,6 +74,7 @@ import app.mailwerk.data.Message
 import app.mailwerk.data.SwipeAction
 import app.mailwerk.data.ThreadSummary
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.outlined.Share
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -705,6 +706,19 @@ fun QuickActionsSheet(vm: MainViewModel, m: Message, onDismiss: () -> Unit, onSn
                     dismissButton = { TextButton(onClick = { confirmAll = false }) { Text(tr("Abbrechen")) } })
             }
             item(tr("Verschieben …"), Icons.Outlined.Folder) { moveOpen = !moveOpen }()
+            val shareCtx = androidx.compose.ui.platform.LocalContext.current
+            val shareScope = rememberCoroutineScope()
+            item(tr("Als Datei teilen (.eml)"), Icons.Outlined.Share) {
+                shareScope.launch {
+                    runCatching { vm.repo.exportEml(m) }.onSuccess { f ->
+                        val uri = androidx.core.content.FileProvider.getUriForFile(shareCtx, "${shareCtx.packageName}.files", f)
+                        val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("message/rfc822")
+                            .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        runCatching { shareCtx.startActivity(android.content.Intent.createChooser(i, f.name)) }
+                        onDismiss()
+                    }.onFailure { vm.snack(tr("Teilen fehlgeschlagen: {0}", app.mailwerk.mail.friendly(it))) }
+                }
+            }()
             if (moveOpen) vm.folders.value[m.accountId].orEmpty().filter { it.id != m.folderId }.forEach { f ->
                 ListItem(headlineContent = { Text(f.displayName) }, leadingContent = { Spacer(Modifier.width(24.dp)) },
                     modifier = Modifier.combinedClickable(onClick = { vm.moveTo(m, f); onDismiss() }))

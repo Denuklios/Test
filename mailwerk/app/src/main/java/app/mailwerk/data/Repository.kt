@@ -675,6 +675,15 @@ class Repository private constructor(private val ctx: Context) {
         } catch (e: Exception) { false to friendly(e) }
     }
 
+    /** Mail als .eml-Datei (vollständig, mit Anhängen) – zum Teilen */
+    suspend fun exportEml(m: Message): File = withContext(Dispatchers.IO) {
+        val acc = db.account(m.accountId)!!; val f = db.folder(m.folderId)!!
+        val raw = client(acc).rawMessage(f.fullName, m.uid) ?: error(tr("Mail nicht gefunden"))
+        val dir = File(ctx.cacheDir, "attachments/eml").apply { mkdirs() }
+        val name = m.subject.ifBlank { "mail" }.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_").take(60).trim() + ".eml"
+        File(dir, name).also { it.writeBytes(raw) }
+    }
+
     suspend fun downloadAttachment(m: Message, a: Attachment): File = withContext(Dispatchers.IO) {
         a.localPath?.let { File(it) }?.takeIf { it.exists() }?.let { return@withContext it }
         val acc = db.account(m.accountId)!!; val f = db.folder(m.folderId)!!

@@ -469,6 +469,11 @@ class MailClient(private val acc: Account, private val password: String) {
         }.getOrNull()
     }
 
+    /** Originalmail als .eml-Bytes (zum Teilen / zur Fehlersuche) */
+    fun rawMessage(folder: String, uid: Long): ByteArray? = withStore { st ->
+        withFolder(st, folder) { f -> f.getMessageByUID(uid)?.let { m -> java.io.ByteArrayOutputStream().also { m.writeTo(it) }.toByteArray() } }
+    }
+
     /** Leitet die Originalmail vollständig (mit allen Anhängen) als .eml-Anhang weiter. */
     fun forwardIn(store: Store, folder: String, uid: Long, to: List<String>, subject: String, sentFolder: String?) {
         val raw = withFolder(store, folder) { f ->

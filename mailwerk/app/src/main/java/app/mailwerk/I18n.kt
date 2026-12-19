@@ -42,6 +42,8 @@ object I18n {
         "Neue Mails für diese Postfächer erscheinen groß mit blinkendem Logo und einer auffälligen Benachrichtigung. Das Logo legst du beim Konto unter „Signatur“ fest." to "New emails for these mailboxes appear large with a flashing logo and a prominent notification. Set the logo in the account under “Signature”.",
         " · noch kein Logo" to " · no logo yet",
         "Vorschau zeigen" to "Show preview",
+        "Als Datei teilen (.eml)" to "Share as file (.eml)",
+        "Teilen fehlgeschlagen: {0}" to "Sharing failed: {0}",
         "Alle von {0} löschen ({1})" to "Delete all from {0} ({1})",
         "Alle {0} Mails von {1} löschen?" to "Delete all {0} emails from {1}?",
         "Sie kommen in den Papierkorb. Mit „Rückgängig“ holst du sie zurück." to "They go to the trash. Use “Undo” to bring them back.",

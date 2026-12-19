@@ -1,6 +1,6 @@
 {
-  "versionCode": 38,
-  "versionName": "1.31",
+  "versionCode": 39,
+  "versionName": "1.32",
   "apk": "Mailwerk.apk",
-  "notes": "Behoben: Manche Mails (z. B. TikTok) wurden in einer schmalen Spalte Buchstabe für Buchstabe angezeigt"
+  "notes": "Behoben: Mails, die Buchstabe für Buchstabe untereinander standen (TikTok u. a.). Neu: Mail als Datei teilen"
 }

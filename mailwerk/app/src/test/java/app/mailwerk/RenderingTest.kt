@@ -60,6 +60,20 @@ class RenderingTest {
         assertTrue(doc.select("h1").text() == "Dein großer Moment ist da")
     }
 
+    /** zweite TikTok-Mail: eigenes CSS „word-break:break-all“ + Nachbarzelle mit 100 % -> ein Buchstabe pro Zeile */
+    @Test fun noLetterByLetterColumns() {
+        val html = """<style>.t{word-break:break-all}</style>
+            <table width="100%"><tr><td class="t">Du hast eine ungelesene Nachricht</td><td width="100%"></td></tr></table>
+            <table width="100%"><tr><td style="word-break:break-all">Zweite Zeile</td><td style="width:100%"><img src="https://x/y.png" width="100%"></td></tr></table>
+            <table><tr><td style="width:600px">links</td><td>rechts</td></tr></table>"""
+        val out = HtmlSanitizer.sanitize(html, blockRemote = true, darkMode = false).html
+        assertFalse(out.contains("break-all"))
+        val doc = org.jsoup.Jsoup.parse(out)
+        assertTrue(doc.select("td[width]").none { it.attr("width").contains("100") })     // 100 %-Nachbar entfernt
+        assertFalse(doc.select("td[style*=width:100%]").any { it.hasClass("mw-stack").not() && it.parent()!!.children().size > 1 })
+        assertFalse(doc.select("td:contains(links)").attr("style").contains("width:100%")) // feste Breite neben Nachbar -> auto/gestapelt
+    }
+
     @Test fun fixedWidthNewsletterFitsPhone() {
         val html = """<html><head><style>.wrap{width:640px;min-width:640px} @media only screen{.x{width:600px}}</style></head><body>
             <table width="640" cellpadding="0" style="width:640px;margin:0 auto"><tr><td width="640" nowrap>

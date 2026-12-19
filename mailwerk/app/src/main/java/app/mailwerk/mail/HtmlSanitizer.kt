@@ -81,6 +81,10 @@ object HtmlSanitizer {
 
     private val fixedWidth = Regex("(?i)(?<![-\\w])(min-width|width)\\s*:\\s*(\\d{3,4})(\\.\\d+)?px")
 
+    private fun Element.isCell() = tagName() == "td" || tagName() == "th"
+    private fun Element.hasSiblingCell() = isCell() && (parent()?.children()?.count { it.isCell() } ?: 0) > 1
+    private fun Element.siblingCellsHaveText() = parent()?.children()?.any { it !== this && it.isCell() && it.text().isNotBlank() } == true
+
     private val longToken = Regex("\\S{28,}")
 
     /**
@@ -129,22 +133,37 @@ object HtmlSanitizer {
     }
 
     /** Newsletter sind oft fest 600–800 px breit -> auf Displaybreite umrechnen, nichts abschneiden. */
+    /** Umbruch zwischen beliebigen Buchstaben (word-break:break-all usw.) aus dem Mail-CSS entfernen */
+    private val letterBreak = Regex("(?i)(word-break\\s*:\\s*(break-all|break-word)|overflow-wrap\\s*:\\s*anywhere|word-wrap\\s*:\\s*anywhere|line-break\\s*:\\s*anywhere)\\s*(!important)?")
+    private fun noLetterBreaks(doc: Document) {
+        doc.select("[style]").forEach { el -> el.attr("style").let { st -> if (letterBreak.containsMatchIn(st)) el.attr("style", st.replace(letterBreak, "word-break:normal")) } }
+        doc.select("style").forEach { st -> st.html().let { css -> if (letterBreak.containsMatchIn(css)) st.html(css.replace(letterBreak, "word-break:normal")) } }
+    }
+
     fun fitToWidth(doc: Document) {
+        noLetterBreaks(doc)
         stackWideColumns(doc)
         breakLongTokens(doc)
         doc.select("[width]").forEach { el ->
             val v = el.attr("width").trim()
             val n = v.filter { it.isDigit() }.toIntOrNull()
             if (n != null && n > 300 && !v.contains('%')) {
+                if (el.hasSiblingCell()) { el.removeAttr("width"); return@forEach }
                 el.attr("width", "100%")
                 if (el.tagName() == "img") el.removeAttr("height")
             }
         }
         doc.select("[style]").forEach { el ->
             val st = el.attr("style")
+            val sib = el.hasSiblingCell()
             if (st.contains("width", true)) el.attr("style", st.replace(fixedWidth) { m ->
-                if (m.groupValues[2].toInt() > 300) (if (m.groupValues[1].equals("min-width", true)) "min-width:0" else "width:100%") else m.value
+                if (m.groupValues[2].toInt() > 300) (if (m.groupValues[1].equals("min-width", true)) "min-width:0" else if (sib) "width:auto" else "width:100%") else m.value
             })
+        }
+        // Zellen mit 100 % neben anderen Zellen drücken die Nachbarn auf Buchstabenbreite zusammen
+        doc.select("td[width~=^\\s*(9\\d|100)\\s*%], th[width~=^\\s*(9\\d|100)\\s*%]").forEach { if (it.hasSiblingCell() && it.siblingCellsHaveText()) it.removeAttr("width") }
+        doc.select("td[style*=width], th[style*=width]").forEach { el ->
+            if (el.hasSiblingCell() && el.siblingCellsHaveText()) el.attr("style", el.attr("style").replace(Regex("(?i)(?<![-\\w])width\\s*:\\s*(9\\d|100)(\\.\\d+)?%"), "width:auto"))
         }
         doc.select("style").forEach { st ->
             val css = st.html()
