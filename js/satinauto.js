@@ -904,7 +904,8 @@
       const pa = toPx(c.a), pb = toPx(c.b), ux = pb.x - pa.x, uy = pb.y - pa.y, L = Math.hypot(ux, uy) || 1, nx = -uy / L, ny = ux / L;
       const seen = new Set();
       for (const sg of [1, -1]) { const g1 = gAt(pa.x + ux * 0.5 + nx * sg * 2.5, pa.y + uy * 0.5 + ny * sg * 2.5); if (g1 >= 0) seen.add(g1); }
-      if (seen.size === 2) seen.forEach((g1) => nCut[g1]++);
+      const big = (g1) => { const t = S[g1]; return t && Math.min(t.len, t.wid) >= 1.6 && Math.max(t.len, t.wid) >= 2.5; };
+      if (seen.size === 2) { const [g1, g2] = [...seen]; if (big(g2)) nCut[g1]++; if (big(g1)) nCut[g2]++; }
     }
     for (const c of cuts) {
       const pa = toPx(c.a), pb = toPx(c.b);
@@ -924,6 +925,12 @@
       const extU = (s) => Math.abs(u.x * s.d.x + u.y * s.d.y) * s.len + Math.abs(u.x * s.nn.x + u.y * s.nn.y) * s.wid;
       const across = (gi) => { const s = S[gi]; if (!s) return false; if (ambiguous(s) && Math.max(s.len, s.wid) < 2 * Math.min(s.len, s.wid)) return nCut[gi] > 1 || extU(s) <= satinMax * 0.9; if (nCut[gi] <= 1 && extU(s) > satinMax * 0.9) return false; const sd = stitchDir(s); return Math.abs(sd.x * u.x + sd.y * u.y) > Math.cos((40 * Math.PI) / 180); };
       if (!across(L1[0]) || !across(L2[0])) continue;
+      // nicht über einen Knick verketten (K: Arm und Bein sind eigene Säulen, wie beim Digitalisieren von Hand)
+      {
+        const s1 = S[L1[0]], s2 = S[L2[0]];
+        const el = (t) => Math.max(t.len, t.wid) >= 1.6 * Math.min(t.len, t.wid) && t.fill >= 0.5;
+        if (s1 && s2 && el(s1) && el(s2)) { const a = stitchDir(s1), b = stitchDir(s2); if (Math.abs(a.x * b.x + a.y * b.y) < Math.cos((55 * Math.PI) / 180)) continue; }
+      }
       edges.push({ a: c.a, b: c.b, g1: L1[0], g2: L2[0], mid: G.lerp(c.a, c.b, 0.5) });
     }
     // je Teil höchstens zwei Kanten (die am weitesten auseinanderliegenden = Durchgang)
@@ -999,6 +1006,26 @@
       for (let k = 1; k < fx.length; k++) rdp(fx[k - 1], fx[k]);
       return pairs.filter((_, i) => keep[i]);
     };
+    // Stichrichtung eines Teils: gleichmäßige, kurze Stiche (Parallelogramm/Keil: quer zu den langen Kanten)
+    const bestDir = (gi, s) => {
+            const px = []; for (let i = 0; i < w * h; i++) if (lab[i] >= 0 && gOf[lab[i]] === gi) px.push([(i % w) - s.cx, ((i / w) | 0) - s.cy]);
+      let bestA = null;
+      for (let k = 0; k < 36; k++) {
+        const an = (k * Math.PI) / 36, ux = Math.cos(an), uy = Math.sin(an);
+        let lo = Infinity, hi = -Infinity, tlo = Infinity, thi = -Infinity;
+        const bn = new Map();
+        for (const [x, y] of px) {
+          const v = x * ux + y * uy, t = -x * uy + y * ux; if (v < lo) lo = v; if (v > hi) hi = v; if (t < tlo) tlo = t; if (t > thi) thi = t;
+          const tb = Math.round(t), b = bn.get(tb); if (!b) bn.set(tb, [v, v]); else { if (v < b[0]) b[0] = v; if (v > b[1]) b[1] = v; }
+        }
+        // Kosten: mittlere Stichlänge + Ungleichmäßigkeit (Parallelogramm: quer zu den langen Kanten)
+        let sm = 0, sq = 0, nb = 0; for (const [a, b] of bn.values()) { const L = b - a; sm += L; sq += L * L; nb++; }
+        const mean = sm / (nb || 1), sd = Math.sqrt(Math.max(0, sq / (nb || 1) - mean * mean));
+        const cost = mean + 1.5 * sd;
+        if (!bestA || cost < bestA.cost) bestA = { cost, wd: hi - lo, u: { x: ux, y: uy }, d: { x: -uy, y: ux }, t0: tlo, t1: thi };
+      }
+      return bestA;
+    };
     for (const ch of chains) {
       const gs = ch.map((c) => c.g);
       gs.forEach((gi) => { const s = S[gi]; pieces.push({ straight: s.fill >= 0.8, len: Math.max(s.len, s.wid), wid: Math.min(s.len, s.wid), fill: s.fill }); });
@@ -1028,14 +1055,7 @@
           if (s.wid > s.len) { d = s.nn; u = { x: -s.d.x, y: -s.d.y }; t0 = s.s0; t1 = s.s1; }
           if (s.fill < 0.8 && small) {
             // kleines unregelmäßiges Teil (Serifen-Ecke, Keil): Stiche in Richtung der geringsten Breite
-            const px = []; for (let i = 0; i < w * h; i++) if (lab[i] >= 0 && gOf[lab[i]] === gi) px.push([(i % w) - s.cx, ((i / w) | 0) - s.cy]);
-            let bestA = null;
-            for (let k = 0; k < 36; k++) {
-              const an = (k * Math.PI) / 36, ux = Math.cos(an), uy = Math.sin(an);
-              let lo = Infinity, hi = -Infinity, tlo = Infinity, thi = -Infinity;
-              for (const [x, y] of px) { const v = x * ux + y * uy, t = -x * uy + y * ux; if (v < lo) lo = v; if (v > hi) hi = v; if (t < tlo) tlo = t; if (t > thi) thi = t; }
-              if (!bestA || hi - lo < bestA.wd) bestA = { wd: hi - lo, u: { x: ux, y: uy }, d: { x: -uy, y: ux }, t0: tlo, t1: thi };
-            }
+            const bestA = bestDir(gi, s);
             u = bestA.u; d = bestA.d; t0 = bestA.t0; t1 = bestA.t1;
           }
           for (let t = Math.floor(t0) - 1; t <= Math.ceil(t1) + 1; t += Math.max(1, Math.round(0.1 / res))) {
@@ -1043,9 +1063,11 @@
           }
         } else {
           // erst einfache Säule entlang der Hauptachse versuchen (I mit runden Serifen, leicht gebogene Striche)
-          {
+          for (const mode of ['best', 'axis']) {
+            if (pairs.length) break;
             let d = s.d, u = s.nn, t0 = s.t0, t1 = s.t1;
             if (s.wid > s.len) { d = s.nn; u = { x: -s.d.x, y: -s.d.y }; t0 = s.s0; t1 = s.s1; }
+            if (mode === 'best') { const bA = bestDir(gi, s); u = bA.u; d = bA.d; t0 = bA.t0; t1 = bA.t1; }
             const stp = Math.max(1, Math.round(0.1 / res)), pp = [];
             let covPx = 0, wmax = 0;
             for (let t = Math.floor(t0) - 1; t <= Math.ceil(t1) + 1; t += stp) {
