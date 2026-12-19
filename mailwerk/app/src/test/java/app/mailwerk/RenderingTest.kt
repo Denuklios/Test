@@ -61,6 +61,28 @@ class RenderingTest {
     }
 
     /** zweite TikTok-Mail: eigenes CSS „word-break:break-all“ + Nachbarzelle mit 100 % -> ein Buchstabe pro Zeile */
+    @Test fun zeroWidthFloatWrapperDoesNotSqueezeText() {
+        // TikTok: alles steckt in <div style="float:left;width:0"> – mit max-width:100% wurde daraus 0 px Breite
+        val src = """<html><head><style>body,html{margin:0 auto!important;padding:0!important;height:100%!important;background:#fff}</style></head><body>
+<div style="display:none;font-size:1px;max-height:0;max-width:0;opacity:0;overflow:hidden">Herzlichen Glückwunsch zu deinem Video!</div>
+<div style="width:375px;max-width:375px;margin:0 auto;font-family:Arial;background:#fff"><div style="float:left;width:0"><div style="width:375px;margin:0 auto"><div style="width:375px;max-width:375px;margin:0 auto">
+<table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border:0;margin:0 auto"><tbody><tr>
+<td style="text-align:center;vertical-align:baseline;width:100%;height:170px"><table role="presentation" style="width:100%"><tbody><tr><td style="text-align:left;max-width:203px"><a href="#" style="display:block"><div style="margin:24px 0 0 32px;font-size:36px;font-weight:700;color:#202020;line-height:1.2">Dein großer Moment</div></a>
+<div style="padding:12px 0 0 32px;font-size:15px;white-space:nowrap">Name</div></td><td><div style="width:140px;height:120px;background:#fdd"></div></td></tr></tbody></table></td></tr></tbody></table>
+<div style="margin:0 auto;width:326px;margin-top:20px"><a href="#" style="color:#fff;line-height:48px;display:block;text-align:center;border-radius:8px;background-color:#FE2C55;height:48px;width:326px"><span style="font-size:15px;font-weight:700;white-space:nowrap">Zu TikTok wechseln</span></a></div>
+<div style="margin:26px auto 8px;font-size:24px;font-weight:700;text-align:center">Dein TikTok ist ein Hit!</div>
+<div style="margin:0 auto;width:206px;font-size:15px;line-height:19px;word-break:break-all">Dabei ist Spaß doch mit das schönste was man haben kann... ...</div>
+<div style="margin:0 auto;font-size:15px;color:#555;text-align:center">Du hast eine ungelesene Nachricht</div>
+<div style="width:327px;margin:0 24px;padding-top:36px"><div style="font-size:15px;color:#595959;text-align:center">Bist du mit dem Inhalt dieser E-Mail zufrieden?</div></div>
+</div></div></div></div></body></html>
+"""
+        val out = HtmlSanitizer.sanitize(src, blockRemote = true, darkMode = false).html
+        val doc = org.jsoup.Jsoup.parse(out)
+        assertTrue(doc.select("[style]").none { val st = it.attr("style"); it.text().isNotBlank() && !st.contains("display:none") && Regex("(?<![-\\w])width\\s*:\\s*0(px)?\\s*(;|$)").containsMatchIn(st) })
+        assertTrue(doc.select("[style*=max-width:0]").all { it.attr("style").contains("display:none") }) // versteckte Vorschau bleibt versteckt
+        File("build/render-check").apply { mkdirs() }.let { File(it, "tiktok.html").writeText(out) }
+    }
+
     @Test fun noLetterByLetterColumns() {
         val html = """<style>.t{word-break:break-all}</style>
             <table width="100%"><tr><td class="t">Du hast eine ungelesene Nachricht</td><td width="100%"></td></tr></table>

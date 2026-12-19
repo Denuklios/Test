@@ -1,6 +1,6 @@
 {
-  "versionCode": 41,
-  "versionName": "1.34",
+  "versionCode": 42,
+  "versionName": "1.35",
   "apk": "Mailwerk.apk",
-  "notes": "Neu: „Für Claude kopieren“ – Mail-Code zum Einfügen im Chat"
+  "notes": "TikTok- und ähnliche Mails werden nicht mehr Buchstabe für Buchstabe angezeigt"
 }

@@ -140,7 +140,22 @@ object HtmlSanitizer {
         doc.select("style").forEach { st -> st.html().let { css -> if (letterBreak.containsMatchIn(css)) st.html(css.replace(letterBreak, "word-break:normal")) } }
     }
 
+    /** Gmail-Trick (z. B. TikTok): ganzer Inhalt in <div style="float:left;width:0">. Mit max-width:100%
+     *  bekäme alles darin 0 px Breite → ein Buchstabe pro Zeile. Solche Hüllen werden normale Blöcke. */
+    private val zeroWidth = Regex("(?i)(?<![-\\w])(max-)?width\\s*:\\s*0(px)?\\s*(!important)?\\s*(;|$)")
+    private val floatDecl = Regex("(?i)(?<![-\\w])float\\s*:\\s*(left|right)\\s*(!important)?\\s*(;|$)")
+    private val hidden = Regex("(?i)display\\s*:\\s*none")
+    private fun unzeroWrappers(doc: Document) {
+        doc.select("[style]").forEach { el ->
+            val st = el.attr("style")
+            if (el.tagName() == "img" || !zeroWidth.containsMatchIn(st) || hidden.containsMatchIn(st)) return@forEach
+            if (el.text().isBlank() && el.select("img").isEmpty()) return@forEach
+            el.attr("style", st.replace(zeroWidth, "").replace(floatDecl, ""))
+        }
+    }
+
     fun fitToWidth(doc: Document) {
+        unzeroWrappers(doc)
         noLetterBreaks(doc)
         stackWideColumns(doc)
         breakLongTokens(doc)
