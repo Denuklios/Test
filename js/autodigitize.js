@@ -568,6 +568,21 @@
               const L = col.filter((_, i) => i % 2 === 0), R = col.filter((_, i) => i % 2 === 1).reverse();
               cover += Math.abs(G.signedArea(L.concat(R)));
             }
+            // Formtreue: Wie gut decken die Säulen die Original-Form? (Schnitt/Vereinigung im Pixelraster)
+            // Satin, das die Form verbeult (Serifen als Klumpen, Ecken weg), ist schlechter als eine formtreue Fläche.
+            let iou = 1;
+            if (precise && mode === 'auto') {
+              const org = { x: opts.originX + x0 * mm, y: opts.originY + y0 * mm };
+              const cov = new Uint8Array(cw * ch);
+              for (const col of res.columns) {
+                const L = col.filter((_, i) => i % 2 === 0), R = col.filter((_, i) => i % 2 === 1).reverse();
+                const m = fillRings([L.concat(R)], cw, ch, mm, org.x, org.y);
+                for (let i = 0; i < m.length; i++) if (m[i]) cov[i] = 1;
+              }
+              let inter = 0, uni = 0;
+              for (let i = 0; i < cov.length; i++) { if (cov[i] && cmask[i]) inter++; if (cov[i] || cmask[i]) uni++; }
+              iou = uni ? inter / uni : 1;
+            }
             // Anteil der Fläche, der breiter als die Satin-Grenze ist (Körper, Kopf …)
             let wide = 0;
             for (const col of res.columns)
@@ -575,7 +590,7 @@
                 const w0 = G.dist(col[k - 2], col[k - 1]), w1 = G.dist(col[k], col[k + 1]);
                 if ((w0 + w1) / 2 > satinMax) wide += ((w0 + w1) / 2) * G.dist(G.lerp(col[k - 2], col[k - 1], 0.5), G.lerp(col[k], col[k + 1], 0.5));
               }
-            if (mode === 'satin' || (p90 <= satinMax && wide / area < 0.08 && cover / area > 0.75)) cols = res;
+            if (mode === 'satin' || (p90 <= satinMax && wide / area < 0.08 && cover / area > 0.75 && iou >= (opts.minIoU ?? (p90 > 3 ? 0.95 : 0.8)))) cols = res;
             // Eine Farbe wird nie automatisch in Fläche + Satin zerrissen (nur auf ausdrücklichen Wunsch: opts.splitLimbs)
             else if (mode === 'auto' && opts.splitLimbs && precise && wide / area >= 0.08) {
               // gemischt: breite Teile als Fläche, schmale Arme/Beine/Striche als Satin
