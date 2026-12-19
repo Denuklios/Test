@@ -29,15 +29,17 @@
       { slot: 'GY', label: 'Grau',    code: 0x10, offset360: 2, use: 'W' },
     ],
     modes: [
-      { id: '720',       label: '720 × 720 dpi – Schnell',          hres: 720,  vres: 720,  headXdpi: 720, dotMode: 0x12, vpasses: 1, dropVol: [0.13, 0.44, 1] },
-      { id: '1440x720',  label: '1440 × 720 dpi – Standard',        hres: 1440, vres: 720,  headXdpi: 720, dotMode: 0x12, vpasses: 1, dropVol: [0.13, 0.44, 1] },
-      { id: '1440',      label: '1440 × 1440 dpi – Qualität',       hres: 1440, vres: 1440, headXdpi: 720, dotMode: 0x13, vpasses: 1, dropVol: [0.13, 0.44, 1] },
-      { id: '1440hq',    label: '1440 × 1440 dpi – Fein (4 Durchgänge)', hres: 1440, vres: 1440, headXdpi: 720, dotMode: 0x13, vpasses: 2, dropVol: [0.13, 0.44, 1] },
+      { id: '720',       label: '720 × 720 dpi – Schnell',          hres: 720,  vres: 720,  headXdpi: 720, dotMode: 0x12, vpasses: 1, inkLimit: 1.0, whiteLimit: 1.0, dropVol: [0.13, 0.44, 1] },
+      { id: '1440x720',  label: '1440 × 720 dpi – Standard',        hres: 1440, vres: 720,  headXdpi: 720, dotMode: 0x12, vpasses: 1, inkLimit: 0.75, whiteLimit: 0.9, dropVol: [0.13, 0.44, 1] },
+      { id: '1440',      label: '1440 × 1440 dpi – Qualität (experimentell)', hres: 1440, vres: 1440, headXdpi: 720, dotMode: 0x13, vpasses: 1, inkLimit: 0.4, whiteLimit: 0.5, dropVol: [0.13, 0.44, 1] },
+      { id: '1440hq',    label: '1440 × 1440 dpi – Fein (experimentell)', hres: 1440, vres: 1440, headXdpi: 720, dotMode: 0x13, vpasses: 2, inkLimit: 0.4, whiteLimit: 0.5, dropVol: [0.13, 0.44, 1] },
     ],
     defaultMode: '1440x720',
     // Tropfenvolumen in Pikoliter für die Kostenrechnung (Schätzwerte, kalibrierbar)
     dropPl: [1.5, 4, 9],
   };
+  // Vorlauf: erst ab hier ist jede Zeile voll gewebt (Düsenkopf-Länge + Reihenversatz), in mm
+  XP15000.leadMm = ((XP15000.head.nozzles - 1) * XP15000.head.nozzleSepBase + 2) / XP15000.head.baseSep * 25.4;
 
   const PROFILES = [XP15000];
   const byId = (id) => PROFILES.find((p) => p.id === id) || PROFILES[0];

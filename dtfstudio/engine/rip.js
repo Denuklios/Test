@@ -33,6 +33,8 @@
     const cmyk = new Uint8Array(4);
     const useIdx = { C: 0, M: 1, Y: 2, K: 3 };
     let curRow = -1, curOut = null;
+    // Tintenbegrenzung je Druckmodus (feinere Modi setzen mehr Tropfen pro Fläche)
+    const cLim = mode.inkLimit ?? 1, wLim = mode.whiteLimit ?? 1;
 
     // Vorberechnung je Motiv
     const items = job.items.map((it) => {
@@ -93,11 +95,11 @@
             const t = Math.min(1, Math.max(0, (lum - 0.06) / 0.3));
             wv *= s.underBlack + (1 - s.underBlack) * t * t * (3 - 2 * t);
           }
-          const wval = Math.min(255, Math.round(wv * (s.whiteAmount / 100) * s.whiteDensity * 255));
+          const wval = Math.min(255, Math.round(wv * (s.whiteAmount / 100) * s.whiteDensity * wLim * 255));
           for (let c = 0; c < chans.length; c++) {
             const ch = chans[c]; let val;
             if (ch.role === 'white') val = wval;
-            else { const idx = useIdx[ch.use]; if (idx == null) continue; val = Math.round(cmyk[idx] * a); }
+            else { const idx = useIdx[ch.use]; if (idx == null) continue; val = Math.round(cmyk[idx] * a * cLim); }
             if (val > contone[c][ox]) contone[c][ox] = val; // Überlappung: stärkerer Wert
           }
         }

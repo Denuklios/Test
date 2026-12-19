@@ -110,7 +110,7 @@
     sink.cmd('U', [us / vres, us / vres, us / hres, us & 255, us >> 8]);
     sink.cmd('K', [0, 2]);
     sink.cmd('i', [0]);                                // Drucker-Microweave aus (wir weben selbst)
-    const uni = job.bidirectional === false || (job.bidirectional == null && hres * vres * wv.P >= 2073600);
+    const uni = job.bidirectional === false || (job.bidirectional == null && hres * vres >= 2073600);
     sink.bytes(Uint8Array.from([0x1b, 0x55, uni ? 1 : 0]));
     sink.cmd('e', [0, mode.dotMode]);
     const rs = P0.resolutionScale;

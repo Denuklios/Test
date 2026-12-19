@@ -39,10 +39,11 @@
   /* ================= Bogen ================= */
   function sheetDims() {
     const usable = PROFILE.maxWidthMm - PROFILE.marginMm.left - PROFILE.marginMm.right;
-    if (S.sheetType === 'a3') return { w: usable, h: 483 - 10, fixed: true };
-    if (S.sheetType === 'a4') return { w: 210 - PROFILE.marginMm.left - 3, h: 297 - 10, fixed: true };
+    const lead = PROFILE.leadMm + (+S.topMm || 0);
+    if (S.sheetType === 'a3') return { w: usable, h: Math.floor(483 - lead - 8), fixed: true, lead };
+    if (S.sheetType === 'a4') return { w: 210 - PROFILE.marginMm.left - 3, h: Math.floor(297 - lead - 8), fixed: true, lead };
     let L = 0; for (const p of placements) { const b = boxOf(p); L = Math.max(L, p.yMm + b.h); }
-    return { w: usable, h: Math.max(100, Math.ceil(L + 5)), fixed: false };
+    return { w: usable, h: Math.max(100, Math.ceil(L + 5)), fixed: false, lead };
   }
   const itemById = (id) => items.find((i) => i.id === id);
   function boxOf(p) { const it = itemById(p.itemId); const r = p.rot % 180 !== 0; return { w: r ? it.hMm : it.wMm, h: r ? it.wMm : it.hMm }; }
@@ -253,17 +254,17 @@
   function costEstimate() {
     const d = sheetDims(), P = S.prices;
     let printed = 0; for (const p of placements) { const it = itemById(p.itemId); printed += it.wMm * it.hMm * it.info.coverage / 1e6; }
-    const filmM2 = d.w / 1000 * d.h / 1000 * (PROFILE.maxWidthMm / d.w);
+    const filmM2 = PROFILE.maxWidthMm / 1000 * (d.h + d.lead) / 1000;
     const colorMl = printed * 22 * (S.color.colorLimit / 100) * P.inkFactor, whiteMl = printed * 30 * (S.white.amount / 100) * P.inkFactor;
     const ink = colorMl / 1000 * P.inkC + whiteMl / 1000 * P.inkW;
     const film = filmM2 * P.film, powder = printed * P.powderG / 1000 * P.powder;
-    return { lengthMm: d.h, printed, colorMl, whiteMl, ink, film, powder, total: ink + film + powder };
+    return { lengthMm: d.h + d.lead, printed, colorMl, whiteMl, ink, film, powder, total: ink + film + powder };
   }
   const eur = (v) => v.toLocaleString(S.lang === 'en' ? 'en-GB' : S.lang === 'da' ? 'da-DK' : 'de-DE', { style: 'currency', currency: 'EUR' });
   function renderInfo() {
     const d = sheetDims(), c = costEstimate();
     $('#sheetInfo').textContent = placements.length
-      ? t('{n} Motive · Folie {w} × {h} mm · bedruckt {a} cm² · wird gespiegelt gedruckt', { n: placements.length, w: Math.round(d.w), h: Math.round(d.h), a: Math.round(c.printed * 1e4) })
+      ? t('{n} Motive · Folie {w} × {h} mm · bedruckt {a} cm² · wird gespiegelt gedruckt · Vorlauf {l} mm', { l: Math.round(d.lead), n: placements.length, w: Math.round(d.w), h: Math.round(d.h), a: Math.round(c.printed * 1e4) })
       : t('Noch keine Motive – Bilder links hinzufügen.');
     $('#costBox').innerHTML = placements.length
       ? `${t('Geschätzte Kosten')}: <b>${eur(c.total)}</b><br><small class="muted">${t('Tinte')} ${eur(c.ink)} · ${t('Folie')} ${eur(c.film)} · ${t('Pulver')} ${eur(c.powder)}<br>${t('Folienlänge')} ${Math.round(c.lengthMm)} mm</small>`
@@ -486,6 +487,18 @@
     addCanvas(c, 'Kanaltest', 300);
     document.querySelector('[data-tab=print]').click();
     banner(t('Kanaltest wurde als Motiv hinzugefügt – jetzt „RIP & Drucken“.'));
+  };
+  $('#regTest').onclick = () => {
+    // Feine Linien je Farbe mit Weiß darunter: zeigt, ob Farb- und Weißreihen übereinander liegen
+    const c = document.createElement('canvas'); c.width = 1500; c.height = 600; const g = c.getContext('2d');
+    ['#00ffff', '#ff00ff', '#ffff00', '#000000'].forEach((col, i) => {
+      g.fillStyle = col;
+      for (let k = 0; k < 12; k++) { g.fillRect(20 + i * 370, 20 + k * 40, 340, 2 + (k % 3)); g.fillRect(20 + i * 370 + k * 28, 520, 2 + (k % 3), 60); }
+    });
+    addCanvas(c, 'Passertest', 300);
+    S.white.chokeMm = 0; bindInputs(); save();
+    document.querySelector('[data-tab=print]').click();
+    banner(t('Passertest hinzugefügt (Weiß schrumpfen auf 0 gestellt). Drucken und mit der Lupe prüfen: Weiß muss genau unter den Farblinien liegen. Danach Weiß schrumpfen wieder auf 0,15 mm stellen.'));
   };
   $('#whiteShaken').onclick = () => { S.lastWhiteShake = Date.now(); logMaint(t('Weiß geschüttelt / umgewälzt')); banner(''); };
 
