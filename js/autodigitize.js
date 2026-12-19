@@ -557,6 +557,16 @@
         }
         // Schmale Formen (Schrift, Linien, Bögen) -> drehende Satinsäulen
         let cols = null;
+        // Zuerst Block-Satin (Zerlegung an Innenecken): exakte Form, gerade Stiche, saubere Enden
+        if (mode !== 'tatami' && precise && opts.blockSatin !== false && SA.blockColumns) {
+          let bc = null;
+          try { bc = SA.blockColumns(allRings, { satinMax }); } catch (e) { bc = null; }
+          if (bc && bc.iou >= 0.94) {
+            const ws = bc.widths.slice().sort((a, b) => a - b);
+            // vereinzelte lange Stiche teilt der Satin-Split; nur breite Flächen ablehnen
+            if (((ws[Math.floor(ws.length * 0.9)] || 0) <= satinMax * 1.1 && (ws[ws.length - 1] || 0) <= satinMax * 1.5) || mode === 'satin') { emitCols(bc); continue; }
+          }
+        }
         if (mode !== 'tatami') {
           const cmask = precise ? fillRings(allRings, cw, ch, mm, opts.originX + x0 * mm, opts.originY + y0 * mm) : mask;
           const res = SA.shapeToColumns(cmask, cw, ch, mm, { x: opts.originX + x0 * mm, y: opts.originY + y0 * mm }, allRings, { station: opts.station, turnDeg: opts.turnDeg });

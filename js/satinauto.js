@@ -566,5 +566,686 @@
     return res;
   }
 
-  HW.satinauto = { distanceTransform, thin, shapeToColumns, reverseColA, orderColumns, rayDist };
+  /* ---------- Block-Satin: Zerlegung an Innenecken (wie ein Digitalisierer von Hand) ----------
+   * Für Buchstaben und Logos mit Ecken (Serifen, Balken, Blockschrift): An jeder Innenecke wird ein
+   * gerader Schnitt zur gegenüberliegenden Kante gelegt. Jedes entstehende Teil wird eine eigene
+   * Säule; gerade Teile bekommen Stiche exakt quer zur Teil-Achse mit sauber angeschrägten Enden.
+   * Teile, die zusammen einen geraden Strich ergeben, werden wieder vereint.
+   * rings: Umriss + Löcher in mm. Rückgabe {columns, widths, pieces} oder null.
+   */
+  // Maßstabsunabhängig: Form so skalieren, dass die mittlere Strichstärke ~1,8 mm beträgt
+  // (alle Ecken-/Schnittschwellen sind darauf abgestimmt), danach zurückskalieren.
+  function blockColumns(rings, opts = {}) {
+    let A = 0, P = 0;
+    for (const r of rings) { A += G.signedArea(r); P += G.polyLength(r.concat([r[0]])); }
+    const sw = P > 0 ? (2 * Math.abs(A)) / P : 0;
+    if (!(sw > 0)) return blockColumnsRaw(rings, opts);
+    const k = Math.max(0.1, Math.min(4, 1.8 / sw));
+    if (Math.abs(k - 1) < 0.1) return blockColumnsRaw(rings, opts);
+    const sc = (p) => ({ ...p, x: p.x * k, y: p.y * k }), us = (p) => ({ ...p, x: p.x / k, y: p.y / k });
+    const o2 = { ...opts, satinMax: (opts.satinMax || 7) * k };
+    const r = blockColumnsRaw(rings.map((rg) => rg.map(sc)), o2);
+    if (o2.fails) opts.fails = o2.fails;
+    if (!r) return r;
+    r.columns = r.columns.map((col) => col.map(us));
+    r.widths = r.widths.map((x) => x / k);
+    r.pieces.forEach((pc) => { pc.len /= k; pc.wid /= k; });
+    if (r.dbg) {
+      r.dbg.cuts = r.dbg.cuts.map((c) => ({ ...c, a: us(c.a), b: us(c.b) }));
+      r.dbg.edges = r.dbg.edges.map((e) => ({ ...e, a: us(e.a), b: us(e.b), mid: us(e.mid) }));
+    }
+    return r;
+  }
+  function blockColumnsRaw(rings, opts = {}) {
+    if (!rings || !rings.length) return null;
+    const all = rings.flat();
+    let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+    for (const p of all) { if (p.x < bx0) bx0 = p.x; if (p.y < by0) by0 = p.y; if (p.x > bx1) bx1 = p.x; if (p.y > by1) by1 = p.y; }
+    const size = Math.max(bx1 - bx0, by1 - by0);
+    const res = opts.res || Math.max(0.03, Math.min(0.06, size / 700));
+    const pad = 3;
+    const ox = bx0 - pad * res, oy = by0 - pad * res;
+    const w = Math.ceil((bx1 - bx0) / res) + 2 * pad, h = Math.ceil((by1 - by0) / res) + 2 * pad;
+    if (w * h > 4e6) return null;
+    // Raster (Even-Odd-Scanline)
+    const shape = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const py = oy + (y + 0.5) * res, xs = [];
+      for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+        const a = r[j], b = r[i];
+        if ((a.y > py) !== (b.y > py)) xs.push(a.x + ((py - a.y) / (b.y - a.y)) * (b.x - a.x));
+      }
+      xs.sort((p, q) => p - q);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const xa = Math.max(0, Math.ceil((xs[k] - ox) / res - 0.5)), xb = Math.min(w - 1, Math.floor((xs[k + 1] - ox) / res - 0.5));
+        for (let x = xa; x <= xb; x++) shape[y * w + x] = 1;
+      }
+    }
+    const inS = (p) => { const x = Math.floor((p.x - ox) / res), y = Math.floor((p.y - oy) / res); return x >= 0 && y >= 0 && x < w && y < h && shape[y * w + x] === 1; };
+    const satinMax = opts.satinMax || 7;
+    const norm2 = (x, y) => { const l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l }; };
+    // 1) Innenecken finden
+    const reflex = [], convex = [], rsRings = [];
+    for (const r0 of rings) {
+      const r = G.resample(r0.concat([r0[0]]), 0.08, 1e5).slice(0, -1);
+      rsRings.push(r);
+      const n = r.length;
+      if (n < 8) continue;
+      const cum = [0];
+      for (let i = 1; i < n; i++) cum.push(cum[i - 1] + G.dist(r[i - 1], r[i]));
+      const per = cum[n - 1] + G.dist(r[n - 1], r[0]);
+      const at = (i, d) => { // Punkt in Bogenlänge d (vor/zurück) ab i
+        const step = d > 0 ? 1 : -1; let acc = 0, k = i;
+        while (acc < Math.abs(d)) { const k2 = (k + step + n) % n; acc += G.dist(r[k], r[k2]); k = k2; if (k === i) break; }
+        return r[k];
+      };
+      if (per < 1) continue;
+      const L = 0.3, turn = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        const a = at(i, -L), b = at(i, L), p = r[i];
+        const u = { x: p.x - a.x, y: p.y - a.y }, v = { x: b.x - p.x, y: b.y - p.y };
+        const lu = Math.hypot(u.x, u.y) || 1, lv = Math.hypot(v.x, v.y) || 1;
+        turn[i] = Math.acos(Math.max(-1, Math.min(1, (u.x * v.x + u.y * v.y) / (lu * lv))));
+      }
+      const win = Math.round(L / 0.08);
+      for (let i = 0; i < n; i++) {
+        if (turn[i] < (32 * Math.PI) / 180) continue;
+        let isMax = true;
+        for (let k = -win; k <= win && isMax; k++) if (k && turn[(i + k + n) % n] > turn[i] + 1e-9) isMax = false;
+        if (!isMax) continue;
+        const a = at(i, -L), b = at(i, L), p = r[i];
+        const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        if (inS(m)) { convex.push(r[i]); continue; } // Sehne liegt innen -> Außenecke
+        const a2 = at(i, -0.7), b2 = at(i, 0.7);
+        const li = Math.hypot(p.x - a2.x, p.y - a2.y) || 1, lo = Math.hypot(b2.x - p.x, b2.y - p.y) || 1;
+        // Länge der geraden Kanten vor/nach der Ecke (Serifen-Unterkante ist kurz, Stammkante lang)
+        const straight = (step) => {
+          const q0 = at(i, step * 0.4); const d0 = norm2(q0.x - p.x, q0.y - p.y); let len = 0, k = i;
+          for (let g2 = 0; g2 < n && len < 6; g2++) { const k2 = (k + step + n) % n; const dd = norm2(r[k2].x - r[k].x, r[k2].y - r[k].y); if (len > 0.3 && dd.x * d0.x + dd.y * d0.y < Math.cos((20 * Math.PI) / 180)) break; len += G.dist(r[k], r[k2]); k = k2; }
+          return len;
+        };
+        reflex.push({ p, din: { x: (p.x - a2.x) / li, y: (p.y - a2.y) / li }, dout: { x: (b2.x - p.x) / lo, y: (b2.y - p.y) / lo }, lin: straight(-1), lout: straight(1), used: false });
+      }
+    }
+    // 2) Schnitte legen: von jeder Innenecke auf dem kürzesten Weg quer über den Strich
+    //    (wie die Winkellinie eines Digitalisierers); liegt dort eine andere Innenecke, wird sie getroffen.
+    const march = (p, d, max) => { let t = 0.06; while (t < max && inS({ x: p.x + d.x * t, y: p.y + d.y * t })) t += res * 0.5; return t; };
+    const segIn = (a, b) => { const n = Math.ceil(G.dist(a, b) / (res * 0.5)); for (let k = 1; k < n; k++) if (!inS({ x: a.x + (b.x - a.x) * (k / n), y: a.y + (b.y - a.y) * (k / n) })) return false; return true; };
+    const cuts = [];
+    const maxCut = satinMax * 1.25 + 1;
+    // 2a) Gegenüberliegende Innenecken zuerst paarweise verbinden (Serifenansatz, Querbalken, T-Balken):
+    //     so wird eine Serife ein Stück und der Stamm endet sauber an ihr
+    {
+      const bis = (v) => { const x = v.din.x - v.dout.x, y = v.din.y - v.dout.y, l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l }; };
+      const prs = [];
+      for (let i = 0; i < reflex.length; i++) for (let j = i + 1; j < reflex.length; j++) {
+        const v = reflex[i], q = reflex[j], L = G.dist(v.p, q.p);
+        if (L < 0.4 || L > Math.min(maxCut * 0.8, satinMax)) continue;
+        const bend1 = Math.acos(Math.max(-1, Math.min(1, v.din.x * v.dout.x + v.din.y * v.dout.y))), bend2 = Math.acos(Math.max(-1, Math.min(1, q.din.x * q.dout.x + q.din.y * q.dout.y)));
+        if (bend1 > (115 * Math.PI) / 180 || bend2 > (115 * Math.PI) / 180) continue; // spitze Ecken: Gehrung/Gabel
+        const d = { x: (q.p.x - v.p.x) / L, y: (q.p.y - v.p.y) / L }, b1 = bis(v), b2 = bis(q);
+        if (b1.x * d.x + b1.y * d.y < Math.cos((60 * Math.PI) / 180)) continue;
+        if (-(b2.x * d.x + b2.y * d.y) < Math.cos((60 * Math.PI) / 180)) continue;
+        const sh = (t) => ({ x: v.p.x + (q.p.x - v.p.x) * t + (b1.x + b2.x) * 0.03, y: v.p.y + (q.p.y - v.p.y) * t + (b1.y + b2.y) * 0.03 });
+        if (!segIn(sh(0.04), sh(0.96))) continue;
+        prs.push({ v, q, L });
+      }
+      prs.sort((a, b) => a.L - b.L);
+      for (const pr of prs) {
+        if (pr.v.used || pr.q.used) continue;
+        pr.v.used = pr.q.used = true;
+        cuts.push({ a: pr.v.p, b: pr.q.p, len: pr.L, snap: { q: pr.q, len: pr.L }, pair: true });
+      }
+    }
+    for (const v of reflex) {
+      if (v.used) continue;
+      // einseitige Serife: kurze Kante (Serifen-Unterseite) über den Stamm verlängern, statt die Serife zu zerschneiden
+      {
+        let dd = null;
+        if (v.lin < 1.2 && v.lout > 2.5 * v.lin) dd = v.din;
+        else if (v.lout < 1.2 && v.lin > 2.5 * v.lout) dd = { x: -v.dout.x, y: -v.dout.y };
+        const bendV = Math.acos(Math.max(-1, Math.min(1, v.din.x * v.dout.x + v.din.y * v.dout.y)));
+        if (dd && bendV > (60 * Math.PI) / 180 && bendV < (115 * Math.PI) / 180) {
+          const L = march(v.p, dd, maxCut + 0.5);
+          if (L <= Math.min(maxCut, satinMax)) { v.used = true; cuts.push({ a: v.p, b: { x: v.p.x + dd.x * L, y: v.p.y + dd.y * L }, len: L, d: dd }); continue; }
+        }
+      }
+      // Richtungsfächer im Inneren: von der Verlängerung der ankommenden Kante bis zur Verlängerung der abgehenden (rückwärts)
+      const a0 = Math.atan2(v.din.y, v.din.x), a1 = Math.atan2(-v.dout.y, -v.dout.x);
+      let da = a1 - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      let best = null;
+      for (let k = 0; k <= 16; k++) {
+        const an = a0 + (da * k) / 16, d = { x: Math.cos(an), y: Math.sin(an) };
+        const L = march(v.p, d, maxCut + 0.5);
+        if (L <= maxCut && (!best || L < best.len)) best = { a: v.p, b: { x: v.p.x + d.x * L, y: v.p.y + d.y * L }, len: L, d };
+      }
+      // spitze Innenecke (V, N, Knick): Gehrungsschnitt auf der Winkelhalbierenden zur gegenüberliegenden Außenecke
+      const bend = Math.acos(Math.max(-1, Math.min(1, v.din.x * v.dout.x + v.din.y * v.dout.y)));
+      if (bend > (100 * Math.PI) / 180) {
+        const bd = { x: v.din.x - v.dout.x, y: v.din.y - v.dout.y }, bl = Math.hypot(bd.x, bd.y) || 1;
+        let mit = null;
+        const bu = { x: bd.x / bl, y: bd.y / bl }, ray = march(v.p, bu, maxCut * 1.8);
+        const rayEnd = { x: v.p.x + bu.x * ray, y: v.p.y + bu.y * ray };
+        // Richtungsänderung des Umrisses um einen Punkt (±1,1 mm): echte Spitze statt Stufe
+        const tipTurn = (pt) => {
+          let br = null, bi = -1, bdd = Infinity;
+          for (const r of rsRings) r.forEach((q, i) => { const dd = G.dist(q, pt); if (dd < bdd) { bdd = dd; br = r; bi = i; } });
+          if (!br || bdd > 0.3) return 0;
+          const n = br.length, kk = Math.round(1.1 / 0.08);
+          const a = br[(bi - kk + n) % n], a1 = br[(bi - kk + 2 + n) % n], b = br[(bi + kk) % n], b1 = br[(bi + kk - 2 + n) % n];
+          const t1 = norm2(a1.x - a.x, a1.y - a.y), t2 = norm2(b.x - b1.x, b.y - b1.y);
+          return Math.acos(Math.max(-1, Math.min(1, t1.x * t2.x + t1.y * t2.y)));
+        };
+        for (const q of convex) {
+          if (G.dist(q, rayEnd) > Math.max(0.6, ray * 0.12)) continue; // Winkelhalbierende muss wirklich in der Außenecke ankommen
+          const L = G.dist(v.p, q);
+          if (L < 0.3 || L > maxCut * 1.15) continue;
+          const dq = { x: (q.x - v.p.x) / L, y: (q.y - v.p.y) / L };
+          if ((dq.x * bd.x + dq.y * bd.y) / bl < Math.cos((25 * Math.PI) / 180)) continue;
+          if (!segIn(v.p, { x: v.p.x + (q.x - v.p.x) * 0.97, y: v.p.y + (q.y - v.p.y) * 0.97 })) continue;
+          if (tipTurn(q) < (100 * Math.PI) / 180) continue;
+          if (!mit || L < mit.len) mit = { a: v.p, b: q, len: L, d: dq, miter: true };
+        }
+        if (!mit && bend > (120 * Math.PI) / 180 && ray <= maxCut * 1.15) {
+          // stumpfe/abgerundete Spitze: Richtungsänderung des Umrisses um das Strahlende messen
+          if (tipTurn(rayEnd) > (70 * Math.PI) / 180) mit = { a: v.p, b: rayEnd, len: ray, d: bu, miter: true };
+        }
+        if (mit) { v.used = true; cuts.push(mit); continue; }
+        // Gabel (Y, K): quer zur Winkelhalbierenden durch die Ecke schneiden -> Stamm und beide Arme getrennt
+        const wAt = (f) => { const c = { x: v.p.x + bu.x * ray * f, y: v.p.y + bu.y * ray * f }, pu2 = { x: -bu.y, y: bu.x }; return march(c, pu2, maxCut) + march(c, { x: -pu2.x, y: -pu2.y }, maxCut); };
+        const w5 = wAt(0.5), w8 = wAt(0.85);
+        const w3 = wAt(0.3), w7 = wAt(0.7);
+        if (bend > (115 * Math.PI) / 180 && w8 > w5 * 0.75 && ray > 2.2 * w5 && Math.max(w3, w5, w7) <= 1.35 * Math.min(w3, w5, w7)) {
+          const pu = { x: -bu.y, y: bu.x }, nu = { x: bu.y, y: -bu.x };
+          const l1 = march(v.p, pu, maxCut), l2 = march(v.p, nu, maxCut);
+          if (l1 < maxCut && l2 < maxCut && l1 + l2 <= maxCut * 1.3 && Math.min(l1, l2) > 0.3) {
+            v.used = true;
+            cuts.push({ a: v.p, b: { x: v.p.x + pu.x * l1, y: v.p.y + pu.y * l1 }, len: l1, d: pu, miter: true });
+            cuts.push({ a: v.p, b: { x: v.p.x + nu.x * l2, y: v.p.y + nu.y * l2 }, len: l2, d: nu, miter: true });
+            continue;
+          }
+        }
+      }
+      if (!best) continue;
+      // gegenüberliegende Innenecke in der Nähe des kürzesten Wegs -> genau dorthin schneiden
+      let snap = null;
+      for (const q of reflex) {
+        if (q === v) continue;
+        const L = G.dist(v.p, q.p);
+        if (L < 0.2 || L > best.len * 1.18 + 0.15) continue;
+        const dq = { x: (q.p.x - v.p.x) / L, y: (q.p.y - v.p.y) / L };
+        if (dq.x * best.d.x + dq.y * best.d.y < Math.cos((30 * Math.PI) / 180)) continue;
+        if (!segIn(v.p, q.p)) continue;
+        if (!snap || L < snap.len) snap = { q, len: L };
+      }
+      const cc = snap ? { a: v.p, b: snap.q.p, len: snap.len, snap } : best;
+      v.used = true;
+      if (snap) snap.q.used = true;
+      cuts.push(cc);
+    }
+    // 3) Teile: Schnitte als Trennlinien, Zusammenhangskomponenten (4er-Nachbarschaft)
+    const sep = new Uint8Array(shape);
+    for (const c of cuts) {
+      const n = Math.ceil(G.dist(c.a, c.b) / (res * 0.4)) + 1;
+      for (let k = 0; k <= n; k++) {
+        const x = Math.floor((c.a.x + (c.b.x - c.a.x) * (k / n) - ox) / res), y = Math.floor((c.a.y + (c.b.y - c.a.y) * (k / n) - oy) / res);
+        if (x >= 0 && y >= 0 && x < w && y < h) sep[y * w + x] = 0;
+      }
+    }
+    const lab = new Int32Array(w * h).fill(-1);
+    let nl = 0;
+    const sizes = [];
+    for (let i = 0; i < w * h; i++) {
+      if (!sep[i] || lab[i] >= 0) continue;
+      const st = [i]; lab[i] = nl; let cnt = 0;
+      while (st.length) {
+        const q = st.pop(); cnt++;
+        const x = q % w, y = (q / w) | 0;
+        if (x > 0 && sep[q - 1] && lab[q - 1] < 0) { lab[q - 1] = nl; st.push(q - 1); }
+        if (x < w - 1 && sep[q + 1] && lab[q + 1] < 0) { lab[q + 1] = nl; st.push(q + 1); }
+        if (y > 0 && sep[q - w] && lab[q - w] < 0) { lab[q - w] = nl; st.push(q - w); }
+        if (y < h - 1 && sep[q + w] && lab[q + w] < 0) { lab[q + w] = nl; st.push(q + w); }
+      }
+      sizes.push(cnt); nl++;
+    }
+    // Schnittpixel und Splitter dem Nachbarn zuordnen
+    const minPx = Math.max(4, Math.round((0.35 / res) ** 2));
+    const grow = () => {
+      let changed = true, guard = 0;
+      while (changed && guard++ < 50) {
+        changed = false;
+        const nxt = lab.slice();
+        for (let i = 0; i < w * h; i++) {
+          if (!shape[i] || (lab[i] >= 0 && sizes[lab[i]] >= minPx)) continue;
+          const x = i % w, y = (i / w) | 0;
+          let best = -1;
+          for (const j of [i - 1, i + 1, i - w, i + w]) {
+            if (j < 0 || j >= w * h || (j === i - 1 && x === 0) || (j === i + 1 && x === w - 1)) continue;
+            const l = lab[j];
+            if (l >= 0 && sizes[l] >= minPx && (best < 0 || sizes[l] > sizes[best])) best = l;
+          }
+          if (best >= 0) { if (lab[i] >= 0) sizes[lab[i]]--; nxt[i] = best; sizes[best]++; changed = true; }
+        }
+        lab.set(nxt);
+      }
+    };
+    grow();
+    // 4) Teil-Statistik (Achse per Hauptkomponente, Formtreue des geraden Bandes)
+    const stat = (ids) => {
+      const set = new Set(ids);
+      let n = 0, sx = 0, sy = 0;
+      for (let i = 0; i < w * h; i++) if (set.has(lab[i])) { n++; sx += i % w; sy += (i / w) | 0; }
+      if (!n) return null;
+      const cx = sx / n, cy = sy / n;
+      let xx = 0, yy = 0, xy = 0;
+      for (let i = 0; i < w * h; i++) if (set.has(lab[i])) { const dx = (i % w) - cx, dy = ((i / w) | 0) - cy; xx += dx * dx; yy += dy * dy; xy += dx * dy; }
+      const ang = 0.5 * Math.atan2(2 * xy, xx - yy);
+      const d = { x: Math.cos(ang), y: Math.sin(ang) }, nn = { x: -d.y, y: d.x };
+      let t0 = Infinity, t1 = -Infinity, s0 = Infinity, s1 = -Infinity;
+      for (let i = 0; i < w * h; i++) if (set.has(lab[i])) {
+        const dx = (i % w) - cx, dy = ((i / w) | 0) - cy, t = dx * d.x + dy * d.y, s = dx * nn.x + dy * nn.y;
+        if (t < t0) t0 = t; if (t > t1) t1 = t; if (s < s0) s0 = s; if (s > s1) s1 = s;
+      }
+      const len = (t1 - t0 + 1) * res, wid = (s1 - s0 + 1) * res;
+      return { n, cx, cy, d, nn, t0, t1, s0, s1, len, wid, fill: n / ((t1 - t0 + 1) * (s1 - s0 + 1)) };
+    };
+    let groups = [];
+    for (let l = 0; l < nl; l++) if (sizes[l] >= minPx) groups.push([l]);
+    const adj = (ga, gb) => {
+      const A = new Set(ga), B = new Set(gb);
+      for (let i = 0; i < w * h; i++) {
+        if (!A.has(lab[i])) continue;
+        const x = i % w;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+          const j = i + dy * w + dx;
+          if (j >= 0 && j < w * h && x + dx >= 0 && x + dx < w && B.has(lab[j])) return true;
+        }
+      }
+      return false;
+    };
+    // Vereinen, solange die Vereinigung ein gerades, satin-taugliches Band bleibt
+    const straightOK = (s) => s && s.fill >= 0.86 && Math.min(s.wid, s.len) <= satinMax;
+    for (let guard = 0; guard < 60; guard++) {
+      let best = null;
+      for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
+        if (!adj(groups[i], groups[j])) continue;
+        const s = stat(groups[i].concat(groups[j]));
+        if (!straightOK(s)) continue;
+        const si = stat(groups[i]), sj = stat(groups[j]);
+        // nur in Strichrichtung verlängern (nicht zwei parallele Striche nebeneinander)
+        const along = Math.abs(si.d.x * sj.d.x + si.d.y * sj.d.y);
+        const score = s.fill + (along > 0.9 ? 0.2 : 0) - Math.abs(s.wid - Math.max(Math.min(si.wid, si.len), Math.min(sj.wid, sj.len))) / satinMax;
+        if (Math.min(s.wid, s.len) > Math.max(Math.min(si.wid, si.len), Math.min(sj.wid, sj.len)) * 1.25 + 0.2) continue;
+        if (!best || score > best.score) best = { i, j, score };
+      }
+      if (!best) break;
+      groups[best.i] = groups[best.i].concat(groups[best.j]);
+      groups.splice(best.j, 1);
+    }
+    // 5) Säulen erzeugen: Teile über querliegende Schnitte zu durchgehenden Strichen verketten
+    const columns = [], widths = [], pieces = [];
+    const toMM = (x, y) => ({ x: ox + (x + 0.5) * res, y: oy + (y + 0.5) * res });
+    const toPx = (p) => ({ x: (p.x - ox) / res - 0.5, y: (p.y - oy) / res - 0.5 });
+    const overlapPx = (opts.overlap ?? 0.12) / res;
+    const gOf = new Int32Array(nl).fill(-1);
+    groups.forEach((gp, gi) => gp.forEach((l) => { gOf[l] = gi; }));
+    const gAt = (x, y) => { const xi = Math.round(x), yi = Math.round(y); if (xi < 0 || yi < 0 || xi >= w || yi >= h) return -1; const l = lab[yi * w + xi]; return l >= 0 ? gOf[l] : -1; };
+    const inShapePx = (x, y) => { const xi = Math.round(x), yi = Math.round(y); return xi >= 0 && yi >= 0 && xi < w && yi < h && shape[yi * w + xi] === 1; };
+    const S = groups.map((gp) => stat(gp));
+    // Stichrichtung eines Teils = quer zur langen Achse
+    const stitchDir = (s) => (s.wid > s.len ? s.d : s.nn);
+    const ambiguous = (s) => s.fill < 0.75 || Math.max(s.len, s.wid) < 1.6 * Math.min(s.len, s.wid);
+    // Schnitte als Kanten zwischen Teilen
+    const edges = [];
+    // erster Durchgang: wie viele Schnitte grenzen an jedes Teil (Endteil = nur einer)
+    const nCut = groups.map(() => 0);
+    for (const c of cuts) {
+      if (c.miter) continue;
+      const pa = toPx(c.a), pb = toPx(c.b), ux = pb.x - pa.x, uy = pb.y - pa.y, L = Math.hypot(ux, uy) || 1, nx = -uy / L, ny = ux / L;
+      const seen = new Set();
+      for (const sg of [1, -1]) { const g1 = gAt(pa.x + ux * 0.5 + nx * sg * 2.5, pa.y + uy * 0.5 + ny * sg * 2.5); if (g1 >= 0) seen.add(g1); }
+      if (seen.size === 2) seen.forEach((g1) => nCut[g1]++);
+    }
+    for (const c of cuts) {
+      const pa = toPx(c.a), pb = toPx(c.b);
+      const ux = pb.x - pa.x, uy = pb.y - pa.y, L = Math.hypot(ux, uy) || 1;
+      const nx = -uy / L, ny = ux / L;
+      const cnt = new Map();
+      for (const f of [0.3, 0.5, 0.7]) for (const sg of [1, -1]) {
+        const g1 = gAt(pa.x + ux * f + nx * sg * 2.5, pa.y + uy * f + ny * sg * 2.5);
+        if (g1 >= 0) cnt.set(g1 + ':' + sg, 1);
+      }
+      const L1 = [...cnt.keys()].filter((k) => k.endsWith(':1')).map((k) => +k.split(':')[0]);
+      const L2 = [...cnt.keys()].filter((k) => k.endsWith(':-1')).map((k) => +k.split(':')[0]);
+      if (L1.length !== 1 || L2.length !== 1 || L1[0] === L2[0]) continue;
+      const u = { x: ux / L, y: uy / L };
+      if (c.miter) continue; // Gehrung: beide Seiten enden an der Linie, keine Kette darüber
+      // unklares Teil (Serife mit Schrägen) nur verketten, wenn die Stiche entlang des Schnitts nicht zu lang werden
+      const extU = (s) => Math.abs(u.x * s.d.x + u.y * s.d.y) * s.len + Math.abs(u.x * s.nn.x + u.y * s.nn.y) * s.wid;
+      const across = (gi) => { const s = S[gi]; if (!s) return false; if (ambiguous(s) && Math.max(s.len, s.wid) < 2 * Math.min(s.len, s.wid)) return nCut[gi] > 1 || extU(s) <= satinMax * 0.9; if (nCut[gi] <= 1 && extU(s) > satinMax * 0.9) return false; const sd = stitchDir(s); return Math.abs(sd.x * u.x + sd.y * u.y) > Math.cos((40 * Math.PI) / 180); };
+      if (!across(L1[0]) || !across(L2[0])) continue;
+      edges.push({ a: c.a, b: c.b, g1: L1[0], g2: L2[0], mid: G.lerp(c.a, c.b, 0.5) });
+    }
+    // je Teil höchstens zwei Kanten (die am weitesten auseinanderliegenden = Durchgang)
+    const deg = groups.map(() => []);
+    edges.forEach((e, ei) => { deg[e.g1].push(ei); deg[e.g2].push(ei); });
+    const active = new Set(edges.map((_, i) => i));
+    deg.forEach((list) => {
+      if (list.length <= 2) return;
+      let best = null;
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const d2 = G.dist(edges[list[i]].mid, edges[list[j]].mid); if (!best || d2 > best[2]) best = [list[i], list[j], d2]; }
+      list.forEach((ei) => { if (ei !== best[0] && ei !== best[1]) active.delete(ei); });
+    });
+    // Kehre im Teil (Ein- und Ausgang am selben Ende eines länglichen Teils, z. B. Stamm mit Fußserifen): nicht hindurchketten
+    deg.forEach((list0, gi) => {
+      const list = list0.filter((ei) => active.has(ei));
+      if (list.length !== 2) return;
+      const s = S[gi]; if (!s) return;
+      const Lmax = Math.max(s.len, s.wid), Lmin = Math.min(s.len, s.wid);
+      if (Lmax < 1.5 * Lmin) return;
+      if (G.dist(edges[list[0]].mid, edges[list[1]].mid) < 0.45 * Lmax) list.forEach((ei) => active.delete(ei));
+    });
+    const nbr = groups.map(() => []);
+    for (const ei of active) { const e = edges[ei]; nbr[e.g1].push(ei); nbr[e.g2].push(ei); }
+    // Ketten bilden
+    const seen = new Uint8Array(groups.length);
+    const chains = [];
+    const walkFrom = (g0) => {
+      const ch = [{ g: g0, e: null }]; seen[g0] = 1; let cur = g0, prevE = -1;
+      for (;;) {
+        const nx = nbr[cur].find((ei) => ei !== prevE && active.has(ei));
+        if (nx === undefined) break;
+        const e = edges[nx], ng = e.g1 === cur ? e.g2 : e.g1;
+        if (seen[ng]) { if (ng === g0 && ch.length > 2) ch.closed = nx; break; }
+        ch.push({ g: ng, e: nx }); seen[ng] = 1; prevE = nx; cur = ng;
+      }
+      return ch;
+    };
+    groups.forEach((_, gi) => { if (!seen[gi] && S[gi] && nbr[gi].length <= 1) chains.push(walkFrom(gi)); });
+    groups.forEach((_, gi) => { if (!seen[gi] && S[gi]) chains.push(walkFrom(gi)); }); // Ringe
+    // Querschnitt: von Punkt P in Richtung ±u innerhalb Teil gi (mit kleiner Überlappung in die Form)
+    const scan = (P, u, gi) => {
+      const lim = (satinMax * 1.6) / res;
+      const run = (sg) => { let t = 0; while (t < lim && gAt(P.x + u.x * sg * (t + 0.5), P.y + u.y * sg * (t + 0.5)) === gi) t += 0.5; return t; };
+      if (gAt(P.x, P.y) !== gi) return null;
+      let lo = run(-1), hi = run(1);
+      for (let k = 0; k < overlapPx && inShapePx(P.x - u.x * (lo + 0.5), P.y - u.y * (lo + 0.5)) && gAt(P.x - u.x * (lo + 0.5), P.y - u.y * (lo + 0.5)) !== -1; k++) lo += 0.5;
+      for (let k = 0; k < overlapPx && inShapePx(P.x + u.x * (hi + 0.5), P.y + u.y * (hi + 0.5)) && gAt(P.x + u.x * (hi + 0.5), P.y + u.y * (hi + 0.5)) !== -1; k++) hi += 0.5;
+      if (lo + hi < 1) return null;
+      return [toMM(P.x - u.x * (lo + 0.5), P.y - u.y * (lo + 0.5)), toMM(P.x + u.x * (hi + 0.5), P.y + u.y * (hi + 0.5))];
+    };
+    const norm = (v) => { const l = Math.hypot(v.x, v.y) || 1; return { x: v.x / l, y: v.y / l }; };
+    const thinPairs = (pairs) => {
+      if (pairs.length < 3) return pairs;
+      const tpar = [0];
+      for (let i = 1; i < pairs.length; i++) tpar.push(tpar[i - 1] + G.dist(G.lerp(pairs[i - 1][0], pairs[i - 1][1], 0.5), G.lerp(pairs[i][0], pairs[i][1], 0.5)) + 1e-6);
+      const keep = new Array(pairs.length).fill(false); keep[0] = keep[pairs.length - 1] = true;
+      pairs.forEach((p, i) => { if (p.fixed) keep[i] = true; });
+      const rdp = (i0, i1) => {
+        if (i1 <= i0 + 1) return;
+        let bi = -1, bd = 0.04;
+        for (let i = i0 + 1; i < i1; i++) {
+          const f = (tpar[i] - tpar[i0]) / (tpar[i1] - tpar[i0]);
+          for (const k of [0, 1]) {
+            const ex = pairs[i0][k].x + (pairs[i1][k].x - pairs[i0][k].x) * f, ey = pairs[i0][k].y + (pairs[i1][k].y - pairs[i0][k].y) * f;
+            const dd = Math.hypot(pairs[i][k].x - ex, pairs[i][k].y - ey);
+            if (dd > bd) { bd = dd; bi = i; }
+          }
+        }
+        if (bi < 0) return;
+        keep[bi] = true; rdp(i0, bi); rdp(bi, i1);
+      };
+      const fx = keep.map((k, i) => (k ? i : -1)).filter((i) => i >= 0);
+      for (let k = 1; k < fx.length; k++) rdp(fx[k - 1], fx[k]);
+      return pairs.filter((_, i) => keep[i]);
+    };
+    for (const ch of chains) {
+      const gs = ch.map((c) => c.g);
+      gs.forEach((gi) => { const s = S[gi]; pieces.push({ straight: s.fill >= 0.8, len: Math.max(s.len, s.wid), wid: Math.min(s.len, s.wid), fill: s.fill }); });
+      // Kanten der Kette orientieren: Seite a links der Laufrichtung
+      const cutsIn = [];
+      for (let k = 1; k < ch.length; k++) {
+        const e = edges[ch[k].e];
+        const cA = { x: S[ch[k - 1].g].cx, y: S[ch[k - 1].g].cy }, cB = { x: S[ch[k].g].cx, y: S[ch[k].g].cy };
+        let a = toPx(e.a), b = toPx(e.b);
+        if (!cutsIn.length) {
+          const tx = cB.x - cA.x, ty = cB.y - cA.y;
+          if (tx * (b.y - a.y) - ty * (b.x - a.x) < 0) [a, b] = [b, a];
+        } else {
+          // Schienen durchgehend: a an a, b an b (kürzere Zuordnung)
+          const pv = cutsIn[cutsIn.length - 1];
+          if (Math.hypot(pv.a.x - a.x, pv.a.y - a.y) + Math.hypot(pv.b.x - b.x, pv.b.y - b.y) > Math.hypot(pv.a.x - b.x, pv.a.y - b.y) + Math.hypot(pv.b.x - a.x, pv.b.y - a.y)) [a, b] = [b, a];
+        }
+        cutsIn.push({ a, b, u: norm({ x: b.x - a.x, y: b.y - a.y }), m: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } });
+      }
+      let pairs = [];
+      if (ch.length === 1) {
+        // einzelnes Teil: gerade -> quer zur Achse; sonst Mittellinien-Säule
+        const gi = gs[0], s = S[gi];
+        const small = Math.max(s.len, s.wid) <= satinMax * 1.2;
+        if (s.fill >= 0.8 || Math.min(s.len, s.wid) < 1.2 || small) {
+          let d = s.d, u = s.nn, t0 = s.t0, t1 = s.t1;
+          if (s.wid > s.len) { d = s.nn; u = { x: -s.d.x, y: -s.d.y }; t0 = s.s0; t1 = s.s1; }
+          if (s.fill < 0.8 && small) {
+            // kleines unregelmäßiges Teil (Serifen-Ecke, Keil): Stiche in Richtung der geringsten Breite
+            const px = []; for (let i = 0; i < w * h; i++) if (lab[i] >= 0 && gOf[lab[i]] === gi) px.push([(i % w) - s.cx, ((i / w) | 0) - s.cy]);
+            let bestA = null;
+            for (let k = 0; k < 36; k++) {
+              const an = (k * Math.PI) / 36, ux = Math.cos(an), uy = Math.sin(an);
+              let lo = Infinity, hi = -Infinity, tlo = Infinity, thi = -Infinity;
+              for (const [x, y] of px) { const v = x * ux + y * uy, t = -x * uy + y * ux; if (v < lo) lo = v; if (v > hi) hi = v; if (t < tlo) tlo = t; if (t > thi) thi = t; }
+              if (!bestA || hi - lo < bestA.wd) bestA = { wd: hi - lo, u: { x: ux, y: uy }, d: { x: -uy, y: ux }, t0: tlo, t1: thi };
+            }
+            u = bestA.u; d = bestA.d; t0 = bestA.t0; t1 = bestA.t1;
+          }
+          for (let t = Math.floor(t0) - 1; t <= Math.ceil(t1) + 1; t += Math.max(1, Math.round(0.1 / res))) {
+            const pr = scan({ x: s.cx + d.x * t, y: s.cy + d.y * t }, u, gi); if (pr) pairs.push(pr);
+          }
+        } else {
+          // erst einfache Säule entlang der Hauptachse versuchen (I mit runden Serifen, leicht gebogene Striche)
+          {
+            let d = s.d, u = s.nn, t0 = s.t0, t1 = s.t1;
+            if (s.wid > s.len) { d = s.nn; u = { x: -s.d.x, y: -s.d.y }; t0 = s.s0; t1 = s.s1; }
+            const stp = Math.max(1, Math.round(0.1 / res)), pp = [];
+            let covPx = 0, wmax = 0;
+            for (let t = Math.floor(t0) - 1; t <= Math.ceil(t1) + 1; t += stp) {
+              const pr = scan({ x: s.cx + d.x * t, y: s.cy + d.y * t }, u, gi);
+              if (pr) { pp.push(pr); const L = G.dist(pr[0], pr[1]); covPx += (L / res) * stp; if (L > wmax) wmax = L; }
+            }
+            if (pp.length >= 2 && covPx >= s.n * 0.96 && wmax <= satinMax) { pairs = pp; }
+          }
+        }
+        if (!pairs.length && ch.length === 1) {
+          const gi = gs[0], s = S[gi];
+          const m = new Uint8Array(w * h);
+          for (let i = 0; i < w * h; i++) if (lab[i] >= 0 && gOf[lab[i]] === gi) m[i] = 1;
+          let rr = null;
+          if (HW.scan) {
+            const f = new Float32Array(w * h); for (let i = 0; i < w * h; i++) f[i] = m[i];
+            rr = HW.scan.contours(HW.scan.blur(f, w, h, 0.7), w, h, 0.5).map((r) => HW.scan.cleanRing(r, { mm: res, ox, oy, sigma: 0.04, corner: 55, step: 0.08 }).dense).filter((r) => r.length >= 4);
+          }
+          const sub = rr && rr.length ? shapeToColumns(m, w, h, res, { x: ox, y: oy }, rr, { regions: false, station: 0.8, turnDeg: 6 }) : null;
+          if (sub) { sub.columns.forEach((c) => columns.push(c)); sub.widths.forEach((x) => widths.push(x)); continue; }
+          let d = s.d, u = s.nn, t0 = s.t0, t1 = s.t1;
+          if (s.wid > s.len) { d = s.nn; u = { x: -s.d.x, y: -s.d.y }; t0 = s.s0; t1 = s.s1; }
+          for (let t = Math.floor(t0) - 1; t <= Math.ceil(t1) + 1; t += Math.max(1, Math.round(0.1 / res))) { const pr = scan({ x: s.cx + d.x * t, y: s.cy + d.y * t }, u, gi); if (pr) pairs.push(pr); }
+        }
+      } else {
+        // Umriss eines Teils (mm), Ecken erhalten
+        const ringOf = (gi) => {
+          if (!HW.scan) return null;
+          const f = new Float32Array(w * h);
+          for (let i = 0; i < w * h; i++) if (lab[i] >= 0 && gOf[lab[i]] === gi) f[i] = 1;
+          const rs = HW.scan.contours(f, w, h, 0.5);
+          if (!rs.length) return null;
+          let r = rs.map((q) => q.map((p) => ({ x: ox + p.x * res, y: oy + p.y * res }))).sort((a, b) => Math.abs(G.signedArea(b)) - Math.abs(G.signedArea(a)))[0];
+          r = G.rdp(r.concat([r[0]]), Math.max(0.03, res * 0.9)).slice(0, -1);
+          return r.length >= 3 ? r : null;
+        };
+        const nearCut = (p, c) => G.distToSeg(p, c.A, c.B).d <= Math.max(res * 1.6, 0.07);
+        // Lauf der Umrisspunkte, die auf einem Schnitt liegen; liefert Index nach dem Lauf und vor dem Lauf
+        const runOf = (r, c) => {
+          const n = r.length, on = r.map((p) => nearCut(p, c));
+          if (!on.some(Boolean) || on.every(Boolean)) return null;
+          let s = -1;
+          for (let i = 0; i < n; i++) if (on[i] && !on[(i - 1 + n) % n]) { s = i; break; }
+          if (s < 0) return null;
+          let e = s; while (on[(e + 1) % n] && (e + 1) % n !== s) e = (e + 1) % n;
+          return { first: s, last: e, after: (e + 1) % n, before: (s - 1 + n) % n };
+        };
+        const arc = (r, from, to) => { const out = []; let i = from; for (let g2 = 0; g2 <= r.length; g2++) { out.push(r[i]); if (i === to) break; i = (i + 1) % r.length; } return out; };
+        const fracs = (pl) => { const L = G.polyLength(pl) || 1, out = [0]; let acc = 0; for (let i = 1; i < pl.length; i++) { acc += G.dist(pl[i - 1], pl[i]); out.push(acc / L); } return out; };
+        const atF = (pl, f) => G.pointAt(pl, f * G.polyLength(pl));
+        // Schienen paaren: monotone Zuordnung mit kürzesten Stichen (DTW) statt Bogenlängen-Anteilen,
+        // sonst laufen die Stiche bei ungleich langen Seiten (Außen-/Innenkante) schräg auseinander
+        const railPairs = (RA, RB) => {
+          const rs = (pl) => { const L = G.polyLength(pl); if (L < 1e-6) return [pl[0]]; const n = Math.max(2, Math.ceil(L / 0.08) + 1), out = []; for (let i = 0; i < n; i++) out.push(G.pointAt(pl, (L * i) / (n - 1))); return out; };
+          const A = rs(RA), B = rs(RB), n = A.length, m = B.length;
+          const D = new Float64Array(n * m), P = new Uint8Array(n * m);
+          for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+            const c = G.dist(A[i], B[j]);
+            if (!i && !j) { D[0] = c; continue; }
+            let best = Infinity, bp = 0;
+            if (i && j && D[(i - 1) * m + j - 1] < best) { best = D[(i - 1) * m + j - 1]; bp = 0; }
+            if (i && D[(i - 1) * m + j] < best) { best = D[(i - 1) * m + j]; bp = 1; }
+            if (j && D[i * m + j - 1] < best) { best = D[i * m + j - 1]; bp = 2; }
+            D[i * m + j] = best + c; P[i * m + j] = bp;
+          }
+          const out = []; let i = n - 1, j = m - 1;
+          for (;;) { out.push([A[i], B[j]]); if (!i && !j) break; const bp = P[i * m + j]; if (bp === 0) { i--; j--; } else if (bp === 1) i--; else j--; }
+          return out.reverse();
+        };
+        // Punkt p in Ring r einsetzen (an der nächsten Kante), liefert neuen Ring und Index
+        const insertPt = (r, p) => {
+          let bi = 0, bd = Infinity, bt = 0;
+          for (let i = 0; i < r.length; i++) { const q = G.distToSeg(p, r[i], r[(i + 1) % r.length]); if (q.d < bd) { bd = q.d; bi = i; bt = q.t; } }
+          const out = r.slice();
+          if (bt < 1e-6 && G.dist(r[bi], p) < res * 2) { out[bi] = { x: p.x, y: p.y, sp: 1 }; return out; }
+          if (bt > 1 - 1e-6 && G.dist(r[(bi + 1) % r.length], p) < res * 2) { out[(bi + 1) % r.length] = { x: p.x, y: p.y, sp: 1 }; return out; }
+          out.splice(bi + 1, 0, { x: p.x, y: p.y, sp: 1 });
+          return out;
+        };
+        // Weg im Ring von Punkt-Objekt pa zu pb in Richtung dir (+1/-1)
+        const pathDir = (r, ia, ib, dir) => { const out = []; let i = ia; for (let g2 = 0; g2 <= r.length; g2++) { out.push(r[i]); if (i === ib) return out; i = (i + dir + r.length) % r.length; } return null; };
+        // Weg von ia zu ib, der ic NICHT berührt
+        const pathAvoid = (r, ia, ib, ic) => { for (const dir of [1, -1]) { const pth = pathDir(r, ia, ib, dir); if (pth && !pth.includes(r[ic])) return pth; } return null; };
+        const cutMM = (c) => ({ A: toMM(c.a.x, c.a.y), B: toMM(c.b.x, c.b.y) });
+        // Endteil: Schnitt c (A,B) -> Schienen bis zum freien Ende
+        const endRails = (gi, c) => {
+          let r = ringOf(gi); if (!r) return null;
+          r = insertPt(r, c.A); const pA = r.find((q) => q.sp); r = insertPt(r, c.B);
+          const iA = r.indexOf(pA), iB = r.findIndex((q) => q.sp && q !== pA);
+          if (iA < 0 || iB < 0) return null;
+          // Q: von A weg (nicht über B) einmal herum bis B
+          let Q = null;
+          for (const dir of [1, -1]) { const pth = pathDir(r, iA, iB, dir); if (pth && pth.length >= 3 && (!Q || G.polyLength(pth) > G.polyLength(Q))) Q = pth; }
+          if (!Q) return null;
+          const u = norm({ x: c.B.x - c.A.x, y: c.B.y - c.A.y });
+          const dl = Q.map((p) => Math.abs((p.x - c.A.x) * u.y - (p.y - c.A.y) * u.x));
+          let k = 1; for (let i = 1; i < Q.length - 1; i++) if (dl[i] > dl[k]) k = i;
+          let k1 = k, k2 = k;
+          const segOK = (i, j) => { if (i < 1 || j > Q.length - 2) return false; const sx = Q[j].x - Q[i].x, sy = Q[j].y - Q[i].y, sl = Math.hypot(sx, sy) || 1; return dl[i] > dl[k] * 0.8 && dl[j] > dl[k] * 0.8 && Math.abs((sx * u.x + sy * u.y) / sl) > 0.55; };
+          if (segOK(k, k + 1) && (!segOK(k - 1, k) || dl[k + 1] >= dl[k - 1])) k2 = k + 1; else if (segOK(k - 1, k)) k1 = k - 1;
+          const RA = Q.slice(0, k1 + 1), RB = Q.slice(k2).reverse();
+          return railPairs(RA, RB);
+        };
+        const cutPair = (c) => { const pr = [c.A, c.B]; pr.fixed = true; return pr; };
+        const C = cutsIn.map(cutMM);
+        let ok = true;
+        // Anfangsteil (freies Ende -> erster Schnitt)
+        const st0 = endRails(gs[0], C[0]);
+        if (opts.debug) (opts.fails = opts.fails || []).push('st0 ' + (st0 ? st0.length + ' ' + JSON.stringify(st0.map((q) => [q[0].x.toFixed(1), q[0].y.toFixed(1), q[1].x.toFixed(1), q[1].y.toFixed(1)])) : 'null'));
+        if (st0) pairs = pairs.concat(st0.reverse()); else { ok = false; if (opts.debug) (opts.fails = opts.fails || []).push('start ' + gs[0]); }
+        pairs.push(cutPair(C[0]));
+        for (let k = 1; k < ch.length - 1 && ok; k++) {
+          const E = C[k - 1], X = C[k], gi = gs[k];
+          let r = ringOf(gi);
+          if (r) { for (const q of [E.A, E.B, X.A, X.B]) r = insertPt(r, q); }
+          const sp = r ? r.filter((q) => q.sp) : [];
+          const idx = (P) => { let bi = -1, bd = Infinity; r.forEach((q, i) => { if (q.sp) { const d2 = G.dist(q, P); if (d2 < bd) { bd = d2; bi = i; } } }); return bi; };
+          const iEA = r ? idx(E.A) : -1, iEB = r ? idx(E.B) : -1;
+          let iXA = r ? idx(X.A) : -1, iXB = r ? idx(X.B) : -1;
+          if (!r || sp.length < 3 || new Set([iEA, iEB, iXA, iXB]).size < 4) { ok = false; if (opts.debug) (opts.fails = opts.fails || []).push('mid ' + gi); break; }
+          // Schiene A: von E.A zum nächsten X-Punkt, ohne E.B zu berühren
+          let RA = null, RB = null;
+          for (const dir of [1, -1]) {
+            const pth = []; let i = iEA, hit = -1;
+            for (let g2 = 0; g2 <= r.length; g2++) { pth.push(r[i]); if (i !== iEA && (i === iEB)) break; if (i === iXA || i === iXB) { hit = i; break; } i = (i + dir + r.length) % r.length; }
+            if (hit >= 0) { if (hit === iXB) { const t = X.A; X.A = X.B; X.B = t; const ti = iXA; iXA = iXB; iXB = ti; } RA = pth; break; }
+          }
+          if (RA) RB = pathAvoid(r, iEB, iXB, iEA);
+          if (!RA || !RB) { ok = false; if (opts.debug) (opts.fails = opts.fails || []).push('midR ' + gi); break; }
+          const pr = railPairs(RA, RB);
+          pairs = pairs.concat(pr.slice(1, -1));
+          pairs.push(cutPair(X));
+        }
+        if (ok) {
+          const en = endRails(gs[gs.length - 1], C[C.length - 1]);
+          if (en) pairs = pairs.concat(en.slice(1)); else { ok = false; if (opts.debug) (opts.fails = opts.fails || []).push('end ' + gs[gs.length - 1]); }
+        }
+        if (!ok) { pairs = []; for (const gi of gs) { const s = S[gi]; let d = s.d, u = s.nn, t0 = s.t0, t1 = s.t1; if (s.wid > s.len) { d = s.nn; u = { x: -s.d.x, y: -s.d.y }; t0 = s.s0; t1 = s.s1; } const pp = []; for (let t = Math.floor(t0) - 1; t <= Math.ceil(t1) + 1; t += Math.max(1, Math.round(0.1 / res))) { const q = scan({ x: s.cx + d.x * t, y: s.cy + d.y * t }, u, gi); if (q) pp.push(q); } const th = thinPairs(pp); if (th.length >= 2) { const col = []; th.forEach((q) => { col.push({ ...q[0], c: false }, { ...q[1], c: false }); widths.push(G.dist(q[0], q[1])); }); columns.push(col); } } continue; }
+      }
+      pairs = thinPairs(pairs);
+      if (opts.debug) (opts.fails = opts.fails || []).push('chain ' + gs.join(',') + ' -> ' + pairs.length);
+      if (pairs.length < 2) continue;
+      const col = [];
+      pairs.forEach((pr) => { col.push({ ...pr[0], c: false }, { ...pr[1], c: false }); widths.push(G.dist(pr[0], pr[1])); });
+      columns.push(col);
+    }
+    if (!columns.length) return null;
+    // Formtreue: Abdeckung der Säulen gegen die Form
+    const cov = new Uint8Array(w * h);
+    for (const col of columns) {
+      const Lr = col.filter((_, i) => i % 2 === 0), Rr = col.filter((_, i) => i % 2 === 1).reverse(), poly = Lr.concat(Rr);
+      for (let y = 0; y < h; y++) {
+        const py = oy + (y + 0.5) * res, xs = [];
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[j], b = poly[i]; if ((a.y > py) !== (b.y > py)) xs.push(a.x + ((py - a.y) / (b.y - a.y)) * (b.x - a.x)); }
+        xs.sort((p, q) => p - q);
+        for (let k = 0; k + 1 < xs.length; k += 2) { const xa = Math.max(0, Math.ceil((xs[k] - ox) / res - 0.5)), xb = Math.min(w - 1, Math.floor((xs[k + 1] - ox) / res - 0.5)); for (let x = xa; x <= xb; x++) cov[y * w + x] = 1; }
+      }
+    }
+    // Lücken schließen: nicht abgedeckte Reste (z. B. abgerundete Mittelbalken) als eigene kurze Säulen
+    {
+      const seen = new Uint8Array(w * h), minB = Math.pow(0.6 / res, 2), ext = 0.15;
+      for (let i0 = 0; i0 < w * h; i0++) {
+        if (!shape[i0] || cov[i0] || seen[i0]) continue;
+        const px = [], st = [i0]; seen[i0] = 1;
+        while (st.length) {
+          const q = st.pop(); px.push(q); const x = q % w, y = (q / w) | 0;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const k = yy * w + xx; if (shape[k] && !cov[k] && !seen[k]) { seen[k] = 1; st.push(k); } }
+        }
+        if (px.length < minB) continue;
+        let cx = 0, cy = 0; for (const q of px) { cx += q % w; cy += (q / w) | 0; } cx /= px.length; cy /= px.length;
+        let best = null;
+        for (let k = 0; k < 36; k++) {
+          const an = (k * Math.PI) / 36, ux = Math.cos(an), uy = Math.sin(an);
+          let lo = Infinity, hi = -Infinity;
+          for (const q of px) { const v = ((q % w) - cx) * ux + (((q / w) | 0) - cy) * uy; if (v < lo) lo = v; if (v > hi) hi = v; }
+          if (!best || hi - lo < best.wd) best = { wd: hi - lo, u: { x: ux, y: uy }, d: { x: -uy, y: ux } };
+        }
+        if (best.wd * res < 0.35) continue; // nur Randsaum, kein eigener Strich
+        const bins = new Map(), stp = Math.max(1, Math.round(0.1 / res));
+        for (const q of px) {
+          const x = (q % w) - cx, y = ((q / w) | 0) - cy, t = Math.round((x * best.d.x + y * best.d.y) / stp), v = x * best.u.x + y * best.u.y;
+          const b = bins.get(t); if (!b) bins.set(t, [v, v]); else { if (v < b[0]) b[0] = v; if (v > b[1]) b[1] = v; }
+        }
+        const ts = [...bins.keys()].sort((a, b) => a - b);
+        if (ts.length < 2) continue;
+        const col = [], e = ext / res;
+        for (const t of ts) {
+          const [lo, hi] = bins.get(t), tt = t * stp;
+          const P = (v) => toMM(cx + best.d.x * tt + best.u.x * v, cy + best.d.y * tt + best.u.y * v);
+          const a = P(lo - e - 0.5), b = P(hi + e + 0.5);
+          col.push({ ...a, c: false }, { ...b, c: false }); widths.push(G.dist(a, b));
+        }
+        columns.push(col);
+        for (const q of px) cov[q] = 1;
+      }
+    }
+    let inter = 0, uni = 0;
+    for (let i = 0; i < w * h; i++) { if (cov[i] && shape[i]) inter++; if (cov[i] || shape[i]) uni++; }
+    return { columns, widths, pieces, iou: uni ? inter / uni : 0, cuts: cuts.length, dbg: opts.debug ? { cuts, edges: [...active].map((i) => edges[i]), chains: chains.map((c) => c.map((x) => x.g)) } : null };
+  }
+
+  HW.satinauto = { distanceTransform, thin, shapeToColumns, reverseColA, orderColumns, rayDist, blockColumns };
 })(typeof window !== 'undefined' ? window : globalThis);
