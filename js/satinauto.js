@@ -680,7 +680,7 @@
       const prs = [];
       for (let i = 0; i < reflex.length; i++) for (let j = i + 1; j < reflex.length; j++) {
         const v = reflex[i], q = reflex[j], L = G.dist(v.p, q.p);
-        if (L < 0.4 || L > Math.min(maxCut * 0.8, satinMax)) continue;
+        if (L < 0.4 || L > Math.min(maxCut, satinMax * 1.25)) continue;
         const bend1 = Math.acos(Math.max(-1, Math.min(1, v.din.x * v.dout.x + v.din.y * v.dout.y))), bend2 = Math.acos(Math.max(-1, Math.min(1, q.din.x * q.dout.x + q.din.y * q.dout.y)));
         if (bend1 > (115 * Math.PI) / 180 || bend2 > (115 * Math.PI) / 180) continue; // spitze Ecken: Gehrung/Gabel
         const d = { x: (q.p.x - v.p.x) / L, y: (q.p.y - v.p.y) / L }, b1 = bis(v), b2 = bis(q);
@@ -695,6 +695,33 @@
         if (pr.v.used || pr.q.used) continue;
         pr.v.used = pr.q.used = true;
         cuts.push({ a: pr.v.p, b: pr.q.p, len: pr.L, snap: { q: pr.q, len: pr.L }, pair: true });
+      }
+      // 2b) Kante gerade weiterführen (wie geschrieben): läuft die lange Kante eines Strichs über die Innenecke
+      //     hinaus genau auf eine andere Innenecke zu, endet der kreuzende Strich dort (K: Arm bis in den Stamm,
+      //     das Bein setzt am Arm an)
+      const ecs = [];
+      for (const v of reflex) {
+        if (v.used) continue;
+        for (const [d, len] of [[v.din, v.lin], [{ x: -v.dout.x, y: -v.dout.y }, v.lout]]) {
+          if (len < 0.3) continue;
+          for (const q of reflex) {
+            if (q === v || q.used) continue;
+            // kurze Kanten nur, wenn beide Ecken auf derselben Linie liegen (Fußoberkante links und rechts vom Bein)
+            if (len < 1.5 && (len < 0.5 || Math.min(q.lin, q.lout) > 1.2)) continue;
+            const dx = q.p.x - v.p.x, dy = q.p.y - v.p.y, t = dx * d.x + dy * d.y, off = Math.abs(dx * d.y - dy * d.x);
+            if (t < 0.8 || t > maxCut * 1.2 || off > Math.max(0.25, t * 0.1)) continue;
+            const L = Math.hypot(dx, dy), nx = -dy / L * 0.04, ny = dx / L * 0.04;
+            const sh = (s, sg) => ({ x: v.p.x + dx * s + nx * sg, y: v.p.y + dy * s + ny * sg });
+            if (!segIn(sh(0.04, 1), sh(0.96, 1)) && !segIn(sh(0.04, -1), sh(0.96, -1))) continue;
+            ecs.push({ v, q, L, off });
+          }
+        }
+      }
+      ecs.sort((a, b) => a.off / a.L - b.off / b.L);
+      for (const e of ecs) {
+        if (e.v.used || e.q.used) continue;
+        e.v.used = e.q.used = true;
+        cuts.push({ a: e.v.p, b: e.q.p, len: e.L, snap: { q: e.q, len: e.L }, pair: true });
       }
     }
     for (const v of reflex) {
@@ -896,7 +923,7 @@
     const stitchDir = (s) => (s.wid > s.len ? s.d : s.nn);
     const ambiguous = (s) => s.fill < 0.75 || Math.max(s.len, s.wid) < 1.6 * Math.min(s.len, s.wid);
     // Schnitte als Kanten zwischen Teilen
-    const edges = [];
+    const edges = [], bnd = groups.map(() => []);
     // erster Durchgang: wie viele Schnitte grenzen an jedes Teil (Endteil = nur einer)
     const nCut = groups.map(() => 0);
     for (const c of cuts) {
@@ -919,6 +946,7 @@
       const L1 = [...cnt.keys()].filter((k) => k.endsWith(':1')).map((k) => +k.split(':')[0]);
       const L2 = [...cnt.keys()].filter((k) => k.endsWith(':-1')).map((k) => +k.split(':')[0]);
       if (L1.length !== 1 || L2.length !== 1 || L1[0] === L2[0]) continue;
+      bnd[L1[0]].push(c); bnd[L2[0]].push(c);
       const u = { x: ux / L, y: uy / L };
       if (c.miter) continue; // Gehrung: beide Seiten enden an der Linie, keine Kette darüber
       // unklares Teil (Serife mit Schrägen) nur verketten, wenn die Stiche entlang des Schnitts nicht zu lang werden
@@ -1010,8 +1038,23 @@
     const bestDir = (gi, s) => {
             const px = []; for (let i = 0; i < w * h; i++) if (lab[i] >= 0 && gOf[lab[i]] === gi) px.push([(i % w) - s.cx, ((i / w) | 0) - s.cy]);
       let bestA = null;
-      for (let k = 0; k < 36; k++) {
-        const an = (k * Math.PI) / 36, ux = Math.cos(an), uy = Math.sin(an);
+      // Richtung der längsten geraden Außenkante (Serife/Fuß: Unterkante) als Kandidat
+      let edgeAn = null;
+      if (HW.scan) {
+        const f = new Float32Array(w * h); for (let i = 0; i < w * h; i++) if (lab[i] >= 0 && gOf[lab[i]] === gi) f[i] = 1;
+        const rs = HW.scan.contours(f, w, h, 0.5);
+        if (rs.length) {
+          let r = rs.sort((a, b) => Math.abs(G.signedArea(b)) - Math.abs(G.signedArea(a)))[0];
+          r = G.rdp(r.concat([r[0]]), Math.max(1, 0.12 / res));
+          let bl = 0; for (let i = 1; i < r.length; i++) { const L = G.dist(r[i - 1], r[i]); if (L > bl) { bl = L; edgeAn = Math.atan2(r[i].y - r[i - 1].y, r[i].x - r[i - 1].x) + Math.PI / 2; } }
+          if (bl * res < 1.5) edgeAn = null;
+        }
+      }
+      const angs = []; for (let k = 0; k < 36; k++) angs.push((k * Math.PI) / 36);
+      if (edgeAn !== null) angs.push(((edgeAn % Math.PI) + Math.PI) % Math.PI);
+      let edgeA = null;
+      for (const an of angs) {
+        const ux = Math.cos(an), uy = Math.sin(an);
         let lo = Infinity, hi = -Infinity, tlo = Infinity, thi = -Infinity;
         const bn = new Map();
         for (const [x, y] of px) {
@@ -1022,11 +1065,78 @@
         let sm = 0, sq = 0, nb = 0; for (const [a, b] of bn.values()) { const L = b - a; sm += L; sq += L * L; nb++; }
         const mean = sm / (nb || 1), sd = Math.sqrt(Math.max(0, sq / (nb || 1) - mean * mean));
         const cost = mean + 1.5 * sd;
-        if (!bestA || cost < bestA.cost) bestA = { cost, wd: hi - lo, u: { x: ux, y: uy }, d: { x: -uy, y: ux }, t0: tlo, t1: thi };
+        const cand = { cost, wd: hi - lo, u: { x: ux, y: uy }, d: { x: -uy, y: ux }, t0: tlo, t1: thi };
+        if (an === angs[36]) edgeA = cand;
+        if (!bestA || cost < bestA.cost) bestA = cand;
       }
+      if (edgeA && edgeA.cost <= bestA.cost * 1.6) return edgeA;
       return bestA;
     };
-    for (const ch of chains) {
+    // Stiche eines Teils in Richtung u: Pixel in Streifen quer dazu einteilen, je Streifen ein Stich (auch für Keile)
+    const binPairs = (gi, u) => {
+      const d = { x: -u.y, y: u.x }, stp = Math.max(1, Math.round(0.1 / res)), bins = new Map();
+      for (let i = 0; i < w * h; i++) {
+        if (lab[i] < 0 || gOf[lab[i]] !== gi) continue;
+        const x = i % w, y = (i / w) | 0, t = Math.round((x * d.x + y * d.y) / stp), v = x * u.x + y * u.y;
+        const b = bins.get(t); if (!b) bins.set(t, [v, v, 1]); else { if (v < b[0]) b[0] = v; if (v > b[1]) b[1] = v; b[2]++; }
+      }
+      const ts = [...bins.keys()].sort((a, b) => a - b);
+      let solid = 0; const pr = [];
+      for (const t of ts) {
+        const [lo, hi, n] = bins.get(t), span = (hi - lo + 1) * stp;
+        if (n >= span * 0.85) solid++;
+        const tt = t * stp, P = (v) => toMM(d.x * tt + u.x * v, d.y * tt + u.y * v);
+        pr.push([P(lo - 0.5), P(hi + 0.5)]);
+      }
+      return { pairs: pr, ok: ts.length >= 2 && solid >= ts.length * 0.93 };
+    };
+    // Einfacher Strich ohne Innenecken (S, C, 2, J): Umriss in zwei Schienen teilen -> eine durchgehende Säule
+    let simpleCol = null;
+    if (!cuts.length && rings.length === 1) {
+      const R = G.resample(rings[0].concat([rings[0][0]]), 0.1, 1e5).slice(0, -1), n = R.length;
+      const dtw = (A, B, full) => {
+        const na = A.length, nb = B.length, D = new Float64Array(na * nb), Pp = new Uint8Array(na * nb);
+        for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) {
+          const c = G.dist(A[i], B[j]); if (!i && !j) { D[0] = c; continue; }
+          let b = Infinity, bp = 0;
+          if (i && j && D[(i - 1) * nb + j - 1] < b) { b = D[(i - 1) * nb + j - 1]; bp = 0; }
+          if (i && D[(i - 1) * nb + j] < b) { b = D[(i - 1) * nb + j]; bp = 1; }
+          if (j && D[i * nb + j - 1] < b) { b = D[i * nb + j - 1]; bp = 2; }
+          D[i * nb + j] = b + c; Pp[i * nb + j] = bp;
+        }
+        if (!full) return D[na * nb - 1] / (na + nb);
+        const out = []; let i = na - 1, j = nb - 1;
+        for (;;) { out.push([A[i], B[j]]); if (!i && !j) break; const bp = Pp[i * nb + j]; if (bp === 0) { i--; j--; } else if (bp === 1) i--; else j--; }
+        return out.reverse();
+      };
+      const arcF = (i, j) => { const o = []; for (let k = i; ; k = (k + 1) % n) { o.push(R[k]); if (k === j) break; } return o; };
+      const arcB = (i, j) => { const o = []; for (let k = i; ; k = (k - 1 + n) % n) { o.push(R[k]); if (k === j) break; } return o; };
+      const sub = (pl, m) => { const o = []; for (let k = 0; k < m; k++) o.push(pl[Math.round((k * (pl.length - 1)) / (m - 1))]); return o; };
+      const step = Math.max(1, Math.floor(n / 70));
+      let best = null;
+      if (n >= 20) for (let i = 0; i < n; i += step) for (let j = i + step; j < n; j += step) {
+        const a = arcF(i, j), b = arcB(i, j), ra = a.length / b.length;
+        if (ra < 0.45 || ra > 2.2) continue;
+        const c = dtw(sub(a, 28), sub(b, 28), false);
+        if (!best || c < best.c) best = { c, i, j };
+      }
+      if (best) {
+        let pr = dtw(arcF(best.i, best.j), arcB(best.i, best.j), true);
+        // Fächer an den Enden abnehmen (die Verlängerung deckt die Kappe gerade ab)
+        const L = pr.map((q) => G.dist(q[0], q[1])), med = L.slice().sort((a, b) => a - b)[Math.floor(L.length / 2)];
+        let a0 = 0, a1 = pr.length - 1; while (a0 < a1 && L[a0] < med * 0.6) a0++; while (a1 > a0 && L[a1] < med * 0.6) a1--;
+        pr = pr.slice(a0, a1 + 1);
+        const inside = pr.filter((q) => inS(G.lerp(q[0], q[1], 0.5)) && inS(G.lerp(q[0], q[1], 0.25)) && inS(G.lerp(q[0], q[1], 0.75))).length;
+        const wmx = Math.max(...pr.map((q) => G.dist(q[0], q[1])));
+        if (pr.length >= 4 && inside >= pr.length * 0.97 && wmx <= satinMax) {
+          const th = thinPairs(pr), col = [];
+          th.forEach((q) => { col.push({ ...q[0], c: false }, { ...q[1], c: false }); widths.push(G.dist(q[0], q[1])); });
+          simpleCol = col;
+        }
+      }
+    }
+    if (simpleCol) { columns.push(simpleCol); pieces.push({ straight: false, len: 0, wid: 0, fill: 0 }); }
+    for (const ch of (simpleCol ? [] : chains)) {
       const gs = ch.map((c) => c.g);
       gs.forEach((gi) => { const s = S[gi]; pieces.push({ straight: s.fill >= 0.8, len: Math.max(s.len, s.wid), wid: Math.min(s.len, s.wid), fill: s.fill }); });
       // Kanten der Kette orientieren: Seite a links der Laufrichtung
@@ -1045,18 +1155,124 @@
         }
         cutsIn.push({ a, b, u: norm({ x: b.x - a.x, y: b.y - a.y }), m: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } });
       }
+      // Umriss eines Teils (mm), Ecken erhalten
+      const ringOf = (gi) => {
+        if (!HW.scan) return null;
+        const f = new Float32Array(w * h);
+        for (let i = 0; i < w * h; i++) if (lab[i] >= 0 && gOf[lab[i]] === gi) f[i] = 1;
+        const rs = HW.scan.contours(f, w, h, 0.5);
+        if (!rs.length) return null;
+        let r = rs.map((q) => q.map((p) => ({ x: ox + p.x * res, y: oy + p.y * res }))).sort((a, b) => Math.abs(G.signedArea(b)) - Math.abs(G.signedArea(a)))[0];
+        r = G.rdp(r.concat([r[0]]), Math.max(0.03, res * 0.9)).slice(0, -1);
+        return r.length >= 3 ? r : null;
+      };
+      const nearCut = (p, c) => G.distToSeg(p, c.A, c.B).d <= Math.max(res * 1.6, 0.07);
+      // Lauf der Umrisspunkte, die auf einem Schnitt liegen; liefert Index nach dem Lauf und vor dem Lauf
+      const runOf = (r, c) => {
+        const n = r.length, on = r.map((p) => nearCut(p, c));
+        if (!on.some(Boolean) || on.every(Boolean)) return null;
+        let s = -1;
+        for (let i = 0; i < n; i++) if (on[i] && !on[(i - 1 + n) % n]) { s = i; break; }
+        if (s < 0) return null;
+        let e = s; while (on[(e + 1) % n] && (e + 1) % n !== s) e = (e + 1) % n;
+        return { first: s, last: e, after: (e + 1) % n, before: (s - 1 + n) % n };
+      };
+      const arc = (r, from, to) => { const out = []; let i = from; for (let g2 = 0; g2 <= r.length; g2++) { out.push(r[i]); if (i === to) break; i = (i + 1) % r.length; } return out; };
+      const fracs = (pl) => { const L = G.polyLength(pl) || 1, out = [0]; let acc = 0; for (let i = 1; i < pl.length; i++) { acc += G.dist(pl[i - 1], pl[i]); out.push(acc / L); } return out; };
+      const atF = (pl, f) => G.pointAt(pl, f * G.polyLength(pl));
+      // Schienen paaren: monotone Zuordnung mit kürzesten Stichen (DTW) statt Bogenlängen-Anteilen,
+      // sonst laufen die Stiche bei ungleich langen Seiten (Außen-/Innenkante) schräg auseinander
+      const railPairs = (RA, RB) => {
+        const rs = (pl) => { const L = G.polyLength(pl); if (L < 1e-6) return [pl[0]]; const n = Math.max(2, Math.ceil(L / 0.08) + 1), out = []; for (let i = 0; i < n; i++) out.push(G.pointAt(pl, (L * i) / (n - 1))); return out; };
+        const A = rs(RA), B = rs(RB), n = A.length, m = B.length;
+        const D = new Float64Array(n * m), P = new Uint8Array(n * m);
+        for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+          const c = G.dist(A[i], B[j]);
+          if (!i && !j) { D[0] = c; continue; }
+          let best = Infinity, bp = 0;
+          if (i && j && D[(i - 1) * m + j - 1] < best) { best = D[(i - 1) * m + j - 1]; bp = 0; }
+          if (i && D[(i - 1) * m + j] < best) { best = D[(i - 1) * m + j]; bp = 1; }
+          if (j && D[i * m + j - 1] < best) { best = D[i * m + j - 1]; bp = 2; }
+          D[i * m + j] = best + c; P[i * m + j] = bp;
+        }
+        const out = []; let i = n - 1, j = m - 1;
+        for (;;) { out.push([A[i], B[j]]); if (!i && !j) break; const bp = P[i * m + j]; if (bp === 0) { i--; j--; } else if (bp === 1) i--; else j--; }
+        return out.reverse();
+      };
+      // Punkt p in Ring r einsetzen (an der nächsten Kante), liefert neuen Ring und Index
+      const insertPt = (r, p) => {
+        let bi = 0, bd = Infinity, bt = 0;
+        for (let i = 0; i < r.length; i++) { const q = G.distToSeg(p, r[i], r[(i + 1) % r.length]); if (q.d < bd) { bd = q.d; bi = i; bt = q.t; } }
+        const out = r.slice();
+        if (bt < 1e-6 && G.dist(r[bi], p) < res * 2) { out[bi] = { x: p.x, y: p.y, sp: 1 }; return out; }
+        if (bt > 1 - 1e-6 && G.dist(r[(bi + 1) % r.length], p) < res * 2) { out[(bi + 1) % r.length] = { x: p.x, y: p.y, sp: 1 }; return out; }
+        out.splice(bi + 1, 0, { x: p.x, y: p.y, sp: 1 });
+        return out;
+      };
+      // Weg im Ring von Punkt-Objekt pa zu pb in Richtung dir (+1/-1)
+      const pathDir = (r, ia, ib, dir) => { const out = []; let i = ia; for (let g2 = 0; g2 <= r.length; g2++) { out.push(r[i]); if (i === ib) return out; i = (i + dir + r.length) % r.length; } return null; };
+      // Weg von ia zu ib, der ic NICHT berührt
+      const pathAvoid = (r, ia, ib, ic) => { for (const dir of [1, -1]) { const pth = pathDir(r, ia, ib, dir); if (pth && !pth.includes(r[ic])) return pth; } return null; };
+      const cutMM = (c) => ({ A: toMM(c.a.x, c.a.y), B: toMM(c.b.x, c.b.y) });
+      // Endteil: Schnitt c (A,B) -> Schienen bis zum freien Ende
+      const endRails = (gi, c) => {
+        let r = ringOf(gi); if (!r) return null;
+        r = insertPt(r, c.A); const pA = r.find((q) => q.sp); r = insertPt(r, c.B);
+        const iA = r.indexOf(pA), iB = r.findIndex((q) => q.sp && q !== pA);
+        if (iA < 0 || iB < 0) return null;
+        // Q: von A weg (nicht über B) einmal herum bis B
+        let Q = null;
+        for (const dir of [1, -1]) { const pth = pathDir(r, iA, iB, dir); if (pth && pth.length >= 3 && (!Q || G.polyLength(pth) > G.polyLength(Q))) Q = pth; }
+        if (!Q) return null;
+        const u = norm({ x: c.B.x - c.A.x, y: c.B.y - c.A.y });
+        const dl = Q.map((p) => Math.abs((p.x - c.A.x) * u.y - (p.y - c.A.y) * u.x));
+        let k = 1; for (let i = 1; i < Q.length - 1; i++) if (dl[i] > dl[k]) k = i;
+        let k1 = k, k2 = k;
+        const segOK = (i, j) => { if (i < 1 || j > Q.length - 2) return false; const sx = Q[j].x - Q[i].x, sy = Q[j].y - Q[i].y, sl = Math.hypot(sx, sy) || 1; return dl[i] > dl[k] * 0.8 && dl[j] > dl[k] * 0.8 && Math.abs((sx * u.x + sy * u.y) / sl) > 0.55; };
+        if (segOK(k, k + 1) && (!segOK(k - 1, k) || dl[k + 1] >= dl[k - 1])) k2 = k + 1; else if (segOK(k - 1, k)) k1 = k - 1;
+        const RA = Q.slice(0, k1 + 1), RB = Q.slice(k2).reverse();
+        return railPairs(RA, RB);
+      };
+      const cutPair = (c) => { const pr = [c.A, c.B]; pr.fixed = true; return pr; };
+      // Mittelteil zwischen zwei Schnitten E und X: Schienen entlang der Seiten, Stiche drehen von Schnitt zu Schnitt
+      const midRails = (gi, E, X) => {
+        let r = ringOf(gi);
+        if (r) { for (const q of [E.A, E.B, X.A, X.B]) r = insertPt(r, q); }
+        const sp = r ? r.filter((q) => q.sp) : [];
+        const idx = (P) => { let bi = -1, bd = Infinity; r.forEach((q, i) => { if (q.sp) { const d2 = G.dist(q, P); if (d2 < bd) { bd = d2; bi = i; } } }); return bi; };
+        const iEA = r ? idx(E.A) : -1, iEB = r ? idx(E.B) : -1;
+        let iXA = r ? idx(X.A) : -1, iXB = r ? idx(X.B) : -1;
+        if (!r || sp.length < 3 || new Set([iEA, iEB, iXA, iXB]).size < 4) return null;
+        let RA = null, RB = null;
+        for (const dir of [1, -1]) {
+          const pth = []; let i = iEA, hit = -1;
+          for (let g2 = 0; g2 <= r.length; g2++) { pth.push(r[i]); if (i !== iEA && (i === iEB)) break; if (i === iXA || i === iXB) { hit = i; break; } i = (i + dir + r.length) % r.length; }
+          if (hit >= 0) { if (hit === iXB) { const t = X.A; X.A = X.B; X.B = t; const ti = iXA; iXA = iXB; iXB = ti; } RA = pth; break; }
+        }
+        if (RA) RB = pathAvoid(r, iEB, iXB, iEA);
+        if (!RA || !RB) return null;
+        return railPairs(RA, RB);
+      };
       let pairs = [];
       if (ch.length === 1) {
         // einzelnes Teil: gerade -> quer zur Achse; sonst Mittellinien-Säule
         const gi = gs[0], s = S[gi];
         const small = Math.max(s.len, s.wid) <= satinMax * 1.2;
-        if (s.fill >= 0.8 || Math.min(s.len, s.wid) < 1.2 || small) {
+        // Strichstück zwischen genau zwei Schnitten (K-Bein zwischen Arm und Fuß): von Schnitt zu Schnitt
+        if (bnd[gi].length === 2 && Math.max(s.len, s.wid) >= 1.5 * Math.min(s.len, s.wid)) {
+          const E = { A: bnd[gi][0].a, B: bnd[gi][0].b }, X = { A: bnd[gi][1].a, B: bnd[gi][1].b };
+          const pr = midRails(gi, E, X);
+          if (pr && pr.length >= 3 && Math.max(...pr.map((q) => G.dist(q[0], q[1]))) <= satinMax) pairs = [cutPair(E)].concat(pr.slice(1, -1), [cutPair(X)]);
+        }
+        if (pairs.length) { /* fertig */ } else if (s.fill >= 0.8 || Math.min(s.len, s.wid) < 1.2 || small) {
           let d = s.d, u = s.nn, t0 = s.t0, t1 = s.t1;
           if (s.wid > s.len) { d = s.nn; u = { x: -s.d.x, y: -s.d.y }; t0 = s.s0; t1 = s.s1; }
           if (s.fill < 0.8 && small) {
             // kleines unregelmäßiges Teil (Serifen-Ecke, Keil): Stiche in Richtung der geringsten Breite
             const bestA = bestDir(gi, s);
             u = bestA.u; d = bestA.d; t0 = bestA.t0; t1 = bestA.t1;
+            const bp = binPairs(gi, u);
+            if (bp.ok) { pairs = bp.pairs; t0 = 1; t1 = -1e9; }
           }
           for (let t = Math.floor(t0) - 1; t <= Math.ceil(t1) + 1; t += Math.max(1, Math.round(0.1 / res))) {
             const pr = scan({ x: s.cx + d.x * t, y: s.cy + d.y * t }, u, gi); if (pr) pairs.push(pr);
@@ -1067,7 +1283,11 @@
             if (pairs.length) break;
             let d = s.d, u = s.nn, t0 = s.t0, t1 = s.t1;
             if (s.wid > s.len) { d = s.nn; u = { x: -s.d.x, y: -s.d.y }; t0 = s.s0; t1 = s.s1; }
-            if (mode === 'best') { const bA = bestDir(gi, s); u = bA.u; d = bA.d; t0 = bA.t0; t1 = bA.t1; }
+            if (mode === 'best') {
+              const bA = bestDir(gi, s), bp = binPairs(gi, bA.u);
+              if (bp.ok && Math.max(...bp.pairs.map((q) => G.dist(q[0], q[1]))) <= satinMax) { pairs = bp.pairs; break; }
+              u = bA.u; d = bA.d; t0 = bA.t0; t1 = bA.t1;
+            }
             const stp = Math.max(1, Math.round(0.1 / res)), pp = [];
             let covPx = 0, wmax = 0;
             for (let t = Math.floor(t0) - 1; t <= Math.ceil(t1) + 1; t += stp) {
@@ -1093,85 +1313,6 @@
           for (let t = Math.floor(t0) - 1; t <= Math.ceil(t1) + 1; t += Math.max(1, Math.round(0.1 / res))) { const pr = scan({ x: s.cx + d.x * t, y: s.cy + d.y * t }, u, gi); if (pr) pairs.push(pr); }
         }
       } else {
-        // Umriss eines Teils (mm), Ecken erhalten
-        const ringOf = (gi) => {
-          if (!HW.scan) return null;
-          const f = new Float32Array(w * h);
-          for (let i = 0; i < w * h; i++) if (lab[i] >= 0 && gOf[lab[i]] === gi) f[i] = 1;
-          const rs = HW.scan.contours(f, w, h, 0.5);
-          if (!rs.length) return null;
-          let r = rs.map((q) => q.map((p) => ({ x: ox + p.x * res, y: oy + p.y * res }))).sort((a, b) => Math.abs(G.signedArea(b)) - Math.abs(G.signedArea(a)))[0];
-          r = G.rdp(r.concat([r[0]]), Math.max(0.03, res * 0.9)).slice(0, -1);
-          return r.length >= 3 ? r : null;
-        };
-        const nearCut = (p, c) => G.distToSeg(p, c.A, c.B).d <= Math.max(res * 1.6, 0.07);
-        // Lauf der Umrisspunkte, die auf einem Schnitt liegen; liefert Index nach dem Lauf und vor dem Lauf
-        const runOf = (r, c) => {
-          const n = r.length, on = r.map((p) => nearCut(p, c));
-          if (!on.some(Boolean) || on.every(Boolean)) return null;
-          let s = -1;
-          for (let i = 0; i < n; i++) if (on[i] && !on[(i - 1 + n) % n]) { s = i; break; }
-          if (s < 0) return null;
-          let e = s; while (on[(e + 1) % n] && (e + 1) % n !== s) e = (e + 1) % n;
-          return { first: s, last: e, after: (e + 1) % n, before: (s - 1 + n) % n };
-        };
-        const arc = (r, from, to) => { const out = []; let i = from; for (let g2 = 0; g2 <= r.length; g2++) { out.push(r[i]); if (i === to) break; i = (i + 1) % r.length; } return out; };
-        const fracs = (pl) => { const L = G.polyLength(pl) || 1, out = [0]; let acc = 0; for (let i = 1; i < pl.length; i++) { acc += G.dist(pl[i - 1], pl[i]); out.push(acc / L); } return out; };
-        const atF = (pl, f) => G.pointAt(pl, f * G.polyLength(pl));
-        // Schienen paaren: monotone Zuordnung mit kürzesten Stichen (DTW) statt Bogenlängen-Anteilen,
-        // sonst laufen die Stiche bei ungleich langen Seiten (Außen-/Innenkante) schräg auseinander
-        const railPairs = (RA, RB) => {
-          const rs = (pl) => { const L = G.polyLength(pl); if (L < 1e-6) return [pl[0]]; const n = Math.max(2, Math.ceil(L / 0.08) + 1), out = []; for (let i = 0; i < n; i++) out.push(G.pointAt(pl, (L * i) / (n - 1))); return out; };
-          const A = rs(RA), B = rs(RB), n = A.length, m = B.length;
-          const D = new Float64Array(n * m), P = new Uint8Array(n * m);
-          for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
-            const c = G.dist(A[i], B[j]);
-            if (!i && !j) { D[0] = c; continue; }
-            let best = Infinity, bp = 0;
-            if (i && j && D[(i - 1) * m + j - 1] < best) { best = D[(i - 1) * m + j - 1]; bp = 0; }
-            if (i && D[(i - 1) * m + j] < best) { best = D[(i - 1) * m + j]; bp = 1; }
-            if (j && D[i * m + j - 1] < best) { best = D[i * m + j - 1]; bp = 2; }
-            D[i * m + j] = best + c; P[i * m + j] = bp;
-          }
-          const out = []; let i = n - 1, j = m - 1;
-          for (;;) { out.push([A[i], B[j]]); if (!i && !j) break; const bp = P[i * m + j]; if (bp === 0) { i--; j--; } else if (bp === 1) i--; else j--; }
-          return out.reverse();
-        };
-        // Punkt p in Ring r einsetzen (an der nächsten Kante), liefert neuen Ring und Index
-        const insertPt = (r, p) => {
-          let bi = 0, bd = Infinity, bt = 0;
-          for (let i = 0; i < r.length; i++) { const q = G.distToSeg(p, r[i], r[(i + 1) % r.length]); if (q.d < bd) { bd = q.d; bi = i; bt = q.t; } }
-          const out = r.slice();
-          if (bt < 1e-6 && G.dist(r[bi], p) < res * 2) { out[bi] = { x: p.x, y: p.y, sp: 1 }; return out; }
-          if (bt > 1 - 1e-6 && G.dist(r[(bi + 1) % r.length], p) < res * 2) { out[(bi + 1) % r.length] = { x: p.x, y: p.y, sp: 1 }; return out; }
-          out.splice(bi + 1, 0, { x: p.x, y: p.y, sp: 1 });
-          return out;
-        };
-        // Weg im Ring von Punkt-Objekt pa zu pb in Richtung dir (+1/-1)
-        const pathDir = (r, ia, ib, dir) => { const out = []; let i = ia; for (let g2 = 0; g2 <= r.length; g2++) { out.push(r[i]); if (i === ib) return out; i = (i + dir + r.length) % r.length; } return null; };
-        // Weg von ia zu ib, der ic NICHT berührt
-        const pathAvoid = (r, ia, ib, ic) => { for (const dir of [1, -1]) { const pth = pathDir(r, ia, ib, dir); if (pth && !pth.includes(r[ic])) return pth; } return null; };
-        const cutMM = (c) => ({ A: toMM(c.a.x, c.a.y), B: toMM(c.b.x, c.b.y) });
-        // Endteil: Schnitt c (A,B) -> Schienen bis zum freien Ende
-        const endRails = (gi, c) => {
-          let r = ringOf(gi); if (!r) return null;
-          r = insertPt(r, c.A); const pA = r.find((q) => q.sp); r = insertPt(r, c.B);
-          const iA = r.indexOf(pA), iB = r.findIndex((q) => q.sp && q !== pA);
-          if (iA < 0 || iB < 0) return null;
-          // Q: von A weg (nicht über B) einmal herum bis B
-          let Q = null;
-          for (const dir of [1, -1]) { const pth = pathDir(r, iA, iB, dir); if (pth && pth.length >= 3 && (!Q || G.polyLength(pth) > G.polyLength(Q))) Q = pth; }
-          if (!Q) return null;
-          const u = norm({ x: c.B.x - c.A.x, y: c.B.y - c.A.y });
-          const dl = Q.map((p) => Math.abs((p.x - c.A.x) * u.y - (p.y - c.A.y) * u.x));
-          let k = 1; for (let i = 1; i < Q.length - 1; i++) if (dl[i] > dl[k]) k = i;
-          let k1 = k, k2 = k;
-          const segOK = (i, j) => { if (i < 1 || j > Q.length - 2) return false; const sx = Q[j].x - Q[i].x, sy = Q[j].y - Q[i].y, sl = Math.hypot(sx, sy) || 1; return dl[i] > dl[k] * 0.8 && dl[j] > dl[k] * 0.8 && Math.abs((sx * u.x + sy * u.y) / sl) > 0.55; };
-          if (segOK(k, k + 1) && (!segOK(k - 1, k) || dl[k + 1] >= dl[k - 1])) k2 = k + 1; else if (segOK(k - 1, k)) k1 = k - 1;
-          const RA = Q.slice(0, k1 + 1), RB = Q.slice(k2).reverse();
-          return railPairs(RA, RB);
-        };
-        const cutPair = (c) => { const pr = [c.A, c.B]; pr.fixed = true; return pr; };
         const C = cutsIn.map(cutMM);
         let ok = true;
         // Anfangsteil (freies Ende -> erster Schnitt)
@@ -1215,6 +1356,92 @@
       columns.push(col);
     }
     if (!columns.length) return null;
+    // Striche wie geschrieben durchziehen: jedes Säulenende läuft über offene Stoßstellen weiter
+    // bis in den Nachbarstrich (Arm bis in den Stamm, Bein bis an den Arm) und überlappt ihn leicht
+    const covOf = (cols) => {
+      const cv = new Uint8Array(w * h);
+      for (const col of cols) {
+        const Lr = col.filter((_, i) => i % 2 === 0), Rr = col.filter((_, i) => i % 2 === 1).reverse(), poly = Lr.concat(Rr);
+        for (let y = 0; y < h; y++) {
+          const py = oy + (y + 0.5) * res, xs = [];
+          for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[j], b = poly[i]; if ((a.y > py) !== (b.y > py)) xs.push(a.x + ((py - a.y) / (b.y - a.y)) * (b.x - a.x)); }
+          xs.sort((p2, q) => p2 - q);
+          for (let k = 0; k + 1 < xs.length; k += 2) { const xa = Math.max(0, Math.ceil((xs[k] - ox) / res - 0.5)), xb = Math.min(w - 1, Math.floor((xs[k + 1] - ox) / res - 0.5)); for (let x = xa; x <= xb; x++) cv[y * w + x] = 1; }
+        }
+      }
+      return cv;
+    };
+    if (opts.extend === true) {
+      const ovl = 0.4, stepE = Math.max(res, 0.1);
+      const pxOf = (q) => { const x = Math.floor((q.x - ox) / res), y = Math.floor((q.y - oy) / res); return x >= 0 && y >= 0 && x < w && y < h ? y * w + x : -1; };
+      // lange (führende) Striche zuerst: sie laufen durch, kürzere setzen an ihnen an
+      const colLen = (c) => { let L = 0; for (let i = 2; i < c.length; i += 2) L += G.dist(G.lerp(c[i - 2], c[i - 1], 0.5), G.lerp(c[i], c[i + 1], 0.5)); return L; };
+      const order = columns.map((c, i) => [colLen(c), i]).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
+      const done = [];
+      for (const ci of order) {
+        const col = columns[ci];
+        if (col.length < 4) continue;
+        // Enden, die schon unter einem führenden Strich liegen (Bein unter dem Arm), abnehmen: kein doppelter Stich
+        if (done.length) {
+          const cvD = covOf(done.map((j) => columns[j]));
+          const covered = (a, b) => { let n = 0, k = 0; for (let t = 0.05; t < 1; t += 0.1, k++) { const ip = pxOf(G.lerp(a, b, t)); if (ip >= 0 && cvD[ip]) n++; } return n / k; };
+          for (const end of [0, 1]) {
+            while (col.length > 6) { const i0 = end ? col.length - 2 : 0; if (covered(col[i0], col[i0 + 1]) < 0.6) break; col.splice(i0, 2); }
+          }
+        }
+        done.push(ci);
+        const others = columns.filter((_, j) => j !== ci), cvO = covOf(others);
+        for (const end of [0, 1]) {
+          const np = col.length / 2;
+          if (np < 2) break;
+          const iA = end ? np - 1 : 0, iB = end ? np - 2 : 1;
+          let A = col[iA * 2], B = col[iA * 2 + 1];
+          let M = G.lerp(A, B, 0.5);
+          // Laufrichtung und Stichrichtung aus dem Säulenende (ca. 1,5 mm), nicht aus der schrägen Schnittkante
+          const idx = []; { let acc = 0, prev = M; for (let k = 1; k < np; k++) { const ii = end ? np - 1 - k : k; const Mi = G.lerp(col[ii * 2], col[ii * 2 + 1], 0.5); acc += G.dist(prev, Mi); prev = Mi; idx.push(ii); if (acc > 1.5) break; } }
+          if (!idx.length) continue;
+          const far = idx[idx.length - 1], Mf = G.lerp(col[far * 2], col[far * 2 + 1], 0.5);
+          if (G.dist(M, Mf) < 0.3) continue;
+          let out = norm2(M.x - Mf.x, M.y - Mf.y);
+          let vx = 0, vy = 0; const wl = [];
+          for (const ii of [iA].concat(idx)) { const a = col[ii * 2], b = col[ii * 2 + 1]; let dx = b.x - a.x, dy = b.y - a.y; if (dx * -out.y + dy * out.x < 0) { dx = -dx; dy = -dy; } vx += dx; vy += dy; wl.push(G.dist(a, b)); }
+          const v = norm2(vx, vy); wl.sort((a, b) => a - b);
+          const W = wl[Math.floor(wl.length / 2)];
+          if (W < 0.3) continue;
+          // schräge Endpaare (Schnittkante) abnehmen, die Verlängerung deckt die Fläche gerade quer ab
+          const angOK = (a, b) => { const d = norm2(b.x - a.x, b.y - a.y); return Math.abs(d.x * v.x + d.y * v.y) > Math.cos((15 * Math.PI) / 180); };
+          let removed = 0;
+          while (col.length > 4 && removed < 1.5) {
+            const i0 = end ? col.length - 2 : 0;
+            if (angOK(col[i0], col[i0 + 1])) break;
+            const Mi = G.lerp(col[i0], col[i0 + 1], 0.5), j0 = end ? col.length - 4 : 2, Mj = G.lerp(col[j0], col[j0 + 1], 0.5);
+            removed += G.dist(Mi, Mj); col.splice(i0, 2);
+          }
+          if (removed > 0) { const i0 = end ? col.length - 2 : 0; A = col[i0]; B = col[i0 + 1]; M = G.lerp(A, B, 0.5); }
+          const add = [];
+          for (let k = 1; k * stepE <= Math.min(satinMax, W * 2.5); k++) {
+            const P = { x: M.x + out.x * k * stepE, y: M.y + out.y * k * stepE }, ip = pxOf(P);
+            if (ip < 0 || !shape[ip]) break;
+            if (cvO[ip] && k * stepE > ovl) {
+              // im Nachbarstrich: nur noch die Überlappung
+              let inside = 0; for (let k2 = 1; k2 * stepE <= ovl; k2++) { const P2 = { x: P.x - out.x * k2 * stepE, y: P.y - out.y * k2 * stepE }, i2 = pxOf(P2); if (i2 >= 0 && cvO[i2]) inside++; }
+              if (inside * stepE >= ovl - 1e-9) break;
+            }
+            const half = W / 2;
+            const mr = (sg) => { let t = 0; while (t < half * 1.05) { const q = { x: P.x + v.x * sg * (t + res * 0.5), y: P.y + v.y * sg * (t + res * 0.5) }, iq = pxOf(q); if (iq < 0 || !shape[iq]) break; t += res * 0.5; } return t; };
+            const lo = mr(-1), hi = mr(1);
+            if (lo + hi < W * 0.35) break;
+            const qa = { x: P.x - v.x * lo, y: P.y - v.y * lo, c: false }, qb = { x: P.x + v.x * hi, y: P.y + v.y * hi, c: false };
+            add.push(G.dist(qa, A) + G.dist(qb, B) <= G.dist(qa, B) + G.dist(qb, A) ? [qa, qb] : [qb, qa]);
+          }
+          // nur verlängern, wenn dabei offene (unbedeckte) Fläche erreicht wurde oder es eine kurze Überlappung ist
+          if (!add.length) continue;
+          const keep = add.filter((_, i) => i % Math.max(1, Math.round(0.2 / stepE)) === 0 || i === add.length - 1);
+          if (end) { for (const q of keep) { col.push(q[0], q[1]); widths.push(G.dist(q[0], q[1])); } }
+          else { for (const q of keep) { col.splice(0, 0, q[0], q[1]); widths.push(G.dist(q[0], q[1])); } }
+        }
+      }
+    }
     // Formtreue: Abdeckung der Säulen gegen die Form
     const cov = new Uint8Array(w * h);
     for (const col of columns) {
