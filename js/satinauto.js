@@ -664,7 +664,8 @@
           for (let g2 = 0; g2 < n && len < 6; g2++) { const k2 = (k + step + n) % n; const dd = norm2(r[k2].x - r[k].x, r[k2].y - r[k].y); if (len > 0.3 && dd.x * d0.x + dd.y * d0.y < Math.cos((20 * Math.PI) / 180)) break; len += G.dist(r[k], r[k2]); k = k2; }
           return len;
         };
-        reflex.push({ p, din: { x: (p.x - a2.x) / li, y: (p.y - a2.y) / li }, dout: { x: (b2.x - p.x) / lo, y: (b2.y - p.y) / lo }, lin: straight(-1), lout: straight(1), used: false });
+        const a3 = at(i, -1.6), a4 = at(i, -0.35), b3 = at(i, 0.35), b4 = at(i, 1.6);
+        reflex.push({ p, din: { x: (p.x - a2.x) / li, y: (p.y - a2.y) / li }, dout: { x: (b2.x - p.x) / lo, y: (b2.y - p.y) / lo }, dinL: norm2(a4.x - a3.x, a4.y - a3.y), doutL: norm2(b4.x - b3.x, b4.y - b3.y), lin: straight(-1), lout: straight(1), used: false });
       }
     }
     // 2) Schnitte legen: von jeder Innenecke auf dem kürzesten Weg quer über den Strich
@@ -693,7 +694,7 @@
       prs.sort((a, b) => a.L - b.L);
       for (const pr of prs) {
         if (pr.v.used || pr.q.used) continue;
-        pr.v.used = pr.q.used = true;
+        pr.v.used = pr.q.used = true; pr.v.paired = pr.q.paired = true;
         cuts.push({ a: pr.v.p, b: pr.q.p, len: pr.L, snap: { q: pr.q, len: pr.L }, pair: true });
       }
       // 2b) Kante gerade weiterführen (wie geschrieben): läuft die lange Kante eines Strichs über die Innenecke
@@ -702,25 +703,28 @@
       const ecs = [];
       for (const v of reflex) {
         if (v.used) continue;
-        for (const [d, len] of [[v.din, v.lin], [{ x: -v.dout.x, y: -v.dout.y }, v.lout]]) {
+        for (const [d0, dL, len] of [[v.din, v.dinL, v.lin], [{ x: -v.dout.x, y: -v.dout.y }, { x: -v.doutL.x, y: -v.doutL.y }, v.lout]]) {
           if (len < 0.3) continue;
+          const d = len >= 1.5 ? dL : d0; // lange Kante: Richtung über die ganze Kante, nicht aus der Eckrundung
           for (const q of reflex) {
-            if (q === v || q.used) continue;
+            // Ziel darf schon Serifenecke sein (Stammkante läuft bis an die Serife)
+            if (q === v || (q.used && len < 1.5)) continue;
             // kurze Kanten nur, wenn beide Ecken auf derselben Linie liegen (Fußoberkante links und rechts vom Bein)
             if (len < 1.5 && (len < 0.5 || Math.min(q.lin, q.lout) > 1.2)) continue;
             const dx = q.p.x - v.p.x, dy = q.p.y - v.p.y, t = dx * d.x + dy * d.y, off = Math.abs(dx * d.y - dy * d.x);
             if (t < 0.8 || t > maxCut * 1.2 || off > Math.max(0.25, t * 0.1)) continue;
-            const L = Math.hypot(dx, dy), nx = -dy / L * 0.04, ny = dx / L * 0.04;
+            const L = Math.hypot(dx, dy), nx = -dy / L * 0.1, ny = dx / L * 0.1;
             const sh = (s, sg) => ({ x: v.p.x + dx * s + nx * sg, y: v.p.y + dy * s + ny * sg });
-            if (!segIn(sh(0.04, 1), sh(0.96, 1)) && !segIn(sh(0.04, -1), sh(0.96, -1))) continue;
+            const inFr = (sg) => { let k = 0, n = 0; for (let f = 0.1; f <= 0.9; f += 0.02, n++) if (inS(sh(f, sg)) || inS(sh(f, 0))) k++; return k / n; };
+            if (Math.max(inFr(1), inFr(-1)) < 0.95) continue;
             ecs.push({ v, q, L, off });
           }
         }
       }
       ecs.sort((a, b) => a.off / a.L - b.off / b.L);
       for (const e of ecs) {
-        if (e.v.used || e.q.used) continue;
-        e.v.used = e.q.used = true;
+        if (e.v.used || e.q.edgeCut) continue;
+        e.v.used = e.q.used = true; e.v.edgeCut = e.q.edgeCut = true;
         cuts.push({ a: e.v.p, b: e.q.p, len: e.L, snap: { q: e.q, len: e.L }, pair: true });
       }
     }
