@@ -1,0 +1,617 @@
+/* DTFStudio – Oberfläche */
+'use strict';
+(() => {
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  const t = (s, vars) => I18N.t(s, vars);
+  const PROFILE = DTF.profiles.XP15000;
+
+  /* ================= Zustand ================= */
+  const DEFAULTS = {
+    lang: 'de', printer: '', netIp: '', paperPath: 'rear', topMm: 3,
+    preset: 'hot-std', mode: PROFILE.defaultMode, sheetType: 'roll', gap: 3, nestMode: 'shape',
+    garment: 'dark',
+    white: { amount: 100, chokeMm: 0.15, highlight: 0, underBlack: 100, alphaMode: 'halftone', drop: 'mixed', layerSplit: true },
+    color: { saturation: 100, brightness: 0, contrast: 100, colorLimit: 100, tac: 240, gcr: 0.6, mirror: true },
+    slotUse: {},
+    prices: { inkC: 35, inkW: 45, film: 2.0, powder: 20, powderG: 25, inkFactor: 1 },
+    jobs: [], maintLog: [], lastWhiteShake: 0, lastPrint: 0,
+  };
+  let S = structuredClone(DEFAULTS);
+  const items = [];       // Motive: {id,name,canvas,srcW,srcH,dpiFile,wMm,hMm,qty,flip,knock,thumb,info}
+  let placements = [];    // {uid,itemId,xMm,yMm,rot}
+  let selected = null;    // itemId
+  let zoom = 0;           // px pro mm (0 = einpassen)
+  let busy = false;
+
+  const deep = (a, b) => { for (const k of Object.keys(b)) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') deep(a[k], b[k]); else a[k] = b[k]; } return a; };
+  let saveTimer = null;
+  function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => fetch('/api/state', { method: 'POST', body: JSON.stringify(S) }).catch(() => {}), 400); }
+
+  function banner(msg, kind = 'warn', btn) {
+    const b = $('#banner');
+    if (!msg) { b.classList.add('hidden'); return; }
+    b.className = 'banner' + (kind === 'err' ? ' err' : '');
+    b.textContent = msg;
+    if (btn) { const x = document.createElement('button'); x.textContent = btn.label; x.onclick = btn.onClick; b.append(x); }
+    const close = document.createElement('button'); close.textContent = '×'; close.className = 'small ghost'; close.onclick = () => b.classList.add('hidden'); b.append(close);
+  }
+
+  /* ================= Bogen ================= */
+  function sheetDims() {
+    const usable = PROFILE.maxWidthMm - PROFILE.marginMm.left - PROFILE.marginMm.right;
+    if (S.sheetType === 'a3') return { w: usable, h: 483 - 10, fixed: true };
+    if (S.sheetType === 'a4') return { w: 210 - PROFILE.marginMm.left - 3, h: 297 - 10, fixed: true };
+    let L = 0; for (const p of placements) { const b = boxOf(p); L = Math.max(L, p.yMm + b.h); }
+    return { w: usable, h: Math.max(100, Math.ceil(L + 5)), fixed: false };
+  }
+  const itemById = (id) => items.find((i) => i.id === id);
+  function boxOf(p) { const it = itemById(p.itemId); const r = p.rot % 180 !== 0; return { w: r ? it.hMm : it.wMm, h: r ? it.wMm : it.hMm }; }
+
+  function syncPlacements() { // Anzahl Kopien an qty anpassen
+    for (const it of items) {
+      const mine = placements.filter((p) => p.itemId === it.id);
+      for (let i = mine.length; i < it.qty; i++) placements.push({ uid: crypto.randomUUID(), itemId: it.id, xMm: 0, yMm: 1e6, rot: 0, fresh: true });
+      if (mine.length > it.qty) { const drop = new Set(mine.slice(it.qty).map((p) => p.uid)); placements = placements.filter((p) => !drop.has(p.uid)); }
+    }
+    placements = placements.filter((p) => itemById(p.itemId));
+  }
+
+  function autoNest() {
+    syncPlacements();
+    if (!items.length) { render(); return; }
+    const d = sheetDims(), gap = +S.gap;
+    let res;
+    if (S.nestMode === 'shape') {
+      const cell = Math.max(1.5, Math.min(4, Math.sqrt(items.reduce((a, i) => a + i.wMm * i.hMm * i.qty, 0)) / 60));
+      res = DTF.nest.nestShapes(d.w, items.map((it) => ({ id: it.id, w: it.wMm, h: it.hMm, qty: it.qty, mask: shapeMask(it, cell, gap) })), { cell, gap, rotate: true });
+    } else res = DTF.nest.nestRects(d.w, items.map((it) => ({ id: it.id, w: it.wMm, h: it.hMm, qty: it.qty })), { gap, rotate: true });
+    if (!res) { banner(t('Ein Motiv ist breiter als die Folie. Bitte verkleinern.'), 'err'); return; }
+    const byItem = {};
+    placements = res.placed.map((p) => {
+      const pad = S.nestMode === 'shape' ? (shapeMaskCache.get(p.id)?.pad || 0) * (shapeMaskCache.get(p.id)?.cell || 0) : 0;
+      byItem[p.id] = (byItem[p.id] || 0) + 1;
+      return { uid: crypto.randomUUID(), itemId: p.id, xMm: p.x + (S.nestMode === 'shape' ? pad : gap / 2) - gap / 2 + gap / 2, yMm: p.y + (S.nestMode === 'shape' ? pad : 0), rot: p.rot ? 90 : 0 };
+    });
+    // In Bogenformat einpassen prüfen
+    if (d.fixed) { const L = Math.max(...placements.map((p) => p.yMm + boxOf(p).h)); if (L > d.h) banner(t('Nicht alles passt auf den Bogen ({n} mm zu lang). Rolle wählen oder Motive verkleinern.', { n: Math.ceil(L - d.h) }), 'err'); }
+    render();
+  }
+  const shapeMaskCache = new Map();
+  function shapeMask(it, cell, gap) {
+    const key = it.id + '|' + cell + '|' + gap + '|' + it.wMm.toFixed(1) + '|' + it.hMm.toFixed(1) + '|' + (it.knock?.on ? JSON.stringify(it.knock) : '');
+    const c = shapeMaskCache.get(it.id);
+    if (c && c.key === key) return c;
+    const pv = previewData(it, 400);
+    const m = DTF.nest.maskFromAlpha(pv.data, pv.w, pv.h, it.wMm, it.hMm, cell, gap);
+    // Zellen relativ zur Bildecke: Maske enthält Rand pad → Ergebnis-Position korrigieren
+    const res = Object.assign(m, { key, cell });
+    shapeMaskCache.set(it.id, res);
+    return res;
+  }
+
+  /* ================= Motive laden ================= */
+  async function readDpi(file) {
+    try {
+      const buf = new Uint8Array(await file.slice(0, 65536).arrayBuffer());
+      if (buf[0] === 0x89 && buf[1] === 0x50) { // PNG pHYs
+        for (let i = 8; i < buf.length - 12;) {
+          const len = (buf[i] << 24 | buf[i + 1] << 16 | buf[i + 2] << 8 | buf[i + 3]) >>> 0, type = String.fromCharCode(...buf.slice(i + 4, i + 8));
+          if (type === 'pHYs') { const ppu = (buf[i + 8] << 24 | buf[i + 9] << 16 | buf[i + 10] << 8 | buf[i + 11]) >>> 0; if (buf[i + 16] === 1 && ppu > 0) return Math.round(ppu * 0.0254); return 0; }
+          if (type === 'IDAT') break; i += 12 + len;
+        }
+      }
+      if (buf[0] === 0xff && buf[1] === 0xd8) { // JPEG JFIF
+        for (let i = 2; i < buf.length - 16;) {
+          if (buf[i] !== 0xff) break; const mk = buf[i + 1], len = buf[i + 2] << 8 | buf[i + 3];
+          if (mk === 0xe0 && String.fromCharCode(...buf.slice(i + 4, i + 8)) === 'JFIF') { const unit = buf[i + 11], x = buf[i + 12] << 8 | buf[i + 13]; if (unit === 1 && x > 1) return x; if (unit === 2 && x > 1) return Math.round(x * 2.54); return 0; }
+          i += 2 + len;
+        }
+      }
+    } catch { /* egal */ }
+    return 0;
+  }
+
+  async function addFile(file) {
+    const dpiFile = await readDpi(file);
+    let canvas;
+    if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
+      const txt = await file.text(); const img = new Image();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(txt);
+      await img.decode();
+      const scale = Math.max(1, 3000 / Math.max(img.naturalWidth || 300, img.naturalHeight || 300));
+      canvas = document.createElement('canvas'); canvas.width = Math.round((img.naturalWidth || 300) * scale); canvas.height = Math.round((img.naturalHeight || 300) * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      return addCanvas(canvas, file.name, 300, true);
+    }
+    const bmp = await createImageBitmap(file, { premultiplyAlpha: 'none', colorSpaceConversion: 'default' });
+    canvas = document.createElement('canvas'); canvas.width = bmp.width; canvas.height = bmp.height;
+    canvas.getContext('2d').drawImage(bmp, 0, 0);
+    return addCanvas(canvas, file.name, dpiFile);
+  }
+
+  function addCanvas(canvas, name, dpiFile, vector) {
+    // Transparente Ränder abschneiden
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const id0 = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const tb = DTF.white.trimBox(id0.data, canvas.width, canvas.height);
+    if (!tb.empty && (tb.w < canvas.width || tb.h < canvas.height)) {
+      const c2 = document.createElement('canvas'); c2.width = tb.w; c2.height = tb.h;
+      c2.getContext('2d').putImageData(id0, -tb.x, -tb.y); canvas = c2;
+    }
+    const data = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, canvas.width, canvas.height).data;
+    let opaque = 0, semi = 0, transparent = 0;
+    for (let i = 3; i < data.length; i += 16) { const a = data[i]; if (a === 0) transparent++; else if (a === 255) opaque++; else semi++; }
+    const n = opaque + semi + transparent;
+    const dpi = dpiFile >= 72 ? dpiFile : 300;
+    let wMm = canvas.width / dpi * 25.4, hMm = canvas.height / dpi * 25.4;
+    const maxW = PROFILE.maxWidthMm - 10;
+    if (wMm > maxW) { hMm *= maxW / wMm; wMm = maxW; }
+    const it = {
+      id: crypto.randomUUID(), name: name.replace(/\.[^.]+$/, ''), canvas, srcW: canvas.width, srcH: canvas.height,
+      dpiFile, wMm, hMm, qty: 1, flip: false, knock: { on: false, color: '#ffffff', tol: 12, contiguous: true }, vector: !!vector,
+      info: { hasAlpha: transparent / n > 0.01, semi: semi / n, coverage: (opaque + semi * 0.5) / n },
+      thumb: canvas.toDataURL('image/png', 0.6),
+    };
+    if (!it.info.hasAlpha) banner(t('„{n}“ hat keinen transparenten Hintergrund – es wird als Rechteck mit Weiß gedruckt. Tipp: Hintergrund entfernen im Motiv-Bereich rechts.', { n: it.name }));
+    items.push(it); selected = it.id;
+    autoNest(); renderItems(); renderProps();
+  }
+
+  function testImage() {
+    const c = document.createElement('canvas'); c.width = 1800; c.height = 1200;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.font = 'bold 90px system-ui'; g.fillText('DTFStudio Test', 60, 120);
+    const cols = ['#00ffff', '#ff00ff', '#ffff00', '#000000', '#ff0000', '#00ff00', '#0000ff', '#ffffff', '#ff8800', '#8844ff'];
+    cols.forEach((col, i) => { g.fillStyle = col; g.fillRect(60 + i * 168, 180, 150, 150); });
+    for (let i = 0; i <= 10; i++) { const v = Math.round(255 * i / 10); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(60 + i * 152, 370, 140, 100); }
+    const grad = g.createLinearGradient(60, 0, 1740, 0); grad.addColorStop(0, '#ff0000'); grad.addColorStop(0.33, '#00ff00'); grad.addColorStop(0.66, '#0000ff'); grad.addColorStop(1, '#ff0000');
+    g.fillStyle = grad; g.fillRect(60, 510, 1680, 110);
+    for (let i = 0; i < 8; i++) { g.strokeStyle = '#fff'; g.lineWidth = 0.5 + i; g.beginPath(); g.moveTo(60 + i * 60, 660); g.lineTo(60 + i * 60, 900); g.stroke(); }
+    g.fillStyle = '#fff'; [8, 12, 16, 24, 36].forEach((s, i) => { g.font = `${s}px system-ui`; g.fillText('Feine Schrift ' + s + 'px', 600, 690 + i * 50); });
+    const rg = g.createRadialGradient(1500, 950, 10, 1500, 950, 220); rg.addColorStop(0, 'rgba(255,200,0,1)'); rg.addColorStop(1, 'rgba(255,0,100,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(1500, 950, 220, 0, 7); g.fill();
+    addCanvas(c, 'Testbild', 300);
+  }
+
+  /* Vorschau-Daten (verkleinert, Knockout angewendet) */
+  const pvCache = new Map();
+  function previewData(it, maxSide) {
+    const key = maxSide + '|' + JSON.stringify(it.knock);
+    const c = pvCache.get(it.id);
+    if (c && c.key === key) return c;
+    const sc = Math.min(1, maxSide / Math.max(it.srcW, it.srcH));
+    const w = Math.max(1, Math.round(it.srcW * sc)), h = Math.max(1, Math.round(it.srcH * sc));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(it.canvas, 0, 0, w, h);
+    const id = g.getImageData(0, 0, w, h);
+    if (it.knock.on) applyKnock(it, id.data, w, h);
+    g.putImageData(id, 0, 0);
+    const res = { key, w, h, data: id.data, canvas: cv };
+    pvCache.set(it.id, res);
+    return res;
+  }
+  function hexRgb(h) { const n = parseInt(h.slice(1), 16); return { r: n >> 16, g: (n >> 8) & 255, b: n & 255 }; }
+  function applyKnock(it, data, w, h) { DTF.white.knockout(data, w, h, { color: hexRgb(it.knock.color), tolerance: it.knock.tol, soft: 6, contiguous: it.knock.contiguous }); }
+
+  const whiteCache = new Map();
+  function whitePreview(it) {
+    const pv = previewData(it, 500);
+    const key = pv.key + JSON.stringify(S.white) + it.wMm.toFixed(1);
+    const c = whiteCache.get(it.id); if (c && c.key === key) return c.canvas;
+    const wm = DTF.white.makeWhite(pv.data, pv.w, pv.h, { amount: 100, chokeMm: S.white.chokeMm, highlight: S.white.highlight, alphaMode: S.white.alphaMode, dpi: pv.w / (it.wMm / 25.4) });
+    const cv = document.createElement('canvas'); cv.width = pv.w; cv.height = pv.h;
+    const g = cv.getContext('2d'); const id = g.createImageData(pv.w, pv.h);
+    const ub = S.white.underBlack / 100, amt = Math.min(1.5, S.white.amount / 100);
+    for (let i = 0; i < wm.white.length; i++) {
+      let v = wm.white[i]; if (!v) continue;
+      if (ub < 1) { const p = i * 4, lum = (0.299 * pv.data[p] + 0.587 * pv.data[p + 1] + 0.114 * pv.data[p + 2]) / 255; const tt = Math.min(1, Math.max(0, (lum - 0.06) / 0.3)); v *= ub + (1 - ub) * tt * tt * (3 - 2 * tt); }
+      id.data[i * 4] = 235; id.data[i * 4 + 1] = 240; id.data[i * 4 + 2] = 255; id.data[i * 4 + 3] = Math.min(255, v * Math.min(1, amt));
+    }
+    g.putImageData(id, 0, 0);
+    whiteCache.set(it.id, { key, canvas: cv });
+    return cv;
+  }
+
+  /* ================= Zeichnen ================= */
+  const cv = $('#sheet'), stage = $('#stage');
+  let scale = 1;
+  function render() {
+    const d = sheetDims();
+    scale = zoom || Math.max(0.5, Math.min((stage.clientWidth - 40) / d.w, 4));
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(d.w * scale * dpr); cv.height = Math.round(d.h * scale * dpr);
+    cv.style.width = d.w * scale + 'px'; cv.style.height = d.h * scale + 'px';
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const view = $('#viewMode').value;
+    g.fillStyle = view === 'shirt' ? $('#shirtColor').value : '#4a5368'; g.fillRect(0, 0, d.w * scale, d.h * scale);
+    if (view !== 'shirt') { // Raster alle 10 mm
+      g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1;
+      for (let x = 0; x < d.w; x += 10) { g.beginPath(); g.moveTo(x * scale, 0); g.lineTo(x * scale, d.h * scale); g.stroke(); }
+      for (let y = 0; y < d.h; y += 10) { g.beginPath(); g.moveTo(0, y * scale); g.lineTo(d.w * scale, y * scale); g.stroke(); }
+    }
+    for (const p of placements) {
+      const it = itemById(p.itemId); if (!it) continue;
+      const b = boxOf(p), pv = previewData(it, 900);
+      g.save();
+      g.translate((p.xMm + b.w / 2) * scale, (p.yMm + b.h / 2) * scale);
+      g.rotate(p.rot * Math.PI / 180);
+      if (it.flip) g.scale(-1, 1);
+      const w = it.wMm * scale, h = it.hMm * scale;
+      if (view === 'white' || view === 'composite') {
+        const wc = whitePreview(it);
+        if (view === 'white') { g.fillStyle = '#20283a'; g.fillRect(-w / 2, -h / 2, w, h); }
+        g.drawImage(wc, -w / 2, -h / 2, w, h);
+      }
+      if (view !== 'white') g.drawImage(pv.canvas, -w / 2, -h / 2, w, h);
+      g.restore();
+      if (p.itemId === selected) { g.strokeStyle = '#3d8bfd'; g.lineWidth = 2; g.setLineDash([6, 4]); g.strokeRect(p.xMm * scale, p.yMm * scale, b.w * scale, b.h * scale); g.setLineDash([]); }
+    }
+    if (d.fixed) { const L = placements.length ? Math.max(...placements.map((p) => p.yMm + boxOf(p).h)) : 0; if (L > d.h) { g.fillStyle = 'rgba(239,68,68,.25)'; g.fillRect(0, d.h * scale - 4, d.w * scale, 4); } }
+    renderInfo();
+  }
+
+  function costEstimate() {
+    const d = sheetDims(), P = S.prices;
+    let printed = 0; for (const p of placements) { const it = itemById(p.itemId); printed += it.wMm * it.hMm * it.info.coverage / 1e6; }
+    const filmM2 = d.w / 1000 * d.h / 1000 * (PROFILE.maxWidthMm / d.w);
+    const colorMl = printed * 22 * (S.color.colorLimit / 100) * P.inkFactor, whiteMl = printed * 30 * (S.white.amount / 100) * P.inkFactor;
+    const ink = colorMl / 1000 * P.inkC + whiteMl / 1000 * P.inkW;
+    const film = filmM2 * P.film, powder = printed * P.powderG / 1000 * P.powder;
+    return { lengthMm: d.h, printed, colorMl, whiteMl, ink, film, powder, total: ink + film + powder };
+  }
+  const eur = (v) => v.toLocaleString(S.lang === 'en' ? 'en-GB' : S.lang === 'da' ? 'da-DK' : 'de-DE', { style: 'currency', currency: 'EUR' });
+  function renderInfo() {
+    const d = sheetDims(), c = costEstimate();
+    $('#sheetInfo').textContent = placements.length
+      ? t('{n} Motive · Folie {w} × {h} mm · bedruckt {a} cm² · wird gespiegelt gedruckt', { n: placements.length, w: Math.round(d.w), h: Math.round(d.h), a: Math.round(c.printed * 1e4) })
+      : t('Noch keine Motive – Bilder links hinzufügen.');
+    $('#costBox').innerHTML = placements.length
+      ? `${t('Geschätzte Kosten')}: <b>${eur(c.total)}</b><br><small class="muted">${t('Tinte')} ${eur(c.ink)} · ${t('Folie')} ${eur(c.film)} · ${t('Pulver')} ${eur(c.powder)}<br>${t('Folienlänge')} ${Math.round(c.lengthMm)} mm</small>`
+      : '';
+  }
+
+  function dpiBadge(it) {
+    const dpi = Math.round(it.srcW / (it.wMm / 25.4));
+    const cls = it.vector ? 'g' : dpi >= 250 ? 'g' : dpi >= 150 ? 'y' : 'r';
+    return `<span class="badge ${cls}" title="${t('Auflösung bei dieser Größe')}">${it.vector ? 'Vektor' : dpi + ' dpi'}</span>`;
+  }
+  function renderItems() {
+    $('#items').innerHTML = items.map((it) => `<li data-id="${it.id}" class="${it.id === selected ? 'sel' : ''}">
+      <img src="${it.thumb}" alt=""><div class="nm"><div>${escapeHtml(it.name)}</div><small>${it.wMm.toFixed(0)} × ${it.hMm.toFixed(0)} mm · ${it.qty}× </small>${dpiBadge(it)}</div></li>`).join('');
+    $$('#items li').forEach((li) => li.onclick = () => { selected = li.dataset.id; renderItems(); renderProps(); render(); });
+  }
+  const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function renderProps() {
+    const it = itemById(selected), box = $('#itemProps');
+    if (!it) { box.className = 'muted'; box.textContent = t('Kein Motiv gewählt'); return; }
+    box.className = '';
+    box.innerHTML = `<div class="propgrid">
+      <label>${t('Breite (mm)')}<input type="number" id="pW" step="1" value="${it.wMm.toFixed(1)}"></label>
+      <label>${t('Höhe (mm)')}<input type="number" id="pH" step="1" value="${it.hMm.toFixed(1)}"></label>
+      <label>${t('Anzahl')}<input type="number" id="pQ" min="1" max="500" value="${it.qty}"></label>
+      <label>${t('Auflösung')}<span style="padding-top:6px">${dpiBadge(it)}</span></label>
+    </div>
+    <div class="row"><button id="pFlip" class="small">${t('Spiegeln')}</button><button id="pDup" class="small">${t('Duplizieren')}</button><button id="pDel" class="small">${t('Entfernen')}</button></div>
+    <details ${it.knock.on ? 'open' : ''}><summary>${t('Hintergrund / Farbe entfernen')}</summary>
+      <label class="row"><span>${t('Aktiv')}</span><input type="checkbox" id="kOn" ${it.knock.on ? 'checked' : ''}></label>
+      <label class="row"><span>${t('Farbe')}</span><input type="color" id="kCol" value="${it.knock.color}"><button id="kPick" class="small">${t('Pipette')}</button></label>
+      <label class="row"><span>${t('Toleranz')}</span><input type="range" id="kTol" min="1" max="80" value="${it.knock.tol}"></label>
+      <label class="row"><span>${t('Nur vom Rand aus')}</span><input type="checkbox" id="kCont" ${it.knock.contiguous ? 'checked' : ''}></label>
+    </details>`;
+    const ratio = it.hMm / it.wMm;
+    $('#pW').onchange = (e) => { it.wMm = Math.max(5, +e.target.value); it.hMm = it.wMm * ratio; changed(it); };
+    $('#pH').onchange = (e) => { it.hMm = Math.max(5, +e.target.value); it.wMm = it.hMm / ratio; changed(it); };
+    $('#pQ').onchange = (e) => { it.qty = Math.max(1, Math.min(500, Math.round(+e.target.value))); changed(it); };
+    $('#pFlip').onclick = () => { it.flip = !it.flip; render(); };
+    $('#pDup').onclick = () => { const c = Object.assign({}, it, { id: crypto.randomUUID(), knock: { ...it.knock }, info: { ...it.info }, name: it.name + ' (2)' }); items.push(c); selected = c.id; changed(c); };
+    $('#pDel').onclick = () => { const i = items.indexOf(it); items.splice(i, 1); selected = items[0]?.id || null; changed(); };
+    const k = () => { it.knock = { on: $('#kOn').checked, color: $('#kCol').value, tol: +$('#kTol').value, contiguous: $('#kCont').checked }; pvCache.delete(it.id); whiteCache.delete(it.id); shapeMaskCache.delete(it.id); render(); };
+    ['#kOn', '#kCol', '#kTol', '#kCont'].forEach((s) => $(s).onchange = k);
+    $('#kPick').onclick = () => { picking = true; cv.style.cursor = 'crosshair'; banner(t('Klicke im Bogen auf die Farbe, die entfernt werden soll.')); };
+  }
+  let picking = false;
+  function changed(it) { if (it) { shapeMaskCache.delete(it.id); whiteCache.delete(it.id); } autoNest(); renderItems(); renderProps(); }
+
+  /* ================= Maus auf dem Bogen ================= */
+  let drag = null;
+  function hit(mx, my) {
+    for (let i = placements.length - 1; i >= 0; i--) { const p = placements[i], b = boxOf(p); if (mx >= p.xMm && mx <= p.xMm + b.w && my >= p.yMm && my <= p.yMm + b.h) return p; }
+    return null;
+  }
+  cv.addEventListener('pointerdown', (e) => {
+    const r = cv.getBoundingClientRect(), mx = (e.clientX - r.left) / scale, my = (e.clientY - r.top) / scale;
+    const p = hit(mx, my);
+    if (picking && p) {
+      picking = false; cv.style.cursor = ''; banner('');
+      const it = itemById(p.itemId), b = boxOf(p);
+      let u = (mx - p.xMm) / b.w, v = (my - p.yMm) / b.h;
+      if (p.rot === 90) [u, v] = [v, 1 - u]; else if (p.rot === 180) [u, v] = [1 - u, 1 - v]; else if (p.rot === 270) [u, v] = [1 - v, u];
+      if (it.flip) u = 1 - u;
+      const px = it.canvas.getContext('2d').getImageData(Math.min(it.srcW - 1, Math.floor(u * it.srcW)), Math.min(it.srcH - 1, Math.floor(v * it.srcH)), 1, 1).data;
+      it.knock.color = '#' + [px[0], px[1], px[2]].map((x) => x.toString(16).padStart(2, '0')).join(''); it.knock.on = true;
+      pvCache.delete(it.id); whiteCache.delete(it.id); shapeMaskCache.delete(it.id); renderProps(); render(); return;
+    }
+    if (!p) { selected = null; renderItems(); renderProps(); render(); return; }
+    selected = p.itemId; renderItems(); renderProps();
+    drag = { p, dx: mx - p.xMm, dy: my - p.yMm }; cv.setPointerCapture(e.pointerId); render();
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const r = cv.getBoundingClientRect(), mx = (e.clientX - r.left) / scale, my = (e.clientY - r.top) / scale;
+    const d = sheetDims(), b = boxOf(drag.p);
+    drag.p.xMm = Math.max(0, Math.min(d.w - b.w, mx - drag.dx)); drag.p.yMm = Math.max(0, my - drag.dy); render();
+  });
+  cv.addEventListener('pointerup', () => { drag = null; });
+  cv.addEventListener('dblclick', (e) => { // Drehen
+    const r = cv.getBoundingClientRect(), p = hit((e.clientX - r.left) / scale, (e.clientY - r.top) / scale);
+    if (p) { p.rot = (p.rot + 90) % 360; const d = sheetDims(), b = boxOf(p); if (p.xMm + b.w > d.w) p.xMm = Math.max(0, d.w - b.w); render(); }
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.target.matches('input,select,textarea')) return;
+    const it = itemById(selected); if (!it) return;
+    if (e.key === 'Delete') { items.splice(items.indexOf(it), 1); selected = null; changed(); }
+  });
+
+  /* ================= RIP & Drucken ================= */
+  function buildJob() {
+    const d = sheetDims();
+    const srcCache = new Map();
+    const jobItems = [];
+    for (const p of placements) {
+      const it = itemById(p.itemId);
+      if (!srcCache.has(it.id)) {
+        // Bildauflösung höchstens 360 dpi bei Druckgröße (der RIP interpoliert hoch)
+        const dpi = it.srcW / (it.wMm / 25.4), sc = Math.min(1, 360 / dpi);
+        const w = Math.max(1, Math.round(it.srcW * sc)), h = Math.max(1, Math.round(it.srcH * sc));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(it.canvas, 0, 0, w, h);
+        const id = g.getImageData(0, 0, w, h);
+        if (it.knock.on) applyKnock(it, id.data, w, h);
+        srcCache.set(it.id, { rgba: id.data, srcW: w, srcH: h, srcWmm: it.wMm, key: it.id });
+      }
+      const b = boxOf(p), src = srcCache.get(it.id);
+      jobItems.push(Object.assign({ xMm: p.xMm, yMm: p.yMm, wMm: b.w, hMm: b.h, rot: p.rot, flip: it.flip }, src));
+    }
+    const len = d.fixed ? Math.max(...placements.map((p) => p.yMm + boxOf(p).h)) + 2 : d.h;
+    return {
+      profileId: PROFILE.id, modeId: S.mode, slotUse: S.slotUse, sheetWidthMm: d.w, sheetLengthMm: len, items: jobItems,
+      topMm: +S.topMm, media: { path: S.paperPath },
+      white: { amount: 100, chokeMm: +S.white.chokeMm, highlight: +S.white.highlight, alphaMode: S.white.alphaMode, minAlpha: 8 },
+      settings: {
+        mirror: S.color.mirror, layerSplit: S.white.layerSplit, whiteAmount: +S.white.amount, whiteDensity: 0.6,
+        underBlack: S.white.underBlack / 100, whiteDrop: S.white.drop, colorDrop: 'mixed',
+        color: { saturation: S.color.saturation / 100, brightness: S.color.brightness / 100, contrast: S.color.contrast / 100, colorLimit: S.color.colorLimit / 100, tac: S.color.tac / 100, gcr: +S.color.gcr },
+      },
+    };
+  }
+
+  function runWorker(msg, onProgress) {
+    return new Promise((resolve, reject) => {
+      const w = new Worker('js/ripworker.js'); const chunks = [];
+      w.onmessage = (e) => {
+        const m = e.data;
+        if (m.type === 'chunk') chunks.push(m.data);
+        else if (m.type === 'progress') onProgress && onProgress(m.value);
+        else if (m.type === 'done') { w.terminate(); resolve({ blob: new Blob(chunks, { type: 'application/octet-stream' }), result: m.result }); }
+        else if (m.type === 'error') { w.terminate(); reject(new Error(m.message)); }
+      };
+      w.onerror = (e) => { w.terminate(); reject(new Error(e.message || 'Fehler im RIP')); };
+      const transfer = [];
+      w.postMessage(msg, transfer);
+    });
+  }
+  function target() { return S.netIp ? 'tcp:' + S.netIp.trim() + ':9100' : S.printer; }
+  async function sendToPrinter(blob, name, keep) {
+    const r = await fetch(`/api/print?printer=${encodeURIComponent(target())}&name=${encodeURIComponent(name)}&keep=${keep ? 1 : 0}`, { method: 'POST', body: blob });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Druck fehlgeschlagen');
+    return j;
+  }
+  function setProgress(f, label) {
+    const pr = $('#progress'); pr.classList.toggle('hidden', f == null);
+    if (f == null) return; pr.firstElementChild.style.width = (f * 100).toFixed(0) + '%'; pr.lastElementChild.textContent = label || (Math.round(f * 100) + ' %');
+  }
+
+  async function doPrint(saveOnly) {
+    if (busy) return;
+    if (!placements.length) { banner(t('Bitte zuerst ein Motiv hinzufügen.')); return; }
+    if (!saveOnly && !target()) { banner(t('Bitte oben rechts einen Drucker wählen (oder in den Einstellungen eine Netzwerk-IP eintragen).'), 'err'); return; }
+    busy = true; $('#printBtn').disabled = true;
+    const name = (items[0]?.name || 'Auftrag') + (items.length > 1 ? ` +${items.length - 1}` : '');
+    try {
+      setProgress(0, t('Rippen …'));
+      const t0 = performance.now();
+      const { blob, result } = await runWorker({ type: 'rip', job: buildJob() }, (f) => setProgress(f * 0.9, t('Rippen … {p} %', { p: Math.round(f * 100) })));
+      const est = costEstimate(), P = S.prices;
+      const colorMl = result.ink.filter((i) => i.use !== 'W').reduce((a, i) => a + i.ml, 0) * P.inkFactor * 1.15;
+      const whiteMl = result.ink.filter((i) => i.use === 'W').reduce((a, i) => a + i.ml, 0) * P.inkFactor * 1.15;
+      const cost = colorMl / 1000 * P.inkC + whiteMl / 1000 * P.inkW + est.film + est.powder;
+      if (saveOnly) {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.prn'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      } else {
+        setProgress(0.95, t('Sende an Drucker …'));
+        const r = await sendToPrinter(blob, name, true);
+        S.jobs.unshift({ at: Date.now(), name, lengthMm: Math.round(est.lengthMm), mode: S.mode, colorMl, whiteMl, cost, file: r.saved || '' });
+        S.jobs = S.jobs.slice(0, 500); S.lastPrint = Date.now(); save(); renderJobs();
+      }
+      setProgress(1, t('Fertig in {s} s · Tinte {c} ml Farbe / {w} ml Weiß · {e}', { s: ((performance.now() - t0) / 1000).toFixed(1), c: colorMl.toFixed(2), w: whiteMl.toFixed(2), e: eur(cost) }));
+    } catch (e) {
+      setProgress(null); banner(t('Fehler: {m}', { m: e.message }), 'err', { label: t('Als Datei speichern'), onClick: () => doPrint(true) });
+    } finally { busy = false; $('#printBtn').disabled = false; }
+  }
+
+  /* ================= Aufträge ================= */
+  function renderJobs() {
+    const loc = S.lang === 'en' ? 'en-GB' : S.lang === 'da' ? 'da-DK' : 'de-DE';
+    $('#jobRows').innerHTML = S.jobs.map((j, i) => `<tr><td>${new Date(j.at).toLocaleString(loc)}</td><td>${escapeHtml(j.name)}</td><td>${j.lengthMm} mm</td><td>${j.mode}</td>
+      <td>${(j.colorMl || 0).toFixed(2)} / ${(j.whiteMl || 0).toFixed(2)} ml</td><td>${eur(j.cost || 0)}</td>
+      <td>${j.file ? `<button class="small" data-re="${i}">${t('Nachdrucken')}</button>` : ''} <button class="small ghost" data-del="${i}">×</button></td></tr>`).join('') || `<tr><td colspan="7" class="muted">${t('Noch keine Aufträge.')}</td></tr>`;
+    $$('[data-re]').forEach((b) => b.onclick = async () => {
+      const j = S.jobs[+b.dataset.re];
+      const r = await (await fetch(`/api/reprint?file=${encodeURIComponent(j.file)}&printer=${encodeURIComponent(target())}`, { method: 'POST' })).json();
+      banner(r.ok ? t('Nachdruck gesendet.') : t('Fehler: {m}', { m: r.error }), r.ok ? 'warn' : 'err');
+    });
+    $$('[data-del]').forEach((b) => b.onclick = async () => {
+      const j = S.jobs.splice(+b.dataset.del, 1)[0];
+      if (j.file) await fetch(`/api/jobs/delete?file=${encodeURIComponent(j.file)}`, { method: 'POST' });
+      save(); renderJobs();
+    });
+  }
+  $('#exportCsv').onclick = () => {
+    const rows = [['Datum', 'Name', 'Laenge_mm', 'Modus', 'Farbe_ml', 'Weiss_ml', 'Kosten_EUR'], ...S.jobs.map((j) => [new Date(j.at).toISOString(), j.name, j.lengthMm, j.mode, (j.colorMl || 0).toFixed(3), (j.whiteMl || 0).toFixed(3), (j.cost || 0).toFixed(2)])];
+    const csv = rows.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = 'dtfstudio-auftraege.csv'; a.click();
+  };
+
+  /* ================= Wartung ================= */
+  function logMaint(txt) { S.maintLog.unshift({ at: Date.now(), txt }); S.maintLog = S.maintLog.slice(0, 200); save(); renderMaint(); }
+  function renderMaint() {
+    const loc = S.lang === 'en' ? 'en-GB' : S.lang === 'da' ? 'da-DK' : 'de-DE';
+    $('#maintLog').innerHTML = S.maintLog.map((l) => `<li>${new Date(l.at).toLocaleString(loc)} – ${escapeHtml(l.txt)}</li>`).join('') || `<li>${t('Noch keine Einträge.')}</li>`;
+    const h = S.lastWhiteShake ? Math.round((Date.now() - S.lastWhiteShake) / 36e5) : null;
+    $('#whiteInfo').textContent = h == null ? t('Weiße Tinte setzt sich ab. Vor dem Drucken täglich schütteln bzw. umwälzen.') : t('Zuletzt geschüttelt vor {h} Stunden. Empfehlung: täglich.', { h });
+  }
+  $$('[data-maint]').forEach((b) => b.onclick = async () => {
+    if (!target()) { banner(t('Bitte oben rechts einen Drucker wählen (oder in den Einstellungen eine Netzwerk-IP eintragen).'), 'err'); return; }
+    try { const { blob } = await runWorker({ type: 'raw', name: b.dataset.maint }); await sendToPrinter(blob, b.dataset.maint, false); logMaint(b.textContent); banner(t('An den Drucker gesendet.')); }
+    catch (e) { banner(t('Fehler: {m}', { m: e.message }), 'err'); }
+  });
+  $('#channelTest').onclick = async () => {
+    // Kanaltest = Testbild mit reinen Farbflächen über die normale Pipeline (zeigt Kanalbelegung und Weiß)
+    const c = document.createElement('canvas'); c.width = 1800; c.height = 360; const g = c.getContext('2d');
+    const cols = [['#00ffff', 'C'], ['#ff00ff', 'M'], ['#ffff00', 'Y'], ['#000000', 'K'], ['#ffffff', 'W']];
+    cols.forEach(([col, l], i) => { g.fillStyle = col; g.fillRect(i * 360 + 10, 10, 340, 280); g.fillStyle = col === '#000000' ? '#fff' : '#000'; g.font = 'bold 120px system-ui'; g.fillText(l, i * 360 + 130, 200); });
+    g.fillStyle = '#888'; g.font = '40px system-ui'; g.fillText('DTFStudio Kanaltest', 20, 345);
+    addCanvas(c, 'Kanaltest', 300);
+    document.querySelector('[data-tab=print]').click();
+    banner(t('Kanaltest wurde als Motiv hinzugefügt – jetzt „RIP & Drucken“.'));
+  };
+  $('#whiteShaken').onclick = () => { S.lastWhiteShake = Date.now(); logMaint(t('Weiß geschüttelt / umgewälzt')); banner(''); };
+
+  /* ================= Einstellungen ================= */
+  const USES = [['C', 'Cyan'], ['M', 'Magenta'], ['Y', 'Gelb'], ['K', 'Schwarz'], ['W', 'Weiß'], ['off', 'aus']];
+  const SWATCH = { C: '#00b7eb', M: '#e5007d', Y: '#ffe100', K: '#111', W: '#fff', off: 'transparent' };
+  function renderSlots() {
+    $('#slotMap').innerHTML = PROFILE.slots.map((s) => {
+      const use = S.slotUse[s.slot] || s.use;
+      return `<div class="slot"><b>${t(s.label)}</b><i style="background:${SWATCH[use]};border:1px solid #555"></i>
+        <select data-slot="${s.slot}">${USES.map(([v, l]) => `<option value="${v}" ${v === use ? 'selected' : ''}>${t(l)}</option>`).join('')}</select></div>`;
+    }).join('');
+    $$('[data-slot]').forEach((sel) => sel.onchange = () => { S.slotUse[sel.dataset.slot] = sel.value; save(); renderSlots(); });
+  }
+  function bindInputs() {
+    const bind = (sel, get, set, fmt) => { const el = $(sel); const out = $(sel + 'O'); const upd = () => { if (out) out.textContent = fmt ? fmt(el.value) : el.value; };
+      if (el.type === 'checkbox') el.checked = get(); else el.value = get(); upd();
+      el.addEventListener(el.type === 'range' ? 'input' : 'change', () => { set(el.type === 'checkbox' ? el.checked : el.type === 'number' || el.type === 'range' ? +el.value : el.value); upd(); save(); whiteCache.clear(); render(); }); };
+    bind('#wAmount', () => S.white.amount, (v) => S.white.amount = v, (v) => v + '%');
+    bind('#wChoke', () => S.white.chokeMm, (v) => S.white.chokeMm = v);
+    bind('#wHighlight', () => S.white.highlight, (v) => S.white.highlight = v);
+    bind('#wUnderBlack', () => S.white.underBlack, (v) => S.white.underBlack = v);
+    bind('#wAlpha', () => S.white.alphaMode, (v) => S.white.alphaMode = v);
+    bind('#wDrop', () => S.white.drop, (v) => S.white.drop = v);
+    bind('#layerSplit', () => S.white.layerSplit, (v) => S.white.layerSplit = v);
+    bind('#cSat', () => S.color.saturation, (v) => S.color.saturation = v, (v) => v + '%');
+    bind('#cBright', () => S.color.brightness, (v) => S.color.brightness = v);
+    bind('#cContrast', () => S.color.contrast, (v) => S.color.contrast = v, (v) => v + '%');
+    bind('#cLimit', () => S.color.colorLimit, (v) => S.color.colorLimit = v);
+    bind('#cTac', () => S.color.tac, (v) => S.color.tac = v);
+    bind('#cGcr', () => String(S.color.gcr), (v) => S.color.gcr = +v);
+    bind('#mirror', () => S.color.mirror, (v) => S.color.mirror = v);
+    bind('#gap', () => S.gap, (v) => { S.gap = v; autoNest(); });
+    bind('#netIp', () => S.netIp, (v) => S.netIp = v);
+    bind('#paperPath', () => S.paperPath, (v) => S.paperPath = v);
+    bind('#topMm', () => S.topMm, (v) => S.topMm = v);
+    for (const [id, k] of [['#pInkC', 'inkC'], ['#pInkW', 'inkW'], ['#pFilm', 'film'], ['#pPowder', 'powder'], ['#pPowderG', 'powderG'], ['#pInkFactor', 'inkFactor']]) bind(id, () => S.prices[k], (v) => S.prices[k] = v);
+    $('#modeSel').innerHTML = PROFILE.modes.map((m) => `<option value="${m.id}">${t(m.label)}</option>`).join('');
+    bind('#modeSel', () => S.mode, (v) => S.mode = v);
+    $('#presetSel').innerHTML = MEDIA_PRESETS.map((p) => `<option value="${p.id}">${t(p.name)}</option>`).join('');
+    $('#presetSel').value = S.preset;
+    $('#presetSel').onchange = () => applyPreset($('#presetSel').value);
+    $('#sheetType').value = S.sheetType; $('#sheetType').onchange = () => { S.sheetType = $('#sheetType').value; save(); autoNest(); };
+    $('#nestMode').value = S.nestMode; $('#nestMode').onchange = () => { S.nestMode = $('#nestMode').value; save(); autoNest(); };
+    $$('#garment button').forEach((b) => { b.classList.toggle('on', b.dataset.g === S.garment); b.onclick = () => applyGarment(b.dataset.g); });
+  }
+  function applyPreset(id) {
+    const p = MEDIA_PRESETS.find((x) => x.id === id); if (!p) return;
+    S.preset = id; S.mode = p.mode; S.white.amount = p.white.amount; S.white.chokeMm = p.white.chokeMm; S.color.tac = Math.round(p.color.tac * 100); S.color.colorLimit = Math.round(p.color.colorLimit * 100);
+    save(); bindInputs(); whiteCache.clear(); render(); banner(t(p.hint));
+  }
+  function applyGarment(g) {
+    const pr = DTF.white.PRESETS[g]; S.garment = g;
+    S.white.amount = g === 'light' ? 60 : Math.max(100, S.white.amount === 60 ? 100 : S.white.amount);
+    S.white.underBlack = pr.underBlack; save(); bindInputs(); whiteCache.clear(); render();
+  }
+
+  /* ================= Drucker, Updates ================= */
+  async function loadPrinters() {
+    try {
+      const r = await (await fetch('/api/printers')).json();
+      const sel = $('#printerSel');
+      sel.innerHTML = `<option value="">${t('– Drucker wählen –')}</option>` + r.printers.map((p) => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join('');
+      if (!S.printer) { const guess = r.printers.find((p) => /15000|dtf/i.test(p.name)); if (guess) { S.printer = guess.name; save(); } }
+      sel.value = S.printer;
+      $('#printerState').className = 'dot ' + (S.printer || S.netIp ? 'ok' : 'err');
+      sel.onchange = () => { S.printer = sel.value; save(); $('#printerState').className = 'dot ' + (S.printer ? 'ok' : 'err'); };
+    } catch { $('#printerState').className = 'dot err'; }
+  }
+  async function checkUpdate(manual) {
+    $('#updInfo').textContent = t('Suche nach Update …');
+    try {
+      const c = await (await fetch('/api/update/check')).json();
+      if (!c.ok) { $('#updInfo').textContent = c.error; if (manual) banner(c.error, 'err'); return; }
+      if (!c.available) { $('#updInfo').textContent = t('Version {v} ist aktuell.', { v: c.current.version }); if (manual) banner(t('Version {v} ist aktuell.', { v: c.current.version })); return; }
+      banner(t('Update auf Version {v} wird installiert …', { v: c.remote.version }));
+      const a = await (await fetch('/api/update/apply', { method: 'POST' })).json();
+      if (!a.ok) { banner(a.error, 'err'); $('#updInfo').textContent = a.error; return; }
+      if (a.updated) { await fetch('/api/restart', { method: 'POST' }).catch(() => {}); banner(t('Update installiert – Programm startet neu …')); setTimeout(() => location.reload(), 4000); }
+    } catch (e) { $('#updInfo').textContent = t('Update-Prüfung fehlgeschlagen: {m}', { m: e.message }); if (manual) banner($('#updInfo').textContent, 'err'); }
+  }
+
+  /* ================= Hilfe ================= */
+  function renderHelp() { $('#tab-help').innerHTML = I18N.help(S.lang); }
+
+  /* ================= Sprache ================= */
+  function applyLang() {
+    I18N.set(S.lang); document.documentElement.lang = S.lang;
+    $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+    bindInputs(); renderSlots(); renderItems(); renderProps(); renderJobs(); renderMaint(); renderHelp(); render();
+  }
+
+  /* ================= Start ================= */
+  async function init() {
+    try { const st = await (await fetch('/api/state')).json(); S = deep(structuredClone(DEFAULTS), st || {}); } catch { /* Standard */ }
+    try { const v = await (await fetch('/api/version')).json(); $('#ver').textContent = 'v' + v.version; } catch { /* egal */ }
+    $('#lang').value = S.lang; $('#lang').onchange = () => { S.lang = $('#lang').value; save(); applyLang(); };
+    $$('.tabs button').forEach((b) => b.onclick = () => {
+      $$('.tabs button').forEach((x) => x.classList.toggle('active', x === b));
+      $$('.tab').forEach((x) => x.classList.toggle('active', x.id === 'tab-' + b.dataset.tab));
+      if (b.dataset.tab === 'print') render();
+    });
+    const fi = $('#fileIn'), drop = $('#drop');
+    fi.onchange = async () => { for (const f of fi.files) { try { await addFile(f); } catch (e) { banner(t('„{n}“ konnte nicht geladen werden: {m}', { n: f.name, m: e.message }), 'err'); } } fi.value = ''; };
+    ['dragover', 'dragenter'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((ev) => document.addEventListener(ev, () => drop.classList.remove('over')));
+    document.addEventListener('drop', async (e) => { e.preventDefault(); for (const f of e.dataTransfer.files) { try { await addFile(f); } catch (er) { banner(t('„{n}“ konnte nicht geladen werden: {m}', { n: f.name, m: er.message }), 'err'); } } });
+    document.addEventListener('paste', async (e) => { for (const it of e.clipboardData.items) if (it.type.startsWith('image/')) await addFile(it.getAsFile()); });
+    $('#addTest').onclick = testImage;
+    $('#nestBtn').onclick = autoNest;
+    $('#viewMode').onchange = render; $('#shirtColor').oninput = render;
+    $('#zoomIn').onclick = () => { zoom = scale * 1.25; render(); };
+    $('#zoomOut').onclick = () => { zoom = Math.max(0.3, scale / 1.25); render(); };
+    $('#zoomFit').onclick = () => { zoom = 0; render(); };
+    $('#printBtn').onclick = () => doPrint(false);
+    $('#savePrn').onclick = () => doPrint(true);
+    $('#ver').onclick = () => checkUpdate(true);
+    $('#updBtn').onclick = () => checkUpdate(true);
+    $('#resetBtn').onclick = () => { const keep = { jobs: S.jobs, maintLog: S.maintLog, printer: S.printer }; S = deep(structuredClone(DEFAULTS), keep); save(); applyLang(); };
+    window.addEventListener('resize', () => render());
+    applyLang();
+    loadPrinters();
+    checkUpdate(false);
+    // Erinnerungen
+    if (!S.lastWhiteShake || Date.now() - S.lastWhiteShake > 24 * 36e5) banner(t('Erinnerung: Weiße Tinte heute schon geschüttelt bzw. umgewälzt?'), 'warn', { label: t('Erledigt'), onClick: () => { S.lastWhiteShake = Date.now(); save(); renderMaint(); banner(''); } });
+    else if (S.lastPrint && Date.now() - S.lastPrint > 3 * 24 * 36e5) banner(t('Der letzte Druck ist mehrere Tage her – zuerst einen Düsentest drucken.'));
+  }
+  init();
+})();

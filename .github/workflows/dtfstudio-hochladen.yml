@@ -1,0 +1,41 @@
+name: DTFStudio hochladen
+on:
+  push:
+    paths: ['dtfstudio/**']
+jobs:
+  upload:
+    if: contains(github.event.head_commit.message, '[hochladen]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests
+        run: cd dtfstudio && node tests/escp2.test.js && node tests/rip.test.js
+      - name: Paket bauen
+        run: |
+          mkdir -p out
+          cd dtfstudio && zip -qr ../out/DTFStudio.zip . -x 'data/*' 'tests/*'
+          cp version.json ../out/
+          cat > ../out/index.html <<'HTML'
+          <!doctype html><meta charset="utf-8"><title>DTFStudio</title>
+          <body style="font-family:system-ui;max-width:600px;margin:40px auto">
+          <h1>DTFStudio</h1><p>DTF-RIP für den XP-15000.</p>
+          <p><a href="DTFStudio.zip">DTFStudio.zip herunterladen</a> · entpacken · <b>start-dtfstudio.bat</b> starten (Node.js nötig).</p>
+          <p id="v"></p><script>fetch('version.json').then(r=>r.json()).then(v=>{document.getElementById('v').textContent='Version '+v.version+' – '+v.notes})</script>
+          HTML
+      - name: Per SFTP hochladen
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ secrets.FTP_DIR }}
+        run: |
+          sudo apt-get install -y lftp >/dev/null
+          BASE="$FTP_DIR"
+          if [ -z "$BASE" ]; then
+            # Website-Ordner an db_config.php erkennen
+            for d in . www public_html htdocs httpdocs www.wunsch-fabrik.dk; do
+              if lftp -u "$FTP_USERNAME,$FTP_PASSWORD" -e "set sftp:auto-confirm yes; cls $d/kalender/db_config.php $d/db_config.php; bye" "sftp://$FTP_SERVER" 2>/dev/null | grep -q db_config; then BASE="$d"; break; fi
+            done
+          fi
+          [ -n "$BASE" ] || BASE=.
+          lftp -u "$FTP_USERNAME,$FTP_PASSWORD" -e "set sftp:auto-confirm yes; mkdir -p $BASE/kalender/dtfstudio; mirror -R --verbose out $BASE/kalender/dtfstudio; bye" "sftp://$FTP_SERVER"

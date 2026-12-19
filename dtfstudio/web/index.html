@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DTFStudio</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">DTF<b>Studio</b> <span id="ver" class="ver" title="Antippen: nach Update suchen"></span></div>
+  <nav class="tabs">
+    <button data-tab="print" class="active" data-t="Drucken">Drucken</button>
+    <button data-tab="queue" data-t="Aufträge">Aufträge</button>
+    <button data-tab="maint" data-t="Wartung">Wartung</button>
+    <button data-tab="settings" data-t="Einstellungen">Einstellungen</button>
+    <button data-tab="help" data-t="Hilfe">Hilfe</button>
+  </nav>
+  <div class="printer">
+    <select id="printerSel" title="Drucker"></select>
+    <span id="printerState" class="dot"></span>
+    <select id="lang"><option value="de">DE</option><option value="en">EN</option><option value="da">DA</option></select>
+  </div>
+</header>
+<div id="banner" class="banner hidden"></div>
+
+<!-- ============ DRUCKEN ============ -->
+<main id="tab-print" class="tab active">
+  <aside class="left">
+    <div class="steps"><span class="step on">1</span><span data-t="Motive hinzufügen">Motive hinzufügen</span></div>
+    <label class="drop" id="drop">
+      <input type="file" id="fileIn" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml" multiple hidden>
+      <span data-t="Bilder hierher ziehen oder klicken">Bilder hierher ziehen oder klicken</span>
+      <small>PNG (mit Transparenz), JPG, WebP, SVG</small>
+    </label>
+    <button id="addTest" class="small ghost" data-t="Testbild hinzufügen">Testbild hinzufügen</button>
+    <ul id="items" class="items"></ul>
+  </aside>
+
+  <section class="center">
+    <div class="toolbar">
+      <div class="steps"><span class="step on">2</span><span data-t="Anordnen">Anordnen</span></div>
+      <button id="nestBtn" data-t="Automatisch anordnen">Automatisch anordnen</button>
+      <select id="nestMode"><option value="shape" data-t="nach Kontur (spart Folie)">nach Kontur (spart Folie)</option><option value="rect" data-t="nach Rechteck (schnell)">nach Rechteck (schnell)</option></select>
+      <span class="sep"></span>
+      <label data-t="Ansicht">Ansicht</label>
+      <select id="viewMode">
+        <option value="composite" data-t="Farbe + Weiß">Farbe + Weiß</option>
+        <option value="color" data-t="nur Farbe">nur Farbe</option>
+        <option value="white" data-t="nur Weiß">nur Weiß</option>
+        <option value="shirt" data-t="auf Textil">auf Textil</option>
+      </select>
+      <input type="color" id="shirtColor" value="#1f2a44" title="Textilfarbe">
+      <span class="sep"></span>
+      <button id="zoomOut" class="icon" title="kleiner">−</button><button id="zoomFit" class="icon" title="einpassen">▢</button><button id="zoomIn" class="icon" title="größer">+</button>
+    </div>
+    <div class="stage" id="stage"><canvas id="sheet"></canvas></div>
+    <div class="statusbar" id="sheetInfo"></div>
+  </section>
+
+  <aside class="right">
+    <div class="panel" id="itemPanel">
+      <h3 data-t="Motiv">Motiv</h3>
+      <div id="itemProps" class="muted" data-t="Kein Motiv gewählt">Kein Motiv gewählt</div>
+    </div>
+    <div class="panel">
+      <h3 data-t="Folie & Modus">Folie &amp; Modus</h3>
+      <label class="row"><span data-t="Voreinstellung">Voreinstellung</span><select id="presetSel"></select></label>
+      <label class="row"><span data-t="Druckmodus">Druckmodus</span><select id="modeSel"></select></label>
+      <label class="row"><span data-t="Bogen">Bogen</span><select id="sheetType"><option value="roll" data-t="Rolle 33 cm">Rolle 33 cm</option><option value="a3" data-t="A3+ Bogen (329 × 483 mm)">A3+ Bogen (329 × 483 mm)</option><option value="a4" data-t="A4 Bogen (210 × 297 mm)">A4 Bogen (210 × 297 mm)</option></select></label>
+      <label class="row"><span data-t="Abstand Motive (mm)">Abstand Motive (mm)</span><input type="number" id="gap" min="0" max="30" step="0.5"></label>
+    </div>
+    <div class="panel">
+      <h3 data-t="Weiß">Weiß</h3>
+      <div class="seg" id="garment">
+        <button data-g="dark" data-t="dunkles Textil">dunkles Textil</button>
+        <button data-g="light" data-t="helles Textil">helles Textil</button>
+        <button data-g="black" data-t="schwarz (Weiß unter Schwarz weg)">schwarz</button>
+      </div>
+      <label class="row"><span data-t="Weißmenge">Weißmenge</span><input type="range" id="wAmount" min="0" max="150" step="5"><output id="wAmountO"></output></label>
+      <label class="row"><span data-t="Weiß schrumpfen (mm)">Weiß schrumpfen (mm)</span><input type="number" id="wChoke" min="0" max="2" step="0.05"></label>
+      <details><summary data-t="Mehr Weiß-Optionen">Mehr Weiß-Optionen</summary>
+        <label class="row"><span data-t="Highlight-Weiß (%)">Highlight-Weiß (%)</span><input type="number" id="wHighlight" min="0" max="100" step="5"></label>
+        <label class="row"><span data-t="Weiß unter Schwarz (%)">Weiß unter Schwarz (%)</span><input type="number" id="wUnderBlack" min="0" max="100" step="10"></label>
+        <label class="row"><span data-t="Halbtransparenz">Halbtransparenz</span><select id="wAlpha"><option value="halftone" data-t="rastern (weich)">rastern (weich)</option><option value="threshold" data-t="hart (50 %)">hart (50 %)</option></select></label>
+        <label class="row"><span data-t="Weiß-Tropfen">Weiß-Tropfen</span><select id="wDrop"><option value="mixed" data-t="variabel">variabel</option><option value="large" data-t="groß">groß</option><option value="medium" data-t="mittel">mittel</option></select></label>
+        <label class="row"><span data-t="Weiß nach Farbe (oben)">Weiß nach Farbe (oben)</span><input type="checkbox" id="layerSplit"></label>
+      </details>
+    </div>
+    <div class="panel">
+      <h3 data-t="Farbe">Farbe</h3>
+      <label class="row"><span data-t="Sättigung">Sättigung</span><input type="range" id="cSat" min="50" max="160" step="5"><output id="cSatO"></output></label>
+      <label class="row"><span data-t="Helligkeit">Helligkeit</span><input type="range" id="cBright" min="-30" max="30" step="2"><output id="cBrightO"></output></label>
+      <details><summary data-t="Mehr Farb-Optionen">Mehr Farb-Optionen</summary>
+        <label class="row"><span data-t="Kontrast">Kontrast</span><input type="range" id="cContrast" min="70" max="140" step="5"><output id="cContrastO"></output></label>
+        <label class="row"><span data-t="Farbmenge max. (%)">Farbmenge max. (%)</span><input type="number" id="cLimit" min="30" max="100" step="5"></label>
+        <label class="row"><span data-t="Gesamtfarbe max. (%)">Gesamtfarbe max. (%)</span><input type="number" id="cTac" min="150" max="320" step="10"></label>
+        <label class="row"><span data-t="Schwarzaufbau">Schwarzaufbau</span><select id="cGcr"><option value="0.3" data-t="wenig">wenig</option><option value="0.6" data-t="mittel">mittel</option><option value="0.9" data-t="viel">viel</option></select></label>
+        <label class="row"><span data-t="Spiegeln">Spiegeln</span><input type="checkbox" id="mirror"></label>
+      </details>
+    </div>
+    <div class="panel go">
+      <div class="steps"><span class="step on">3</span><span data-t="Drucken">Drucken</span></div>
+      <div id="costBox" class="cost"></div>
+      <button id="printBtn" class="primary big" data-t="RIP & Drucken">RIP &amp; Drucken</button>
+      <button id="savePrn" class="ghost small" data-t="Nur als Druckdatei speichern">Nur als Druckdatei speichern</button>
+      <div id="progress" class="progress hidden"><div></div><span></span></div>
+    </div>
+  </aside>
+</main>
+
+<!-- ============ AUFTRÄGE ============ -->
+<main id="tab-queue" class="tab page">
+  <h2 data-t="Aufträge">Aufträge</h2>
+  <p class="muted" data-t="Gedruckte Aufträge werden gespeichert und können jederzeit nachgedruckt werden.">Gedruckte Aufträge werden gespeichert und können jederzeit nachgedruckt werden.</p>
+  <div class="row-btns"><button id="exportCsv" class="ghost small" data-t="Als CSV exportieren">Als CSV exportieren</button></div>
+  <table class="jobs"><thead><tr><th data-t="Datum">Datum</th><th data-t="Name">Name</th><th data-t="Länge">Länge</th><th data-t="Modus">Modus</th><th data-t="Tinte">Tinte</th><th data-t="Kosten">Kosten</th><th></th></tr></thead><tbody id="jobRows"></tbody></table>
+</main>
+
+<!-- ============ WARTUNG ============ -->
+<main id="tab-maint" class="tab page">
+  <h2 data-t="Wartung">Wartung</h2>
+  <div class="cards">
+    <div class="card"><h3 data-t="Düsentest">Düsentest</h3><p class="muted" data-t="Druckt das Düsentest-Muster des Druckers. Für Weiß schwarzes Papier oder Folie auf dunklem Untergrund verwenden.">Druckt das Düsentest-Muster des Druckers. Für Weiß schwarzes Papier oder Folie auf dunklem Untergrund verwenden.</p><button data-maint="nozzleCheck" data-t="Düsentest drucken">Düsentest drucken</button></div>
+    <div class="card"><h3 data-t="Kopfreinigung">Kopfreinigung</h3><p class="muted" data-t="Reinigt alle Düsen. Verbraucht Tinte – nur bei Lücken im Düsentest.">Reinigt alle Düsen. Verbraucht Tinte – nur bei Lücken im Düsentest.</p><button data-maint="cleanHead" data-t="Reinigung starten">Reinigung starten</button></div>
+    <div class="card"><h3 data-t="Kanaltest auf Folie">Kanaltest auf Folie</h3><p class="muted" data-t="Druckt jeden Kanal als eigenen Streifen über die eigene Kanalbelegung – zeigt sofort, ob Weiß und Farben richtig zugeordnet sind.">Druckt jeden Kanal als eigenen Streifen über die eigene Kanalbelegung – zeigt sofort, ob Weiß und Farben richtig zugeordnet sind.</p><button id="channelTest" data-t="Kanaltest drucken">Kanaltest drucken</button></div>
+    <div class="card"><h3 data-t="Weiße Tinte">Weiße Tinte</h3><p class="muted" id="whiteInfo"></p><button id="whiteShaken" class="ghost" data-t="Weiß geschüttelt / umgewälzt">Weiß geschüttelt / umgewälzt</button></div>
+  </div>
+  <h3 data-t="Wartungsprotokoll">Wartungsprotokoll</h3>
+  <ul id="maintLog" class="log"></ul>
+</main>
+
+<!-- ============ EINSTELLUNGEN ============ -->
+<main id="tab-settings" class="tab page">
+  <h2 data-t="Einstellungen">Einstellungen</h2>
+  <div class="cards">
+    <div class="card wide">
+      <h3 data-t="Kanalbelegung nach dem Umbau">Kanalbelegung nach dem Umbau</h3>
+      <p class="muted" data-t="Welche Tinte steckt in welchem Schacht? Üblich beim XP-15000: Rot und Grau = Weiß.">Welche Tinte steckt in welchem Schacht? Üblich beim XP-15000: Rot und Grau = Weiß.</p>
+      <div id="slotMap" class="slotmap"></div>
+    </div>
+    <div class="card">
+      <h3 data-t="Drucker-Verbindung">Drucker-Verbindung</h3>
+      <label class="row"><span data-t="Netzwerk (IP)">Netzwerk (IP)</span><input id="netIp" placeholder="192.168.1.50"></label>
+      <p class="muted" data-t="Leer lassen für USB über die Windows-Druckerliste.">Leer lassen für USB über die Windows-Druckerliste.</p>
+      <label class="row"><span data-t="Einzug">Einzug</span><select id="paperPath"><option value="rear" data-t="hinten (Folie)">hinten (Folie)</option><option value="front" data-t="Kassette">Kassette</option></select></label>
+      <label class="row"><span data-t="Oberer Rand (mm)">Oberer Rand (mm)</span><input type="number" id="topMm" min="0" max="50" step="1"></label>
+    </div>
+    <div class="card">
+      <h3 data-t="Preise für die Kostenrechnung">Preise für die Kostenrechnung</h3>
+      <label class="row"><span data-t="Farbtinte €/Liter">Farbtinte €/Liter</span><input type="number" id="pInkC" step="1"></label>
+      <label class="row"><span data-t="Weißtinte €/Liter">Weißtinte €/Liter</span><input type="number" id="pInkW" step="1"></label>
+      <label class="row"><span data-t="Folie €/m²">Folie €/m²</span><input type="number" id="pFilm" step="0.1"></label>
+      <label class="row"><span data-t="Pulver €/kg">Pulver €/kg</span><input type="number" id="pPowder" step="1"></label>
+      <label class="row"><span data-t="Pulver g/m² (bedruckt)">Pulver g/m² (bedruckt)</span><input type="number" id="pPowderG" step="1"></label>
+      <label class="row"><span data-t="Tinten-Faktor (Kalibrierung)">Tinten-Faktor (Kalibrierung)</span><input type="number" id="pInkFactor" step="0.1"></label>
+    </div>
+    <div class="card">
+      <h3 data-t="Programm">Programm</h3>
+      <p id="updInfo" class="muted"></p>
+      <button id="updBtn" class="ghost" data-t="Nach Update suchen">Nach Update suchen</button>
+      <button id="resetBtn" class="ghost" data-t="Einstellungen zurücksetzen">Einstellungen zurücksetzen</button>
+    </div>
+  </div>
+</main>
+
+<!-- ============ HILFE ============ -->
+<main id="tab-help" class="tab page help"></main>
+
+<script src="/engine/bluenoise.js"></script>
+<script src="/engine/color.js"></script>
+<script src="/engine/white.js"></script>
+<script src="/engine/nest.js"></script>
+<script src="/engine/profiles.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/presets.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

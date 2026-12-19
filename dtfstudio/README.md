@@ -1,0 +1,33 @@
+# DTFStudio – DTF-RIP für den Epson XP-15000 (DTF-Umbau)
+
+Eigenständige RIP-Software für Direct-to-Film: Motive laden → automatisch anordnen → Weiß-Unterleger,
+Farbseparation, Rasterung (3 Tropfengrößen) → direkt als ESC/P2 an den Drucker. Kein Dongle, kein Epson-Treiber-Rendering.
+
+## Start (Windows)
+Einmalig Node.js (LTS) installieren, dann **`start-dtfstudio.bat`** doppelklicken → Browser öffnet `http://localhost:8095`.
+Daten (Einstellungen, Auftragsarchiv) liegen in `data/` und werden bei Updates nie überschrieben.
+
+## Funktionen
+- Weiß aus Transparenz: Choke in mm, Weißmenge, Highlight-Weiß, Weiß unter Schwarz weglassen, „Weiß nach Farbe“ (eigene Düsenhälfte → Weiß liegt oben)
+- Farbe ohne Messprofil: GCR, Gesamtfarbauftrag (TAC), Kanal-Limit, Sättigung/Helligkeit/Kontrast, Linearisierungskurven vorbereitet
+- Rasterung: Blue-Noise-Maske 128², 3 Tropfengrößen, Kanäle gegeneinander versetzt
+- Eigener Softweave (180 Düsen, 1/180"), Düsenreihen-Versatz je Farbe, Modi 720², 1440×720, 1440², 1440² fein
+- Nesting nach Kontur oder Rechteck, Rolle 33 cm / A3+ / A4, Kopien, Drehen, Hintergrund entfernen (Pipette)
+- Kosten vorab (Schätzung) und nach dem RIP (gezählte Tropfen), Auftragsarchiv mit Nachdruck und CSV
+- Wartung: Düsentest, Reinigung, Kanaltest, Weiß-Erinnerung, Protokoll
+- Druckerwahl Windows (RAW über winspool, PowerShell), Netzwerk (TCP 9100), Linux/Mac (`lp -o raw`)
+- Kanalbelegung frei (Standard XP-15000: Rot + Grau = Weiß); weitere Drucker = neues Profil in `engine/profiles.js`
+- Automatische Updates bei jedem Start von `www.wunsch-fabrik.dk/kalender/dtfstudio/`
+- Oberfläche Deutsch / Englisch / Dänisch
+
+## Tests
+`node tests/escp2.test.js && node tests/rip.test.js` – prüft u. a., dass jeder Tropfen in jedem Modus genau einmal an der richtigen Stelle landet.
+
+## Noch am echten Drucker zu prüfen
+Düsenreihen-Versatz, Einzugs-Code (PP) und Tropfenvolumen stammen aus öffentlichen Gutenprint-Daten bzw. Schätzungen.
+Erster Test: „Kanaltest drucken“ auf Folie, dann Testbild.
+
+## Neue Version
+`version.json` → `versionCode` erhöhen, mit `[hochladen]` in der Commit-Nachricht committen (Workflow `.github/workflows/dtfstudio-hochladen.yml`).
+
+Epson und XP-15000 sind Marken der Seiko Epson Corporation. DTFStudio ist ein unabhängiges Programm.
