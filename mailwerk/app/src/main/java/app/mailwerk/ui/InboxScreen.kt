@@ -709,21 +709,16 @@ fun QuickActionsSheet(vm: MainViewModel, m: Message, onDismiss: () -> Unit, onSn
             item(tr("Verschieben …"), Icons.Outlined.Folder) { moveOpen = !moveOpen }()
             val shareCtx = androidx.compose.ui.platform.LocalContext.current
             val shareScope = rememberCoroutineScope()
-            // Darstellungsfehler melden: Mail als Textdatei direkt an die Claude-App geben (sonst Auswahl der Apps)
-            item(tr("An Claude schicken (sieht falsch aus)"), Icons.Outlined.BugReport) {
+            // Darstellungsfehler melden: Mail-Code in die Zwischenablage (zum Einfügen im Claude-Chat) + Datei in „Downloads“
+            item(tr("Für Claude kopieren (sieht falsch aus)"), Icons.Outlined.BugReport) {
                 shareScope.launch {
-                    runCatching { vm.repo.exportEml(m) }.onSuccess { eml ->
-                        val txt = java.io.File(eml.parentFile, eml.nameWithoutExtension + ".eml.txt").also { eml.copyTo(it, true) }
-                        val uri = androidx.core.content.FileProvider.getUriForFile(shareCtx, "${shareCtx.packageName}.files", txt)
-                        val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
-                            .putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                            .putExtra(android.content.Intent.EXTRA_TEXT, tr("Diese Mail wird in Mailwerk falsch angezeigt: {0}", m.subject))
-                            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        val claude = android.content.Intent(i).setPackage("com.anthropic.claude")
-                        val ok = runCatching { shareCtx.startActivity(claude) }.isSuccess
-                        if (!ok) runCatching { shareCtx.startActivity(android.content.Intent.createChooser(i, txt.name)) }
+                    runCatching { vm.repo.copyForClaude(m) }.onSuccess { (code, file) ->
+                        val cm = shareCtx.getSystemService(android.content.ClipboardManager::class.java)
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("Mailwerk-Mail", code))
+                        vm.snack(tr("Kopiert ✓ Im Claude-Chat lange ins Textfeld tippen → „Einfügen“.") +
+                            (file?.let { " " + tr("Außerdem als Datei in „Downloads“: {0}", it) } ?: ""))
                         onDismiss()
-                    }.onFailure { vm.snack(tr("Teilen fehlgeschlagen: {0}", app.mailwerk.mail.friendly(it))) }
+                    }.onFailure { vm.snack(tr("Kopieren fehlgeschlagen: {0}", app.mailwerk.mail.friendly(it))) }
                 }
             }()
             item(tr("Als Datei teilen (.eml)"), Icons.Outlined.Share) {

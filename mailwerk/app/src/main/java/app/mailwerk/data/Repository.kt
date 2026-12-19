@@ -684,6 +684,28 @@ class Repository private constructor(private val ctx: Context) {
         File(dir, name).also { it.writeBytes(raw) }
     }
 
+    /**
+     * Für die Fehlersuche: Code der Mail (Original-HTML, sonst Text) für die Zwischenablage
+     * und die komplette Mail als Textdatei in „Downloads“ (Android 10+). Liefert (Code, Dateiname).
+     */
+    suspend fun copyForClaude(m: Message): Pair<String, String?> = withContext(Dispatchers.IO) {
+        val full = db.message(m.id) ?: m
+        val eml = runCatching { exportEml(m).readText(Charsets.ISO_8859_1) }.getOrNull()
+        val body = full.bodyHtml?.takeIf { it.isNotBlank() } ?: full.bodyText?.takeIf { it.isNotBlank() } ?: eml ?: error(tr("Mail nicht gefunden"))
+        val head = "Mailwerk ${app.mailwerk.BuildConfig.VERSION_NAME} – Mail wird falsch angezeigt\nBetreff: ${full.subject}\nAbsender: ${full.fromName} <${full.fromAddr}>\n---\n"
+        val code = head + body.take(400_000)
+        var name: String? = null
+        if (eml != null && android.os.Build.VERSION.SDK_INT >= 29) runCatching {
+            name = "Mailwerk-Mail-" + full.subject.ifBlank { "mail" }.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_").take(40).trim() + ".txt"
+            val cv = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name); put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain")
+            }
+            val uri = ctx.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)!!
+            ctx.contentResolver.openOutputStream(uri)!!.use { it.write(eml.toByteArray(Charsets.ISO_8859_1)) }
+        }.onFailure { name = null }
+        code to name
+    }
+
     suspend fun downloadAttachment(m: Message, a: Attachment): File = withContext(Dispatchers.IO) {
         a.localPath?.let { File(it) }?.takeIf { it.exists() }?.let { return@withContext it }
         val acc = db.account(m.accountId)!!; val f = db.folder(m.folderId)!!
