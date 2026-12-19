@@ -292,7 +292,7 @@
       // Beschriftung
       const top = toScr({ x: 0, y: -h.h / 2 - 12 });
       ctx.fillStyle = '#2b323a'; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      ctx.fillText(tr(`${h.name} – Stickfeld ${h.shape === 'round' ? 'Ø ' + h.w : h.w + ' × ' + h.h} mm`), top.x, top.y - 4);
+      ctx.fillText(tr(`${tr(h.name)} – Stickfeld ${h.shape === 'round' ? 'Ø ' + h.w : h.w + ' × ' + h.h} mm`), top.x, top.y - 4);
     }
     ctx.restore();
   }
@@ -721,7 +721,7 @@
       const c = st.palette[bk.color] || { hex: '#888', name: '?', needle: '?' };
       const key = bk.objs[0].id;
       const n = bk.objs.reduce((t, o) => t + (o._st || []).length, 0);
-      const types = [...new Set(bk.objs.map((o) => objName(o)))];
+      const types = [...new Set(bk.objs.map((o) => tr(objName(o))))];
       const hidden = bk.objs.every((o) => o.hidden);
       const ids = bk.objs.map((o) => o.id);
       const open = openBlocks.has(key) || (bk.objs.length > 1 && bk.objs.some((o) => sel.has(o.id)) && !ids.every((id) => sel.has(id)));
@@ -2204,7 +2204,7 @@
         return false;
       } }]);
   }
-  const fmt2 = (v) => { const r = (Math.round(v * 10) / 10).toString(); return HW.i18n && HW.i18n.lang !== 'de' ? r : r.replace('.', ','); };
+  const fmt2 = (v) => { const r = (Math.round(v * 10) / 10).toString(); return HW.i18n && HW.i18n.lang === 'en' ? r : r.replace('.', ','); };
 
   // Großes Design auf mehrere Einspannungen verteilen, mit Passmarken zum Ausrichten
   // beide Lagen des Rahmens probieren (hoch/quer) – weniger Einspannungen gewinnt

@@ -10,6 +10,7 @@
     // Datei
     'Datei': 'File',
     'Neu': 'New',
+    'Entfernen': 'Remove',
     'Projekt öffnen…': 'Open project…',
     'Projekt speichern': 'Save project',
     'Design-Bibliothek…': 'Design library…',
