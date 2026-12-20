@@ -97,6 +97,17 @@
         <label class="row"><span data-t="Gesamtfarbe max. (%)">Gesamtfarbe max. (%)</span><input type="number" id="cTac" min="150" max="320" step="10"></label>
         <label class="row"><span data-t="Schwarzaufbau">Schwarzaufbau</span><select id="cGcr"><option value="0.3" data-t="wenig">wenig</option><option value="0.6" data-t="mittel">mittel</option><option value="0.9" data-t="viel">viel</option></select></label>
         <label class="row"><span data-t="Spiegeln">Spiegeln</span><input type="checkbox" id="mirror"></label>
+        <label class="row"><span data-t="Farb-Tropfen">Farb-Tropfen</span><select id="cDrop"><option value="mixed">variabel</option><option value="large">groß</option><option value="medium">mittel</option><option value="small">klein</option></select></label>
+        <label class="row"><span data-t="Druckrichtung">Druckrichtung</span><select id="bidi"><option value="auto">automatisch</option><option value="bi">bidirektional (schnell)</option><option value="uni">unidirektional (genau)</option></select></label>
+      </details>
+      <details><summary data-t="Kurven (je Kanal)">Kurven (je Kanal)</summary>
+        <label class="row"><span>Kanal</span><select id="crvCh"><option value="A">Alle</option><option value="C">Cyan</option><option value="M">Magenta</option><option value="Y">Gelb</option><option value="K">Schwarz</option></select><button class="small" id="crvReset">Zurück</button></label>
+        <canvas id="crvCv" width="220" height="220" style="width:220px;height:220px;background:#0f1424;border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:pointer"></canvas>
+        <p class="muted">Punkte ziehen: unten = weniger Tinte in diesem Tonwert. Eingang = Tonwert, Ausgang = Tintenmenge.</p>
+      </details>
+      <details><summary data-t="Druckeinstellungen speichern">Druckeinstellungen speichern</summary>
+        <label class="row"><select id="upSel"></select><button class="small" id="upLoad">Laden</button><button class="small" id="upDel">Löschen</button></label>
+        <label class="row"><input type="text" id="upName" placeholder="Name, z. B. Hot-Peel dunkel"><button class="small" id="upSave">Speichern</button></label>
       </details>
     </div>
     <div class="panel go">

@@ -15,6 +15,7 @@
       let cl = 0, cm = 0, cs = 0;
       if (mode === 'large') cl = x;
       else if (mode === 'medium') cm = Math.min(1, x / m);
+      else if (mode === 'small') cs = Math.min(1, x / s);
       else if (x <= s) cs = x / s;
       else if (x <= m) { cm = (x - s) / (m - s); cs = 1 - cm; }
       else { cl = (x - m) / (1 - m); cm = 1 - cl; }

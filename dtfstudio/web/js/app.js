@@ -12,6 +12,7 @@
     garment: 'dark',
     white: { amount: 100, chokeMm: 0.15, highlight: 0, underBlack: 100, alphaMode: 'halftone', drop: 'mixed', layerSplit: true },
     color: { saturation: 100, brightness: 0, contrast: 100, colorLimit: 100, tac: 240, gcr: 0.6, mirror: true },
+    curves: { A: [0, .25, .5, .75, 1], C: [0, .25, .5, .75, 1], M: [0, .25, .5, .75, 1], Y: [0, .25, .5, .75, 1], K: [0, .25, .5, .75, 1] }, colorDrop: 'mixed', bidi: 'auto', userPresets: {},
     slotUse: {}, calib: { C: 100, M: 100, Y: 100, K: 100, W: 100 }, hotAuto: false, timeFactor: 1,
     inkCap: 20, inkUsed: {}, waste: 0, wasteCap: 500, cleanMl: 3, autoSeen: 0,
     autoMaint: { nozzleOn: false, nozzleH: 72, cleanOn: false, cleanH: 168 },
@@ -306,6 +307,7 @@
       <label>${t('Anzahl')}<input type="number" id="pQ" min="1" max="500" value="${it.qty}"></label>
       <label>${t('Auflösung')}<span style="padding-top:6px">${dpiBadge(it)}</span></label>
     </div>
+    <div class="muted" style="font-size:12px;margin:4px 0">${it.srcW} × ${it.srcH} px · RGB${it.vector ? ' (Vektor)' : ''} · ${t('Datei')} ${it.dpiFile >= 72 ? it.dpiFile + ' dpi' : '–'} · ${(it.wMm / 25.4).toFixed(1)} × ${(it.hMm / 25.4).toFixed(1)} in</div>
     <div class="row"><button id="pFlip" class="small">${t('Spiegeln')}</button><button id="pDup" class="small">${t('Duplizieren')}</button><button id="pDel" class="small">${t('Entfernen')}</button></div>
     <details open><summary>${t('Knockout – Hintergrund / Farbe entfernen')}</summary>
       <label class="row"><span>${t('Aktiv')}</span><input type="checkbox" id="kOn" ${it.knock.on ? 'checked' : ''}></label>
@@ -411,15 +413,43 @@
     }
     const len = d.fixed ? Math.max(...placements.map((p) => p.yMm + boxOf(p).h)) + 2 : d.h;
     return {
-      profileId: PROFILE.id, modeId: S.mode, slotUse: S.slotUse, sheetWidthMm: d.w, sheetLengthMm: len, items: jobItems,
+      bidirectional: S.bidi === 'bi' ? true : S.bidi === 'uni' ? false : undefined, profileId: PROFILE.id, modeId: S.mode, slotUse: S.slotUse, sheetWidthMm: d.w, sheetLengthMm: len, items: jobItems,
       topMm: +S.topMm, media: { path: S.paperPath },
       white: { amount: 100, chokeMm: +S.white.chokeMm, highlight: +S.white.highlight, alphaMode: S.white.alphaMode, minAlpha: 8 },
       settings: {
         mirror: S.color.mirror, whiteCalib: S.calib.W / 100, layerSplit: S.white.layerSplit, whiteAmount: +S.white.amount, whiteDensity: 0.6,
-        underBlack: S.white.underBlack / 100, whiteDrop: S.white.drop, colorDrop: 'mixed',
-        color: { saturation: S.color.saturation / 100, brightness: S.color.brightness / 100, contrast: S.color.contrast / 100, colorLimit: S.color.colorLimit / 100, tac: S.color.tac / 100, gcr: +S.color.gcr, curves: { c: [0, S.calib.C / 100], m: [0, S.calib.M / 100], y: [0, S.calib.Y / 100], k: [0, S.calib.K / 100] } },
+        underBlack: S.white.underBlack / 100, whiteDrop: S.white.drop, colorDrop: S.colorDrop,
+        color: { saturation: S.color.saturation / 100, brightness: S.color.brightness / 100, contrast: S.color.contrast / 100, colorLimit: S.color.colorLimit / 100, tac: S.color.tac / 100, gcr: +S.color.gcr, curves: { c: mkCurve('C'), m: mkCurve('M'), y: mkCurve('Y'), k: mkCurve('K') } },
       },
     };
+  }
+
+  /* Kurven: 5 Stützpunkte (Alle × Kanal) × Kalibrierlimit → 17 Werte */
+  const lin = (p, x) => { const n = p.length - 1, f = Math.min(n - 1e-9, x * n), i = Math.floor(f); return p[i] + (p[i + 1] - p[i]) * (f - i); };
+  function mkCurve(ch) { const lim = S.calib[ch] / 100, o = []; for (let i = 0; i <= 16; i++) o.push(Math.min(1, Math.max(0, lin(S.curves.A, lin(S.curves[ch], i / 16)))) * lim); return o; }
+  function drawCurve() {
+    const cv = $('#crvCv'), g = cv.getContext('2d'), ch = $('#crvCh').value, p = S.curves[ch], W = 220, P = 14, X = (v) => P + v * (W - 2 * P), Y = (v) => W - P - v * (W - 2 * P);
+    g.clearRect(0, 0, W, W); g.strokeStyle = '#2a3350'; g.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(X(i / 4), Y(0)); g.lineTo(X(i / 4), Y(1)); g.moveTo(X(0), Y(i / 4)); g.lineTo(X(1), Y(i / 4)); g.stroke(); }
+    g.strokeStyle = '#3b82f6'; g.lineWidth = 2; g.beginPath(); p.forEach((v, i) => g[i ? 'lineTo' : 'moveTo'](X(i / 4), Y(v))); g.stroke();
+    g.fillStyle = '#fff'; p.forEach((v, i) => { g.beginPath(); g.arc(X(i / 4), Y(v), 5, 0, 7); g.fill(); });
+  }
+  function bindCurve() {
+    const cv = $('#crvCv'); let drag = -1;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 220, (e.clientY - r.top) / r.height * 220]; };
+    cv.onpointerdown = (e) => { const [x, y] = pos(e), p = S.curves[$('#crvCh').value]; let best = 1e9; p.forEach((v, i) => { const d = Math.hypot(14 + i / 4 * 192 - x, 206 - v * 192 - y); if (d < best) { best = d; drag = i; } }); if (best > 18) drag = -1; else cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove = (e) => { if (drag < 0) return; const p = S.curves[$('#crvCh').value], y = pos(e)[1]; let v = Math.min(1, Math.max(0, (206 - y) / 192)); if (drag === 0) v = 0; if (drag > 0) v = Math.max(v, p[drag - 1]); if (drag < 4) v = Math.min(v, p[drag + 1]); p[drag] = +v.toFixed(3); drawCurve(); };
+    cv.onpointerup = () => { if (drag >= 0) { drag = -1; save(); } };
+    $('#crvCh').onchange = drawCurve; $('#crvReset').onclick = () => { S.curves[$('#crvCh').value] = [0, .25, .5, .75, 1]; drawCurve(); save(); };
+    drawCurve();
+  }
+  const UP_KEYS = ['color', 'white', 'calib', 'curves', 'mode', 'colorDrop', 'bidi', 'preset', 'garment'];
+  function renderUP() { const sel = $('#upSel'); sel.innerHTML = Object.keys(S.userPresets).map((n) => `<option>${n.replace(/</g, '&lt;')}</option>`).join('') || '<option value="">–</option>'; }
+  function bindUP() {
+    renderUP();
+    $('#upSave').onclick = () => { const n = $('#upName').value.trim(); if (!n) return; const o = {}; for (const k of UP_KEYS) o[k] = structuredClone(S[k]); S.userPresets[n] = o; $('#upName').value = ''; renderUP(); $('#upSel').value = n; save(); banner(t('Gespeichert: ') + n, 'ok'); };
+    $('#upLoad').onclick = () => { const o = S.userPresets[$('#upSel').value]; if (!o) return; for (const k of UP_KEYS) if (o[k] !== undefined) S[k] = structuredClone(o[k]); save(); location.reload(); };
+    $('#upDel').onclick = () => { delete S.userPresets[$('#upSel').value]; renderUP(); save(); };
   }
 
   function runWorker(msg, onProgress) {
@@ -613,6 +643,8 @@
     bind('#cLimit', () => S.color.colorLimit, (v) => S.color.colorLimit = v);
     bind('#cTac', () => S.color.tac, (v) => S.color.tac = v);
     bind('#cGcr', () => String(S.color.gcr), (v) => S.color.gcr = +v);
+    bind('#cDrop', () => S.colorDrop, (v) => S.colorDrop = v);
+    bind('#bidi', () => S.bidi, (v) => S.bidi = v);
     bind('#mirror', () => S.color.mirror, (v) => S.color.mirror = v);
     bind('#gap', () => S.gap, (v) => { S.gap = v; autoNest(); });
     for (const k of ['C', 'M', 'Y', 'K', 'W']) bind('#cal' + k, () => S.calib[k], (v) => S.calib[k] = Math.max(10, Math.min(100, v)));
@@ -705,7 +737,7 @@
   function applyLang() {
     I18N.set(S.lang); document.documentElement.lang = S.lang;
     $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
-    bindInputs(); renderSlots(); renderItems(); renderProps(); renderJobs(); renderMaint(); renderHelp(); render();
+    bindInputs(); bindCurve(); bindUP(); renderSlots(); renderItems(); renderProps(); renderJobs(); renderMaint(); renderHelp(); render();
   }
 
   /* ================= Start ================= */

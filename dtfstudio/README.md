@@ -44,3 +44,7 @@ Epson und XP-15000 sind Marken der Seiko Epson Corporation. DTFStudio ist ein un
 - **Automatik**: Der Helfer sendet Düsentest/Kopfreinigung im Intervall selbst (nur solange er läuft).
 - Die Zähler im Drucker selbst lassen sich nicht aus DTFStudio zurücksetzen.
 - **Knockout (Pipette)** als Knopf in der Werkzeugleiste.
+
+## Funktionen nach Vorbild von CADlink / AcroRIP / DevStudio (1.3.0)
+Kurveneditor je Kanal (Alle/C/M/Y/K), Farb-Tropfengröße, Druckrichtung (bi/uni), speicherbare Druckeinstellungen, Bildinformation.
+Nicht enthalten: ICC-Profile-Import, Hintergrund-adaptive Profile (BGAP).
