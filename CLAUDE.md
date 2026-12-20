@@ -50,3 +50,10 @@ Robert will nichts selbst kopieren, anklicken, anstoßen oder erlauben müssen.
 - Robert danach nur noch sagen, ob er etwas neu starten muss. Nicht fragen, ob es geschickt werden soll – einfach machen.
   Erst wenn etwas fehlschlägt, Bescheid geben.
 - Wenn Robert eine Frage stellt: zuerst antworten, dann handeln.
+
+## „Clon“ = Übergabe in neuen Chat (Limit sparen)
+Schreibt Robert das Wort „Clon“: sofort ohne Rückfrage alles committen und pushen, eine kompakte Zusammenfassung schreiben
+(Ziel, Stand, Zweig/Ordner, offene Punkte, nächste Schritte, wichtige Werte) und selbst eine neue Sitzung öffnen
+(create_session, gleiches Repo und gleicher Zweig), der die Zusammenfassung als Startauftrag mitgegeben wird.
+Robert den Titel der neuen Sitzung nennen und die Zusammenfassung zusätzlich als kopierbaren Block ausgeben.
+Generell sparsam arbeiten: Dateien gezielt lesen, keine unnötigen Agenten, kurze Ausgaben.
