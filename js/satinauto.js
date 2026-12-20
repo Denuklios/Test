@@ -1025,8 +1025,15 @@
     groups.forEach((_, gi) => { if (!seen[gi] && S[gi] && nbr[gi].length <= 1) chains.push(walkFrom(gi)); });
     groups.forEach((_, gi) => { if (!seen[gi] && S[gi]) chains.push(walkFrom(gi)); }); // Ringe
     // Querschnitt: von Punkt P in Richtung ±u innerhalb Teil gi (mit kleiner Überlappung in die Form)
-    const scan = (P, u, gi) => {
+    const scan = (P, u, gi, seek) => {
       const lim = (satinMax * 1.6) / res;
+      if (seek && gAt(P.x, P.y) !== gi) {
+        // Mittelpunkt liegt außerhalb (Spitze einer Gehrung): auf der Querlinie das Teil suchen
+        let f = null;
+        for (let t = 0.5; t < lim && !f; t += 0.5) for (const sg of [1, -1]) if (!f && gAt(P.x + u.x * sg * t, P.y + u.y * sg * t) === gi) f = { x: P.x + u.x * sg * t, y: P.y + u.y * sg * t };
+        if (!f) return null;
+        P = f;
+      }
       const run = (sg) => { let t = 0; while (t < lim && gAt(P.x + u.x * sg * (t + 0.5), P.y + u.y * sg * (t + 0.5)) === gi) t += 0.5; return t; };
       if (gAt(P.x, P.y) !== gi) return null;
       let lo = run(-1), hi = run(1);
@@ -1225,6 +1232,39 @@
         for (;;) { out.push([A[i], B[j]]); if (!i && !j) break; const bp = P[i * m + j]; if (bp === 0) { i--; j--; } else if (bp === 1) i--; else j--; }
         return out.reverse();
       };
+      // Eckstück zwischen zwei Schnitten, die sich in der Innenecke treffen (O, C, D, U mit abgeschrägter
+      // Ecke): Gehrung statt Fächer. Die Diagonale von der Innenecke zur Außenecke teilt das Stück; bis dorthin
+      // bleiben die Stiche parallel zum ankommenden Schnitt, danach parallel zum abgehenden.
+      const miterPairs = (RA, RB, E, X) => {
+        const la = G.polyLength(RA), lb = G.polyLength(RB);
+        if (Math.min(la, lb) > 0.35 || Math.max(la, lb) < 1) return null;
+        const aIsP = la <= lb, Q = aIsP ? RB : RA, Pr = aIsP ? RA : RB;
+        const P = G.lerp(Pr[0], Pr[Pr.length - 1], 0.5);
+        const Ef = aIsP ? E.B : E.A, Xf = aIsP ? X.B : X.A;
+        const dE = norm({ x: Ef.x - P.x, y: Ef.y - P.y }), dX = norm({ x: Xf.x - P.x, y: Xf.y - P.y });
+        const cosEX = dE.x * dX.x + dE.y * dX.y;
+        if (cosEX > Math.cos((50 * Math.PI) / 180) || cosEX < Math.cos((130 * Math.PI) / 180)) return null;
+        const bi = norm({ x: dE.x + dX.x, y: dE.y + dX.y });
+        let iM = -1, bd = -2;
+        for (let i = 1; i < Q.length - 1; i++) { const u = norm({ x: Q[i].x - P.x, y: Q[i].y - P.y }), d = u.x * bi.x + u.y * bi.y; if (d > bd) { bd = d; iM = i; } }
+        if (iM < 0 || bd < Math.cos((25 * Math.PI) / 180)) return null;
+        const M = Q[iM];
+        // Schnitt der Geraden a + s*d mit der Strecke P–M -> Punkt oder null
+        const onPM = (a, d) => {
+          const ex = M.x - P.x, ey = M.y - P.y, den = d.x * ey - d.y * ex;
+          if (Math.abs(den) < 1e-9) return null;
+          const u = ((P.x - a.x) * d.y - (P.y - a.y) * d.x) / -den;
+          return u >= -0.05 && u <= 1.05 ? { x: P.x + ex * u, y: P.y + ey * u } : null;
+        };
+        const rs = (pl) => { const L = G.polyLength(pl), n = Math.max(2, Math.ceil(L / 0.08) + 1), o = []; for (let i = 0; i < n; i++) o.push(G.pointAt(pl, (L * i) / (n - 1))); return o; };
+        const out = [];
+        const half = (pl, d) => { for (const a of rs(pl)) { const b = onPM(a, d); if (!b) return false; out.push(aIsP ? [b, a] : [a, b]); } return true; };
+        if (!half(Q.slice(0, iM + 1), dE)) return null;
+        out.pop();
+        if (!half(Q.slice(iM), dX)) return null;
+        if (Math.max(...out.map((q) => G.dist(q[0], q[1]))) > satinMax) return null;
+        return out;
+      };
       // Punkt p in Ring r einsetzen (an der nächsten Kante), liefert neuen Ring und Index
       const insertPt = (r, p) => {
         let bi = 0, bd = Infinity, bt = 0;
@@ -1246,6 +1286,34 @@
         r = insertPt(r, c.A); const pA = r.find((q) => q.sp); r = insertPt(r, c.B);
         const iA = r.indexOf(pA), iB = r.findIndex((q) => q.sp && q !== pA);
         if (iA < 0 || iB < 0) return null;
+        // Eckstück am Kettenende, dessen zweiter Schnitt (zum Nachbarstrich) in derselben Innenecke beginnt -> Gehrung
+        const cm = G.lerp(c.A, c.B, 0.5);
+        for (const D of bnd[gi] || []) {
+          if (G.dist(G.lerp(D.a, D.b, 0.5), cm) < 0.3) continue;
+          const pairsD = [[c.A, D.a], [c.A, D.b], [c.B, D.a], [c.B, D.b]].map(([p, q]) => [p, q, G.dist(p, q)]).sort((x, y) => x[2] - y[2]);
+          if (pairsD[0][2] > 0.3) {
+            // zweiter Schnitt getrennt (abgeschrägte Innenecke): Stiche drehen von Schnitt zu Schnitt statt Fächer
+            const uc = norm({ x: c.B.x - c.A.x, y: c.B.y - c.A.y }), ud = norm({ x: D.b.x - D.a.x, y: D.b.y - D.a.y });
+            if (Math.abs(uc.x * ud.x + uc.y * ud.y) < Math.cos((60 * Math.PI) / 180)) continue; // rechtwinklig (Serife über dem Stamm): nicht drehen
+            const lc = G.dist(c.A, c.B), ld = G.dist(D.a, D.b);
+            if (Math.max(lc, ld) > 1.4 * Math.min(lc, ld)) continue; // zweiter Schnitt längs am Strich entlang (N-Stamm), nicht quer
+            const pr = midRails(gi, { A: c.A, B: c.B }, { A: D.a, B: D.b }, true);
+            if (pr && pr.length >= 3 && Math.max(...pr.map((q) => G.dist(q[0], q[1]))) <= satinMax) return pr;
+            continue;
+          }
+          const pIsA = pairsD[0][0] === c.A, Dn = pairsD[0][1], Df = Dn === D.a ? D.b : D.a;
+          let r2 = ringOf(gi); if (!r2) break;
+          for (const q of [c.A, c.B, Dn, Df]) r2 = insertPt(r2, q);
+          const ix = (P) => { let bi = -1, bd = Infinity; r2.forEach((q, i) => { if (q.sp) { const d2 = G.dist(q, P); if (d2 < bd) { bd = d2; bi = i; } } }); return bi; };
+          const iCf = ix(pIsA ? c.B : c.A), iDf = ix(Df), iP = ix(pIsA ? c.A : c.B);
+          if (new Set([iCf, iDf, iP]).size < 3) break;
+          const Qm = pathAvoid(r2, iCf, iDf, iP);
+          if (!Qm) break;
+          const Pp = pIsA ? c.A : c.B, Pr = [Pp, Dn];
+          const mp = pIsA ? miterPairs(Pr, Qm, c, { A: Dn, B: Df }) : miterPairs(Qm, Pr, c, { A: Df, B: Dn });
+          if (mp) return mp;
+          break;
+        }
         // Q: von A weg (nicht über B) einmal herum bis B
         let Q = null;
         for (const dir of [1, -1]) { const pth = pathDir(r, iA, iB, dir); if (pth && pth.length >= 3 && (!Q || G.polyLength(pth) > G.polyLength(Q))) Q = pth; }
@@ -1261,7 +1329,14 @@
       };
       const cutPair = (c) => { const pr = [c.A, c.B]; pr.fixed = true; return pr; };
       // Mittelteil zwischen zwei Schnitten E und X: Schienen entlang der Seiten, Stiche drehen von Schnitt zu Schnitt
-      const midRails = (gi, E, X) => {
+      // gleichmäßig drehende Stiche: beide Schienen nach Bogenlänge anteilig koppeln (Eckstück mit kurzer Innenkante
+      // fächert sonst an der Innenecke auf)
+      const railPairsProp = (RA, RB) => {
+        const la = G.polyLength(RA), lb = G.polyLength(RB), n = Math.max(2, Math.ceil(Math.max(la, lb) / 0.08) + 1), out = [];
+        for (let i = 0; i < n; i++) out.push([G.pointAt(RA, (la * i) / (n - 1)), G.pointAt(RB, (lb * i) / (n - 1))]);
+        return out;
+      };
+      const midRails = (gi, E, X, prop) => {
         let r = ringOf(gi);
         if (r) { for (const q of [E.A, E.B, X.A, X.B]) r = insertPt(r, q); }
         const sp = r ? r.filter((q) => q.sp) : [];
@@ -1277,7 +1352,7 @@
         }
         if (RA) RB = pathAvoid(r, iEB, iXB, iEA);
         if (!RA || !RB) return null;
-        return railPairs(RA, RB);
+        return prop ? railPairsProp(RA, RB) : railPairs(RA, RB);
       };
       let pairs = [];
       if (ch.length === 1) {
@@ -1291,9 +1366,12 @@
           const cr = (c) => { const u = norm2(c.b.x - c.a.x, c.b.y - c.a.y); return Math.abs(u.x * ax.x + u.y * ax.y) < Math.cos((35 * Math.PI) / 180); };
           return Math.abs((m2.x - m1.x) * ax.x + (m2.y - m1.y) * ax.y) >= 0.6 * Lax && cr(c1) && cr(c2);
         })();
-        if (endsOpp && Lax >= 1.5 * Math.min(s.len, s.wid)) {
+        // gerader Strich mit schrägen Enden (Stamm eines O/D an abgeschrägter Ecke): Gehrung – Stiche bleiben
+        // quer zum Strich und enden an der Schräge, statt sich zur Schräge hin aufzufächern
+        const oblique = endsOpp && s.fill >= 0.86 && bnd[gi].some((c) => { const u = norm2(c.b.x - c.a.x, c.b.y - c.a.y); return Math.abs(u.x * ax.x + u.y * ax.y) > Math.sin((20 * Math.PI) / 180); });
+        if (endsOpp && !oblique && Lax >= 1.5 * Math.min(s.len, s.wid)) {
           const E = { A: bnd[gi][0].a, B: bnd[gi][0].b }, X = { A: bnd[gi][1].a, B: bnd[gi][1].b };
-          const pr = midRails(gi, E, X);
+          const pr = midRails(gi, E, X, s.fill < 0.86);
           if (pr && pr.length >= 3 && Math.max(...pr.map((q) => G.dist(q[0], q[1]))) <= satinMax) pairs = [cutPair(E)].concat(pr.slice(1, -1), [cutPair(X)]);
         }
         if (pairs.length) { /* fertig */ } else if (s.fill >= 0.8 || Math.min(s.len, s.wid) < 1.2 || small) {
@@ -1307,7 +1385,7 @@
             if (bp.ok) { pairs = bp.pairs; t0 = 1; t1 = -1e9; }
           }
           for (let t = Math.floor(t0) - 1; t <= Math.ceil(t1) + 1; t += Math.max(1, Math.round(0.1 / res))) {
-            const pr = scan({ x: s.cx + d.x * t, y: s.cy + d.y * t }, u, gi); if (pr) pairs.push(pr);
+            const pr = scan({ x: s.cx + d.x * t, y: s.cy + d.y * t }, u, gi, oblique); if (pr) pairs.push(pr);
           }
         } else {
           // erst einfache Säule entlang der Hauptachse versuchen (I mit runden Serifen, leicht gebogene Striche)
@@ -1370,7 +1448,7 @@
           }
           if (RA) RB = pathAvoid(r, iEB, iXB, iEA);
           if (!RA || !RB) { ok = false; if (opts.debug) (opts.fails = opts.fails || []).push('midR ' + gi); break; }
-          const pr = railPairs(RA, RB);
+          const pr = miterPairs(RA, RB, E, X) || (S[gi].fill < 0.86 ? railPairsProp(RA, RB) : railPairs(RA, RB));
           pairs = pairs.concat(pr.slice(1, -1));
           pairs.push(cutPair(X));
         }
