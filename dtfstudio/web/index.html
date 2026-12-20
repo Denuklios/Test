@@ -26,49 +26,46 @@
 
 <!-- ============ DRUCKEN ============ -->
 <main id="tab-print" class="tab active">
+  <div id="tbar">
+    <div class="g"><button id="tbAdd" title="Bilder, PDF, SVG hinzufügen"><b>🖼</b><span>Hinzufügen</span></button><button id="addTest" title="Testbild"><b>🧪</b><span>Testbild</span></button></div>
+    <div class="g"><button id="nestBtn" title="Motive automatisch anordnen"><b>▦</b><span>Anordnen</span></button><button id="knockBtn" title="Farbe/Hintergrund per Pipette entfernen"><b>✂</b><span>Knockout</span></button></div>
+    <div class="g"><button id="tbFlip" title="Spiegeln"><b>⇋</b><span>Spiegeln</span></button><button id="tbDup" title="Duplizieren"><b>⧉</b><span>Duplizieren</span></button><button id="tbDel" title="Entfernen"><b>🗑</b><span>Löschen</span></button></div>
+    <div class="g"><button id="zoomOut" title="kleiner"><b>−</b><span>Zoom</span></button><button id="zoomFit" title="einpassen"><b>⤢</b><span>Einpassen</span></button><button id="zoomIn" title="größer"><b>＋</b><span>Zoom</span></button></div>
+    <span class="spacer"></span>
+    <div class="g last"><button id="savePrn" title="Nur als Druckdatei (PRN) speichern"><b>💾</b><span>Als Datei</span></button><button id="printBtn" class="go primary" title="RIP rechnen und drucken"><b>⎙</b><span>RIP &amp; Drucken</span></button></div>
+  </div>
+  <div id="ctxbar">
+    <label>Folie <select id="presetSel"></select></label>
+    <label>Modus <select id="modeSel"></select></label>
+    <label>Bogen <select id="sheetType"><option value="roll" data-t="Rolle 33 cm">Rolle 33 cm</option><option value="a3" data-t="A3+ Bogen (329 × 483 mm)">A3+ Bogen (329 × 483 mm)</option><option value="a4" data-t="A4 Bogen (210 × 297 mm)">A4 Bogen (210 × 297 mm)</option></select></label>
+    <label>Abstand <input type="number" id="gap" min="0" max="30" step="0.5"> mm</label>
+    <span class="sep"></span>
+    <label>Anordnen <select id="nestMode"><option value="shape" data-t="nach Kontur (spart Folie)">nach Kontur (spart Folie)</option><option value="rect" data-t="nach Rechteck (schnell)">nach Rechteck (schnell)</option></select></label>
+    <label>Ansicht <select id="viewMode">
+        <option value="composite" data-t="Farbe + Weiß">Farbe + Weiß</option>
+        <option value="color" data-t="nur Farbe">nur Farbe</option>
+        <option value="white" data-t="nur Weiß">nur Weiß</option>
+        <option value="shirt" data-t="auf Textil">auf Textil</option>
+      </select></label>
+    <label>Textil <input type="color" id="shirtColor" value="#1f2a44" title="Textilfarbe"></label>
+  </div>
   <aside class="left">
-    <div class="steps"><span class="step on">1</span><span data-t="Motive hinzufügen">Motive hinzufügen</span></div>
+    <div class="acchd">Motive</div>
     <label class="drop" id="drop">
       <input type="file" id="fileIn" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,application/pdf,.pdf" multiple hidden>
       <span data-t="Bilder hierher ziehen oder klicken">Bilder hierher ziehen oder klicken</span>
       <small>PNG (mit Transparenz), JPG, WebP, SVG</small>
     </label>
-    <button id="addTest" class="small ghost" data-t="Testbild hinzufügen">Testbild hinzufügen</button>
     <ul id="items" class="items"></ul>
   </aside>
-
   <section class="center">
-    <div class="toolbar">
-      <div class="steps"><span class="step on">2</span><span data-t="Anordnen">Anordnen</span></div>
-      <button id="nestBtn" data-t="Automatisch anordnen">Automatisch anordnen</button>
-      <select id="nestMode"><option value="shape" data-t="nach Kontur (spart Folie)">nach Kontur (spart Folie)</option><option value="rect" data-t="nach Rechteck (schnell)">nach Rechteck (schnell)</option></select>
-      <span class="sep"></span>
-      <label data-t="Ansicht">Ansicht</label>
-      <select id="viewMode">
-        <option value="composite" data-t="Farbe + Weiß">Farbe + Weiß</option>
-        <option value="color" data-t="nur Farbe">nur Farbe</option>
-        <option value="white" data-t="nur Weiß">nur Weiß</option>
-        <option value="shirt" data-t="auf Textil">auf Textil</option>
-      </select>
-      <input type="color" id="shirtColor" value="#1f2a44" title="Textilfarbe">
-      <span class="sep"></span>
-      <button id="knockBtn" title="Farbe/Hintergrund per Pipette entfernen" data-t="Knockout (Pipette)">Knockout (Pipette)</button><span class="sep"></span><button id="zoomOut" class="icon" title="kleiner">−</button><button id="zoomFit" class="icon" title="einpassen">▢</button><button id="zoomIn" class="icon" title="größer">+</button>
-    </div>
     <div class="stage" id="stage"><canvas id="sheet"></canvas></div>
-    <div class="statusbar" id="sheetInfo"></div>
   </section>
-
   <aside class="right">
     <nav class="rtabs" id="rtabs">
-      <button data-rt="motiv" class="on">Motiv</button><button data-rt="folie">Folie</button><button data-rt="weiss">Weiß</button><button data-rt="farbe">Farbe</button><button data-rt="kurven">Kurven</button><button data-rt="extras">Extras</button>
+      <button data-rt="motiv" class="on">Motiv</button><button data-rt="weiss">Weiß</button><button data-rt="farbe">Farbe</button><button data-rt="kurven">Kurven</button><button data-rt="extras">Extras</button>
     </nav>
-    <div class="rt on" data-rt="motiv" id="itemPanel"><div id="itemProps" class="muted" data-t="Kein Motiv gewählt">Kein Motiv gewählt</div></div>
-    <div class="rt" data-rt="folie">
-<label class="row"><span data-t="Voreinstellung">Voreinstellung</span><select id="presetSel"></select></label>
-      <label class="row"><span data-t="Druckmodus">Druckmodus</span><select id="modeSel"></select></label>
-      <label class="row"><span data-t="Bogen">Bogen</span><select id="sheetType"><option value="roll" data-t="Rolle 33 cm">Rolle 33 cm</option><option value="a3" data-t="A3+ Bogen (329 × 483 mm)">A3+ Bogen (329 × 483 mm)</option><option value="a4" data-t="A4 Bogen (210 × 297 mm)">A4 Bogen (210 × 297 mm)</option></select></label>
-      <label class="row"><span data-t="Abstand Motive (mm)">Abstand Motive (mm)</span><input type="number" id="gap" min="0" max="30" step="0.5"></label>
-    </div>
+<div class="rt on" data-rt="motiv" id="itemPanel"><div id="itemProps" class="muted" data-t="Kein Motiv gewählt">Kein Motiv gewählt</div></div>
     <div class="rt" data-rt="weiss">
 <div class="seg" id="garment">
         <button data-g="dark" data-t="dunkles Textil">dunkles Textil</button>
@@ -111,11 +108,10 @@
     </div>
   </aside>
   <footer class="printbar">
+    <div id="sheetInfo" class="statusbar"></div>
+    <span class="grow"></span>
     <div id="costBox" class="cost"></div>
     <div id="progress" class="progress hidden"><div></div><span></span></div>
-    <span class="grow"></span>
-    <button id="savePrn" class="ghost" data-t="Nur als Druckdatei speichern">Nur als Druckdatei speichern</button>
-    <button id="printBtn" class="primary big" data-t="RIP & Drucken">RIP &amp; Drucken</button>
   </footer>
 </main>
 

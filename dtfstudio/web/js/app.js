@@ -677,6 +677,10 @@
     }).join('');
     $$('[data-slot]').forEach((sel) => sel.onchange = () => { S.slotUse[sel.dataset.slot] = sel.value; save(); renderSlots(); });
   }
+  function initToolbar() {   // Werkzeugleiste: Knöpfe reichen an die Motiv-Schaltflächen durch
+    $('#tbAdd').onclick = () => $('#fileIn').click();
+    for (const [id, target] of [['#tbFlip', '#pFlip'], ['#tbDup', '#pDup'], ['#tbDel', '#pDel']]) $(id).onclick = () => { const el = document.querySelector(target); if (el) el.click(); else banner(t('Zuerst ein Motiv wählen.')); };
+  }
   function initAccordion() {   // Reiter der rechten Seite
     const tabs = [...document.querySelectorAll('#rtabs button')], panes = [...document.querySelectorAll('.right .rt')];
     tabs.forEach((b) => b.onclick = () => { tabs.forEach((x) => x.classList.toggle('on', x === b)); panes.forEach((q) => q.classList.toggle('on', q.dataset.rt === b.dataset.rt)); if (b.dataset.rt === 'kurven') drawCurve(); });
@@ -797,7 +801,7 @@
   function applyLang() {
     I18N.set(S.lang); document.documentElement.lang = S.lang;
     $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
-    initAccordion(); bindInputs(); bindCurve(); bindUP(); renderSlots(); renderItems(); renderProps(); renderJobs(); renderMaint(); renderHelp(); render();
+    initToolbar(); initAccordion(); bindInputs(); bindCurve(); bindUP(); renderSlots(); renderItems(); renderProps(); renderJobs(); renderMaint(); renderHelp(); render();
   }
 
   /* ================= Start ================= */
