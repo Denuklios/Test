@@ -196,3 +196,11 @@ body{display:flex;flex-direction:column;height:100vh;overflow:hidden}
 #colorDlg .rt.on{display:block}
 #colorDlg .rt[data-rt=kurven].on{display:flex;gap:20px;align-items:flex-start}
 #colorDlg .dlgf{display:flex;justify-content:flex-end;padding:8px 12px;border-top:1px solid var(--line);background:var(--panel2)}
+
+/* verstellbare Bereiche */
+#tab-print{--leftw:38%;--dockh:290px;grid-template-columns:minmax(260px,var(--leftw)) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) var(--dockh) 28px}
+.left,.dock{position:relative}
+.grip{position:absolute;z-index:5;background:transparent}
+.grip:hover,.grip.drag{background:var(--acc);opacity:.6}
+.grip.gv{top:0;bottom:0;right:0;width:6px;cursor:col-resize}
+.grip.gh{left:0;right:0;top:-3px;height:6px;cursor:row-resize}

@@ -683,6 +683,21 @@
     $('#tbAdd').onclick = () => $('#fileIn').click();
     for (const [id, target] of [['#tbFlip', '#pFlip'], ['#tbDup', '#pDup'], ['#tbDel', '#pDel']]) $(id).onclick = () => { const el = document.querySelector(target); if (el) el.click(); else banner(t('Zuerst ein Motiv wählen.')); };
   }
+  function initGrips() {
+    const tp = $('#tab-print'), K = 'dtf.layout';
+    try { const v = JSON.parse(localStorage.getItem(K) || '{}'); if (v.w) tp.style.setProperty('--leftw', v.w + 'px'); if (v.h) tp.style.setProperty('--dockh', v.h + 'px'); } catch (e) {}
+    const save = () => localStorage.setItem(K, JSON.stringify({ w: parseInt(tp.style.getPropertyValue('--leftw')) || 0, h: parseInt(tp.style.getPropertyValue('--dockh')) || 0 }));
+    const drag = (el, move) => el.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('drag');
+      const mv = (ev) => { move(ev); render(); };
+      const up = () => { el.classList.remove('drag'); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); save(); };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up);
+    });
+    drag($('#gripV'), (ev) => { const r = tp.getBoundingClientRect(); tp.style.setProperty('--leftw', Math.max(260, Math.min(r.width - 380, ev.clientX - r.left)) + 'px'); });
+    drag($('#gripH'), (ev) => { const r = tp.getBoundingClientRect(); tp.style.setProperty('--dockh', Math.max(120, Math.min(r.height - 220, r.bottom - 28 - ev.clientY)) + 'px'); });
+    $('#gripV').ondblclick = () => { tp.style.removeProperty('--leftw'); save(); render(); };
+    $('#gripH').ondblclick = () => { tp.style.removeProperty('--dockh'); save(); render(); };
+  }
   function initColorDlg() {
     const dlg = $('#colorDlg'), tabs = [...document.querySelectorAll('#cdTabs button')], panes = [...document.querySelectorAll('#colorDlg .rt')];
     tabs.forEach((b) => b.onclick = () => { tabs.forEach((x) => x.classList.toggle('on', x === b)); panes.forEach((q) => q.classList.toggle('on', q.dataset.rt === b.dataset.rt)); if (b.dataset.rt === 'kurven') drawCurve(); });
@@ -811,7 +826,7 @@
   function applyLang() {
     I18N.set(S.lang); document.documentElement.lang = S.lang;
     $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
-    initToolbar(); initAccordion(); initColorDlg(); bindInputs(); bindCurve(); bindUP(); renderSlots(); renderItems(); renderProps(); renderJobs(); renderMaint(); renderHelp(); render();
+    initToolbar(); initAccordion(); initColorDlg(); initGrips(); bindInputs(); bindCurve(); bindUP(); renderSlots(); renderItems(); renderProps(); renderJobs(); renderMaint(); renderHelp(); render();
   }
 
   /* ================= Start ================= */
