@@ -130,3 +130,11 @@ body{display:flex;flex-direction:column;height:100vh;overflow:hidden}
 .printbar #savePrn{white-space:nowrap}
 .printbar button,.printbar button.big{width:auto!important;margin:0}
 .printbar button.big{min-width:260px}
+/* schlanke Druck-Leiste */
+.printbar{padding:5px 14px;gap:10px;min-height:0}
+.printbar .cost{display:flex;align-items:center;gap:12px;min-width:0;font-size:13px;margin:0;line-height:1.2}
+.printbar .cost br{display:none}
+.printbar .cost small{white-space:nowrap;font-size:11px}
+.printbar button,.printbar button.big{padding:6px 16px!important;font-size:13px!important;min-width:0!important;width:auto!important;height:32px;flex:none}
+.printbar button.big{padding:6px 22px!important;font-weight:600}
+.printbar .progress{width:140px}

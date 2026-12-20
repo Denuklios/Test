@@ -282,7 +282,7 @@
       ? t('{n} Motive · Folie {w} × {h} mm · bedruckt {a} cm² · wird gespiegelt gedruckt · Vorlauf {l} mm', { l: Math.round(d.lead), n: placements.length, w: Math.round(d.w), h: Math.round(d.h), a: Math.round(c.printed * 1e4) })
       : t('Noch keine Motive – Bilder links hinzufügen.');
     $('#costBox').innerHTML = placements.length
-      ? `${t('Geschätzte Kosten')}: <b>${eur(c.total)}</b><br><small class="muted">${t('Tinte')} ${eur(c.ink)} · ${t('Folie')} ${eur(c.film)} · ${t('Pulver')} ${eur(c.powder)}<br>${t('Folienlänge')} ${Math.round(c.lengthMm)} mm · ${t('Druckzeit')} ca. ${Math.max(1, Math.round(c.seconds / 60))} min</small>`
+      ? `${t('Geschätzte Kosten')}: <b>${eur(c.total)}</b><br><small class="muted">${t('Tinte')} ${eur(c.ink)} · ${t('Folie')} ${eur(c.film)} · ${t('Pulver')} ${eur(c.powder)} · ${t('Folienlänge')} ${Math.round(c.lengthMm)} mm · ${t('Druckzeit')} ca. ${Math.max(1, Math.round(c.seconds / 60))} min</small>`
       : '';
   }
 
