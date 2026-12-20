@@ -949,7 +949,7 @@
     const stitchDir = (s) => (s.wid > s.len ? s.d : s.nn);
     const ambiguous = (s) => s.fill < 0.75 || Math.max(s.len, s.wid) < 1.6 * Math.min(s.len, s.wid);
     // Schnitte als Kanten zwischen Teilen
-    const edges = [], bnd = groups.map(() => []);
+    const edges = [], bnd = groups.map(() => []), turnCuts = [];
     // erster Durchgang: wie viele Schnitte grenzen an jedes Teil (Endteil = nur einer)
     const nCut = groups.map(() => 0);
     for (const c of cuts) {
@@ -978,12 +978,36 @@
       // unklares Teil (Serife mit Schrägen) nur verketten, wenn die Stiche entlang des Schnitts nicht zu lang werden
       const extU = (s) => Math.abs(u.x * s.d.x + u.y * s.d.y) * s.len + Math.abs(u.x * s.nn.x + u.y * s.nn.y) * s.wid;
       const across = (gi) => { const s = S[gi]; if (!s) return false; if (ambiguous(s) && Math.max(s.len, s.wid) < 2 * Math.min(s.len, s.wid)) return nCut[gi] > 1 || extU(s) <= satinMax * 0.9; if (nCut[gi] <= 1 && extU(s) > satinMax * 0.9) return false; const sd = stitchDir(s); return Math.abs(sd.x * u.x + sd.y * u.y) > Math.cos((40 * Math.PI) / 180); };
-      if (!across(L1[0]) || !across(L2[0])) continue;
+      // Laufrichtung um die Ecke: der Strich läuft am Ende eines Teils in das nächste weiter (L-Fuß in die
+      // Serife, B-Dach in den Bauch, S in einem Zug). Der Schnitt muss am Ende des länglichen Teils liegen;
+      // ein kompaktes Teil (Serife) muss ganz auf dem Schnitt sitzen – T-Stöße (K-Stamm mitten unter der
+      // Serife) bleiben getrennt.
+      const endJoin = (gi) => {
+        const s = S[gi]; if (!s) return false;
+        let ax = s.d, lo = s.t0, hi = s.t1;
+        if (s.wid > s.len) { ax = s.nn; lo = s.s0; hi = s.s1; }
+        const Lmax = Math.max(s.len, s.wid), Lmin = Math.min(s.len, s.wid);
+        if (Lmax >= 1.6 * Lmin) {
+          const m = ((pa.x + pb.x) / 2 - s.cx) * ax.x + ((pa.y + pb.y) / 2 - s.cy) * ax.y, f = (m - lo) / Math.max(1, hi - lo);
+          const fa = ((pa.x - s.cx) * ax.x + (pa.y - s.cy) * ax.y - lo) / Math.max(1, hi - lo), fb = ((pb.x - s.cx) * ax.x + (pb.y - s.cy) * ax.y - lo) / Math.max(1, hi - lo);
+          // der Schnitt muss bis ans Ende reichen; steht der Balken über (Serife links vom L-/B-Stamm), ist es ein
+          // Stoß und kein Weiterlaufen
+          if (f < 0.35 && Math.min(fa, fb) <= 0.065) return true;
+          if (f > 0.65 && Math.max(fa, fb) >= 0.935) return true;
+        }
+        return L * res >= 0.6 * extU(s);
+      };
+      if (!across(L1[0]) || !across(L2[0])) {
+        // Säulen bleiben getrennt und werden nach dem Sticken an der Ecke zusammengesetzt (siehe joinTurns)
+        const wMax = Math.max(...[L1[0], L2[0]].map((g1) => (S[g1] ? Math.min(S[g1].len, S[g1].wid) : 0)));
+        if (L * res <= 1.3 * wMax && endJoin(L1[0]) && endJoin(L2[0])) turnCuts.push({ a: c.a, b: c.b, g1: L1[0], g2: L2[0] });
+        continue;
+      }
       // nicht über einen Knick verketten (K: Arm und Bein sind eigene Säulen, wie beim Digitalisieren von Hand)
       {
         const s1 = S[L1[0]], s2 = S[L2[0]];
         const el = (t) => Math.max(t.len, t.wid) >= 1.6 * Math.min(t.len, t.wid) && t.fill >= 0.5;
-        if (s1 && s2 && el(s1) && el(s2)) { const a = stitchDir(s1), b = stitchDir(s2); if (Math.abs(a.x * b.x + a.y * b.y) < Math.cos((55 * Math.PI) / 180)) continue; }
+        if (!opts.turnChain && s1 && s2 && el(s1) && el(s2)) { const a = stitchDir(s1), b = stitchDir(s2); if (Math.abs(a.x * b.x + a.y * b.y) < Math.cos((55 * Math.PI) / 180)) continue; }
       }
       edges.push({ a: c.a, b: c.b, g1: L1[0], g2: L2[0], mid: G.lerp(c.a, c.b, 0.5) });
     }
@@ -1456,16 +1480,180 @@
           const en = endRails(gs[gs.length - 1], C[C.length - 1]);
           if (en) pairs = pairs.concat(en.slice(1)); else { ok = false; if (opts.debug) (opts.fails = opts.fails || []).push('end ' + gs[gs.length - 1]); }
         }
-        if (!ok) { pairs = []; for (const gi of gs) { const s = S[gi]; let d = s.d, u = s.nn, t0 = s.t0, t1 = s.t1; if (s.wid > s.len) { d = s.nn; u = { x: -s.d.x, y: -s.d.y }; t0 = s.s0; t1 = s.s1; } const pp = []; for (let t = Math.floor(t0) - 1; t <= Math.ceil(t1) + 1; t += Math.max(1, Math.round(0.1 / res))) { const q = scan({ x: s.cx + d.x * t, y: s.cy + d.y * t }, u, gi); if (q) pp.push(q); } const th = thinPairs(pp); if (th.length >= 2) { const col = []; th.forEach((q) => { col.push({ ...q[0], c: false }, { ...q[1], c: false }); widths.push(G.dist(q[0], q[1])); }); columns.push(col); } } continue; }
+        if (!ok) { pairs = []; for (const gi of gs) { const s = S[gi]; let d = s.d, u = s.nn, t0 = s.t0, t1 = s.t1; if (s.wid > s.len) { d = s.nn; u = { x: -s.d.x, y: -s.d.y }; t0 = s.s0; t1 = s.s1; } const pp = []; for (let t = Math.floor(t0) - 1; t <= Math.ceil(t1) + 1; t += Math.max(1, Math.round(0.1 / res))) { const q = scan({ x: s.cx + d.x * t, y: s.cy + d.y * t }, u, gi); if (q) pp.push(q); } const th = thinPairs(pp); if (th.length >= 2) { const col = []; th.forEach((q) => { col.push({ ...q[0], c: false }, { ...q[1], c: false }); widths.push(G.dist(q[0], q[1])); }); col._g = [gi]; col._raw = pp.map((q) => [q[0], q[1]]); columns.push(col); } } continue; }
       }
+      const rawPairs = pairs.map((q) => [q[0], q[1]]);
       pairs = thinPairs(pairs);
       if (opts.debug) (opts.fails = opts.fails || []).push('chain ' + gs.join(',') + ' -> ' + pairs.length);
       if (pairs.length < 2) continue;
       const col = [];
       pairs.forEach((pr) => { col.push({ ...pr[0], c: false }, { ...pr[1], c: false }); widths.push(G.dist(pr[0], pr[1])); });
+      col._g = gs; col._raw = rawPairs;
       columns.push(col);
     }
     if (!columns.length) return null;
+    // Laufrichtung um die Ecke: zwei Säulen, die sich an einem Eck-Schnitt treffen, zu EINER Säule verbinden.
+    // a) beide enden am Schnitt (abgeschrägte Ecke) -> einfach aneinanderhängen
+    // b) der Schnitt liegt seitlich am Ende von Säule A (L-Fuß unter der Serife) -> Gehrung: A endet an der
+    //    Diagonale Innenecke–Außenecke, danach laufen die Stiche parallel zum Schnitt weiter in Säule B
+    function joinTurns() {
+      const P2 = (col) => { if (col._raw && col._raw.length >= 2) return col._raw.map((r) => [r[0], r[1]]); const o = []; for (let i = 0; i + 1 < col.length; i += 2) o.push([col[i], col[i + 1]]); return o; };
+      const unit = (v) => { const l = Math.hypot(v.x, v.y) || 1; return { x: v.x / l, y: v.y / l }; };
+      const onCut = (r, a, b) => Math.min(G.dist(r[0], a) + G.dist(r[1], b), G.dist(r[0], b) + G.dist(r[1], a));
+      const orient = (prs) => { for (let k = 1; k < prs.length; k++) { const p = prs[k - 1], q = prs[k]; if (G.dist(p[0], q[1]) + G.dist(p[1], q[0]) < G.dist(p[0], q[0]) + G.dist(p[1], q[1])) prs[k] = [q[1], q[0]]; } return prs; };
+      // Teil g neu abtasten: Stiche parallel zum Schnitt, vom Schnitt weg
+      const rescan = (g, a, b) => {
+        const s = S[g]; if (!s) return null;
+        const pa = toPx(a), pb = toPx(b), u = unit({ x: pb.x - pa.x, y: pb.y - pa.y });
+        let d = { x: -u.y, y: u.x };
+        const m = { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 };
+        if ((s.cx - m.x) * d.x + (s.cy - m.y) * d.y < 0) d = { x: -d.x, y: -d.y };
+        const out = []; let miss = 0;
+        for (let t = 0.5; t < (satinMax * 2) / res && miss < 3; t += Math.max(1, Math.round(0.1 / res))) {
+          const pr = scan({ x: m.x + d.x * t, y: m.y + d.y * t }, u, g, true);
+          if (pr) { out.push(pr); miss = 0; } else if (out.length) miss++;
+        }
+        return out.length >= 2 ? out : null;
+      };
+      // ganze Säule so drehen, dass ihr Stich k mit Ende 0 bei Punkt q liegt
+      const alignK = (P, k, q) => (G.dist(P[k][0], q) <= G.dist(P[k][1], q) ? P : P.map((r) => [r[1], r[0]]));
+      const toCol = (m, gs) => { const th = thinPairs(m.map((r) => [r[0], r[1]])); const c = th.flatMap((r) => [{ ...r[0], c: false }, { ...r[1], c: false }]); c._g = gs; c._raw = m; return c; };
+      const segD = (r, a, b) => Math.min(G.distToSeg(r[0], a, b).d, G.distToSeg(r[1], a, b).d, G.distToSeg(G.lerp(r[0], r[1], 0.5), a, b).d);
+      const angC = (r, cu) => { const u = unit({ x: r[1].x - r[0].x, y: r[1].y - r[0].y }); return Math.abs(u.x * cu.x + u.y * cu.y); };
+      const todo = turnCuts.slice();
+      for (let pass = 0; pass < 3; pass++) for (let ti = todo.length - 1; ti >= 0; ti--) {
+        const t = todo[ti];
+        const ia = columns.findIndex((c) => c && c._g && c._g.includes(t.g1)), ib = columns.findIndex((c) => c && c._g && c._g.includes(t.g2));
+        if (ia < 0 || ib < 0 || ia === ib) continue;
+        const cu = unit({ x: t.b.x - t.a.x, y: t.b.y - t.a.y }), cn = { x: -cu.y, y: cu.x };
+        const sideC = (q) => (q.x - t.a.x) * cn.x + (q.y - t.a.y) * cn.y;
+        // Säule mit dem Ende am Schnitt nach hinten (A) bzw. vorn (B) drehen
+        const prep = (i, atEnd) => {
+          const P = P2(columns[i]); if (P.length < 2) return null;
+          const d0 = segD(P[0], t.a, t.b), d1 = segD(P[P.length - 1], t.a, t.b);
+          if (Math.min(d0, d1) > 1.2) return null;
+          if ((d0 < d1) === atEnd) P.reverse();
+          return P;
+        };
+        const gsAB = [...new Set([...(columns[ia]._g || []), ...(columns[ib]._g || [])])];
+        let res = null, why = '';
+        // nur kleine, kompakte Endstücke (Serifen) dürfen neu abgetastet werden
+        const compact = (i) => { const g = columns[i]._g; if (!g || g.length !== 1 || !S[g[0]]) return false; const q = S[g[0]]; return bnd[g[0]].length <= 1 && Math.max(q.len, q.wid) < 2.5 * Math.min(q.len, q.wid); };
+        for (const mode of [1, 2, 3]) for (const [iA, iB] of [[ia, ib], [ib, ia]]) {
+          if (res) break;
+          const A = prep(iA, true); let B = prep(iB, false);
+          if (!A || !B) { why += 'fern '; continue; }
+          why += 'w' + angC(A[A.length - 1], cu).toFixed(2) + '/' + angC(B[0], cu).toFixed(2) + ' ';
+          const angA = angC(A[A.length - 1], cu);
+          const aPar = mode === 1 ? angA > 0.8 : mode === 3 ? angA >= 0.5 : false, aPerp = mode === 2 && angA < 0.5;
+          let bPar = angC(B[0], cu) > 0.8;
+          if (mode === 1 && !bPar) continue;
+          if (aPar) {
+            if (!bPar) {
+              // kleines Endstück (S-Endserife): quer zum Schnitt neu abtasten
+              const g = columns[iB]._g;
+              if (!compact(iB)) continue;
+              const rs = rescan(g[0], t.a, t.b);
+              if (!rs) continue;
+              B = rs;
+            }
+            // a) beide laufen am Schnitt quer an: an der Schnittlinie beschneiden und aneinanderhängen
+            // Seiten an Stichen kurz vor dem Schnitt bestimmen (ferne Enden langer Säulen können drüben liegen)
+            const refOf = (P, fromEnd) => { const ix = fromEnd ? [...P.keys()].reverse() : [...P.keys()]; for (const k of ix) if (segD(P[k], t.a, t.b) > Math.max(0.6, G.dist(t.a, t.b) * 0.5)) return P[k]; return fromEnd ? P[0] : P[P.length - 1]; };
+            const rA = refOf(A, true), rB = refOf(B, false);
+            const sA = Math.sign(sideC(G.lerp(rA[0], rA[1], 0.5))), sB = Math.sign(sideC(G.lerp(rB[0], rB[1], 0.5)));
+            if (!sA || sA === sB) { why += 'seite '; continue; }
+            const nearC = (r) => { const m = G.lerp(r[0], r[1], 0.5), tp = (m.x - t.a.x) * cu.x + (m.y - t.a.y) * cu.y, cl2 = G.dist(t.a, t.b); return tp > -0.3 * cl2 && tp < 1.3 * cl2 && Math.abs(sideC(m)) < 1.2 * cl2; };
+            const Ak = A.filter((r) => !nearC(r) || sideC(G.lerp(r[0], r[1], 0.5)) * sA > 0), Bk = B.filter((r) => !nearC(r) || sideC(G.lerp(r[0], r[1], 0.5)) * sB > 0);
+            if (Ak.length < 2 || Bk.length < 2) { why += 'kurz' + Ak.length + '/' + Bk.length + ' '; continue; }
+            const Aa = alignK(Ak, Ak.length - 1, G.dist(Ak[Ak.length - 1][0], t.a) + G.dist(Ak[Ak.length - 1][1], t.b) <= G.dist(Ak[Ak.length - 1][0], t.b) + G.dist(Ak[Ak.length - 1][1], t.a) ? Ak[Ak.length - 1][0] : Ak[Ak.length - 1][1]);
+            const Ae = Aa[Aa.length - 1], ta = G.dist(Ae[0], t.a) <= G.dist(Ae[0], t.b) ? t.a : t.b, tb = ta === t.a ? t.b : t.a;
+            const Ba = Bk.map((r) => r);
+            const Bb = G.dist(Ba[0][0], ta) + G.dist(Ba[0][1], tb) <= G.dist(Ba[0][1], ta) + G.dist(Ba[0][0], tb) ? Ba : Ba.map((r) => [r[1], r[0]]);
+            res = { iA, iB, mode, m: Aa.concat([[ta, tb]], Bb) };
+            break;
+          }
+          if (!aPerp) continue;
+          // b) Gehrung: A läuft mit Stichen quer zum Schnitt bis in die Ecke unter dem Schnitt
+          const lastA = A[A.length - 1];
+          // Bezugsstich kurz vor der Ecke (der letzte Stich ist an abgeschrägten Ecken kurz und schief)
+          let ref = A[0];
+          for (let k = A.length - 1; k >= 0; k--) if (segD(A[k], t.a, t.b) > Math.max(1.2, G.dist(t.a, t.b) * 0.8)) { ref = A[k]; break; }
+          const lineD = (q) => Math.abs(sideC(q));
+          const cIdx = lineD(ref[0]) < lineD(ref[1]) ? 0 : 1, oIdx = 1 - cIdx;
+          const C = G.dist(lastA[cIdx], t.a) < G.dist(lastA[cIdx], t.b) ? t.a : t.b, I = C === t.a ? t.b : t.a;
+          if (G.dist(lastA[cIdx], C) > 1.2) continue;
+          // Außenpunkt O der Gehrung: Winkelhalbierende von I zwischen Schnittrichtung und Stichrichtung von A,
+          // geschnitten mit der Außenkante von A (trifft bei abgeschrägter Ecke die Mitte der Schräge)
+          const d1 = unit({ x: C.x - I.x, y: C.y - I.y }), d2 = unit({ x: ref[oIdx].x - ref[cIdx].x, y: ref[oIdx].y - ref[cIdx].y });
+          const bis = unit({ x: d1.x + d2.x, y: d1.y + d2.y });
+          let kE = A.length - 1;
+          while (kE > 0 && segD(A[kE - 1], t.a, t.b) < Math.max(1.5, G.dist(t.a, t.b) * 1.2)) kE--;
+          const outer = A.slice(Math.max(0, kE - 1)).map((r) => r[oIdx]).concat([lastA[cIdx]]);
+          let O = lastA[oIdx], oSeg = outer.length - 2, best = Infinity;
+          for (let k = 0; k + 1 < outer.length; k++) {
+            const a2 = outer[k], b2 = outer[k + 1], ex = b2.x - a2.x, ey = b2.y - a2.y, den = bis.x * ey - bis.y * ex;
+            if (Math.abs(den) < 1e-9) continue;
+            const tt = ((a2.x - I.x) * ey - (a2.y - I.y) * ex) / den, uu = ((a2.x - I.x) * bis.y - (a2.y - I.y) * bis.x) / den;
+            if (tt > 0 && uu >= -0.01 && uu <= 1.01 && tt < best) { best = tt; O = { x: I.x + bis.x * tt, y: I.y + bis.y * tt }; oSeg = k; }
+          }
+          const triPath = [O].concat(outer.slice(oSeg + 1, -1), [C]);
+          if (!bPar) {
+            const g = columns[iB]._g;
+            if (!compact(iB)) continue;
+            const rs = rescan(g[0], t.a, t.b);
+            if (!rs) continue;
+            B = rs; bPar = true;
+          }
+          const side = (q) => (O.x - I.x) * (q.y - I.y) - (O.y - I.y) * (q.x - I.x);
+          // Körperseite der Diagonale am Bezugsstich (nicht am fernen Säulenanfang)
+          const bodyS = Math.sign(side(G.lerp(ref[0], ref[1], 0.5))) || 1;
+          const out = [];
+          // nur das Ende von A beschneiden: ab dem Referenzstich
+          const kRef = A.indexOf(ref);
+          for (let k = 0; k < kRef; k++) out.push(A[k]);
+          // Ende verdichten: ausgedünnte gerade Stücke haben nur wenige Stützstiche, beim Beschneiden fehlte sonst
+          // der Stich an der Innenecke und die Säule liefe schräg zusammen
+          const tail = A.slice(Math.max(0, kRef)), dense = [tail[0]];
+          for (let k = 1; k < tail.length; k++) {
+            const p0 = tail[k - 1], p1 = tail[k], L2 = Math.max(G.dist(p0[0], p1[0]), G.dist(p0[1], p1[1])), m2 = Math.ceil(L2 / 0.12);
+            for (let j = 1; j <= m2; j++) dense.push([G.lerp(p0[0], p1[0], j / m2), G.lerp(p0[1], p1[1], j / m2)]);
+          }
+          // nur im Eckbereich (jenseits der Innenecke in Schnittrichtung) beschneiden, die Diagonale nicht verlängern
+          const beyond = (q) => (q.x - I.x) * d1.x + (q.y - I.y) * d1.y > -0.05;
+          for (const r of dense) {
+            const s0 = beyond(r[0]) ? side(r[0]) * bodyS : Math.abs(side(r[0])) + 1e-6, s1 = beyond(r[1]) ? side(r[1]) * bodyS : Math.abs(side(r[1])) + 1e-6;
+            if (s0 >= 0 && s1 >= 0) { out.push(r); continue; }
+            if (s0 < 0 && s1 < 0) continue;
+            const X = G.lerp(r[0], r[1], s0 / (s0 - s1));
+            out.push(s0 < 0 ? [X, r[1]] : [r[0], X]);
+          }
+          if (out.length < 2) continue;
+          const hit = (p) => { const dx = I.x - C.x, dy = I.y - C.y, ex = O.x - I.x, ey = O.y - I.y, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) return null; const s2 = ((I.x - p.x) * ey - (I.y - p.y) * ex) / den; return { x: p.x + dx * s2, y: p.y + dy * s2 }; };
+          const tl = G.polyLength(triPath), n = Math.max(2, Math.ceil(tl / 0.1)), tri = [];
+          for (let k = 1; k <= n; k++) { const P = G.pointAt(triPath, (tl * k) / n), Q = hit(P); if (!Q) { tri.length = 0; break; } tri.push([P, Q]); }
+          if (!tri.length) continue;
+          // B: Stiche diesseits des Schnitts weglassen, dann anhängen
+          const sI = Math.sign(sideC(G.lerp(B[B.length - 1][0], B[B.length - 1][1], 0.5)));
+          const nearB = (r) => { const m = G.lerp(r[0], r[1], 0.5), tp = (m.x - t.a.x) * cu.x + (m.y - t.a.y) * cu.y, cl2 = G.dist(t.a, t.b); return tp > -0.3 * cl2 && tp < 1.3 * cl2 && Math.abs(sideC(m)) < 1.2 * cl2; };
+          const Bk = B.filter((r) => !nearB(r) || sideC(G.lerp(r[0], r[1], 0.5)) * sI > 0.02);
+          if (Bk.length < 2) continue;
+          // feste Seiten: Index 0 = Außenkante (über O und C), Index 1 = Innenkante (Diagonale, I)
+          const outO = out.map((r) => [r[oIdx], r[cIdx]]);
+          const Bo = G.dist(Bk[0][0], C) + G.dist(Bk[0][1], I) <= G.dist(Bk[0][1], C) + G.dist(Bk[0][0], I) ? Bk : Bk.map((r) => [r[1], r[0]]);
+          res = { iA, iB, mode, m: outO.concat(tri, Bo) };
+          break;
+        }
+        if (opts.debug) (opts.fails = opts.fails || []).push('JT ' + pass + ' ' + t.g1 + '/' + t.g2 + ' ' + (res ? 'ok' + res.mode + ' ' + why : 'nein ' + why));
+        if (!res) continue;
+        if (opts.maxJoins !== undefined && (opts._nj = (opts._nj || 0) + 1) > opts.maxJoins) continue;
+        todo.splice(ti, 1);
+        columns[res.iA] = toCol(res.m, gsAB);
+        columns[res.iB] = null;
+      }
+      for (let k = columns.length - 1; k >= 0; k--) if (!columns[k]) columns.splice(k, 1);
+    }
+    if (opts.turns !== false && turnCuts.length) joinTurns();
     // Striche wie geschrieben durchziehen: jedes Säulenende läuft über offene Stoßstellen weiter
     // bis in den Nachbarstrich (Arm bis in den Stamm, Bein bis an den Arm) und überlappt ihn leicht
     const covOf = (cols) => {
