@@ -54,3 +54,4 @@ Nicht enthalten: ICC-Profile-Import, Hintergrund-adaptive Profile (BGAP).
 - **Neon**: Schächte können „Neon-Pink/-Gelb/-Grün/-Orange“ bekommen (Tinte muss wirklich eingefüllt sein, ersetzt einen Weiß- oder Farb-Schacht). Dazu „Leuchtfarben-Boost“ (Sättigung, weniger Schwarz).
 - **PDF-Import** (pdf.js, lokal in `web/vendor`), jede Seite ein Motiv, Transparenz bleibt erhalten.
 - **Photoshop / Illustrator**: Skript unter Einstellungen → Hotfolder laden; exportiert das Dokument als PNG in den Hotfolder.
+- **Photoshop-Knockout (scharfe Kanten)**: `integration/DTFStudio-Knockout.jsx`, Download unter Einstellungen → Hotfolder. Bis 6 Farben per Hex/Vordergrundfarbe oder Farbaufnahme-Punkte, Toleranz, harte Kanten, Kante ±3 px gegen Halo, optional direkt an DTFStudio senden. Nicht in Photoshop getestet.
