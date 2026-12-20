@@ -40,7 +40,9 @@
       <span data-t="Bilder hierher ziehen oder klicken">Bilder hierher ziehen oder klicken</span>
       <small>PNG (mit Transparenz), JPG, WebP, SVG</small>
     </label>
+    <div class="jobhead"><span>Name</span><span>Status</span><span>Print-Modus</span><span>Anz.</span><span>Maße</span></div>
     <ul id="items" class="items"></ul>
+    <div class="resv"><div class="resvt"><b>Reserve</b><span>Durchsuchen</span></div><div class="resvb muted">Gedruckte Aufträge liegen im Reiter „Aufträge“.</div></div>
   </aside>
   <section class="center">
     <div id="pvbar">
@@ -57,13 +59,9 @@
     </div>
     <div class="stage" id="stage"><canvas id="sheet"></canvas></div>
   </section>
-  <aside class="options">
-    <div class="acchd">Vorschau- &amp; Seitenoptionen</div>
-    <div id="itemPanel"><div id="itemProps" class="muted" data-t="Kein Motiv gewählt">Kein Motiv gewählt</div></div>
-  </aside>
   <section class="dock">
     <nav class="rtabs" id="rtabs">
-      <button data-rt="queue" class="on">Queue</button><button data-rt="page">Page</button><button data-rt="weiss">Weiß</button><button data-rt="farbe">Farbe</button><button data-rt="kurven">Kurven</button>
+      <button data-rt="queue" class="on">Queue</button><button data-rt="page">Page</button><button data-rt="job">Job</button>
     </nav>
     <div class="rt on" data-rt="queue">
       <label class="row"><span>Folie</span><select id="presetSel"></select></label>
@@ -73,6 +71,7 @@
       <label class="row"><select id="upSel"></select><button class="small" id="upLoad">Laden</button><button class="small" id="upDel">Löschen</button></label>
       <label class="row"><input type="text" id="upName" placeholder="Name, z. B. Hot-Peel dunkel"><button class="small" id="upSave">Speichern</button></label>
     </div>
+    <div class="rt" data-rt="job"><div id="itemPanel"><div id="itemProps" class="muted" data-t="Kein Motiv gewählt">Kein Motiv gewählt</div></div></div>
     <div class="rt" data-rt="page">
       <label class="row"><span>Bogen</span><select id="sheetType"><option value="roll" data-t="Rolle 33 cm">Rolle 33 cm</option><option value="a3" data-t="A3+ Bogen (329 × 483 mm)">A3+ Bogen (329 × 483 mm)</option><option value="a4" data-t="A4 Bogen (210 × 297 mm)">A4 Bogen (210 × 297 mm)</option></select></label>
       <label class="row"><span>Abstand</span><input type="number" id="gap" min="0" max="30" step="0.5"> mm</label>
@@ -81,7 +80,13 @@
       <label class="row"><span>Barcode (Code 128)</span><input type="checkbox" id="barOn"></label>
       <label class="row"><span>Barcode-Text (leer = Datum/Uhrzeit)</span><input type="text" id="barText" maxlength="30"></label>
     </div>
-    <div class="rt" data-rt="weiss">
+    <div class="dockbtns"><button id="colorBtn" class="small">🎨 Farbanpassung …</button><button id="gotoQueue" class="small">📋 Aufträge</button></div>
+  </section>
+  <dialog id="colorDlg">
+    <div class="dlgh">Farbanpassung <button id="colorClose" title="schließen">✕</button></div>
+    <nav class="rtabs" id="cdTabs"><button data-rt="weiss" class="on">Weiß</button><button data-rt="farbe">Farbe</button><button data-rt="kurven">Kurven</button></nav>
+
+    <div class="rt on" data-rt="weiss">
 <div class="seg" id="garment">
         <button data-g="dark" data-t="dunkles Textil">dunkles Textil</button>
         <button data-g="light" data-t="helles Textil">helles Textil</button>
@@ -114,7 +119,8 @@
         
         
     </div>
-  </section>
+    <div class="dlgf"><button id="colorOk" class="small primary">OK</button></div>
+  </dialog>
   <footer class="printbar">
     <div id="sheetInfo" class="statusbar"></div>
     <span class="grow"></span>

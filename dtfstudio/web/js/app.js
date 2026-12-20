@@ -293,8 +293,9 @@
   }
   function renderItems() {
     const jc = $('#jobCount'); if (jc) jc.textContent = items.length;
+    const mode = ($('#modeSel').selectedOptions[0] || {}).textContent || '';
     $('#items').innerHTML = items.map((it) => `<li data-id="${it.id}" class="${it.id === selected ? 'sel' : ''}">
-      <img src="${it.thumb}" alt=""><div class="nm"><div>${escapeHtml(it.name)}</div><small>${it.wMm.toFixed(0)} × ${it.hMm.toFixed(0)} mm · ${it.qty}× </small>${dpiBadge(it)}</div></li>`).join('');
+      <span class="c1"><img src="${it.thumb}" alt=""><span class="nmt">${escapeHtml(it.name)}</span></span><span>Bereit</span><span class="mt">${escapeHtml(mode)}</span><span>${it.qty}</span><span>${it.wMm.toFixed(0)} × ${it.hMm.toFixed(0)} mm ${dpiBadge(it)}</span></li>`).join('');
     $$('#items li').forEach((li) => li.onclick = () => { selected = li.dataset.id; renderItems(); renderProps(); render(); });
   }
   const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -682,6 +683,14 @@
     $('#tbAdd').onclick = () => $('#fileIn').click();
     for (const [id, target] of [['#tbFlip', '#pFlip'], ['#tbDup', '#pDup'], ['#tbDel', '#pDel']]) $(id).onclick = () => { const el = document.querySelector(target); if (el) el.click(); else banner(t('Zuerst ein Motiv wählen.')); };
   }
+  function initColorDlg() {
+    const dlg = $('#colorDlg'), tabs = [...document.querySelectorAll('#cdTabs button')], panes = [...document.querySelectorAll('#colorDlg .rt')];
+    tabs.forEach((b) => b.onclick = () => { tabs.forEach((x) => x.classList.toggle('on', x === b)); panes.forEach((q) => q.classList.toggle('on', q.dataset.rt === b.dataset.rt)); if (b.dataset.rt === 'kurven') drawCurve(); });
+    const open = () => { dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', ''); if ($('#cdTabs button.on').dataset.rt === 'kurven') drawCurve(); };
+    const close = () => dlg.close ? dlg.close() : dlg.removeAttribute('open');
+    $('#colorBtn').onclick = open; $('#colorClose').onclick = close; $('#colorOk').onclick = close;
+    $('#gotoQueue').onclick = () => document.querySelector('[data-tab=queue]').click();
+  }
   function initAccordion() {   // Reiter der rechten Seite
     const tabs = [...document.querySelectorAll('#rtabs button')], panes = [...document.querySelectorAll('.dock .rt')];
     tabs.forEach((b) => b.onclick = () => { tabs.forEach((x) => x.classList.toggle('on', x === b)); panes.forEach((q) => q.classList.toggle('on', q.dataset.rt === b.dataset.rt)); if (b.dataset.rt === 'kurven') drawCurve(); });
@@ -802,7 +811,7 @@
   function applyLang() {
     I18N.set(S.lang); document.documentElement.lang = S.lang;
     $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
-    initToolbar(); initAccordion(); bindInputs(); bindCurve(); bindUP(); renderSlots(); renderItems(); renderProps(); renderJobs(); renderMaint(); renderHelp(); render();
+    initToolbar(); initAccordion(); initColorDlg(); bindInputs(); bindCurve(); bindUP(); renderSlots(); renderItems(); renderProps(); renderJobs(); renderMaint(); renderHelp(); render();
   }
 
   /* ================= Start ================= */
