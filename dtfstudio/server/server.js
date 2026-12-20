@@ -185,6 +185,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/script') {
       const HOTP = path.join(DATA, 'hotfolder'); fs.mkdirSync(HOTP, { recursive: true });
       const ai = url.searchParams.get('app') === 'ai', hp = HOTP.replace(/\\/g, '/');
+      if (url.searchParams.get('app') === 'atn') { res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="DTFStudio-Knockout.atn"' }); return fs.createReadStream(path.join(ROOT, 'integration', 'DTFStudio-Knockout.atn')).pipe(res); }
       if (url.searchParams.get('app') === 'psknock') { res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Content-Disposition': 'attachment; filename="DTFStudio-Knockout.jsx"' }); return res.end(fs.readFileSync(path.join(ROOT, 'integration', 'DTFStudio-Knockout.jsx'), 'utf8').replace('__HOT__', hp)); }
       const src = ai
         ? `#target illustrator\nvar HOT = "${hp}";\nvar d = app.activeDocument, f = new File(HOT + "/" + d.name.replace(/\\.[^.]+$/, "") + ".png");\nvar o = new ExportOptionsPNG24(); o.transparency = true; o.artBoardClipping = true; o.antiAliasing = true; o.horizontalScale = 416.67; o.verticalScale = 416.67;\nd.exportFile(f, ExportType.PNG24, o);\nalert("An DTFStudio gesendet: " + f.name);\n`
