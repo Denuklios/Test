@@ -12,7 +12,7 @@
     garment: 'dark',
     white: { amount: 100, chokeMm: 0.15, highlight: 0, underBlack: 100, alphaMode: 'halftone', drop: 'mixed', layerSplit: true },
     color: { saturation: 100, brightness: 0, contrast: 100, colorLimit: 100, tac: 240, gcr: 0.6, mirror: true },
-    slotUse: {},
+    slotUse: {}, calib: { C: 100, M: 100, Y: 100, K: 100, W: 100 }, hotAuto: false, timeFactor: 1,
     prices: { inkC: 35, inkW: 45, film: 2.0, powder: 20, powderG: 25, inkFactor: 1 },
     jobs: [], maintLog: [], lastWhiteShake: 0, lastPrint: 0,
   };
@@ -149,7 +149,7 @@
     if (wMm > maxW) { hMm *= maxW / wMm; wMm = maxW; }
     const it = {
       id: crypto.randomUUID(), name: name.replace(/\.[^.]+$/, ''), canvas, srcW: canvas.width, srcH: canvas.height,
-      dpiFile, wMm, hMm, qty: 1, flip: false, knock: { on: false, color: '#ffffff', tol: 12, contiguous: true }, vector: !!vector,
+      dpiFile, wMm, hMm, qty: 1, flip: false, knock: { on: false, color: '#ffffff', tol: 12, contiguous: true }, rules: [], vector: !!vector,
       info: { hasAlpha: transparent / n > 0.01, semi: semi / n, coverage: (opaque + semi * 0.5) / n },
       thumb: canvas.toDataURL('image/png', 0.6),
     };
@@ -177,7 +177,7 @@
   /* Vorschau-Daten (verkleinert, Knockout angewendet) */
   const pvCache = new Map();
   function previewData(it, maxSide) {
-    const key = maxSide + '|' + JSON.stringify(it.knock);
+    const key = maxSide + '|' + JSON.stringify(it.knock) + JSON.stringify(it.rules || []);
     const c = pvCache.get(it.id);
     if (c && c.key === key) return c;
     const sc = Math.min(1, maxSide / Math.max(it.srcW, it.srcH));
@@ -186,6 +186,7 @@
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(it.canvas, 0, 0, w, h);
     const id = g.getImageData(0, 0, w, h);
     if (it.knock.on) applyKnock(it, id.data, w, h);
+    DTF.white.applyRules(id.data, null, w, h, it.rules, 'color');
     g.putImageData(id, 0, 0);
     const res = { key, w, h, data: id.data, canvas: cv };
     pvCache.set(it.id, res);
@@ -200,6 +201,7 @@
     const key = pv.key + JSON.stringify(S.white) + it.wMm.toFixed(1);
     const c = whiteCache.get(it.id); if (c && c.key === key) return c.canvas;
     const wm = DTF.white.makeWhite(pv.data, pv.w, pv.h, { amount: 100, chokeMm: S.white.chokeMm, highlight: S.white.highlight, alphaMode: S.white.alphaMode, dpi: pv.w / (it.wMm / 25.4) });
+    DTF.white.applyRules(pv.data, wm.white, pv.w, pv.h, it.rules, 'white');
     const cv = document.createElement('canvas'); cv.width = pv.w; cv.height = pv.h;
     const g = cv.getContext('2d'); const id = g.createImageData(pv.w, pv.h);
     const ub = S.white.underBlack / 100, amt = Math.min(1.5, S.white.amount / 100);
@@ -258,7 +260,10 @@
     const colorMl = printed * 22 * (S.color.colorLimit / 100) * P.inkFactor, whiteMl = printed * 30 * (S.white.amount / 100) * P.inkFactor;
     const ink = colorMl / 1000 * P.inkC + whiteMl / 1000 * P.inkW;
     const film = filmM2 * P.film, powder = printed * P.powderG / 1000 * P.powder;
-    return { lengthMm: d.h + d.lead, printed, colorMl, whiteMl, ink, film, powder, total: ink + film + powder };
+    const m = PROFILE.modes.find((x) => x.id === S.mode) || PROFILE.modes[0], Pn = (m.hres / m.headXdpi) * (m.vpasses || 1);
+    const F = Math.max(1, Math.floor((S.white.layerSplit ? 90 : 180) / Pn)), passes = (d.h + d.lead) / 25.4 * m.vres / F;
+    const seconds = passes * ((d.w / 25.4) / (m.hres * m.vres >= 2073600 ? 6 : 12) + 0.4) * (+S.timeFactor || 1);
+    return { seconds, lengthMm: d.h + d.lead, printed, colorMl, whiteMl, ink, film, powder, total: ink + film + powder };
   }
   const eur = (v) => v.toLocaleString(S.lang === 'en' ? 'en-GB' : S.lang === 'da' ? 'da-DK' : 'de-DE', { style: 'currency', currency: 'EUR' });
   function renderInfo() {
@@ -267,7 +272,7 @@
       ? t('{n} Motive · Folie {w} × {h} mm · bedruckt {a} cm² · wird gespiegelt gedruckt · Vorlauf {l} mm', { l: Math.round(d.lead), n: placements.length, w: Math.round(d.w), h: Math.round(d.h), a: Math.round(c.printed * 1e4) })
       : t('Noch keine Motive – Bilder links hinzufügen.');
     $('#costBox').innerHTML = placements.length
-      ? `${t('Geschätzte Kosten')}: <b>${eur(c.total)}</b><br><small class="muted">${t('Tinte')} ${eur(c.ink)} · ${t('Folie')} ${eur(c.film)} · ${t('Pulver')} ${eur(c.powder)}<br>${t('Folienlänge')} ${Math.round(c.lengthMm)} mm</small>`
+      ? `${t('Geschätzte Kosten')}: <b>${eur(c.total)}</b><br><small class="muted">${t('Tinte')} ${eur(c.ink)} · ${t('Folie')} ${eur(c.film)} · ${t('Pulver')} ${eur(c.powder)}<br>${t('Folienlänge')} ${Math.round(c.lengthMm)} mm · ${t('Druckzeit')} ca. ${Math.max(1, Math.round(c.seconds / 60))} min</small>`
       : '';
   }
 
@@ -299,17 +304,38 @@
       <label class="row"><span>${t('Farbe')}</span><input type="color" id="kCol" value="${it.knock.color}"><button id="kPick" class="small">${t('Pipette')}</button></label>
       <label class="row"><span>${t('Toleranz')}</span><input type="range" id="kTol" min="1" max="80" value="${it.knock.tol}"></label>
       <label class="row"><span>${t('Nur vom Rand aus')}</span><input type="checkbox" id="kCont" ${it.knock.contiguous ? 'checked' : ''}></label>
+    </details>
+    <div class="row"><span>${t('Raster')}</span><span><input type="number" id="gC" value="1" min="1" max="50" style="width:50px"> × <input type="number" id="gR" value="1" min="1" max="50" style="width:50px"> <button id="gGo" class="small">${t('Legen')}</button></span></div>
+    <details ${it.rules?.length ? 'open' : ''}><summary>${t('Farbregeln')}</summary>
+      ${(it.rules || []).map((r, i) => `<div class="row" data-ri="${i}"><input type="color" data-rc value="${r.color}"><select data-ra><option value="noWhite" ${r.action === 'noWhite' ? 'selected' : ''}>${t('ohne Weiß')}</option><option value="white" ${r.action === 'white' ? 'selected' : ''}>${t('als Weiß drucken')}</option><option value="skip" ${r.action === 'skip' ? 'selected' : ''}>${t('nicht drucken')}</option></select><input type="number" data-rt min="1" max="80" value="${r.tol}" style="width:50px"><button data-rd class="small ghost">×</button></div>`).join('')}
+      <button id="ruleAdd" class="small">${t('+ Regel (Pipette)')}</button>
     </details>`;
     const ratio = it.hMm / it.wMm;
     $('#pW').onchange = (e) => { it.wMm = Math.max(5, +e.target.value); it.hMm = it.wMm * ratio; changed(it); };
     $('#pH').onchange = (e) => { it.hMm = Math.max(5, +e.target.value); it.wMm = it.hMm / ratio; changed(it); };
     $('#pQ').onchange = (e) => { it.qty = Math.max(1, Math.min(500, Math.round(+e.target.value))); changed(it); };
     $('#pFlip').onclick = () => { it.flip = !it.flip; render(); };
-    $('#pDup').onclick = () => { const c = Object.assign({}, it, { id: crypto.randomUUID(), knock: { ...it.knock }, info: { ...it.info }, name: it.name + ' (2)' }); items.push(c); selected = c.id; changed(c); };
+    $('#pDup').onclick = () => { const c = Object.assign({}, it, { id: crypto.randomUUID(), knock: { ...it.knock }, rules: (it.rules || []).map((r) => ({ ...r })), info: { ...it.info }, name: it.name + ' (2)' }); items.push(c); selected = c.id; changed(c); };
     $('#pDel').onclick = () => { const i = items.indexOf(it); items.splice(i, 1); selected = items[0]?.id || null; changed(); };
     const k = () => { it.knock = { on: $('#kOn').checked, color: $('#kCol').value, tol: +$('#kTol').value, contiguous: $('#kCont').checked }; pvCache.delete(it.id); whiteCache.delete(it.id); shapeMaskCache.delete(it.id); render(); };
     ['#kOn', '#kCol', '#kTol', '#kCont'].forEach((s) => $(s).onchange = k);
-    $('#kPick').onclick = () => { picking = true; cv.style.cursor = 'crosshair'; banner(t('Klicke im Bogen auf die Farbe, die entfernt werden soll.')); };
+    const redo = () => { pvCache.delete(it.id); whiteCache.delete(it.id); shapeMaskCache.delete(it.id); render(); };
+    $$('[data-ri]').forEach((row) => { const r = it.rules[+row.dataset.ri];
+      row.querySelector('[data-rc]').onchange = (e) => { r.color = e.target.value; redo(); };
+      row.querySelector('[data-ra]').onchange = (e) => { r.action = e.target.value; redo(); };
+      row.querySelector('[data-rt]').onchange = (e) => { r.tol = +e.target.value; redo(); };
+      row.querySelector('[data-rd]').onclick = () => { it.rules.splice(+row.dataset.ri, 1); renderProps(); redo(); }; });
+    $('#ruleAdd').onclick = () => { picking = 'rule'; cv.style.cursor = 'crosshair'; banner(t('Klicke im Bogen auf die Farbe, für die eine Regel gelten soll.')); };
+    $('#gGo').onclick = () => {
+      const c = Math.max(1, +$('#gC').value), r = Math.max(1, +$('#gR').value), gap = +S.gap;
+      if (c * (it.wMm + gap) - gap > sheetDims().w) { banner(t('Das Raster ist breiter als die Folie.'), 'err'); return; }
+      it.qty = c * r; syncPlacements();
+      const mine = placements.filter((p) => p.itemId === it.id), others = placements.filter((p) => p.itemId !== it.id);
+      const y0 = others.length ? Math.max(...others.map((p) => p.yMm + boxOf(p).h)) + gap : 0;
+      mine.forEach((p, i) => { p.rot = 0; p.xMm = (i % c) * (it.wMm + gap); p.yMm = y0 + Math.floor(i / c) * (it.hMm + gap); });
+      renderItems(); render();
+    };
+    $('#kPick').onclick = () => { picking = 'knock'; cv.style.cursor = 'crosshair'; banner(t('Klicke im Bogen auf die Farbe, die entfernt werden soll.')); };
   }
   let picking = false;
   function changed(it) { if (it) { shapeMaskCache.delete(it.id); whiteCache.delete(it.id); } autoNest(); renderItems(); renderProps(); }
@@ -324,13 +350,14 @@
     const r = cv.getBoundingClientRect(), mx = (e.clientX - r.left) / scale, my = (e.clientY - r.top) / scale;
     const p = hit(mx, my);
     if (picking && p) {
-      picking = false; cv.style.cursor = ''; banner('');
+      const pm = picking; picking = false; cv.style.cursor = ''; banner('');
       const it = itemById(p.itemId), b = boxOf(p);
       let u = (mx - p.xMm) / b.w, v = (my - p.yMm) / b.h;
       if (p.rot === 90) [u, v] = [v, 1 - u]; else if (p.rot === 180) [u, v] = [1 - u, 1 - v]; else if (p.rot === 270) [u, v] = [1 - v, u];
       if (it.flip) u = 1 - u;
       const px = it.canvas.getContext('2d').getImageData(Math.min(it.srcW - 1, Math.floor(u * it.srcW)), Math.min(it.srcH - 1, Math.floor(v * it.srcH)), 1, 1).data;
-      it.knock.color = '#' + [px[0], px[1], px[2]].map((x) => x.toString(16).padStart(2, '0')).join(''); it.knock.on = true;
+      const hex = '#' + [px[0], px[1], px[2]].map((x) => x.toString(16).padStart(2, '0')).join('');
+      if (pm === 'rule') (it.rules ||= []).push({ color: hex, tol: 12, action: 'noWhite' }); else { it.knock.color = hex; it.knock.on = true; }
       pvCache.delete(it.id); whiteCache.delete(it.id); shapeMaskCache.delete(it.id); renderProps(); render(); return;
     }
     if (!p) { selected = null; renderItems(); renderProps(); render(); return; }
@@ -369,7 +396,7 @@
         const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(it.canvas, 0, 0, w, h);
         const id = g.getImageData(0, 0, w, h);
         if (it.knock.on) applyKnock(it, id.data, w, h);
-        srcCache.set(it.id, { rgba: id.data, srcW: w, srcH: h, srcWmm: it.wMm, key: it.id });
+        srcCache.set(it.id, { rules: (it.rules || []).map((r) => ({ ...r })), rgba: id.data, srcW: w, srcH: h, srcWmm: it.wMm, key: it.id });
       }
       const b = boxOf(p), src = srcCache.get(it.id);
       jobItems.push(Object.assign({ xMm: p.xMm, yMm: p.yMm, wMm: b.w, hMm: b.h, rot: p.rot, flip: it.flip }, src));
@@ -380,9 +407,9 @@
       topMm: +S.topMm, media: { path: S.paperPath },
       white: { amount: 100, chokeMm: +S.white.chokeMm, highlight: +S.white.highlight, alphaMode: S.white.alphaMode, minAlpha: 8 },
       settings: {
-        mirror: S.color.mirror, layerSplit: S.white.layerSplit, whiteAmount: +S.white.amount, whiteDensity: 0.6,
+        mirror: S.color.mirror, whiteCalib: S.calib.W / 100, layerSplit: S.white.layerSplit, whiteAmount: +S.white.amount, whiteDensity: 0.6,
         underBlack: S.white.underBlack / 100, whiteDrop: S.white.drop, colorDrop: 'mixed',
-        color: { saturation: S.color.saturation / 100, brightness: S.color.brightness / 100, contrast: S.color.contrast / 100, colorLimit: S.color.colorLimit / 100, tac: S.color.tac / 100, gcr: +S.color.gcr },
+        color: { saturation: S.color.saturation / 100, brightness: S.color.brightness / 100, contrast: S.color.contrast / 100, colorLimit: S.color.colorLimit / 100, tac: S.color.tac / 100, gcr: +S.color.gcr, curves: { c: [0, S.calib.C / 100], m: [0, S.calib.M / 100], y: [0, S.calib.Y / 100], k: [0, S.calib.K / 100] } },
       },
     };
   }
@@ -500,6 +527,15 @@
     document.querySelector('[data-tab=print]').click();
     banner(t('Passertest hinzugefügt (Weiß schrumpfen auf 0 gestellt). Drucken und mit der Lupe prüfen: Weiß muss genau unter den Farblinien liegen. Danach Weiß schrumpfen wieder auf 0,15 mm stellen.'));
   };
+  $('#rampTest').onclick = () => {
+    const c = document.createElement('canvas'); c.width = 1500; c.height = 800; const g = c.getContext('2d');
+    const rows = [['C', (v) => `rgb(${Math.round(255 * (1 - v))},255,255)`], ['M', (v) => `rgb(255,${Math.round(255 * (1 - v))},255)`], ['Y', (v) => `rgb(255,255,${Math.round(255 * (1 - v))})`], ['K', (v) => `rgb(${Math.round(255 * (1 - v))},${Math.round(255 * (1 - v))},${Math.round(255 * (1 - v))})`], ['W', (v) => `rgba(255,255,255,${v})`]];
+    g.font = 'bold 34px system-ui';
+    rows.forEach(([n, f], r) => { for (let i = 0; i < 10; i++) { g.fillStyle = f((i + 1) / 10); g.fillRect(70 + i * 140, 10 + r * 155, 130, 100); g.fillStyle = '#000'; g.fillText(i + 1, 110 + i * 140, 145 + r * 155); } g.fillStyle = '#000'; g.fillText(n, 15, 70 + r * 155); });
+    addCanvas(c, 'Tintenrampe', 300);
+    document.querySelector('[data-tab=print]').click();
+    banner(t('Tintenrampe hinzugefügt. Drucken, pressen und je Kanal die Stufe notieren, ab der die Farbe nicht mehr satter wird. Dann unter Wartung → Kalibrierung eintragen.'));
+  };
   $('#whiteShaken').onclick = () => { S.lastWhiteShake = Date.now(); logMaint(t('Weiß geschüttelt / umgewälzt')); banner(''); };
 
   /* ================= Einstellungen ================= */
@@ -532,6 +568,9 @@
     bind('#cGcr', () => String(S.color.gcr), (v) => S.color.gcr = +v);
     bind('#mirror', () => S.color.mirror, (v) => S.color.mirror = v);
     bind('#gap', () => S.gap, (v) => { S.gap = v; autoNest(); });
+    for (const k of ['C', 'M', 'Y', 'K', 'W']) bind('#cal' + k, () => S.calib[k], (v) => S.calib[k] = Math.max(10, Math.min(100, v)));
+    bind('#hotAuto', () => S.hotAuto, (v) => S.hotAuto = v);
+    bind('#timeFactor', () => S.timeFactor, (v) => S.timeFactor = v);
     bind('#netIp', () => S.netIp, (v) => S.netIp = v);
     bind('#paperPath', () => S.paperPath, (v) => S.paperPath = v);
     bind('#topMm', () => S.topMm, (v) => S.topMm = v);
@@ -581,6 +620,27 @@
     } catch (e) { $('#updInfo').textContent = t('Update-Prüfung fehlgeschlagen: {m}', { m: e.message }); if (manual) banner($('#updInfo').textContent, 'err'); }
   }
 
+  /* ================= Hotfolder ================= */
+  let hotBusy = false;
+  async function pollHot() {
+    if (hotBusy || busy) return; hotBusy = true;
+    try {
+      const h = await (await fetch('/api/hotfolder')).json();
+      $('#hotInfo').textContent = t('Bilder in diesen Ordner legen, sie erscheinen automatisch: ') + h.path;
+      if (!h.files.length) return;
+      const t0 = Date.now();
+      for (const name of h.files) {
+        const blob = await (await fetch('/api/hotfolder/file?name=' + encodeURIComponent(name))).blob();
+        try { await addFile(new File([blob], name, { type: blob.type === 'application/octet-stream' ? '' : blob.type })); } catch (e) { banner(t('„{n}“ konnte nicht geladen werden: {m}', { n: name, m: e.message }), 'err'); }
+        await fetch('/api/hotfolder/done?name=' + encodeURIComponent(name), { method: 'POST' });
+      }
+      if (S.hotAuto && placements.length && target()) {
+        await doPrint(false);
+        if ((S.jobs[0]?.at || 0) >= t0) { items.length = 0; placements = []; selected = null; renderItems(); renderProps(); render(); }
+      }
+    } catch { /* Server weg */ } finally { hotBusy = false; }
+  }
+
   /* ================= Hilfe ================= */
   function renderHelp() { $('#tab-help').innerHTML = I18N.help(S.lang); }
 
@@ -622,6 +682,7 @@
     applyLang();
     loadPrinters();
     checkUpdate(false);
+    pollHot(); setInterval(pollHot, 5000);
     // Erinnerungen
     if (!S.lastWhiteShake || Date.now() - S.lastWhiteShake > 24 * 36e5) banner(t('Erinnerung: Weiße Tinte heute schon geschüttelt bzw. umgewälzt?'), 'warn', { label: t('Erledigt'), onClick: () => { S.lastWhiteShake = Date.now(); save(); renderMaint(); banner(''); } });
     else if (S.lastPrint && Date.now() - S.lastPrint > 3 * 24 * 36e5) banner(t('Der letzte Druck ist mehrere Tage her – zuerst einen Düsentest drucken.'));

@@ -109,6 +109,13 @@
         else if (dd < r1) white[i] = Math.round(white[i] * (Math.sqrt(dd) - r)); // weicher Übergang 1 px
       }
     }
+    // Spread (negativer Choke): Weiß um chokeMm größer als das Motiv
+    const spreadPx = -(opt.chokeMm || 0) / 25.4 * (opt.dpi || 300);
+    if (spreadPx > 0.05) {
+      const inv = new Uint8Array(n); for (let i = 0; i < n; i++) inv[i] = mask[i] ? 0 : 1;
+      const d2 = distanceToEmpty(inv, w, h), r2 = spreadPx * spreadPx;
+      for (let i = 0; i < n; i++) if (!white[i] && d2[i] <= r2) white[i] = 255;
+    }
     // Menge und Highlight (mehr Weiß unter hellen Farben, weniger unter dunklen)
     const amount = (opt.amount ?? 100) / 100, hl = (opt.highlight || 0) / 100;
     for (let i = 0; i < n; i++) {
@@ -134,7 +141,25 @@
     return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
   }
 
-  const api = { PRESETS, makeWhite, knockout, trimBox, distanceToEmpty, colorDist };
+  /* Farbregeln: Pixel einer Farbe (±Toleranz) → 'noWhite' (kein Weiß darunter), 'white' (als Weiß drucken), 'skip' (nicht drucken).
+     mode: 'color' ändert nur rgba, 'white' nur die Weißmaske, 'both' beides. */
+  function applyRules(rgba, white, w, h, rules, mode) {
+    if (!rules || !rules.length) return;
+    const rs = rules.map((r) => { const v = parseInt(String(r.color).slice(1), 16); return { r: v >> 16, g: (v >> 8) & 255, b: v & 255, tol: r.tol ?? 12, a: r.action }; });
+    const m = mode || 'both';
+    for (let i = 0, n = w * h; i < n; i++) {
+      const p = i * 4; if (rgba[p + 3] === 0) continue;
+      for (const q of rs) {
+        if (colorDist(rgba[p], rgba[p + 1], rgba[p + 2], q.r, q.g, q.b) > q.tol) continue;
+        if (q.a === 'skip') { if (white && m !== 'color') white[i] = 0; if (m !== 'white') rgba[p + 3] = 0; }
+        else if (q.a === 'noWhite') { if (white && m !== 'color') white[i] = 0; }
+        else if (q.a === 'white' && m !== 'white') { rgba[p] = rgba[p + 1] = rgba[p + 2] = 255; }
+        break;
+      }
+    }
+  }
+
+  const api = { PRESETS, makeWhite, applyRules, knockout, trimBox, distanceToEmpty, colorDist };
   root.DTF = root.DTF || {}; root.DTF.white = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -34,7 +34,7 @@
     const useIdx = { C: 0, M: 1, Y: 2, K: 3 };
     let curRow = -1, curOut = null;
     // Tintenbegrenzung je Druckmodus (feinere Modi setzen mehr Tropfen pro Fläche)
-    const cLim = mode.inkLimit ?? 1, wLim = mode.whiteLimit ?? 1;
+    const cLim = mode.inkLimit ?? 1, wLim = (mode.whiteLimit ?? 1) * (s.whiteCalib ?? 1);
 
     // Vorberechnung je Motiv
     const items = job.items.map((it) => {

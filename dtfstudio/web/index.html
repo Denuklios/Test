@@ -78,7 +78,7 @@
         <button data-g="black" data-t="schwarz (Weiß unter Schwarz weg)">schwarz</button>
       </div>
       <label class="row"><span data-t="Weißmenge">Weißmenge</span><input type="range" id="wAmount" min="0" max="150" step="5"><output id="wAmountO"></output></label>
-      <label class="row"><span data-t="Weiß schrumpfen (mm)">Weiß schrumpfen (mm)</span><input type="number" id="wChoke" min="0" max="2" step="0.05"></label>
+      <label class="row"><span title="Minuswert = Weiß größer (Spread)" data-t="Weiß schrumpfen (mm)">Weiß schrumpfen (mm)</span><input type="number" id="wChoke" min="-2" max="2" step="0.05"></label>
       <details><summary data-t="Mehr Weiß-Optionen">Mehr Weiß-Optionen</summary>
         <label class="row"><span data-t="Highlight-Weiß (%)">Highlight-Weiß (%)</span><input type="number" id="wHighlight" min="0" max="100" step="5"></label>
         <label class="row"><span data-t="Weiß unter Schwarz (%)">Weiß unter Schwarz (%)</span><input type="number" id="wUnderBlack" min="0" max="100" step="10"></label>
@@ -124,6 +124,8 @@
     <div class="card"><h3 data-t="Düsentest">Düsentest</h3><p class="muted" data-t="Druckt das Düsentest-Muster des Druckers. Für Weiß schwarzes Papier oder Folie auf dunklem Untergrund verwenden.">Druckt das Düsentest-Muster des Druckers. Für Weiß schwarzes Papier oder Folie auf dunklem Untergrund verwenden.</p><button data-maint="nozzleCheck" data-t="Düsentest drucken">Düsentest drucken</button></div>
     <div class="card"><h3 data-t="Kopfreinigung">Kopfreinigung</h3><p class="muted" data-t="Reinigt alle Düsen. Verbraucht Tinte – nur bei Lücken im Düsentest.">Reinigt alle Düsen. Verbraucht Tinte – nur bei Lücken im Düsentest.</p><button data-maint="cleanHead" data-t="Reinigung starten">Reinigung starten</button></div>
     <div class="card"><h3 data-t="Kanaltest auf Folie">Kanaltest auf Folie</h3><p class="muted" data-t="Druckt jeden Kanal als eigenen Streifen über die eigene Kanalbelegung – zeigt sofort, ob Weiß und Farben richtig zugeordnet sind.">Druckt jeden Kanal als eigenen Streifen über die eigene Kanalbelegung – zeigt sofort, ob Weiß und Farben richtig zugeordnet sind.</p><button id="channelTest" data-t="Kanaltest drucken">Kanaltest drucken</button> <button id="regTest" class="ghost" data-t="Passertest">Passertest</button></div>
+    <div class="card"><h3 data-t="Kalibrierung">Kalibrierung</h3><p class="muted" data-t="Tintenrampe drucken, dann je Kanal die Stufe (1–10) eintragen, ab der die Farbe voll aussieht (Stufe 10 = 100 %). Mehr Tinte als nötig macht Transfers steif.">Tintenrampe drucken, dann je Kanal die Stufe (1–10) eintragen, ab der die Farbe voll aussieht (Stufe 10 = 100 %). Mehr Tinte als nötig macht Transfers steif.</p><button id="rampTest" data-t="Tintenrampe drucken">Tintenrampe drucken</button>
+<div class="propgrid" style="margin-top:8px"><label>Cyan %<input type="number" id="calC" min="10" max="100" step="10"></label><label>Magenta %<input type="number" id="calM" min="10" max="100" step="10"></label><label>Gelb %<input type="number" id="calY" min="10" max="100" step="10"></label><label>Schwarz %<input type="number" id="calK" min="10" max="100" step="10"></label><label>Weiß %<input type="number" id="calW" min="10" max="100" step="10"></label></div></div>
     <div class="card"><h3 data-t="Weiße Tinte">Weiße Tinte</h3><p class="muted" id="whiteInfo"></p><button id="whiteShaken" class="ghost" data-t="Weiß geschüttelt / umgewälzt">Weiß geschüttelt / umgewälzt</button></div>
   </div>
   <h3 data-t="Wartungsprotokoll">Wartungsprotokoll</h3>
@@ -154,6 +156,12 @@
       <label class="row"><span data-t="Pulver €/kg">Pulver €/kg</span><input type="number" id="pPowder" step="1"></label>
       <label class="row"><span data-t="Pulver g/m² (bedruckt)">Pulver g/m² (bedruckt)</span><input type="number" id="pPowderG" step="1"></label>
       <label class="row"><span data-t="Tinten-Faktor (Kalibrierung)">Tinten-Faktor (Kalibrierung)</span><input type="number" id="pInkFactor" step="0.1"></label>
+    </div>
+    <div class="card">
+      <h3 data-t="Hotfolder">Hotfolder</h3>
+      <p class="muted" id="hotInfo"></p>
+      <label class="row"><span data-t="Automatisch drucken">Automatisch drucken</span><input type="checkbox" id="hotAuto"></label>
+      <label class="row"><span data-t="Zeitfaktor (Kalibrierung)">Zeitfaktor (Kalibrierung)</span><input type="number" id="timeFactor" min="0.3" max="5" step="0.1"></label>
     </div>
     <div class="card">
       <h3 data-t="Programm">Programm</h3>

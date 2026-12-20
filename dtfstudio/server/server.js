@@ -157,6 +157,14 @@ const server = http.createServer(async (req, res) => {
       fs.rmSync(f, { force: true }); return send(res, 200, { ok: true });
     }
 
+    // Hotfolder: Bilder in data/hotfolder werden von der Oberfläche übernommen
+    if (p.startsWith('/api/hotfolder')) {
+      const HOT = path.join(DATA, 'hotfolder'); fs.mkdirSync(path.join(HOT, 'erledigt'), { recursive: true });
+      const nm = path.basename(url.searchParams.get('name') || '');
+      if (p === '/api/hotfolder') return send(res, 200, { path: HOT, files: fs.readdirSync(HOT).filter((f) => /\.(png|jpe?g|webp|svg|gif|bmp)$/i.test(f)) });
+      if (p === '/api/hotfolder/file') { const f = path.join(HOT, nm); if (!nm || !fs.existsSync(f)) return send(res, 404, { error: 'fehlt' }); res.writeHead(200, { 'Content-Type': 'application/octet-stream' }); return fs.createReadStream(f).pipe(res); }
+      if (p === '/api/hotfolder/done' && req.method === 'POST') { const f = path.join(HOT, nm); if (nm && fs.existsSync(f)) fs.renameSync(f, path.join(HOT, 'erledigt', Date.now() + '-' + nm)); return send(res, 200, { ok: true }); }
+    }
     // Statische Dateien: web/ und engine/
     let rel = p === '/' ? '/web/index.html' : p;
     if (!rel.startsWith('/web/') && !rel.startsWith('/engine/')) rel = '/web' + rel;

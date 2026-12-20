@@ -17,6 +17,7 @@ self.onmessage = (e) => {
         if (!it.white) {
           const wm = DTF.white.makeWhite(it.rgba, it.srcW, it.srcH, Object.assign({}, job.white, { dpi: it.srcW / (it.srcWmm / 25.4) }));
           it.white = wm.white;
+          DTF.white.applyRules(it.rgba, it.white, it.srcW, it.srcH, it.rules, 'both');
         }
         wcache.set(it.key, it.white);
       }

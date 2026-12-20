@@ -16,12 +16,18 @@ Daten (Einstellungen, Auftragsarchiv) liegen in `data/` und werden bei Updates n
 - Kosten vorab (Schätzung) und nach dem RIP (gezählte Tropfen), Auftragsarchiv mit Nachdruck und CSV
 - Wartung: Düsentest, Reinigung, Kanaltest, Weiß-Erinnerung, Protokoll
 - Druckerwahl Windows (RAW über winspool, PowerShell), Netzwerk (TCP 9100), Linux/Mac (`lp -o raw`)
+- Farbregeln je Motiv (Farbe → ohne Weiß / als Weiß drucken / nicht drucken), Weiß vergrößern (Spread: negativer Wert bei „Weiß schrumpfen“)
+- Kalibrierung: Tintenrampe drucken, Grenze je Kanal (C, M, Y, K, Weiß) eintragen; Druckzeit-Schätzung mit Zeitfaktor
+- Hotfolder (`data/hotfolder`) mit Auto-Druck, Raster-Wiederholung (Spalten × Reihen)
 - Kanalbelegung frei (Standard XP-15000: Rot + Grau = Weiß); weitere Drucker = neues Profil in `engine/profiles.js`
 - Automatische Updates bei jedem Start von `www.wunsch-fabrik.dk/kalender/dtfstudio/`
 - Oberfläche Deutsch / Englisch / Dänisch
 
 ## Tests
 `node tests/escp2.test.js && node tests/rip.test.js` – prüft u. a., dass jeder Tropfen in jedem Modus genau einmal an der richtigen Stelle landet.
+
+## Noch nicht enthalten (gegenüber Profi-RIPs)
+ICC-Profile/Messgerät-Anbindung, Spotfarb-Bibliothek, Schnittmarken/Barcode, Druck direkt aus Photoshop/Illustrator, Mehrfach-Drucker.
 
 ## Noch am echten Drucker zu prüfen
 Düsenreihen-Versatz, Einzugs-Code (PP) und Tropfenvolumen stammen aus öffentlichen Gutenprint-Daten bzw. Schätzungen.
