@@ -435,8 +435,23 @@
     if (!segs) return [];
     // Abstand: von Einstich zu Einstich auf derselben Seite
     const cs = p.spacing / 2;
-    const cr = crossings(segs, cs);
+    let cr = crossings(segs, cs);
     if (cr.length < 2) return [];
+    // Spitzen und gekappte Enden: sehr kurze Stiche nicht in voller Dichte stechen, sonst stapeln sie sich
+    // zu einem Knoten (Einstiche näher als 0,3 mm auf beiden Seiten werden übersprungen)
+    if (cr.length > 4) {
+      const keep = [cr[0]];
+      for (let k = 1; k < cr.length - 1; k++) {
+        const c = cr[k], lk = keep[keep.length - 1];
+        const L = G.dist(c.a, c.b), da = G.dist(c.a, lk.a), db = G.dist(c.b, lk.b);
+        if (L < 0.5 && da < 0.3 && db < 0.3) continue;
+        // kurzer Stich mit gestauchter Seite (Spitze läuft schräg zu): dort nur jeden zweiten Einstich
+        if (L < 1.2 && Math.min(da, db) < 0.12 && Math.max(da, db) < 0.3) continue;
+        keep.push(c);
+      }
+      keep.push(cr[cr.length - 1]);
+      cr = keep;
+    }
     // Schräge (°): alle Stiche der Säule kippen, an den Enden weich auslaufend
     const tilt = Math.max(-60, Math.min(60, Number(p.tilt) || 0));
     if (tilt) {
