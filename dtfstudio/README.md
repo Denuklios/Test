@@ -56,3 +56,6 @@ Nicht enthalten: ICC-Profile-Import, Hintergrund-adaptive Profile (BGAP).
 - **Photoshop / Illustrator**: Skript unter Einstellungen → Hotfolder laden; exportiert das Dokument als PNG in den Hotfolder.
 - **Photoshop-Knockout (scharfe Kanten)**: `integration/DTFStudio-Knockout.jsx`, Download unter Einstellungen → Hotfolder. Bis 6 Farben per Hex/Vordergrundfarbe oder Farbaufnahme-Punkte, Toleranz, harte Kanten, Kante ±3 px gegen Halo, optional direkt an DTFStudio senden. Nicht in Photoshop getestet.
 - **Photoshop-Aktionssatz (.atn)**: `integration/DTFStudio-Knockout.atn` (Download wie oben). Doppelklick oder Fenster → Aktionen → Menü → Aktionen laden. Enthält „0 Hintergrund in Ebene wandeln“, „1 Knockout – Farbe mit Pipette wählen (scharf)“ (Farbbereich-Dialog) und feste Aktionen für Weiß, Schwarz, Grün, Magenta, Blau, Rot, Gelb, Cyan. Harte Kanten über Alpha-Kanal + Schwellenwert 128, danach 1 px erweitern gegen Halo. Erzeugt von `tools/make-atn.py` (Prüfung: `tools/check-atn.py`). In Photoshop nicht getestet.
+
+## Start als Programm
+`DTFStudio.vbs` doppelklicken (oder `Verknuepfung-auf-Desktop-anlegen.bat` einmal ausführen): DTFStudio öffnet sich als eigenes Fenster ohne Adresszeile, ohne Konsole. Fenster schließen beendet alles. `start-dtfstudio.bat` geht weiterhin (Browser).
