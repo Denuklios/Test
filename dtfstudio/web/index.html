@@ -52,7 +52,7 @@
       </select>
       <input type="color" id="shirtColor" value="#1f2a44" title="Textilfarbe">
       <span class="sep"></span>
-      <button id="zoomOut" class="icon" title="kleiner">−</button><button id="zoomFit" class="icon" title="einpassen">▢</button><button id="zoomIn" class="icon" title="größer">+</button>
+      <button id="knockBtn" title="Farbe/Hintergrund per Pipette entfernen" data-t="Knockout (Pipette)">Knockout (Pipette)</button><span class="sep"></span><button id="zoomOut" class="icon" title="kleiner">−</button><button id="zoomFit" class="icon" title="einpassen">▢</button><button id="zoomIn" class="icon" title="größer">+</button>
     </div>
     <div class="stage" id="stage"><canvas id="sheet"></canvas></div>
     <div class="statusbar" id="sheetInfo"></div>
@@ -127,6 +127,22 @@
     <div class="card"><h3 data-t="Kalibrierung">Kalibrierung</h3><p class="muted" data-t="Tintenrampe drucken, dann je Kanal die Stufe (1–10) eintragen, ab der die Farbe voll aussieht (Stufe 10 = 100 %). Mehr Tinte als nötig macht Transfers steif.">Tintenrampe drucken, dann je Kanal die Stufe (1–10) eintragen, ab der die Farbe voll aussieht (Stufe 10 = 100 %). Mehr Tinte als nötig macht Transfers steif.</p><button id="rampTest" data-t="Tintenrampe drucken">Tintenrampe drucken</button>
 <div class="propgrid" style="margin-top:8px"><label>Cyan %<input type="number" id="calC" min="10" max="100" step="10"></label><label>Magenta %<input type="number" id="calM" min="10" max="100" step="10"></label><label>Gelb %<input type="number" id="calY" min="10" max="100" step="10"></label><label>Schwarz %<input type="number" id="calK" min="10" max="100" step="10"></label><label>Weiß %<input type="number" id="calW" min="10" max="100" step="10"></label></div></div>
     <div class="card"><h3 data-t="Weiße Tinte">Weiße Tinte</h3><p class="muted" id="whiteInfo"></p><button id="whiteShaken" class="ghost" data-t="Weiß geschüttelt / umgewälzt">Weiß geschüttelt / umgewälzt</button></div>
+  </div>
+  <div class="cards">
+    <div class="card wide"><h3 data-t="Füllstand (geschätzt)">Füllstand (geschätzt)</h3>
+      <p class="muted" data-t="Die Software zählt gedruckte Tropfen und Reinigungen mit. Echte Füllstände liest sie über USB nicht aus – nach Nachfüllen oder Patronenwechsel „Neu gefüllt“ drücken.">Die Software zählt gedruckte Tropfen und Reinigungen mit. Echte Füllstände liest sie über USB nicht aus – nach Nachfüllen oder Patronenwechsel „Neu gefüllt“ drücken.</p>
+      <div id="inkBars"></div>
+      <div class="propgrid" style="margin-top:10px;max-width:560px"><label>Füllmenge je Kanal (ml)<input type="number" id="inkCap" min="1" step="1"></label><label>Wastetank-Füllmenge (ml)<input type="number" id="wasteCap" min="10" step="10"></label><label>Reinigung verbraucht (ml)<input type="number" id="cleanMl" min="0" step="0.5"></label></div></div>
+    <div class="card wide"><h3 data-t="Erinnerungen">Erinnerungen</h3>
+      <p class="muted" data-t="Die Chip- und Wastetank-Zähler im Drucker selbst kann DTFStudio nicht zurücksetzen (dafür braucht es das Epson-Service-Programm bzw. eine chiplose Firmware). Es erinnert dich und führt einen eigenen Zähler.">Die Chip- und Wastetank-Zähler im Drucker selbst kann DTFStudio nicht zurücksetzen (dafür braucht es das Epson-Service-Programm bzw. eine chiplose Firmware). Es erinnert dich und führt einen eigenen Zähler.</p>
+      <div id="remList"></div></div>
+    <div class="card"><h3 data-t="Automatik (solange DTFStudio läuft)">Automatik (solange DTFStudio läuft)</h3>
+      <p class="muted" data-t="Der Helfer sendet die Wartungsbefehle selbst, auch bei geschlossenem Browser. Folie oder Papier muss eingelegt sein.">Der Helfer sendet die Wartungsbefehle selbst, auch bei geschlossenem Browser. Folie oder Papier muss eingelegt sein.</p>
+      <label class="row"><span>Düsentest automatisch</span><input type="checkbox" id="amNozzleOn"></label>
+      <label class="row"><span>alle (Stunden)</span><input type="number" id="amNozzleH" min="1" max="720"></label>
+      <label class="row"><span>Kopfreinigung automatisch</span><input type="checkbox" id="amCleanOn"></label>
+      <label class="row"><span>alle (Stunden)</span><input type="number" id="amCleanH" min="1" max="2160"></label>
+      <p class="muted" data-t="Reinigung verbraucht Tinte und füllt den Wastetank – nur einschalten, wenn nötig.">Reinigung verbraucht Tinte und füllt den Wastetank – nur einschalten, wenn nötig.</p></div>
   </div>
   <h3 data-t="Wartungsprotokoll">Wartungsprotokoll</h3>
   <ul id="maintLog" class="log"></ul>

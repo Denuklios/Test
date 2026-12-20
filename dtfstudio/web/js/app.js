@@ -13,6 +13,14 @@
     white: { amount: 100, chokeMm: 0.15, highlight: 0, underBlack: 100, alphaMode: 'halftone', drop: 'mixed', layerSplit: true },
     color: { saturation: 100, brightness: 0, contrast: 100, colorLimit: 100, tac: 240, gcr: 0.6, mirror: true },
     slotUse: {}, calib: { C: 100, M: 100, Y: 100, K: 100, W: 100 }, hotAuto: false, timeFactor: 1,
+    inkCap: 20, inkUsed: {}, waste: 0, wasteCap: 500, cleanMl: 3, autoSeen: 0,
+    autoMaint: { nozzleOn: false, nozzleH: 72, cleanOn: false, cleanH: 168 },
+    reminders: [
+      { id: 'cart', label: 'Patronen / Chip zurücksetzen', everyDays: 30, last: 0, on: true },
+      { id: 'waste', label: 'Wastetank zurücksetzen', everyDays: 30, last: 0, on: true },
+      { id: 'nozzle', label: 'Düsentest drucken', everyDays: 3, last: 0, on: true },
+      { id: 'white', label: 'Weiße Tinte schütteln / umwälzen', everyDays: 1, last: 0, on: false },
+    ],
     prices: { inkC: 35, inkW: 45, film: 2.0, powder: 20, powderG: 25, inkFactor: 1 },
     jobs: [], maintLog: [], lastWhiteShake: 0, lastPrint: 0,
   };
@@ -299,7 +307,7 @@
       <label>${t('Auflösung')}<span style="padding-top:6px">${dpiBadge(it)}</span></label>
     </div>
     <div class="row"><button id="pFlip" class="small">${t('Spiegeln')}</button><button id="pDup" class="small">${t('Duplizieren')}</button><button id="pDel" class="small">${t('Entfernen')}</button></div>
-    <details ${it.knock.on ? 'open' : ''}><summary>${t('Hintergrund / Farbe entfernen')}</summary>
+    <details open><summary>${t('Knockout – Hintergrund / Farbe entfernen')}</summary>
       <label class="row"><span>${t('Aktiv')}</span><input type="checkbox" id="kOn" ${it.knock.on ? 'checked' : ''}></label>
       <label class="row"><span>${t('Farbe')}</span><input type="color" id="kCol" value="${it.knock.color}"><button id="kPick" class="small">${t('Pipette')}</button></label>
       <label class="row"><span>${t('Toleranz')}</span><input type="range" id="kTol" min="1" max="80" value="${it.knock.tol}"></label>
@@ -461,7 +469,8 @@
         setProgress(0.95, t('Sende an Drucker …'));
         const r = await sendToPrinter(blob, name, true);
         S.jobs.unshift({ at: Date.now(), name, lengthMm: Math.round(est.lengthMm), mode: S.mode, colorMl, whiteMl, cost, file: r.saved || '' });
-        S.jobs = S.jobs.slice(0, 500); S.lastPrint = Date.now(); save(); renderJobs();
+        for (const i of result.ink) S.inkUsed[i.slot] = (S.inkUsed[i.slot] || 0) + i.ml * P.inkFactor * 1.15;
+        S.jobs = S.jobs.slice(0, 500); S.lastPrint = Date.now(); renderMaint(); save(); renderJobs();
       }
       setProgress(1, t('Fertig in {s} s · Tinte {c} ml Farbe / {w} ml Weiß · {e}', { s: ((performance.now() - t0) / 1000).toFixed(1), c: colorMl.toFixed(2), w: whiteMl.toFixed(2), e: eur(cost) }));
     } catch (e) {
@@ -493,16 +502,54 @@
   };
 
   /* ================= Wartung ================= */
+  const lvl = (slot) => Math.max(0, 1 - (S.inkUsed[slot] || 0) / S.inkCap);
+  function afterMaint(kind) {
+    if (kind === 'cleanHead') { S.waste = (S.waste || 0) + S.cleanMl; for (const s of PROFILE.slots) S.inkUsed[s.slot] = (S.inkUsed[s.slot] || 0) + S.cleanMl / PROFILE.slots.length; }
+    if (kind === 'nozzleCheck') { S.waste = (S.waste || 0) + 0.3; const r = S.reminders.find((x) => x.id === 'nozzle'); if (r) r.last = Date.now(); }
+  }
+  function renderInk() {
+    const names = { K: 'Schwarz', C: 'Cyan', M: 'Magenta', Y: 'Gelb', W: 'Weiß', off: 'aus' };
+    const col = { K: '#222', C: '#00b7eb', M: '#e5007d', Y: '#ffe100', W: '#e5e7eb', off: '#666' };
+    const wp = Math.min(100, Math.round((S.waste || 0) / S.wasteCap * 100));
+    $('#inkBars').innerHTML = PROFILE.slots.map((s) => {
+      const use = S.slotUse[s.slot] || s.use, l = lvl(s.slot), pct = Math.round(l * 100);
+      return `<div class="inkbar"><span>${t(s.label)}-${t('Schacht')} · ${t(names[use] || use)}</span><div class="bar"><i style="width:${pct}%;background:${l < 0.2 ? '#ef4444' : col[use] === '#222' ? '#8b93a7' : col[use]}"></i></div><b>${pct} %</b><button class="small" data-fill="${s.slot}">${t('Neu gefüllt')}</button></div>`;
+    }).join('') + `<div class="inkbar"><span>${t('Wastetank')}</span><div class="bar"><i style="width:${wp}%;background:${wp > 80 ? '#ef4444' : '#f59e0b'}"></i></div><b>${wp} %</b><button class="small" data-wastereset>${t('Zurückgesetzt')}</button></div>`;
+    $$('[data-fill]').forEach((b) => b.onclick = () => { S.inkUsed[b.dataset.fill] = 0; logMaint(t('Neu gefüllt') + ': ' + b.dataset.fill); });
+    $$('[data-wastereset]').forEach((b) => b.onclick = () => { S.waste = 0; const r = S.reminders.find((x) => x.id === 'waste'); if (r) r.last = Date.now(); logMaint(t('Wastetank zurückgesetzt')); });
+  }
+  function renderReminders() {
+    const now = Date.now();
+    $('#remList').innerHTML = S.reminders.map((r, i) => {
+      const left = Math.ceil((r.last + r.everyDays * 864e5 - now) / 864e5), due = r.on && left <= 0;
+      return `<div class="rem ${due ? 'due' : ''}"><label><input type="checkbox" data-ron="${i}" ${r.on ? 'checked' : ''}> ${t(r.label)}</label><span>${t('alle')} <input type="number" min="1" max="365" value="${r.everyDays}" data-rev="${i}" style="width:60px"> ${t('Tage')}</span><span class="${due ? '' : 'muted'}">${due ? t('fällig!') : t('in {n} Tagen', { n: left })}</span><button class="small" data-rdone="${i}">${t('Erledigt')}</button></div>`;
+    }).join('');
+    $$('[data-ron]').forEach((e) => e.onchange = () => { S.reminders[+e.dataset.ron].on = e.checked; save(); renderReminders(); });
+    $$('[data-rev]').forEach((e) => e.onchange = () => { S.reminders[+e.dataset.rev].everyDays = Math.max(1, +e.value); save(); renderReminders(); });
+    $$('[data-rdone]').forEach((b) => b.onclick = () => {
+      const r = S.reminders[+b.dataset.rdone]; r.last = Date.now();
+      if (r.id === 'waste') S.waste = 0; if (r.id === 'white') S.lastWhiteShake = r.last;
+      logMaint(t(r.label)); banner('');
+    });
+  }
+  function checkReminders() {
+    const now = Date.now(), due = S.reminders.filter((r) => r.on && now - r.last >= r.everyDays * 864e5).map((r) => t(r.label)), warn = [];
+    for (const s of PROFILE.slots) if ((S.slotUse[s.slot] || s.use) !== 'off' && lvl(s.slot) < 0.2) warn.push(t(s.label) + ' ' + Math.round(lvl(s.slot) * 100) + ' %');
+    if ((S.waste || 0) / S.wasteCap > 0.8) warn.push(t('Wastetank') + ' ' + Math.round(S.waste / S.wasteCap * 100) + ' %');
+    if (!due.length && !warn.length) return;
+    banner((due.length ? t('Fällig: ') + due.join(', ') : '') + (warn.length ? (due.length ? ' · ' : '') + t('Füllstand niedrig: ') + warn.join(', ') : ''), 'warn', { label: t('Zur Wartung'), onClick: () => { document.querySelector('[data-tab=maint]').click(); banner(''); } });
+  }
   function logMaint(txt) { S.maintLog.unshift({ at: Date.now(), txt }); S.maintLog = S.maintLog.slice(0, 200); save(); renderMaint(); }
   function renderMaint() {
     const loc = S.lang === 'en' ? 'en-GB' : S.lang === 'da' ? 'da-DK' : 'de-DE';
     $('#maintLog').innerHTML = S.maintLog.map((l) => `<li>${new Date(l.at).toLocaleString(loc)} – ${escapeHtml(l.txt)}</li>`).join('') || `<li>${t('Noch keine Einträge.')}</li>`;
+    renderInk(); renderReminders();
     const h = S.lastWhiteShake ? Math.round((Date.now() - S.lastWhiteShake) / 36e5) : null;
     $('#whiteInfo').textContent = h == null ? t('Weiße Tinte setzt sich ab. Vor dem Drucken täglich schütteln bzw. umwälzen.') : t('Zuletzt geschüttelt vor {h} Stunden. Empfehlung: täglich.', { h });
   }
   $$('[data-maint]').forEach((b) => b.onclick = async () => {
     if (!target()) { banner(t('Bitte oben rechts einen Drucker wählen (oder in den Einstellungen eine Netzwerk-IP eintragen).'), 'err'); return; }
-    try { const { blob } = await runWorker({ type: 'raw', name: b.dataset.maint }); await sendToPrinter(blob, b.dataset.maint, false); logMaint(b.textContent); banner(t('An den Drucker gesendet.')); }
+    try { const { blob } = await runWorker({ type: 'raw', name: b.dataset.maint }); await sendToPrinter(blob, b.dataset.maint, false); afterMaint(b.dataset.maint); logMaint(b.textContent); banner(t('An den Drucker gesendet.')); }
     catch (e) { banner(t('Fehler: {m}', { m: e.message }), 'err'); }
   });
   $('#channelTest').onclick = async () => {
@@ -536,7 +583,7 @@
     document.querySelector('[data-tab=print]').click();
     banner(t('Tintenrampe hinzugefügt. Drucken, pressen und je Kanal die Stufe notieren, ab der die Farbe nicht mehr satter wird. Dann unter Wartung → Kalibrierung eintragen.'));
   };
-  $('#whiteShaken').onclick = () => { S.lastWhiteShake = Date.now(); logMaint(t('Weiß geschüttelt / umgewälzt')); banner(''); };
+  $('#whiteShaken').onclick = () => { S.lastWhiteShake = Date.now(); const rw = S.reminders.find((x) => x.id === 'white'); if (rw) rw.last = Date.now(); logMaint(t('Weiß geschüttelt / umgewälzt')); banner(''); };
 
   /* ================= Einstellungen ================= */
   const USES = [['C', 'Cyan'], ['M', 'Magenta'], ['Y', 'Gelb'], ['K', 'Schwarz'], ['W', 'Weiß'], ['off', 'aus']];
@@ -571,6 +618,13 @@
     for (const k of ['C', 'M', 'Y', 'K', 'W']) bind('#cal' + k, () => S.calib[k], (v) => S.calib[k] = Math.max(10, Math.min(100, v)));
     bind('#hotAuto', () => S.hotAuto, (v) => S.hotAuto = v);
     bind('#timeFactor', () => S.timeFactor, (v) => S.timeFactor = v);
+    bind('#inkCap', () => S.inkCap, (v) => { S.inkCap = Math.max(1, v); renderInk(); });
+    bind('#wasteCap', () => S.wasteCap, (v) => { S.wasteCap = Math.max(10, v); renderInk(); });
+    bind('#cleanMl', () => S.cleanMl, (v) => S.cleanMl = v);
+    bind('#amNozzleOn', () => S.autoMaint.nozzleOn, (v) => S.autoMaint.nozzleOn = v);
+    bind('#amNozzleH', () => S.autoMaint.nozzleH, (v) => S.autoMaint.nozzleH = v);
+    bind('#amCleanOn', () => S.autoMaint.cleanOn, (v) => S.autoMaint.cleanOn = v);
+    bind('#amCleanH', () => S.autoMaint.cleanH, (v) => S.autoMaint.cleanH = v);
     bind('#netIp', () => S.netIp, (v) => S.netIp = v);
     bind('#paperPath', () => S.paperPath, (v) => S.paperPath = v);
     bind('#topMm', () => S.topMm, (v) => S.topMm = v);
@@ -627,6 +681,9 @@
     try {
       const h = await (await fetch('/api/hotfolder')).json();
       $('#hotInfo').textContent = t('Bilder in diesen Ordner legen, sie erscheinen automatisch: ') + h.path;
+      const am = await (await fetch('/api/automaint')).json(); let chg = false;
+      for (const e of (am.log || []).slice().reverse()) if (e.at > (S.autoSeen || 0)) { S.autoSeen = e.at; if (!/Fehler/.test(e.txt)) afterMaint(e.kind === 'clean' ? 'cleanHead' : 'nozzleCheck'); S.maintLog.unshift({ at: e.at, txt: e.txt }); chg = true; }
+      if (chg) { save(); renderMaint(); }
       if (!h.files.length) return;
       const t0 = Date.now();
       for (const name of h.files) {
@@ -683,9 +740,10 @@
     loadPrinters();
     checkUpdate(false);
     pollHot(); setInterval(pollHot, 5000);
-    // Erinnerungen
-    if (!S.lastWhiteShake || Date.now() - S.lastWhiteShake > 24 * 36e5) banner(t('Erinnerung: Weiße Tinte heute schon geschüttelt bzw. umgewälzt?'), 'warn', { label: t('Erledigt'), onClick: () => { S.lastWhiteShake = Date.now(); save(); renderMaint(); banner(''); } });
-    else if (S.lastPrint && Date.now() - S.lastPrint > 3 * 24 * 36e5) banner(t('Der letzte Druck ist mehrere Tage her – zuerst einen Düsentest drucken.'));
+    // Erinnerungen und Füllstand
+    for (const r of S.reminders) if (!r.last) r.last = Date.now();
+    save(); checkReminders(); setInterval(checkReminders, 30 * 60 * 1000);
+    $('#knockBtn').onclick = () => { const it = itemById(selected) || items[0]; if (!it) { banner(t('Zuerst ein Motiv hinzufügen.')); return; } selected = it.id; renderItems(); renderProps(); picking = 'knock'; cv.style.cursor = 'crosshair'; banner(t('Klicke im Bogen auf die Farbe, die entfernt werden soll (Knockout).')); };
   }
   init();
 })();

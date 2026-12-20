@@ -115,6 +115,29 @@ async function applyUpdate() {
 const safeName =(s) => String(s || 'auftrag').replace(/[^\w\-. äöüÄÖÜß]/g, '_').slice(0, 80);
 
 /* ---------- HTTP ---------- */
+/* ---------- Wartungs-Automatik (läuft, solange der Helfer läuft) ---------- */
+const escp2 = require('../engine/escp2');
+const AUTO = path.join(DATA, 'automaint.json');
+const loadAuto = () => { try { const a = JSON.parse(fs.readFileSync(AUTO, 'utf8')); a.last ||= {}; a.log ||= []; return a; } catch { return { last: {}, log: [] }; } };
+async function autoMaintTick() {
+  try {
+    const st = loadState(), am = st.autoMaint; if (!am) return;
+    const target = st.netIp ? 'tcp:' + String(st.netIp).trim() + ':9100' : st.printer; if (!target) return;
+    const a = loadAuto(), now = Date.now(); let changed = false;
+    for (const [kind, on, hours, fn, label] of [['nozzle', am.nozzleOn, am.nozzleH, 'nozzleCheck', 'Düsentest (automatisch)'], ['clean', am.cleanOn, am.cleanH, 'cleanHead', 'Kopfreinigung (automatisch)']]) {
+      if (!on) { continue; }
+      if (!a.last[kind]) { a.last[kind] = now; changed = true; continue; }
+      if (now - a.last[kind] < Math.max(1, +hours || 72) * 36e5) continue;
+      const f = path.join(os.tmpdir(), `dtf-auto-${kind}.prn`); fs.writeFileSync(f, Buffer.from(escp2.maintenance[fn]()));
+      const r = await printRaw(target, f); fs.rm(f, () => {});
+      a.last[kind] = now; changed = true;
+      a.log.unshift({ at: now, kind, txt: r.ok ? label : label + ' – Fehler: ' + (r.error || '') }); a.log = a.log.slice(0, 50);
+    }
+    if (changed) fs.writeFileSync(AUTO, JSON.stringify(a));
+  } catch { /* nächster Versuch in einer Minute */ }
+}
+setInterval(autoMaintTick, 60000);
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
@@ -143,6 +166,7 @@ const server = http.createServer(async (req, res) => {
       if (!keep) fs.rm(file, () => {});
       return send(res, 200, Object.assign(r, keep ? { saved: path.basename(file) } : {}));
     }
+    if (p === '/api/automaint') return send(res, 200, loadAuto());
     if (p === '/api/jobs' && req.method === 'GET') {
       const list = fs.readdirSync(JOBS).filter((f) => f.endsWith('.prn')).map((f) => ({ file: f, size: fs.statSync(path.join(JOBS, f)).size })).sort((a, b) => (a.file < b.file ? 1 : -1));
       return send(res, 200, list);

@@ -37,3 +37,10 @@ Erster Test: „Kanaltest drucken“ auf Folie, dann Testbild.
 `version.json` → `versionCode` erhöhen, mit `[hochladen]` in der Commit-Nachricht committen (Workflow `.github/workflows/dtfstudio-hochladen.yml`).
 
 Epson und XP-15000 sind Marken der Seiko Epson Corporation. DTFStudio ist ein unabhängiges Programm.
+
+## Wartung (ab 1.2.0)
+- **Füllstand (geschätzt)** je Kanal und Wastetank, „Neu gefüllt“ / „Zurückgesetzt“ setzt den Zähler zurück.
+- **Erinnerungen** (Patronen/Chip, Wastetank, Düsentest, Weiß schütteln) mit eigenem Intervall; Banner beim Start.
+- **Automatik**: Der Helfer sendet Düsentest/Kopfreinigung im Intervall selbst (nur solange er läuft).
+- Die Zähler im Drucker selbst lassen sich nicht aus DTFStudio zurücksetzen.
+- **Knockout (Pipette)** als Knopf in der Werkzeugleiste.
