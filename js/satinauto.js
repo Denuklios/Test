@@ -1619,6 +1619,27 @@
             const p0 = tail[k - 1], p1 = tail[k], L2 = Math.max(G.dist(p0[0], p1[0]), G.dist(p0[1], p1[1])), m2 = Math.ceil(L2 / 0.12);
             for (let j = 1; j <= m2; j++) dense.push([G.lerp(p0[0], p1[0], j / m2), G.lerp(p0[1], p1[1], j / m2)]);
           }
+          if (!opts.cornerMiter) {
+            // Stiche drehen mit (wie geschrieben): A läuft bis zur Innenecke I, dann schwenken die Stiche um I herum –
+            // außen entlang der Kontur bis C –, bis sie parallel zum Schnitt in B weiterlaufen
+            const past = (q) => (q.x - I.x) * d1.x + (q.y - I.y) * d1.y > 0;
+            let kStop = dense.length;
+            for (let k = 0; k < dense.length; k++) if (past(dense[k][cIdx])) { kStop = k; break; }
+            const kept = dense.slice(0, kStop);
+            if (out.length + kept.length < 2) continue;
+            const Lr = kept.length ? kept[kept.length - 1] : out[out.length - 1];
+            const path = [Lr[oIdx]].concat(dense.slice(kStop).map((r) => r[oIdx]), [C]);
+            const pl = G.polyLength(path), nf = Math.max(3, Math.ceil(pl / 0.1)), fan = [];
+            for (let k = 1; k <= nf; k++) { const f = k / nf, r = []; r[oIdx] = G.pointAt(path, pl * f); r[cIdx] = G.lerp(Lr[cIdx], I, Math.min(1, f * 3)); fan.push(r); }
+            const sI2 = Math.sign(sideC(G.lerp(B[B.length - 1][0], B[B.length - 1][1], 0.5)));
+            const nearB2 = (r) => { const m = G.lerp(r[0], r[1], 0.5), tp = (m.x - t.a.x) * cu.x + (m.y - t.a.y) * cu.y, cl2 = G.dist(t.a, t.b); return tp > -0.3 * cl2 && tp < 1.3 * cl2 && Math.abs(sideC(m)) < 1.2 * cl2; };
+            const Bk2 = B.filter((r) => !nearB2(r) || sideC(G.lerp(r[0], r[1], 0.5)) * sI2 > 0.02);
+            if (Bk2.length < 2) continue;
+            const mA = out.concat(kept, fan).map((r) => [r[oIdx], r[cIdx]]);
+            const Bo2 = G.dist(Bk2[0][0], C) + G.dist(Bk2[0][1], I) <= G.dist(Bk2[0][1], C) + G.dist(Bk2[0][0], I) ? Bk2 : Bk2.map((r) => [r[1], r[0]]);
+            res = { iA, iB, mode, m: mA.concat(Bo2) };
+            break;
+          }
           // nur im Eckbereich (jenseits der Innenecke in Schnittrichtung) beschneiden, die Diagonale nicht verlängern
           const beyond = (q) => (q.x - I.x) * d1.x + (q.y - I.y) * d1.y > -0.05;
           for (const r of dense) {
