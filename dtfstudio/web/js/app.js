@@ -236,9 +236,9 @@
     cv.style.width = d.w * scale + 'px'; cv.style.height = d.h * scale + 'px';
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const view = $('#viewMode').value;
-    g.fillStyle = view === 'shirt' ? $('#shirtColor').value : '#4a5368'; g.fillRect(0, 0, d.w * scale, d.h * scale);
+    g.fillStyle = view === 'shirt' ? $('#shirtColor').value : '#e8ecef'; g.fillRect(0, 0, d.w * scale, d.h * scale);
     if (view !== 'shirt') { // Raster alle 10 mm
-      g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1;
+      g.strokeStyle = 'rgba(0,0,0,.09)'; g.lineWidth = 1;
       for (let x = 0; x < d.w; x += 10) { g.beginPath(); g.moveTo(x * scale, 0); g.lineTo(x * scale, d.h * scale); g.stroke(); }
       for (let y = 0; y < d.h; y += 10) { g.beginPath(); g.moveTo(0, y * scale); g.lineTo(d.w * scale, y * scale); g.stroke(); }
     }
