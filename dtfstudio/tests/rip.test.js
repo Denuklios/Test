@@ -46,3 +46,16 @@ assert(r && r.placed.length === 7); r.placed.forEach((p) => assert(p.x + (p.rot 
 const s = DTF.nest.nestShapes(329, [{ id: 'a', w: 100, h: 60, qty: 5 }], { gap: 3 });
 assert(s && s.placed.length === 5);
 console.log('ok nesting Länge', r.length.toFixed(1), 'mm /', s.length, 'mm');
+
+// Neon: Pink-Kanal druckt nur in pinken Bereichen
+{
+  const nw = 100, nh = 100, px = new Uint8ClampedArray(nw * nh * 4);
+  for (let i = 0; i < nw * nh; i++) { const pink = (i % nw) < 50; px[i * 4] = pink ? 255 : 40; px[i * 4 + 1] = pink ? 30 : 200; px[i * 4 + 2] = pink ? 160 : 40; px[i * 4 + 3] = 255; }
+  const mode = prof.modes.find((m) => m.id === '720') || prof.modes[0];
+  const rp = DTF.rip.createRipper({ profile: prof, mode, channels: DTF.profiles.channelsFor(prof, { R: 'NP', GY: 'off' }), sheetWidthMm: 30, sheetLengthMm: 30,
+    items: [{ xMm: 0, yMm: 0, wMm: 30, hMm: 30, rot: 0, srcW: nw, srcH: nh, rgba: px }], settings: { mirror: false } });
+  const ci = rp.channels.findIndex((c) => c.use === 'NP'); let left = 0, right = 0;
+  for (let r = 0; r < rp.height; r++) { const row = rp.getRow(ci, r); if (!row) continue; for (let x = 0; x < rp.width; x++) { const v = (row[x >> 2] >> (6 - 2 * (x & 3))) & 3; if (v) (x < rp.width / 2 ? left++ : right++); } }
+  assert(left > 100 && right === 0, 'Neon ' + left + '/' + right);
+  console.log('ok neon', left, right);
+}

@@ -29,7 +29,7 @@
   <aside class="left">
     <div class="steps"><span class="step on">1</span><span data-t="Motive hinzufügen">Motive hinzufügen</span></div>
     <label class="drop" id="drop">
-      <input type="file" id="fileIn" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml" multiple hidden>
+      <input type="file" id="fileIn" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,application/pdf,.pdf" multiple hidden>
       <span data-t="Bilder hierher ziehen oder klicken">Bilder hierher ziehen oder klicken</span>
       <small>PNG (mit Transparenz), JPG, WebP, SVG</small>
     </label>
@@ -98,6 +98,10 @@
         <label class="row"><span data-t="Schwarzaufbau">Schwarzaufbau</span><select id="cGcr"><option value="0.3" data-t="wenig">wenig</option><option value="0.6" data-t="mittel">mittel</option><option value="0.9" data-t="viel">viel</option></select></label>
         <label class="row"><span data-t="Spiegeln">Spiegeln</span><input type="checkbox" id="mirror"></label>
         <label class="row"><span data-t="Schnittmarken">Schnittmarken</span><input type="checkbox" id="cropMarks"></label>
+        <label class="row"><span>Barcode (Code 128)</span><input type="checkbox" id="barOn"></label>
+        <label class="row"><span>Barcode-Text (leer = Datum/Uhrzeit)</span><input type="text" id="barText" maxlength="30"></label>
+        <label class="row"><span>Leuchtfarben-Boost</span><input type="range" id="neonBoost" min="0" max="100" step="10"><output id="neonBoostO"></output></label>
+        <label class="row"><span>Neon-Tinte Menge</span><input type="range" id="neonAmt" min="20" max="100" step="10"><output id="neonAmtO"></output></label>
         <label class="row"><span data-t="Farb-Tropfen">Farb-Tropfen</span><select id="cDrop"><option value="mixed">variabel</option><option value="large">groß</option><option value="medium">mittel</option><option value="small">klein</option></select></label>
         <label class="row"><span data-t="Druckrichtung">Druckrichtung</span><select id="bidi"><option value="auto">automatisch</option><option value="bi">bidirektional (schnell)</option><option value="uni">unidirektional (genau)</option></select></label>
       </details>
@@ -188,6 +192,8 @@
     <div class="card">
       <h3 data-t="Hotfolder">Hotfolder</h3>
       <p class="muted" id="hotInfo"></p>
+      <p class="muted">Photoshop / Illustrator: Skript laden, in Photoshop über <b>Datei → Skripten → Durchsuchen…</b> ausführen. Das aktuelle Dokument landet mit Transparenz im Hotfolder und erscheint hier sofort.</p>
+      <div class="row"><a class="small" href="/api/script?app=ps" download><button class="small">Photoshop-Skript</button></a><a href="/api/script?app=ai" download><button class="small">Illustrator-Skript</button></a></div>
       <label class="row"><span data-t="Automatisch drucken">Automatisch drucken</span><input type="checkbox" id="hotAuto"></label>
       <label class="row"><span data-t="Zeitfaktor (Kalibrierung)">Zeitfaktor (Kalibrierung)</span><input type="number" id="timeFactor" min="0.3" max="5" step="0.1"></label>
     </div>
@@ -208,6 +214,7 @@
 <script src="/engine/white.js"></script>
 <script src="/engine/nest.js"></script>
 <script src="/engine/profiles.js"></script>
+<script src="vendor/pdf.min.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/presets.js"></script>
 <script src="js/app.js"></script>

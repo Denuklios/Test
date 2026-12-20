@@ -48,3 +48,9 @@ Epson und XP-15000 sind Marken der Seiko Epson Corporation. DTFStudio ist ein un
 ## Funktionen nach Vorbild von CADlink / AcroRIP / DevStudio (1.3.0)
 Kurveneditor je Kanal (Alle/C/M/Y/K), Farb-Tropfengröße, Druckrichtung (bi/uni), speicherbare Druckeinstellungen, Bildinformation.
 Nicht enthalten: ICC-Profile-Import, Hintergrund-adaptive Profile (BGAP).
+
+## 1.4.0
+- **Barcode** (Code 128) unter dem Job, Text frei oder Datum/Uhrzeit.
+- **Neon**: Schächte können „Neon-Pink/-Gelb/-Grün/-Orange“ bekommen (Tinte muss wirklich eingefüllt sein, ersetzt einen Weiß- oder Farb-Schacht). Dazu „Leuchtfarben-Boost“ (Sättigung, weniger Schwarz).
+- **PDF-Import** (pdf.js, lokal in `web/vendor`), jede Seite ein Motiv, Transparenz bleibt erhalten.
+- **Photoshop / Illustrator**: Skript unter Einstellungen → Hotfolder laden; exportiert das Dokument als PNG in den Hotfolder.

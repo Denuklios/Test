@@ -32,6 +32,16 @@
     const counts = chans.map(() => new Float64Array(4));
     const cmyk = new Uint8Array(4);
     const useIdx = { C: 0, M: 1, Y: 2, K: 3 };
+    const NEON = { NP: 330, NY: 62, NG: 125, NO: 25 }; // Farbton-Zentrum (Grad) der Neon-Kanäle
+    const neonAmt = s.neonAmt == null ? 1 : s.neonAmt;
+    function neonW(r, g, b, hc) {
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx < 60) return 0;
+      const sat = (mx - mn) / mx; if (sat < 0.35) return 0;
+      let h; const d = mx - mn;
+      if (mx === r) h = 60 * (((g - b) / d + 6) % 6); else if (mx === g) h = 60 * ((b - r) / d + 2); else h = 60 * ((r - g) / d + 4);
+      let dh = Math.abs(h - hc); if (dh > 180) dh = 360 - dh;
+      return Math.max(0, 1 - dh / 45) * Math.min(1, (sat - 0.35) / 0.4);
+    }
     let curRow = -1, curOut = null;
     // Tintenbegrenzung je Druckmodus (feinere Modi setzen mehr Tropfen pro Fläche)
     const cLim = mode.inkLimit ?? 1, wLim = (mode.whiteLimit ?? 1) * (s.whiteCalib ?? 1);
@@ -99,6 +109,7 @@
           for (let c = 0; c < chans.length; c++) {
             const ch = chans[c]; let val;
             if (ch.role === 'white') val = wval;
+            else if (NEON[ch.use] != null) val = Math.round(neonW(px[0], px[1], px[2], NEON[ch.use]) * neonAmt * a * 255 * cLim);
             else { const idx = useIdx[ch.use]; if (idx == null) continue; val = Math.round(cmyk[idx] * a * cLim); }
             if (val > contone[c][ox]) contone[c][ox] = val; // Überlappung: stärkerer Wert
           }

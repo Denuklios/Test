@@ -181,11 +181,21 @@ const server = http.createServer(async (req, res) => {
       fs.rmSync(f, { force: true }); return send(res, 200, { ok: true });
     }
 
+    // Skripte für Photoshop / Illustrator: exportieren das Dokument als PNG in den Hotfolder
+    if (p === '/api/script') {
+      const HOTP = path.join(DATA, 'hotfolder'); fs.mkdirSync(HOTP, { recursive: true });
+      const ai = url.searchParams.get('app') === 'ai', hp = HOTP.replace(/\\/g, '/');
+      const src = ai
+        ? `#target illustrator\nvar HOT = "${hp}";\nvar d = app.activeDocument, f = new File(HOT + "/" + d.name.replace(/\\.[^.]+$/, "") + ".png");\nvar o = new ExportOptionsPNG24(); o.transparency = true; o.artBoardClipping = true; o.antiAliasing = true; o.horizontalScale = 416.67; o.verticalScale = 416.67;\nd.exportFile(f, ExportType.PNG24, o);\nalert("An DTFStudio gesendet: " + f.name);\n`
+        : `#target photoshop\nvar HOT = "${hp}";\nvar d = app.activeDocument, f = new File(HOT + "/" + d.name.replace(/\\.[^.]+$/, "") + ".png");\nvar o = new PNGSaveOptions(); o.interlaced = false;\nd.saveAs(f, o, true, Extension.LOWERCASE);\nalert("An DTFStudio gesendet: " + f.name);\n`;
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Content-Disposition': `attachment; filename="An-DTFStudio-${ai ? 'Illustrator' : 'Photoshop'}.jsx"` });
+      return res.end(src);
+    }
     // Hotfolder: Bilder in data/hotfolder werden von der Oberfläche übernommen
     if (p.startsWith('/api/hotfolder')) {
       const HOT = path.join(DATA, 'hotfolder'); fs.mkdirSync(path.join(HOT, 'erledigt'), { recursive: true });
       const nm = path.basename(url.searchParams.get('name') || '');
-      if (p === '/api/hotfolder') return send(res, 200, { path: HOT, files: fs.readdirSync(HOT).filter((f) => /\.(png|jpe?g|webp|svg|gif|bmp)$/i.test(f)) });
+      if (p === '/api/hotfolder') return send(res, 200, { path: HOT, files: fs.readdirSync(HOT).filter((f) => /\.(png|jpe?g|webp|svg|gif|bmp|pdf)$/i.test(f)) });
       if (p === '/api/hotfolder/file') { const f = path.join(HOT, nm); if (!nm || !fs.existsSync(f)) return send(res, 404, { error: 'fehlt' }); res.writeHead(200, { 'Content-Type': 'application/octet-stream' }); return fs.createReadStream(f).pipe(res); }
       if (p === '/api/hotfolder/done' && req.method === 'POST') { const f = path.join(HOT, nm); if (nm && fs.existsSync(f)) fs.renameSync(f, path.join(HOT, 'erledigt', Date.now() + '-' + nm)); return send(res, 200, { ok: true }); }
     }

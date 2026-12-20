@@ -12,7 +12,7 @@
     garment: 'dark',
     white: { amount: 100, chokeMm: 0.15, highlight: 0, underBlack: 100, alphaMode: 'halftone', drop: 'mixed', layerSplit: true },
     color: { saturation: 100, brightness: 0, contrast: 100, colorLimit: 100, tac: 240, gcr: 0.6, mirror: true },
-    curves: { A: [0, .25, .5, .75, 1], C: [0, .25, .5, .75, 1], M: [0, .25, .5, .75, 1], Y: [0, .25, .5, .75, 1], K: [0, .25, .5, .75, 1] }, colorDrop: 'mixed', bidi: 'auto', cropMarks: false, userPresets: {},
+    curves: { A: [0, .25, .5, .75, 1], C: [0, .25, .5, .75, 1], M: [0, .25, .5, .75, 1], Y: [0, .25, .5, .75, 1], K: [0, .25, .5, .75, 1] }, colorDrop: 'mixed', bidi: 'auto', cropMarks: false, barOn: false, barText: '', neonBoost: 0, neonAmt: 100, userPresets: {},
     slotUse: {}, calib: { C: 100, M: 100, Y: 100, K: 100, W: 100 }, hotAuto: false, timeFactor: 1,
     inkCap: 20, inkUsed: {}, waste: 0, wasteCap: 500, cleanMl: 3, autoSeen: 0,
     autoMaint: { nozzleOn: false, nozzleH: 72, cleanOn: false, cleanH: 168 },
@@ -122,6 +122,7 @@
   }
 
   async function addFile(file) {
+    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return addPdf(file);
     const dpiFile = await readDpi(file);
     let canvas;
     if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
@@ -424,15 +425,25 @@
       for (const p of placements) { const b = boxOf(p);
         for (const m of mk) jobItems.push({ xMm: Math.max(0, p.xMm + (m.sx ? b.w + 1 : -5)), yMm: Math.max(0, p.yMm + (m.sy ? b.h + 1 : -5)), wMm: 4, hMm: 4, rot: 0, flip: false, rules: [], rgba: m.a, srcW: N, srcH: N, srcWmm: 4, key: 'mk' + m.sx + m.sy }); }
     }
-    const len = d.fixed ? Math.max(...placements.map((p) => p.yMm + boxOf(p).h)) + 2 : d.h;
+    if (S.barOn) {
+      const txt = (S.barText || '').trim() || new Date().toISOString().slice(0, 16).replace('T', ' ');
+      const bc = code128(txt), mod = bc.length, sc = 4, H = 22, wMm = Math.min(60, Math.max(25, mod * 0.33));
+      const c = document.createElement('canvas'); c.width = mod * sc; c.height = (H + 10) * 1; const g = c.getContext('2d');
+      g.fillStyle = '#000'; bc.forEach((bar, i) => { if (bar) g.fillRect(i * sc, 0, sc, H); });
+      g.font = 'bold 9px monospace'; g.textAlign = 'center'; g.fillText(txt, c.width / 2, H + 9, c.width);
+      const im = g.getImageData(0, 0, c.width, c.height), hMm = wMm * c.height / c.width;
+      const bottom = Math.max(0, ...jobItems.map((j) => j.yMm + j.hMm)) + 3;
+      jobItems.push({ xMm: 0, yMm: bottom, wMm, hMm, rot: 0, flip: false, rules: [], rgba: im.data, srcW: c.width, srcH: c.height, srcWmm: wMm, key: 'barcode' });
+    }
+    const len = d.fixed ? Math.max(...jobItems.map((j) => j.yMm + j.hMm)) + 2 : d.h;
     return {
       bidirectional: S.bidi === 'bi' ? true : S.bidi === 'uni' ? false : undefined, profileId: PROFILE.id, modeId: S.mode, slotUse: S.slotUse, sheetWidthMm: d.w, sheetLengthMm: len, items: jobItems,
       topMm: +S.topMm, media: { path: S.paperPath },
       white: { amount: 100, chokeMm: +S.white.chokeMm, highlight: +S.white.highlight, alphaMode: S.white.alphaMode, minAlpha: 8 },
       settings: {
         mirror: S.color.mirror, whiteCalib: S.calib.W / 100, layerSplit: S.white.layerSplit, whiteAmount: +S.white.amount, whiteDensity: 0.6,
-        underBlack: S.white.underBlack / 100, whiteDrop: S.white.drop, colorDrop: S.colorDrop,
-        color: { saturation: S.color.saturation / 100, brightness: S.color.brightness / 100, contrast: S.color.contrast / 100, colorLimit: S.color.colorLimit / 100, tac: S.color.tac / 100, gcr: +S.color.gcr, curves: { c: mkCurve('C'), m: mkCurve('M'), y: mkCurve('Y'), k: mkCurve('K') } },
+        underBlack: S.white.underBlack / 100, neonAmt: S.neonAmt / 100, whiteDrop: S.white.drop, colorDrop: S.colorDrop,
+        color: { saturation: (S.color.saturation + S.neonBoost * 0.6) / 100, brightness: S.color.brightness / 100, contrast: S.color.contrast / 100, colorLimit: S.color.colorLimit / 100, tac: S.color.tac / 100, gcr: S.neonBoost ? Math.min(+S.color.gcr, 0.3) : +S.color.gcr, curves: { c: mkCurve('C'), m: mkCurve('M'), y: mkCurve('Y'), k: mkCurve('K') } },
       },
     };
   }
@@ -463,6 +474,33 @@
     $('#upSave').onclick = () => { const n = $('#upName').value.trim(); if (!n) return; const o = {}; for (const k of UP_KEYS) o[k] = structuredClone(S[k]); S.userPresets[n] = o; $('#upName').value = ''; renderUP(); $('#upSel').value = n; save(); banner(t('Gespeichert: ') + n, 'ok'); };
     $('#upLoad').onclick = () => { const o = S.userPresets[$('#upSel').value]; if (!o) return; for (const k of UP_KEYS) if (o[k] !== undefined) S[k] = structuredClone(o[k]); save(); location.reload(); };
     $('#upDel').onclick = () => { delete S.userPresets[$('#upSel').value]; renderUP(); save(); };
+  }
+
+  /* Code 128 (Zeichensatz B) → Array von Balken (1) / Lücken (0) in Modulbreite */
+  const C128 = '212222,222122,222221,121223,121322,131222,122213,122312,132212,221213,221312,231212,112232,122132,122231,113222,123122,123221,223211,221132,221231,213212,223112,312131,311222,321122,321221,312212,322112,322211,212123,212321,232121,111323,131123,131321,112313,132113,132311,211313,231113,231311,112133,112331,132131,113123,113321,133121,313121,211331,231131,213113,213311,213131,311123,311321,331121,312113,312311,332111,314111,221411,431111,111224,111422,121124,121421,141122,141221,112214,112412,122114,122411,142112,142211,241211,221114,413111,241112,134111,111242,121142,121241,114212,124112,124211,411212,421112,421211,212141,214121,412121,111143,111341,131141,114113,114311,411113,411311,113141,114131,311141,411131,211412,211214,211232,2331112'.split(',');
+  function code128(text) {
+    const codes = [104]; let sum = 104;
+    [...text].forEach((ch, i) => { const v = Math.max(0, Math.min(94, ch.charCodeAt(0) - 32)); codes.push(v); sum += v * (i + 1); });
+    codes.push(sum % 103, 106);
+    const out = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (const c of codes) { let bar = 1; for (const w of C128[c]) { for (let k = 0; k < +w; k++) out.push(bar); bar ^= 1; } }
+    return out.concat([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  }
+  window.__code128 = code128;
+
+  /* PDF: jede Seite wird ein Motiv (300 dpi, transparenter Hintergrund bleibt erhalten) */
+  async function addPdf(file) {
+    if (!window.pdfjsLib) throw new Error('PDF-Modul fehlt');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+    const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const n = Math.min(doc.numPages, 20);
+    for (let i = 1; i <= n; i++) {
+      const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 });           // 1 Einheit = 1/72 Zoll
+      const sc = Math.min(300 / 72, 6000 / Math.max(v1.width, v1.height)), vp = pg.getViewport({ scale: sc });
+      const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp, background: 'rgba(0,0,0,0)' }).promise;
+      await addCanvas(c, n > 1 ? file.name.replace(/\.pdf$/i, '') + '-' + i + '.pdf' : file.name, c.width / (v1.width / 72), true);
+    }
   }
 
   function runWorker(msg, onProgress) {
@@ -629,8 +667,8 @@
   $('#whiteShaken').onclick = () => { S.lastWhiteShake = Date.now(); const rw = S.reminders.find((x) => x.id === 'white'); if (rw) rw.last = Date.now(); logMaint(t('Weiß geschüttelt / umgewälzt')); banner(''); };
 
   /* ================= Einstellungen ================= */
-  const USES = [['C', 'Cyan'], ['M', 'Magenta'], ['Y', 'Gelb'], ['K', 'Schwarz'], ['W', 'Weiß'], ['off', 'aus']];
-  const SWATCH = { C: '#00b7eb', M: '#e5007d', Y: '#ffe100', K: '#111', W: '#fff', off: 'transparent' };
+  const USES = [['C', 'Cyan'], ['M', 'Magenta'], ['Y', 'Gelb'], ['K', 'Schwarz'], ['W', 'Weiß'], ['NP', 'Neon-Pink'], ['NY', 'Neon-Gelb'], ['NG', 'Neon-Grün'], ['NO', 'Neon-Orange'], ['off', 'aus']];
+  const SWATCH = { NP: '#ff2d95', NY: '#d8ff00', NG: '#39ff14', NO: '#ff8a00', C: '#00b7eb', M: '#e5007d', Y: '#ffe100', K: '#111', W: '#fff', off: 'transparent' };
   function renderSlots() {
     $('#slotMap').innerHTML = PROFILE.slots.map((s) => {
       const use = S.slotUse[s.slot] || s.use;
@@ -656,6 +694,10 @@
     bind('#cLimit', () => S.color.colorLimit, (v) => S.color.colorLimit = v);
     bind('#cTac', () => S.color.tac, (v) => S.color.tac = v);
     bind('#cGcr', () => String(S.color.gcr), (v) => S.color.gcr = +v);
+    bind('#barOn', () => S.barOn, (v) => S.barOn = v);
+    bind('#barText', () => S.barText, (v) => S.barText = v);
+    bind('#neonBoost', () => S.neonBoost, (v) => S.neonBoost = v, (v) => v + '%');
+    bind('#neonAmt', () => S.neonAmt, (v) => S.neonAmt = v, (v) => v + '%');
     bind('#cropMarks', () => S.cropMarks, (v) => S.cropMarks = v);
     bind('#cDrop', () => S.colorDrop, (v) => S.colorDrop = v);
     bind('#bidi', () => S.bidi, (v) => S.bidi = v);
