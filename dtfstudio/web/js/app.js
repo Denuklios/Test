@@ -12,7 +12,7 @@
     garment: 'dark',
     white: { amount: 100, chokeMm: 0.15, highlight: 0, underBlack: 100, alphaMode: 'halftone', drop: 'mixed', layerSplit: true },
     color: { saturation: 100, brightness: 0, contrast: 100, colorLimit: 100, tac: 240, gcr: 0.6, mirror: true },
-    curves: { A: [0, .25, .5, .75, 1], C: [0, .25, .5, .75, 1], M: [0, .25, .5, .75, 1], Y: [0, .25, .5, .75, 1], K: [0, .25, .5, .75, 1] }, colorDrop: 'mixed', bidi: 'auto', userPresets: {},
+    curves: { A: [0, .25, .5, .75, 1], C: [0, .25, .5, .75, 1], M: [0, .25, .5, .75, 1], Y: [0, .25, .5, .75, 1], K: [0, .25, .5, .75, 1] }, colorDrop: 'mixed', bidi: 'auto', cropMarks: false, userPresets: {},
     slotUse: {}, calib: { C: 100, M: 100, Y: 100, K: 100, W: 100 }, hotAuto: false, timeFactor: 1,
     inkCap: 20, inkUsed: {}, waste: 0, wasteCap: 500, cleanMl: 3, autoSeen: 0,
     autoMaint: { nozzleOn: false, nozzleH: 72, cleanOn: false, cleanH: 168 },
@@ -411,6 +411,19 @@
       const b = boxOf(p), src = srcCache.get(it.id);
       jobItems.push(Object.assign({ xMm: p.xMm, yMm: p.yMm, wMm: b.w, hMm: b.h, rot: p.rot, flip: it.flip }, src));
     }
+    if (S.cropMarks) { // Schnittmarken: L-Ecken (4 mm) 1 mm außerhalb jedes Motivs
+      const N = 48, mk = [];
+      for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        const a = new Uint8ClampedArray(N * N * 4);
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+          const lx = sx ? N - 1 - x : x, ly = sy ? N - 1 - y : y;
+          if ((ly >= N - 4 && lx >= 0) || (lx >= N - 4 && ly >= 0)) { const i = (y * N + x) * 4; a[i] = a[i + 1] = a[i + 2] = 0; a[i + 3] = 255; }
+        }
+        mk.push({ sx, sy, a });
+      }
+      for (const p of placements) { const b = boxOf(p);
+        for (const m of mk) jobItems.push({ xMm: Math.max(0, p.xMm + (m.sx ? b.w + 1 : -5)), yMm: Math.max(0, p.yMm + (m.sy ? b.h + 1 : -5)), wMm: 4, hMm: 4, rot: 0, flip: false, rules: [], rgba: m.a, srcW: N, srcH: N, srcWmm: 4, key: 'mk' + m.sx + m.sy }); }
+    }
     const len = d.fixed ? Math.max(...placements.map((p) => p.yMm + boxOf(p).h)) + 2 : d.h;
     return {
       bidirectional: S.bidi === 'bi' ? true : S.bidi === 'uni' ? false : undefined, profileId: PROFILE.id, modeId: S.mode, slotUse: S.slotUse, sheetWidthMm: d.w, sheetLengthMm: len, items: jobItems,
@@ -643,6 +656,7 @@
     bind('#cLimit', () => S.color.colorLimit, (v) => S.color.colorLimit = v);
     bind('#cTac', () => S.color.tac, (v) => S.color.tac = v);
     bind('#cGcr', () => String(S.color.gcr), (v) => S.color.gcr = +v);
+    bind('#cropMarks', () => S.cropMarks, (v) => S.cropMarks = v);
     bind('#cDrop', () => S.colorDrop, (v) => S.colorDrop = v);
     bind('#bidi', () => S.bidi, (v) => S.bidi = v);
     bind('#mirror', () => S.color.mirror, (v) => S.color.mirror = v);
