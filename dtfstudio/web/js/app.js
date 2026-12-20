@@ -292,6 +292,7 @@
     return `<span class="badge ${cls}" title="${t('Auflösung bei dieser Größe')}">${it.vector ? 'Vektor' : dpi + ' dpi'}</span>`;
   }
   function renderItems() {
+    const jc = $('#jobCount'); if (jc) jc.textContent = items.length;
     $('#items').innerHTML = items.map((it) => `<li data-id="${it.id}" class="${it.id === selected ? 'sel' : ''}">
       <img src="${it.thumb}" alt=""><div class="nm"><div>${escapeHtml(it.name)}</div><small>${it.wMm.toFixed(0)} × ${it.hMm.toFixed(0)} mm · ${it.qty}× </small>${dpiBadge(it)}</div></li>`).join('');
     $$('#items li').forEach((li) => li.onclick = () => { selected = li.dataset.id; renderItems(); renderProps(); render(); });
@@ -682,7 +683,7 @@
     for (const [id, target] of [['#tbFlip', '#pFlip'], ['#tbDup', '#pDup'], ['#tbDel', '#pDel']]) $(id).onclick = () => { const el = document.querySelector(target); if (el) el.click(); else banner(t('Zuerst ein Motiv wählen.')); };
   }
   function initAccordion() {   // Reiter der rechten Seite
-    const tabs = [...document.querySelectorAll('#rtabs button')], panes = [...document.querySelectorAll('.right .rt')];
+    const tabs = [...document.querySelectorAll('#rtabs button')], panes = [...document.querySelectorAll('.dock .rt')];
     tabs.forEach((b) => b.onclick = () => { tabs.forEach((x) => x.classList.toggle('on', x === b)); panes.forEach((q) => q.classList.toggle('on', q.dataset.rt === b.dataset.rt)); if (b.dataset.rt === 'kurven') drawCurve(); });
   }
   function bindInputs() {
