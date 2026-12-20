@@ -95,18 +95,38 @@ table.jobs td:last-child{white-space:nowrap;text-align:right}
 .rem.due{color:#fcd34d}
 #knockBtn{border-color:var(--acc)}
 
-/* Rechte Spalte: Ziehharmonika-Bereiche + feste Druck-Leiste unten, kein Scrollen nötig */
-.right{display:flex;flex-direction:column;overflow:hidden;padding:0}
-.right .acc{flex:1;overflow-y:auto;overflow-x:hidden;padding:10px 12px 0;min-height:0}
-.right .panel.go{position:static;flex:none;margin:0;border-radius:0;border:0;border-top:1px solid var(--line)}
-.right .panel input,.right .panel select{min-width:0;max-width:100%}
-.panel.acc-p>h3{cursor:pointer;margin:0;display:flex;justify-content:space-between;align-items:center;user-select:none}
-.panel.acc-p>h3::after{content:"▾";opacity:.6}
-.panel.acc-p.collapsed>h3::after{content:"▸"}
-.panel.acc-p:not(.collapsed)>h3{margin-bottom:8px}
-.panel.acc-p.collapsed>*:not(h3){display:none}
-.right .row{flex-wrap:wrap}
+/* Aufbau: links Motive | Mitte Bogen | rechts Reiter | unten feste Druck-Leiste */
 body{display:flex;flex-direction:column;height:100vh;overflow:hidden}
-.top{flex:none}.banner{flex:none}
+.top,.banner{flex:none}
 .tab{height:auto;flex:1;min-height:0}
-.right .panel.go{padding:8px 12px}
+#tab-print{grid-template-columns:220px 1fr 390px;grid-template-rows:minmax(0,1fr) auto}
+#tab-print .left,#tab-print .center,#tab-print .right{min-height:0}
+.right{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.rtabs{display:flex;border-bottom:1px solid var(--line);background:var(--panel2);flex:none}
+.rtabs button{flex:1;border:0;border-radius:0;background:none;padding:11px 4px;font-size:13px;color:var(--muted);border-bottom:2px solid transparent}
+.rtabs button.on{color:var(--text);border-bottom-color:var(--accent,#3b82f6);background:var(--panel)}
+.rt{display:none;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px 16px}
+.rt.on{display:block}
+.rt .row{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;align-items:center;margin:8px 0}
+.rt .row>span{color:var(--muted)}
+.rt .row input[type=checkbox]{justify-self:end}
+.rt .row input,.rt .row select{min-width:0;width:100%}
+.rt .row input[type=range]{width:100%}
+.rt .row output{display:none}
+.rt .propgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rt h4.rh{margin:16px 0 4px;font-size:13px;color:var(--muted)}
+.rt details{margin:10px 0}
+.printbar{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--panel);border-top:1px solid var(--line)}
+.printbar .grow{flex:1}
+.printbar .cost{margin:0}
+.printbar .progress{width:220px}
+.printbar button.big{padding:12px 34px;font-size:16px}
+.rt .row:has(output){grid-template-columns:1fr 1.25fr 44px}
+.rt .row output{display:block;text-align:right;color:var(--muted);font-size:12px}
+.printbar .cost{min-width:330px}
+.printbar .cost small{white-space:nowrap}
+.printbar .grow{flex:1}
+.printbar button.big{flex:0 0 auto;min-width:240px}
+.printbar #savePrn{white-space:nowrap}
+.printbar button,.printbar button.big{width:auto!important;margin:0}
+.printbar button.big{min-width:260px}

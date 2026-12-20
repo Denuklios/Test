@@ -59,70 +59,64 @@
   </section>
 
   <aside class="right">
-    <div class="panel" id="itemPanel">
-      <h3 data-t="Motiv">Motiv</h3>
-      <div id="itemProps" class="muted" data-t="Kein Motiv gewählt">Kein Motiv gewählt</div>
-    </div>
-    <div class="panel">
-      <h3 data-t="Folie & Modus">Folie &amp; Modus</h3>
-      <label class="row"><span data-t="Voreinstellung">Voreinstellung</span><select id="presetSel"></select></label>
+    <nav class="rtabs" id="rtabs">
+      <button data-rt="motiv" class="on">Motiv</button><button data-rt="folie">Folie</button><button data-rt="weiss">Weiß</button><button data-rt="farbe">Farbe</button><button data-rt="kurven">Kurven</button><button data-rt="extras">Extras</button>
+    </nav>
+    <div class="rt on" data-rt="motiv" id="itemPanel"><div id="itemProps" class="muted" data-t="Kein Motiv gewählt">Kein Motiv gewählt</div></div>
+    <div class="rt" data-rt="folie">
+<label class="row"><span data-t="Voreinstellung">Voreinstellung</span><select id="presetSel"></select></label>
       <label class="row"><span data-t="Druckmodus">Druckmodus</span><select id="modeSel"></select></label>
       <label class="row"><span data-t="Bogen">Bogen</span><select id="sheetType"><option value="roll" data-t="Rolle 33 cm">Rolle 33 cm</option><option value="a3" data-t="A3+ Bogen (329 × 483 mm)">A3+ Bogen (329 × 483 mm)</option><option value="a4" data-t="A4 Bogen (210 × 297 mm)">A4 Bogen (210 × 297 mm)</option></select></label>
       <label class="row"><span data-t="Abstand Motive (mm)">Abstand Motive (mm)</span><input type="number" id="gap" min="0" max="30" step="0.5"></label>
     </div>
-    <div class="panel">
-      <h3 data-t="Weiß">Weiß</h3>
-      <div class="seg" id="garment">
+    <div class="rt" data-rt="weiss">
+<div class="seg" id="garment">
         <button data-g="dark" data-t="dunkles Textil">dunkles Textil</button>
         <button data-g="light" data-t="helles Textil">helles Textil</button>
         <button data-g="black" data-t="schwarz (Weiß unter Schwarz weg)">schwarz</button>
       </div>
       <label class="row"><span data-t="Weißmenge">Weißmenge</span><input type="range" id="wAmount" min="0" max="150" step="5"><output id="wAmountO"></output></label>
       <label class="row"><span title="Minuswert = Weiß größer (Spread)" data-t="Weiß schrumpfen (mm)">Weiß schrumpfen (mm)</span><input type="number" id="wChoke" min="-2" max="2" step="0.05"></label>
-      <details><summary data-t="Mehr Weiß-Optionen">Mehr Weiß-Optionen</summary>
         <label class="row"><span data-t="Highlight-Weiß (%)">Highlight-Weiß (%)</span><input type="number" id="wHighlight" min="0" max="100" step="5"></label>
         <label class="row"><span data-t="Weiß unter Schwarz (%)">Weiß unter Schwarz (%)</span><input type="number" id="wUnderBlack" min="0" max="100" step="10"></label>
         <label class="row"><span data-t="Halbtransparenz">Halbtransparenz</span><select id="wAlpha"><option value="halftone" data-t="rastern (weich)">rastern (weich)</option><option value="threshold" data-t="hart (50 %)">hart (50 %)</option></select></label>
         <label class="row"><span data-t="Weiß-Tropfen">Weiß-Tropfen</span><select id="wDrop"><option value="mixed" data-t="variabel">variabel</option><option value="large" data-t="groß">groß</option><option value="medium" data-t="mittel">mittel</option></select></label>
         <label class="row"><span data-t="Weiß nach Farbe (oben)">Weiß nach Farbe (oben)</span><input type="checkbox" id="layerSplit"></label>
-      </details>
     </div>
-    <div class="panel">
-      <h3 data-t="Farbe">Farbe</h3>
-      <label class="row"><span data-t="Sättigung">Sättigung</span><input type="range" id="cSat" min="50" max="160" step="5"><output id="cSatO"></output></label>
+    <div class="rt" data-rt="farbe">
+<label class="row"><span data-t="Sättigung">Sättigung</span><input type="range" id="cSat" min="50" max="160" step="5"><output id="cSatO"></output></label>
       <label class="row"><span data-t="Helligkeit">Helligkeit</span><input type="range" id="cBright" min="-30" max="30" step="2"><output id="cBrightO"></output></label>
-      <details><summary data-t="Mehr Farb-Optionen">Mehr Farb-Optionen</summary>
         <label class="row"><span data-t="Kontrast">Kontrast</span><input type="range" id="cContrast" min="70" max="140" step="5"><output id="cContrastO"></output></label>
         <label class="row"><span data-t="Farbmenge max. (%)">Farbmenge max. (%)</span><input type="number" id="cLimit" min="30" max="100" step="5"></label>
         <label class="row"><span data-t="Gesamtfarbe max. (%)">Gesamtfarbe max. (%)</span><input type="number" id="cTac" min="150" max="320" step="10"></label>
         <label class="row"><span data-t="Schwarzaufbau">Schwarzaufbau</span><select id="cGcr"><option value="0.3" data-t="wenig">wenig</option><option value="0.6" data-t="mittel">mittel</option><option value="0.9" data-t="viel">viel</option></select></label>
+        <label class="row"><span>Leuchtfarben-Boost</span><input type="range" id="neonBoost" min="0" max="100" step="10"><output id="neonBoostO"></output></label>
+        <label class="row"><span>Neon-Tinte Menge</span><input type="range" id="neonAmt" min="20" max="100" step="10"><output id="neonAmtO"></output></label>
+        <label class="row"><span data-t="Farb-Tropfen">Farb-Tropfen</span><select id="cDrop"><option value="mixed">variabel</option><option value="large">groß</option><option value="medium">mittel</option><option value="small">klein</option></select></label>
+    </div>
+    <div class="rt" data-rt="kurven">
+        <label class="row"><span>Kanal</span><select id="crvCh"><option value="A">Alle</option><option value="C">Cyan</option><option value="M">Magenta</option><option value="Y">Gelb</option><option value="K">Schwarz</option></select><button class="small" id="crvReset">Zurück</button></label>
+        <canvas id="crvCv" width="220" height="220" style="width:220px;height:220px;background:#0f1424;border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:pointer"></canvas>
+        <p class="muted">Punkte ziehen: unten = weniger Tinte in diesem Tonwert. Eingang = Tonwert, Ausgang = Tintenmenge.</p>
+      <h4 class="rh">Druckeinstellungen speichern</h4>
+        <label class="row"><select id="upSel"></select><button class="small" id="upLoad">Laden</button><button class="small" id="upDel">Löschen</button></label>
+        <label class="row"><input type="text" id="upName" placeholder="Name, z. B. Hot-Peel dunkel"><button class="small" id="upSave">Speichern</button></label>
+    </div>
+    <div class="rt" data-rt="extras">
         <label class="row"><span data-t="Spiegeln">Spiegeln</span><input type="checkbox" id="mirror"></label>
         <label class="row"><span data-t="Schnittmarken">Schnittmarken</span><input type="checkbox" id="cropMarks"></label>
         <label class="row"><span>Barcode (Code 128)</span><input type="checkbox" id="barOn"></label>
         <label class="row"><span>Barcode-Text (leer = Datum/Uhrzeit)</span><input type="text" id="barText" maxlength="30"></label>
-        <label class="row"><span>Leuchtfarben-Boost</span><input type="range" id="neonBoost" min="0" max="100" step="10"><output id="neonBoostO"></output></label>
-        <label class="row"><span>Neon-Tinte Menge</span><input type="range" id="neonAmt" min="20" max="100" step="10"><output id="neonAmtO"></output></label>
-        <label class="row"><span data-t="Farb-Tropfen">Farb-Tropfen</span><select id="cDrop"><option value="mixed">variabel</option><option value="large">groß</option><option value="medium">mittel</option><option value="small">klein</option></select></label>
         <label class="row"><span data-t="Druckrichtung">Druckrichtung</span><select id="bidi"><option value="auto">automatisch</option><option value="bi">bidirektional (schnell)</option><option value="uni">unidirektional (genau)</option></select></label>
-      </details>
-      <details><summary data-t="Kurven (je Kanal)">Kurven (je Kanal)</summary>
-        <label class="row"><span>Kanal</span><select id="crvCh"><option value="A">Alle</option><option value="C">Cyan</option><option value="M">Magenta</option><option value="Y">Gelb</option><option value="K">Schwarz</option></select><button class="small" id="crvReset">Zurück</button></label>
-        <canvas id="crvCv" width="220" height="220" style="width:220px;height:220px;background:#0f1424;border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:pointer"></canvas>
-        <p class="muted">Punkte ziehen: unten = weniger Tinte in diesem Tonwert. Eingang = Tonwert, Ausgang = Tintenmenge.</p>
-      </details>
-      <details><summary data-t="Druckeinstellungen speichern">Druckeinstellungen speichern</summary>
-        <label class="row"><select id="upSel"></select><button class="small" id="upLoad">Laden</button><button class="small" id="upDel">Löschen</button></label>
-        <label class="row"><input type="text" id="upName" placeholder="Name, z. B. Hot-Peel dunkel"><button class="small" id="upSave">Speichern</button></label>
-      </details>
-    </div>
-    <div class="panel go">
-      <div class="steps"><span class="step on">3</span><span data-t="Drucken">Drucken</span></div>
-      <div id="costBox" class="cost"></div>
-      <button id="printBtn" class="primary big" data-t="RIP & Drucken">RIP &amp; Drucken</button>
-      <button id="savePrn" class="ghost small" data-t="Nur als Druckdatei speichern">Nur als Druckdatei speichern</button>
-      <div id="progress" class="progress hidden"><div></div><span></span></div>
     </div>
   </aside>
+  <footer class="printbar">
+    <div id="costBox" class="cost"></div>
+    <div id="progress" class="progress hidden"><div></div><span></span></div>
+    <span class="grow"></span>
+    <button id="savePrn" class="ghost" data-t="Nur als Druckdatei speichern">Nur als Druckdatei speichern</button>
+    <button id="printBtn" class="primary big" data-t="RIP & Drucken">RIP &amp; Drucken</button>
+  </footer>
 </main>
 
 <!-- ============ AUFTRÄGE ============ -->
