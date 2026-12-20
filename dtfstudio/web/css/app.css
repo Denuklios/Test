@@ -28,7 +28,7 @@ input[type=range]{width:110px;accent-color:var(--acc)}
 .hidden{display:none!important}
 .tab{display:none;height:calc(100% - 52px)}
 .tab.active{display:grid}
-#tab-print{grid-template-columns:250px 1fr 320px}
+#tab-print{grid-template-columns:230px 1fr 340px}
 .page.active{display:block;overflow:auto;padding:20px 28px}
 .left,.right{background:var(--panel);overflow:auto;padding:12px}
 .left{border-right:1px solid var(--line)}.right{border-left:1px solid var(--line)}
@@ -94,3 +94,19 @@ table.jobs td:last-child{white-space:nowrap;text-align:right}
 .rem{display:grid;grid-template-columns:1fr 170px 120px auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
 .rem.due{color:#fcd34d}
 #knockBtn{border-color:var(--acc)}
+
+/* Rechte Spalte: Ziehharmonika-Bereiche + feste Druck-Leiste unten, kein Scrollen nötig */
+.right{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.right .acc{flex:1;overflow-y:auto;overflow-x:hidden;padding:10px 12px 0;min-height:0}
+.right .panel.go{position:static;flex:none;margin:0;border-radius:0;border:0;border-top:1px solid var(--line)}
+.right .panel input,.right .panel select{min-width:0;max-width:100%}
+.panel.acc-p>h3{cursor:pointer;margin:0;display:flex;justify-content:space-between;align-items:center;user-select:none}
+.panel.acc-p>h3::after{content:"▾";opacity:.6}
+.panel.acc-p.collapsed>h3::after{content:"▸"}
+.panel.acc-p:not(.collapsed)>h3{margin-bottom:8px}
+.panel.acc-p.collapsed>*:not(h3){display:none}
+.right .row{flex-wrap:wrap}
+body{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.top{flex:none}.banner{flex:none}
+.tab{height:auto;flex:1;min-height:0}
+.right .panel.go{padding:8px 12px}

@@ -677,6 +677,15 @@
     }).join('');
     $$('[data-slot]').forEach((sel) => sel.onchange = () => { S.slotUse[sel.dataset.slot] = sel.value; save(); renderSlots(); });
   }
+  function initAccordion() {
+    const right = document.querySelector('.right'), go = right.querySelector('.panel.go');
+    const wrap = document.createElement('div'); wrap.className = 'acc';
+    [...right.children].forEach((c) => { if (c !== go) wrap.appendChild(c); });
+    right.insertBefore(wrap, go);
+    const ps = [...wrap.querySelectorAll(':scope > .panel')];
+    ps.forEach((p, i) => { p.classList.add('acc-p'); if (i) p.classList.add('collapsed');
+      p.querySelector('h3').onclick = () => { const was = p.classList.contains('collapsed'); ps.forEach((q) => q.classList.add('collapsed')); if (was) p.classList.remove('collapsed'); }; });
+  }
   function bindInputs() {
     const bind = (sel, get, set, fmt) => { const el = $(sel); const out = $(sel + 'O'); const upd = () => { if (out) out.textContent = fmt ? fmt(el.value) : el.value; };
       if (el.type === 'checkbox') el.checked = get(); else el.value = get(); upd();
@@ -793,7 +802,7 @@
   function applyLang() {
     I18N.set(S.lang); document.documentElement.lang = S.lang;
     $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
-    bindInputs(); bindCurve(); bindUP(); renderSlots(); renderItems(); renderProps(); renderJobs(); renderMaint(); renderHelp(); render();
+    initAccordion(); bindInputs(); bindCurve(); bindUP(); renderSlots(); renderItems(); renderProps(); renderJobs(); renderMaint(); renderHelp(); render();
   }
 
   /* ================= Start ================= */
