@@ -302,7 +302,7 @@
 
   function renderProps() {
     const it = itemById(selected), box = $('#itemProps');
-    if (!it) { box.className = 'muted'; box.textContent = t('Kein Motiv gewählt'); return; }
+    if (!it) { box.className = 'muted'; box.textContent = t('Kein Motiv gewählt'); $('#knockProps').innerHTML = `<div class="muted">${t('Kein Motiv gewählt')}</div>`; return; }
     box.className = '';
     box.innerHTML = `<div class="propgrid">
       <label>${t('Breite (mm)')}<input type="number" id="pW" step="1" value="${it.wMm.toFixed(1)}"></label>
@@ -312,17 +312,23 @@
     </div>
     <div class="muted" style="font-size:12px;margin:4px 0">${it.srcW} × ${it.srcH} px · RGB${it.vector ? ' (Vektor)' : ''} · ${t('Datei')} ${it.dpiFile >= 72 ? it.dpiFile + ' dpi' : '–'} · ${(it.wMm / 25.4).toFixed(1)} × ${(it.hMm / 25.4).toFixed(1)} in</div>
     <div class="row"><button id="pFlip" class="small">${t('Spiegeln')}</button><button id="pDup" class="small">${t('Duplizieren')}</button><button id="pDel" class="small">${t('Entfernen')}</button></div>
-    <details open><summary>${t('Knockout – Hintergrund / Farbe entfernen')}</summary>
-      <label class="row"><span>${t('Aktiv')}</span><input type="checkbox" id="kOn" ${it.knock.on ? 'checked' : ''}></label>
-      <label class="row"><span>${t('Farbe')}</span><input type="color" id="kCol" value="${it.knock.color}"><button id="kPick" class="small">${t('Pipette')}</button></label>
-      <label class="row"><span>${t('Toleranz')}</span><input type="range" id="kTol" min="1" max="80" value="${it.knock.tol}"></label>
-      <label class="row"><span>${t('Nur vom Rand aus')}</span><input type="checkbox" id="kCont" ${it.knock.contiguous ? 'checked' : ''}></label>
-    </details>
     <div class="row"><span>${t('Raster')}</span><span><input type="number" id="gC" value="1" min="1" max="50" style="width:50px"> × <input type="number" id="gR" value="1" min="1" max="50" style="width:50px"> <button id="gGo" class="small">${t('Legen')}</button></span></div>
-    <details ${it.rules?.length ? 'open' : ''}><summary>${t('Farbregeln')}</summary>
-      ${(it.rules || []).map((r, i) => `<div class="row" data-ri="${i}"><input type="color" data-rc value="${r.color}"><select data-ra><option value="noWhite" ${r.action === 'noWhite' ? 'selected' : ''}>${t('ohne Weiß')}</option><option value="white" ${r.action === 'white' ? 'selected' : ''}>${t('als Weiß drucken')}</option><option value="skip" ${r.action === 'skip' ? 'selected' : ''}>${t('nicht drucken')}</option></select><input type="number" data-rt min="1" max="80" value="${r.tol}" style="width:50px"><button data-rd class="small ghost">×</button></div>`).join('')}
-      <button id="ruleAdd" class="small">${t('+ Regel (Pipette)')}</button>
-    </details>`;
+    `;
+    $('#knockProps').innerHTML = `
+    <div class="kn">
+      <div class="kn-card">
+        <div class="kn-h"><b>1 · Farbe entfernen (Knockout)</b><label class="kn-sw"><input type="checkbox" id="kOn" ${it.knock.on ? 'checked' : ''}><span>${t('Aktiv')}</span></label></div>
+        <div class="kn-r"><button id="kPick" class="primary">💧 ${t('Pipette')}: Farbe im Bogen anklicken</button><input type="color" id="kCol" value="${it.knock.color}" title="${t('Farbe')}"></div>
+        <label class="kn-r"><span>${t('Toleranz')}</span><input type="range" id="kTol" min="1" max="80" value="${it.knock.tol}"><output id="kTolO">${it.knock.tol}</output></label>
+        <label class="kn-r"><input type="checkbox" id="kCont" ${it.knock.contiguous ? 'checked' : ''}><span>${t('Nur vom Rand aus')} <small>(Farben im Motiv bleiben stehen)</small></span></label>
+      </div>
+      <div class="kn-card">
+        <div class="kn-h"><b>2 · Farbregeln (Weiß je Farbe)</b></div>
+        ${(it.rules || []).map((r, i) => `<div class="row" data-ri="${i}"><input type="color" data-rc value="${r.color}"><select data-ra><option value="noWhite" ${r.action === 'noWhite' ? 'selected' : ''}>${t('ohne Weiß')}</option><option value="white" ${r.action === 'white' ? 'selected' : ''}>${t('als Weiß drucken')}</option><option value="skip" ${r.action === 'skip' ? 'selected' : ''}>${t('nicht drucken')}</option></select><input type="number" data-rt min="1" max="80" value="${r.tol}" style="width:50px"><button data-rd class="small ghost">×</button></div>`).join('')}
+        <button id="ruleAdd" class="small">${t('+ Regel (Pipette)')}</button>
+    
+      </div>
+    </div>`;
     const ratio = it.hMm / it.wMm;
     $('#pW').onchange = (e) => { it.wMm = Math.max(5, +e.target.value); it.hMm = it.wMm * ratio; changed(it); };
     $('#pH').onchange = (e) => { it.hMm = Math.max(5, +e.target.value); it.wMm = it.hMm / ratio; changed(it); };
@@ -330,6 +336,7 @@
     $('#pFlip').onclick = () => { it.flip = !it.flip; render(); };
     $('#pDup').onclick = () => { const c = Object.assign({}, it, { id: crypto.randomUUID(), knock: { ...it.knock }, rules: (it.rules || []).map((r) => ({ ...r })), info: { ...it.info }, name: it.name + ' (2)' }); items.push(c); selected = c.id; changed(c); };
     $('#pDel').onclick = () => { const i = items.indexOf(it); items.splice(i, 1); selected = items[0]?.id || null; changed(); };
+    $('#kTol').oninput = (e) => { $('#kTolO').textContent = e.target.value; };
     const k = () => { it.knock = { on: $('#kOn').checked, color: $('#kCol').value, tol: +$('#kTol').value, contiguous: $('#kCont').checked }; pvCache.delete(it.id); whiteCache.delete(it.id); shapeMaskCache.delete(it.id); render(); };
     ['#kOn', '#kCol', '#kTol', '#kCont'].forEach((s) => $(s).onchange = k);
     const redo = () => { pvCache.delete(it.id); whiteCache.delete(it.id); shapeMaskCache.delete(it.id); render(); };
@@ -864,7 +871,7 @@
     // Erinnerungen und Füllstand
     for (const r of S.reminders) if (!r.last) r.last = Date.now();
     save(); checkReminders(); setInterval(checkReminders, 30 * 60 * 1000);
-    $('#knockBtn').onclick = () => { const it = itemById(selected) || items[0]; if (!it) { banner(t('Zuerst ein Motiv hinzufügen.')); return; } selected = it.id; renderItems(); renderProps(); picking = 'knock'; cv.style.cursor = 'crosshair'; banner(t('Klicke im Bogen auf die Farbe, die entfernt werden soll (Knockout).')); };
+    $('#knockBtn').onclick = () => { const it = itemById(selected) || items[0]; if (!it) { banner(t('Zuerst ein Motiv hinzufügen.')); return; } selected = it.id; renderItems(); renderProps(); document.querySelector('#rtabs [data-rt=knock]').click(); picking = 'knock'; cv.style.cursor = 'crosshair'; banner(t('Klicke im Bogen auf die Farbe, die entfernt werden soll (Knockout).')); };
   }
   init();
 })();

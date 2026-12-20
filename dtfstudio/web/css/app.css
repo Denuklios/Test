@@ -204,3 +204,16 @@ body{display:flex;flex-direction:column;height:100vh;overflow:hidden}
 .grip:hover,.grip.drag{background:var(--acc);opacity:.6}
 .grip.gv{top:0;bottom:0;right:0;width:6px;cursor:col-resize}
 .grip.gh{left:0;right:0;top:-3px;height:6px;cursor:row-resize}
+
+/* Knockout-Reiter */
+.dock .rt[data-rt=knock].on{display:block}
+.kn{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.kn-card{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:#fff}
+.kn-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.kn-sw{display:flex;align-items:center;gap:6px;font-weight:600}
+.kn-r{display:flex;align-items:center;gap:10px;margin:8px 0}
+.kn-r input[type=range]{flex:1}.kn-r output{width:28px;text-align:right;color:var(--muted)}
+.kn-r button.primary{flex:1;padding:8px;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.kn-r input[type=color]{width:44px;height:36px;padding:0}
+.kn-card .row{display:flex;gap:8px;align-items:center;margin:6px 0}
+.kn-card #ruleAdd{margin-top:4px}

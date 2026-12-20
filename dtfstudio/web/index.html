@@ -63,7 +63,7 @@
   <section class="dock">
     <div class="grip gh" id="gripH" title="Höhe ziehen"></div>
     <nav class="rtabs" id="rtabs">
-      <button data-rt="queue" class="on">Queue</button><button data-rt="page">Page</button><button data-rt="job">Job</button>
+      <button data-rt="queue" class="on">Queue</button><button data-rt="page">Page</button><button data-rt="job">Job</button><button data-rt="knock">Knockout</button>
     </nav>
     <div class="rt on" data-rt="queue">
       <label class="row"><span>Folie</span><select id="presetSel"></select></label>
@@ -73,6 +73,7 @@
       <label class="row"><select id="upSel"></select><button class="small" id="upLoad">Laden</button><button class="small" id="upDel">Löschen</button></label>
       <label class="row"><input type="text" id="upName" placeholder="Name, z. B. Hot-Peel dunkel"><button class="small" id="upSave">Speichern</button></label>
     </div>
+    <div class="rt" data-rt="knock"><div id="knockProps"><div class="muted">Kein Motiv gewählt</div></div></div>
     <div class="rt" data-rt="job"><div id="itemPanel"><div id="itemProps" class="muted" data-t="Kein Motiv gewählt">Kein Motiv gewählt</div></div></div>
     <div class="rt" data-rt="page">
       <label class="row"><span>Bogen</span><select id="sheetType"><option value="roll" data-t="Rolle 33 cm">Rolle 33 cm</option><option value="a3" data-t="A3+ Bogen (329 × 483 mm)">A3+ Bogen (329 × 483 mm)</option><option value="a4" data-t="A4 Bogen (210 × 297 mm)">A4 Bogen (210 × 297 mm)</option></select></label>
