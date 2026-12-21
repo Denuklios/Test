@@ -61,8 +61,9 @@ class Prefs(ctx: Context) {
 /** Die Animations-Stile */
 object Styles {
     val names = listOf("Energie-Kugel", "Blitz", "Neon-Ring", "Feuerwerk", "Galaxie", "Herz", "Pflanze", "Zufall",
-        "Aquarium", "Rakete", "Matrix", "Retro-Sonne", "Warp-Tunnel", "Tannenbaum")
-    val icons = listOf("🔮", "⚡", "💫", "🎆", "🌌", "💓", "🌱", "🎲", "🐠", "🚀", "💻", "🌅", "🌀", "🎄")
+        "Aquarium", "Rakete", "Matrix", "Retro-Sonne", "Warp-Tunnel", "Tannenbaum",
+        "Polarlicht", "Lagerfeuer", "Planeten", "Lavalampe")
+    val icons = listOf("🔮", "⚡", "💫", "🎆", "🌌", "💓", "🌱", "🎲", "🐠", "🚀", "💻", "🌅", "🌀", "🎄", "🌠", "🔥", "🪐", "🫧")
     val descr = listOf(
         "Blasen fliegen herein, die Kugel füllt sich mit blubbernder Flüssigkeit",
         "Ein Blitz schlägt ein – mit Funken, Druckwelle und knisternden Entladungen",
@@ -77,7 +78,11 @@ object Styles {
         "Zeichenregen wie im Film, dazu ein Blockbalken",
         "Neon-Gitter und eine Sonne, die beim Laden aufgeht",
         "Mit Lichtgeschwindigkeit durch den Tunnel",
-        "Die Lichter gehen mit dem Akkustand an – ab 80 % leuchtet der Stern"
+        "Die Lichter gehen mit dem Akkustand an – ab 80 % leuchtet der Stern",
+        "Nordlichter tanzen über Bergen und See",
+        "Das Feuer brennt umso höher, je voller der Akku ist",
+        "Planeten kreisen, die Sonne wächst mit dem Akku",
+        "Heiße Blasen steigen und sinken in deinen Farben"
     )
     val themes = listOf("Automatisch", "Lila-Pink", "Ozean", "Gold", "Feuer", "Regenbogen")
 

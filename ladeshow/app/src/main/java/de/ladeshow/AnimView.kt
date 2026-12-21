@@ -1,6 +1,7 @@
 package de.ladeshow
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -81,7 +82,6 @@ class AnimView(ctx: Context) : View(ctx) {
         this.line1 = line1; this.line2 = line2; line3 = ""
         duration = if (connected || mode == MODE_LOW) seconds * 1000L else max(2800L, seconds * 500L)
         nextRocket = 0f; confetti = false; setupGalaxy(); setupRandom()
-        portArcT = -1f; portArcs.clear()
         startAt = SystemClock.uptimeMillis(); lastFrame = startAt
         parts.clear(); arcs.clear(); bursted = false; lastArcs = -1f
         alpha = 0f
@@ -112,7 +112,7 @@ class AnimView(ctx: Context) : View(ctx) {
         const val MODE_LOW = 3
         /** Platz 7 heißt „Zufall“ – bleibt so, damit gespeicherte Einstellungen stimmen */
         const val RANDOM = 7
-        const val STYLES = 14
+        const val STYLES = 18
         val THEMES = arrayOf(
             intArrayOf(0, 0),
             intArrayOf(0xFFB44CFF.toInt(), 0xFFFF4FD8.toInt()),
@@ -184,6 +184,10 @@ class AnimView(ctx: Context) : View(ctx) {
             11 -> drawRetro(c, t)
             12 -> drawWarp(c, t)
             13 -> drawXmas(c, t)
+            14 -> drawAurora(c, t)
+            15 -> drawFire(c, t)
+            16 -> drawPlanets(c, t)
+            17 -> drawLava(c, t)
             else -> drawOrb(c, t)
         }
         if (mode == MODE_LOW) {
@@ -530,10 +534,6 @@ class AnimView(ctx: Context) : View(ctx) {
     }
 
     // ---------- Strom an der Ladebuchse (unten in der Mitte) ----------
-    private class Arc(val path: Path, val ex: Float, val ey: Float, val born: Float, val life: Float)
-    private val portArcs = ArrayList<Arc>()
-    private var portArcT = -1f
-
     /** Weicher Stromblitz: breiter, schwacher Schein außen, heller weißer Kern innen */
     private fun glowArc(c: Canvas, p: Path, col: Int, f: Float) {
         val widths = floatArrayOf(24f, 12f, 5f, 1.8f)
@@ -543,20 +543,6 @@ class AnimView(ctx: Context) : View(ctx) {
             stroke.color = a(if (i == 3) Color.WHITE else if (i == 2) mix(col, Color.WHITE, 0.45f) else col, alphas[i] * f)
             c.drawPath(p, stroke)
         }
-    }
-
-    /** Leicht geschwungener Blitz mit Zacken, die zu den Enden hin kleiner werden */
-    private fun softBolt(x0: Float, y0: Float, x1: Float, y1: Float, n: Int, jit: Float): Path {
-        val p = Path(); p.moveTo(x0, y0)
-        val ang = atan2(y1 - y0, x1 - x0)
-        val bend = rf(-1f, 1f) * jit * 1.5f
-        for (i in 1..n) {
-            val f = i / n.toFloat()
-            val taper = sin(f * PI.toFloat())
-            val j = if (i == n) 0f else (bend * taper + rf(-jit, jit) * taper)
-            p.lineTo(x0 + (x1 - x0) * f - sin(ang) * j, y0 + (y1 - y0) * f + cos(ang) * j)
-        }
-        return p
     }
 
     private fun drawPort(c: Canvas, t: Float) {
@@ -596,23 +582,6 @@ class AnimView(ctx: Context) : View(ctx) {
         rect.set(cx - 22 * d, by - 16 * d, cx + 22 * d, by - 3 * d)
         stroke.strokeWidth = 5 * d; stroke.color = a(c2, 0.3f * k); c.drawRoundRect(rect, 6.5f * d, 6.5f * d, stroke)
         stroke.strokeWidth = 2 * d; stroke.color = a(Color.WHITE, 0.9f * k); c.drawRoundRect(rect, 6.5f * d, 6.5f * d, stroke)
-        // Stromblitze: entstehen an der Buchse, leuchten kurz auf und verglimmen weich
-        portArcs.removeAll { t - it.born > it.life }
-        if (t - portArcT > rf(0.12f, 0.3f) && portArcs.size < 3) {
-            portArcT = t
-            val side = if (rnd.nextBoolean()) -1f else 1f
-            val sx = cx + side * rf(8f, 20f) * d; val sy = by - rf(8f, 14f) * d
-            val ang = -PI.toFloat() / 2 + side * rf(0.25f, 1.1f); val len = rf(30f, 70f) * d
-            val ex = sx + cos(ang) * len; val ey = sy + sin(ang) * len
-            portArcs += Arc(softBolt(sx, sy, ex, ey, 9, 5 * d), ex, ey, t, rf(0.25f, 0.45f))
-        }
-        for (arc in portArcs) {
-            val age = (t - arc.born) / arc.life
-            val f = k * (if (age < 0.15f) age / 0.15f else 1f - (age - 0.15f) / 0.85f) * rf(0.8f, 1f)
-            paint.shader = RadialGradient(arc.ex, arc.ey, 18 * d, intArrayOf(a(c2, 0.45f * f), 0), null, Shader.TileMode.CLAMP)
-            c.drawCircle(arc.ex, arc.ey, 18 * d, paint); paint.shader = null
-            glowArc(c, arc.path, c2, f)
-        }
         if (mode == MODE_LOW) {
             // Akku leer: Pfeile zeigen auf die Buchse – hier das Kabel rein!
             for (i in 0..2) {
@@ -1176,65 +1145,392 @@ class AnimView(ctx: Context) : View(ctx) {
     }
 
     // ===== Stil 13: Weihnachtsbaum =====
+    private var treeBmp: Bitmap? = null
+    private val lightX = FloatArray(60); private val lightY = FloatArray(60)
+    private var lights = 0
+    private val xmasColors = intArrayOf(0xFFFF5252.toInt(), 0xFFFFCF4A.toInt(), 0xFF5AB8FF.toInt(), 0xFFFF77DD.toInt())
+
+    /** Glänzende Kugel mit Aufhänger */
+    private fun bauble(c: Canvas, x: Float, y: Float, r: Float, color: Int) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.color = 0x55000000; c.drawCircle(x + r * 0.25f, y + r * 0.35f, r, p)
+        p.color = Color.WHITE
+        p.shader = RadialGradient(x - r * 0.35f, y - r * 0.4f, r * 1.7f,
+            intArrayOf(mix(color, Color.WHITE, 0.65f), color, mix(color, Color.BLACK, 0.65f)), floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP)
+        c.drawCircle(x, y, r, p); p.shader = null
+        p.color = 0xFFD9B65C.toInt(); c.drawRect(x - r * 0.28f, y - r * 1.25f, x + r * 0.28f, y - r * 0.85f, p)
+        p.color = 0xCCFFFFFF.toInt(); c.drawCircle(x - r * 0.38f, y - r * 0.38f, r * 0.17f, p)
+    }
+
+    /** Baum einmal aufwendig zeichnen (tausende Nadeln) und dann nur noch kopieren. Spitze bei (Mitte, 30dp) */
+    private fun buildTree(half: Float, th: Float): Bitmap {
+        val bw = (half * 2 + 60 * d).toInt(); val bh = (th + 70 * d).toInt()
+        val bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val r = Random(24)
+        fun f(a: Float, b: Float) = a + r.nextFloat() * (b - a)
+        val cx = bw / 2f; val top = 30 * d
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        val greens = intArrayOf(0xFF0A3524.toInt(), 0xFF10482F.toInt(), 0xFF17603B.toInt(), 0xFF227A49.toInt(), 0xFF35975A.toInt())
+        // Stamm
+        fill.shader = LinearGradient(cx - 17 * d, 0f, cx + 17 * d, 0f, intArrayOf(0xFF2A190E.toInt(), 0xFF6B4526.toInt(), 0xFF2A190E.toInt()), null, Shader.TileMode.CLAMP)
+        c.drawRect(cx - 16 * d, top + th * 0.9f, cx + 16 * d, top + th + 34 * d, fill); fill.shader = null
+
+        val tiers = 9
+        for (tier in tiers - 1 downTo 0) {
+            val p = tier / (tiers - 1f)
+            val y = top + th * (0.14f + 0.82f * p)
+            val wd = half * (0.2f + 0.8f * p.pow(0.92f))
+            val peak = y - th * (if (tier == 0) 0.14f else 0.17f)
+            // dunkler Kern, damit nichts durchscheint
+            val core = Path(); core.moveTo(cx, peak)
+            core.quadTo(cx + wd * 0.3f, y - th * 0.04f, cx + wd * 0.82f, y)
+            core.quadTo(cx, y + 6 * d, cx - wd * 0.82f, y)
+            core.quadTo(cx - wd * 0.3f, y - th * 0.04f, cx, peak); core.close()
+            fill.color = 0xFF08291C.toInt(); c.drawPath(core, fill)
+            // Zweige mit Nadeln, von dunkel nach hell
+            val branches = (8 + wd / (7 * d)).toInt()
+            for (shade in 0..2) for (i in 0 until branches) {
+                val k = -1f + 2f * (i + f(0.2f, 0.8f)) / branches
+                val sx = cx + k * wd * 0.12f; val sy = peak + (y - peak) * f(0.15f, 0.6f)
+                val ex = cx + k * wd * f(0.86f, 1.04f)
+                val ey = y + f(-6f, 7f) * d - (1f - kotlin.math.abs(k)) * f(0f, 14f) * d
+                val qx = (sx + ex) / 2; val qy = (sy + ey) / 2 - f(2f, 12f) * d
+                val steps = 11
+                for (j in 1..steps) {
+                    val u = j / steps.toFloat()
+                    val x = (1 - u) * (1 - u) * sx + 2 * (1 - u) * u * qx + u * u * ex
+                    val yy = (1 - u) * (1 - u) * sy + 2 * (1 - u) * u * qy + u * u * ey
+                    val dir = atan2(ey - qy, ex - qx)
+                    val len = (13f - 6f * u) * d
+                    for (side in intArrayOf(-1, 1)) {
+                        val ang = dir + side * f(0.5f, 1.15f)
+                        line.strokeWidth = f(1f, 1.9f) * d
+                        line.color = greens[(shade + r.nextInt(2) + (if (u > 0.75f && shade == 2) 1 else 0)).coerceAtMost(4)]
+                        c.drawLine(x, yy, x + cos(ang) * len, yy + sin(ang) * len + 2 * d, line)
+                    }
+                }
+                // Schnee auf den Spitzen
+                if (shade == 2 && r.nextFloat() < 0.7f) {
+                    fill.color = 0xE6EAF4FF.toInt()
+                    for (j in 0..3) c.drawCircle(ex - (ex - qx) * j * 0.09f + f(-2f, 2f) * d, ey - (ey - qy) * j * 0.09f - f(1f, 3f) * d, f(1.4f, 3.2f) * d * (1f - j * 0.18f), fill)
+                }
+            }
+        }
+        // Girlanden mit Lichtern
+        lights = 0
+        val rows = floatArrayOf(0.20f, 0.38f, 0.56f, 0.74f, 0.91f)
+        for ((row, p) in rows.withIndex().reversed()) {
+            val y = top + th * p
+            val wd = half * (0.16f + 0.72f * p)
+            val tilt = (if (row % 2 == 0) 1 else -1) * th * 0.035f
+            fun gx(u: Float) = cx - wd + 2 * wd * u
+            fun gy(u: Float) = y - tilt + 2 * tilt * u + sin(u * PI.toFloat()) * th * 0.055f
+            val g = Path(); g.moveTo(gx(0f), gy(0f))
+            for (j in 1..30) g.lineTo(gx(j / 30f), gy(j / 30f))
+            line.strokeWidth = 4.5f * d; line.color = 0x55E8C469; c.drawPath(g, line)
+            line.strokeWidth = 1.6f * d; line.color = 0xFFE8C469.toInt(); c.drawPath(g, line)
+            val n = 4 + row * 2
+            for (j in 0 until n) {
+                val u = (j + 0.5f) / n
+                if (lights < lightX.size) { lightX[lights] = gx(u); lightY[lights] = gy(u) + 3 * d; lights++ }
+            }
+        }
+        // Christbaumkugeln
+        val red = 0xFFD8263B.toInt(); val gold = 0xFFE3A822.toInt(); val blue = 0xFF2F6FE0.toInt(); val silver = 0xFFB9C6D8.toInt()
+        val spots = floatArrayOf(0.08f, 0.18f, -0.14f, 0.29f, 0.19f, 0.32f, -0.04f, 0.47f, -0.34f, 0.50f, 0.33f, 0.53f,
+            0.12f, 0.66f, -0.24f, 0.68f, 0.52f, 0.71f, -0.55f, 0.72f, -0.08f, 0.83f, 0.34f, 0.86f, -0.42f, 0.87f, 0.68f, 0.90f, -0.74f, 0.91f)
+        val cols = intArrayOf(red, gold, blue, red, silver, gold, blue, red, gold, silver)
+        for (i in 0 until spots.size / 2)
+            bauble(c, cx + spots[i * 2] * half, top + th * spots[i * 2 + 1], (7.5f + 4f * spots[i * 2 + 1]) * d, cols[i % cols.size])
+        return bmp
+    }
+
+    private fun pineRow(c: Canvas, base: Float, height0: Float, step: Float, color: Int, seed: Int) {
+        val w = width.toFloat()
+        path.reset(); path.moveTo(0f, base)
+        var x = -step / 2; var i = seed
+        while (x < w + step) {
+            val hh = height0 * (0.6f + 0.6f * rv[i % 160])
+            path.lineTo(x, base); path.lineTo(x + step * 0.5f, base - hh); path.lineTo(x + step, base)
+            x += step * 0.8f; i++
+        }
+        path.lineTo(w, base); path.lineTo(w, base + 80 * d); path.lineTo(0f, base + 80 * d); path.close()
+        paint.shader = null; paint.color = color; c.drawPath(path, paint)
+    }
+
     private fun drawXmas(c: Canvas, t: Float) {
         val w = width.toFloat(); val h = height.toFloat()
-        val cx = w / 2; val top = h * 0.24f; val bottom = h * 0.66f; val th = bottom - top
-        val half = w * 0.36f
-        glow(c, cx, top + th * 0.5f, w * 0.65f, a(c1, 0.16f))
-        // Schnee auf dem Boden
-        paint.color = 0xFFDCE8FA.toInt(); c.drawOval(-w * 0.2f, bottom + 34 * d, w * 1.2f, bottom + 80 * d, paint)
-        paint.color = 0xFF040710.toInt(); c.drawRect(0f, bottom + 62 * d, w, bottom + 90 * d, paint)
-        paint.color = 0xFF5A3A22.toInt(); c.drawRect(cx - 18 * d, bottom - 4 * d, cx + 18 * d, bottom + 46 * d, paint)
-        // drei Etagen Tanne
-        for (i in 2 downTo 0) {
-            val y0 = top + th * (i * 0.24f); val y1 = top + th * (0.46f + i * 0.27f)
-            val wd = half * (0.55f + i * 0.225f)
-            path.reset(); path.moveTo(cx, y0)
-            path.quadTo(cx + wd * 0.35f, y0 + (y1 - y0) * 0.7f, cx + wd, y1)
-            path.quadTo(cx, y1 + 22 * d, cx - wd, y1)
-            path.quadTo(cx - wd * 0.35f, y0 + (y1 - y0) * 0.7f, cx, y0); path.close()
-            paint.color = Color.WHITE
-            paint.shader = LinearGradient(0f, y0, 0f, y1, 0xFF1F8A52.toInt(), 0xFF0B4028.toInt(), Shader.TileMode.CLAMP)
-            c.drawPath(path, paint); paint.shader = null
-        }
+        val cx = w / 2; val top = h * 0.23f; val bottom = h * 0.665f; val th = bottom - top
+        val half = w * 0.39f
+        // Nachthimmel, Sterne, Mond
+        paint.color = Color.WHITE
+        paint.shader = LinearGradient(0f, 0f, 0f, bottom, intArrayOf(0xFF030718.toInt(), 0xFF0B1B3D.toInt(), 0xFF22406B.toInt()), null, Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w, h, paint); paint.shader = null
+        for (i in 0 until 80) dot(c, rx[i] * w, ry[i] * bottom * 0.8f, (0.5f + rv[i]) * d, a(Color.WHITE, 0.25f + 0.3f * sin(t * 2f + i)))
+        glow(c, w * 0.84f, h * 0.15f, 70 * d, 0x55CFE0FF)
+        dot(c, w * 0.84f, h * 0.15f, 22 * d, 0xFFF4F1DC.toInt())
+        dot(c, w * 0.84f - 7 * d, h * 0.15f - 4 * d, 4 * d, 0x22807A60); dot(c, w * 0.84f + 6 * d, h * 0.15f + 6 * d, 6 * d, 0x22807A60)
+        pineRow(c, bottom - 22 * d, 90 * d, 44 * d, 0xFF12294A.toInt(), 3)
+        pineRow(c, bottom + 4 * d, 66 * d, 36 * d, 0xFF0A1C33.toInt(), 40)
+        // Schneehügel
+        path.reset(); path.moveTo(0f, bottom + 18 * d)
+        path.quadTo(w * 0.25f, bottom - 8 * d, cx, bottom + 16 * d); path.quadTo(w * 0.78f, bottom + 42 * d, w, bottom + 6 * d)
+        path.lineTo(w, h); path.lineTo(0f, h); path.close()
+        paint.color = Color.WHITE
+        paint.shader = LinearGradient(0f, bottom, 0f, h, intArrayOf(0xFFE6F0FF.toInt(), 0xFF6F8BB8.toInt(), 0xFF101C33.toInt()), floatArrayOf(0f, 0.3f, 0.85f), Shader.TileMode.CLAMP)
+        c.drawPath(path, paint); paint.shader = null
+
+        val on = if (connected) easeOut((t - 0.2f) / 1.8f) else 1f - easeOut((t - 0.2f) / 1.6f)
+        glow(c, cx, top + th * 0.62f, w * 0.62f, a(0xFFFFB84A.toInt(), 0.28f * on * level / 100f))
+        val bmp = treeBmp?.takeIf { it.width == (half * 2 + 60 * d).toInt() && it.height == (th + 70 * d).toInt() }
+            ?: buildTree(half, th).also { treeBmp = it }
+        val left = cx - bmp.width / 2f; val ty = top - 30 * d
+        paint.color = Color.WHITE; c.drawBitmap(bmp, left, ty, paint)
+
         // Lichter gehen von unten nach oben an – je voller der Akku, desto mehr
-        val on = 36 * level / 100f * (if (connected) easeOut((t - 0.2f) / 1.8f) else 1f - easeOut((t - 0.2f) / 1.6f))
-        val colors = intArrayOf(0xFFFF4D4D.toInt(), 0xFFFFD23F.toInt(), 0xFF4FB4FF.toInt(), 0xFFFF6FE0.toInt())
-        for (i in 0 until 36) {
-            val p = 1f - (i + 0.5f) / 36f
-            val x = cx + sin(i * 2.4f) * half * (0.08f + 0.68f * p)
-            val y = top + th * (0.1f + 0.84f * p)
-            val lit = i < on
-            val tw = 0.75f + 0.25f * sin(t * 5f + i * 1.7f)
-            if (lit) glow(c, x, y, 15 * d, a(colors[i % 4], 0.65f * tw))
-            dot(c, x, y, 4.5f * d, if (lit) mix(colors[i % 4], Color.WHITE, 0.3f * tw) else 0xFF38584A.toInt())
+        val lit = lights * level / 100f * on
+        for (i in 0 until lights) {
+            val x = left + lightX[i]; val y = ty + lightY[i]
+            val col = xmasColors[i % 4]
+            val tw = 0.7f + 0.3f * sin(t * 4f + i * 1.9f)
+            if (i < lit) {
+                glow(c, x, y, 17 * d, a(col, 0.75f * tw))
+                dot(c, x, y, 3.6f * d, mix(col, Color.WHITE, 0.45f * tw)); dot(c, x, y, 1.5f * d, Color.WHITE)
+            } else dot(c, x, y, 2.8f * d, mix(col, 0xFF102A20.toInt(), 0.75f))
         }
-        // Stern leuchtet, wenn voll genug
-        val star = level >= 80 || mode == MODE_FULL
-        val sb = if (!connected) 1f - easeOut(t) else if (star) easeOut((t - 1.6f) / 0.6f) else 0f
-        if (sb > 0f) glow(c, cx, top, 60 * d * sb * (0.9f + 0.1f * sin(t * 4f)), a(0xFFFFE27A.toInt(), 0.8f * sb))
+        // Stern mit Strahlen
+        val bright = if (!connected) 1f - easeOut(t) else if (level >= 80 || mode == MODE_FULL) easeOut((t - 1.5f) / 0.6f) else 0f
+        if (bright > 0f) {
+            glow(c, cx, top, 75 * d * bright, a(0xFFFFE27A.toInt(), 0.75f * bright))
+            for (i in 0 until 8) {
+                val ang = i * PI.toFloat() / 4 + t * 0.35f
+                val len = (if (i % 2 == 0) 62f else 40f) * d * bright * (0.85f + 0.15f * sin(t * 5f + i))
+                stroke.strokeWidth = 1.4f * d; stroke.color = a(0xFFFFF0B8.toInt(), 0.7f * bright)
+                c.drawLine(cx, top, cx + cos(ang) * len, top + sin(ang) * len, stroke)
+            }
+        }
         path.reset()
         for (i in 0 until 10) {
             val ang = -PI.toFloat() / 2 + i * PI.toFloat() / 5
-            val rr = if (i % 2 == 0) 22 * d else 9 * d
+            val rr = if (i % 2 == 0) 25 * d else 10.5f * d
             if (i == 0) path.moveTo(cx + cos(ang) * rr, top + sin(ang) * rr) else path.lineTo(cx + cos(ang) * rr, top + sin(ang) * rr)
         }
         path.close()
-        paint.color = mix(0xFF6A6240.toInt(), 0xFFFFE27A.toInt(), sb); c.drawPath(path, paint)
-        // Geschenke
-        for ((i, gx) in floatArrayOf(-0.30f, -0.17f, 0.22f).withIndex()) {
-            val s = (if (i == 1) 26f else 38f) * d
-            val x = cx + gx * w; val y = bottom + 48 * d
-            paint.color = colors[(i * 2) % 4]; c.drawRect(x - s / 2, y - s, x + s / 2, y, paint)
-            paint.color = 0xFFFFF2C4.toInt(); c.drawRect(x - s * 0.09f, y - s, x + s * 0.09f, y, paint); c.drawRect(x - s / 2, y - s * 0.62f, x + s / 2, y - s * 0.46f, paint)
+        paint.color = Color.WHITE
+        paint.shader = LinearGradient(cx - 20 * d, top - 22 * d, cx + 18 * d, top + 20 * d,
+            mix(0xFF8A7C4A.toInt(), 0xFFFFF7C8.toInt(), bright), mix(0xFF5E532E.toInt(), 0xFFF2B01E.toInt(), bright), Shader.TileMode.CLAMP)
+        c.drawPath(path, paint); paint.shader = null
+        stroke.strokeWidth = 1.2f * d; stroke.color = a(Color.WHITE, 0.5f); c.drawPath(path, stroke)
+
+        // Geschenke mit Schleife
+        val gifts = arrayOf(floatArrayOf(-0.33f, 46f, 36f, 44f), floatArrayOf(-0.19f, 30f, 26f, 52f), floatArrayOf(0.27f, 52f, 42f, 46f), floatArrayOf(0.13f, 28f, 28f, 56f))
+        val wrap = intArrayOf(0xFFD8263B.toInt(), 0xFF2F6FE0.toInt(), 0xFF8E3FD0.toInt(), 0xFF1F9E6A.toInt())
+        for ((i, g) in gifts.withIndex()) {
+            val x = cx + g[0] * w; val y = bottom + g[3] * d; val gw = g[1] * d; val gh = g[2] * d
+            paint.color = 0x33001030; c.drawOval(x - gw * 0.75f, y - 5 * d, x + gw * 0.75f, y + 6 * d, paint)
+            paint.color = Color.WHITE
+            paint.shader = LinearGradient(x - gw / 2, 0f, x + gw / 2, 0f, mix(wrap[i], Color.WHITE, 0.18f), mix(wrap[i], Color.BLACK, 0.4f), Shader.TileMode.CLAMP)
+            c.drawRect(x - gw / 2, y - gh, x + gw / 2, y, paint)
+            c.drawRect(x - gw / 2 - 2 * d, y - gh - 7 * d, x + gw / 2 + 2 * d, y - gh, paint); paint.shader = null
+            paint.color = 0xFFF2CF6B.toInt(); c.drawRect(x - 3 * d, y - gh - 7 * d, x + 3 * d, y, paint)
+            stroke.strokeWidth = 3 * d; stroke.color = 0xFFF2CF6B.toInt()
+            c.drawOval(x - 13 * d, y - gh - 16 * d, x - 1 * d, y - gh - 7 * d, stroke); c.drawOval(x + 1 * d, y - gh - 16 * d, x + 13 * d, y - gh - 7 * d, stroke)
         }
-        // Schneeflocken
-        for (i in 0 until 110) {
-            val y = frac(ry[i] + t * (0.05f + 0.09f * rv[i])) * h
-            dot(c, rx[i] * w + sin(t * 1.4f + i) * 12 * d, y, (1f + 2.6f * rv[i]) * d, a(Color.WHITE, 0.35f + 0.5f * rv[i]))
+        // Schnee in drei Tiefen
+        for (i in 0 until 130) {
+            val near = i % 13 == 0
+            val y = frac(ry[i] + t * (0.04f + 0.08f * rv[i] + if (near) 0.06f else 0f)) * h
+            val x = rx[i] * w + sin(t * 1.3f + i) * 14 * d
+            if (near) glow(c, x, y, (6 + 4 * rv[i]) * d, 0x99FFFFFF.toInt())
+            else dot(c, x, y, (0.9f + 2f * rv[i]) * d, a(Color.WHITE, 0.35f + 0.5f * rv[i]))
         }
         drawPercent(c, cx, h * 0.10f, 62 * d, shownLevel(t, 0.2f))
-        drawLines(c, cx, bottom + 110 * d, t)
+        paint.shader = null; paint.color = 0xB8050C1C.toInt()
+        rect.set(28 * d, bottom + 74 * d, w - 28 * d, bottom + 180 * d); c.drawRoundRect(rect, 18 * d, 18 * d, paint)
+        drawLines(c, cx, bottom + 106 * d, t)
+    }
+
+    // ===== Stil 14: Polarlicht =====
+    private fun drawAurora(c: Canvas, t: Float) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val power = if (connected) easeOut(t / 1.8f) * (0.45f + 0.55f * level / 100f) else 1f - 0.9f * easeOut(t / 1.8f)
+        for (i in 0 until 90) dot(c, rx[i] * w, ry[i] * h * 0.6f, (0.5f + rv[i]) * d, a(Color.WHITE, 0.3f + 0.3f * sin(t * 2f + i)))
+        val cols = intArrayOf(c1, c2, mix(c2, 0xFFB45CFF.toInt(), 0.75f))
+        for (band in 0..2) {
+            var x = 0f
+            val step = 5 * d
+            while (x <= w) {
+                val u = x / w
+                val y = h * (0.40f + band * 0.05f) + sin(u * 5f + t * (0.7f + band * 0.25f) + band * 2f) * 46 * d + sin(u * 11f - t * 1.3f) * 14 * d
+                val len = (110 + 110 * (0.5f + 0.5f * sin(u * 23f + t * 2.2f + band * 4f))) * d
+                val al = power * (0.14f + 0.2f * (0.5f + 0.5f * sin(u * 9f - t * 1.7f + band)))
+                paint.color = Color.WHITE
+                paint.shader = LinearGradient(0f, y - len, 0f, y + 16 * d, intArrayOf(a(cols[band], 0f), a(cols[band], al), a(cols[band], 0f)), floatArrayOf(0f, 0.86f, 1f), Shader.TileMode.CLAMP)
+                c.drawRect(x, y - len, x + step * 1.8f, y + 16 * d, paint)
+                x += step
+            }
+        }
+        paint.shader = null
+        // Berge und See
+        val lake = h * 0.62f
+        path.reset(); path.moveTo(0f, lake)
+        val peaks = floatArrayOf(0f, 40f, 0.16f, 105f, 0.3f, 45f, 0.47f, 140f, 0.64f, 55f, 0.8f, 115f, 1f, 35f)
+        for (i in 0 until peaks.size / 2) path.lineTo(peaks[i * 2] * w, lake - peaks[i * 2 + 1] * d)
+        path.lineTo(w, lake); path.close()
+        paint.color = 0xFF060B16.toInt(); c.drawPath(path, paint)
+        for (i in 0 until 26) {
+            val y = lake + 8 * d + i * i * 0.55f * d
+            val wd = (30 + 120 * rv[i]) * d
+            val x = rx[i] * w + sin(t * 1.5f + i) * 20 * d
+            stroke.strokeWidth = 2 * d; stroke.color = a(cols[i % 3], power * 0.45f * (1f - i / 30f))
+            c.drawLine(x - wd / 2, y, x + wd / 2, y, stroke)
+        }
+        drawPercent(c, w / 2, h * 0.16f, 76 * d, shownLevel(t, 0.2f))
+        drawLines(c, w / 2, h * 0.72f, t)
+    }
+
+    // ===== Stil 15: Lagerfeuer =====
+    private fun drawFire(c: Canvas, t: Float) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2; val base = h * 0.62f
+        val burn = if (connected) easeOut((t - 0.1f) / 1.5f) * (0.45f + 0.55f * level / 100f) else (0.45f + 0.55f * level / 100f) * (1f - 0.93f * easeOut((t - 0.1f) / 1.8f))
+        for (i in 0 until 70) dot(c, rx[i] * w, ry[i] * h * 0.45f, (0.5f + rv[i]) * d, a(Color.WHITE, 0.3f + 0.3f * sin(t * 2f + i)))
+        glow(c, cx, base - 40 * d, w * (0.55f + 0.35f * burn), a(0xFFFF7A1E.toInt(), 0.42f * burn * (0.9f + 0.1f * sin(t * 13f))))
+        // Boden und Steine
+        glow(c, cx, base + 34 * d, 170 * d, a(0xFFFF9A3D.toInt(), 0.45f * burn))
+        for (i in 0 until 11) {
+            val an = PI.toFloat() * i / 10f
+            val x = cx - cos(an) * 112 * d; val y = base + 28 * d + sin(an) * 22 * d
+            paint.color = 0xFF3B3F4A.toInt(); c.drawOval(x - 17 * d, y - 11 * d, x + 17 * d, y + 11 * d, paint)
+            paint.color = a(0xFFFFB066.toInt(), 0.35f * burn); c.drawOval(x - 11 * d, y - 9 * d, x + 9 * d, y - 2 * d, paint)
+        }
+        // Holzscheite
+        for (side in intArrayOf(-1, 1)) {
+            c.save(); c.rotate(side * 17f, cx, base + 18 * d)
+            rect.set(cx - 90 * d, base + 6 * d, cx + 90 * d, base + 32 * d)
+            paint.color = Color.WHITE
+            paint.shader = LinearGradient(0f, rect.top, 0f, rect.bottom, 0xFF7A4A24.toInt(), 0xFF2B170A.toInt(), Shader.TileMode.CLAMP)
+            c.drawRoundRect(rect, 13 * d, 13 * d, paint); paint.shader = null
+            val ex = if (side > 0) rect.left + 9 * d else rect.right - 9 * d
+            paint.color = 0xFFC08A55.toInt(); c.drawOval(ex - 8 * d, rect.top + 2 * d, ex + 8 * d, rect.bottom - 2 * d, paint)
+            c.restore()
+        }
+        // Flammenzungen von außen (rot) nach innen (weißgelb)
+        val layers = arrayOf(0xFFE8380F.toInt() to 1f, 0xFFFF7A12.toInt() to 0.76f, 0xFFFFC02E.toInt() to 0.54f, 0xFFFFF3B0.toInt() to 0.30f)
+        for ((li, l) in layers.withIndex()) {
+            val (col, scale) = l
+            for (k in 0 until 5) {
+                val off = (k - 2) * 30 * d * scale
+                val flick = 0.8f + 0.2f * sin(t * (7f + k * 1.7f + li) + k * 2f) + 0.08f * sin(t * 19f + k * 5f)
+                val fh = (250f - kotlin.math.abs(k - 2) * 62f) * d * scale * burn * flick
+                val fw = 38 * d * scale * (0.6f + 0.4f * burn)
+                val sway = sin(t * 3.3f + k + li * 0.7f) * 16 * d * scale
+                val y0 = base + 14 * d
+                path.reset(); path.moveTo(cx + off - fw, y0 - 10 * d)
+                path.cubicTo(cx + off - fw * 1.1f, y0 - fh * 0.45f, cx + off + sway - fw * 0.15f, y0 - fh * 0.6f, cx + off + sway, y0 - fh)
+                path.cubicTo(cx + off + sway * 0.4f + fw * 0.25f, y0 - fh * 0.6f, cx + off + fw * 1.1f, y0 - fh * 0.45f, cx + off + fw, y0 - 10 * d)
+                path.quadTo(cx + off, y0 + 16 * d, cx + off - fw, y0 - 10 * d); path.close()
+                paint.color = a(col, 0.82f); c.drawPath(path, paint)
+            }
+        }
+        // Funken
+        for (i in 80 until 130) {
+            val p = frac(ry[i] + t * (0.25f + 0.4f * rv[i]))
+            val x = cx + (rx[i] - 0.5f) * 140 * d + sin(t * 2f + i) * 30 * d * p
+            val y = base - p * h * 0.42f * (0.4f + burn)
+            dot(c, x, y, (1f + 2f * rv[i]) * d * (1f - p), a(0xFFFFC04A.toInt(), (1f - p) * burn))
+        }
+        drawPercent(c, cx, h * 0.14f, 72 * d, shownLevel(t, 0.2f))
+        drawLines(c, cx, h * 0.72f, t)
+    }
+
+    // ===== Stil 16: Planeten =====
+    private fun drawPlanets(c: Canvas, t: Float) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2; val cy = h * 0.42f
+        val e = if (connected) easeOut(t / 1.6f) else 1f + 0.9f * easeOut(t / 2f)
+        val fade = if (connected) easeOut(t / 0.8f) else 1f - 0.8f * easeOut(t / 2f)
+        for (i in 0 until 100) dot(c, rx[i] * w, ry[i] * h, (0.5f + rv[i]) * d, a(Color.WHITE, 0.2f + 0.3f * sin(t * 2f + i)))
+        val tilt = 0.55f
+        val radii = floatArrayOf(0.2f, 0.29f, 0.38f, 0.47f)
+        val sizes = floatArrayOf(7f, 12f, 10f, 15f)
+        val cols = intArrayOf(0xFFB9A89A.toInt(), c2, 0xFFFF7A4A.toInt(), 0xFFD9B36A.toInt())
+        stroke.strokeWidth = 1.2f * d
+        for (i in radii.indices) {
+            val rr = w * radii[i] * e
+            stroke.color = a(Color.WHITE, 0.16f * fade); c.drawOval(cx - rr, cy - rr * tilt, cx + rr, cy + rr * tilt, stroke)
+        }
+        fun planet(i: Int) {
+            val rr = w * radii[i] * e
+            val an = t * (1.5f - i * 0.27f) + i * 1.9f
+            val x = cx + cos(an) * rr; val y = cy + sin(an) * rr * tilt
+            val r = sizes[i] * d
+            for (j in 1..16) dot(c, cx + cos(an - j * 0.035f) * rr, cy + sin(an - j * 0.035f) * rr * tilt, r * 0.5f * (1f - j / 17f), a(cols[i], 0.35f * fade * (1f - j / 17f)))
+            paint.color = Color.WHITE
+            val lx = x + (cx - x) * r / rr; val ly = y + (cy - y) * r / rr
+            paint.shader = RadialGradient(lx, ly, r * 1.9f, intArrayOf(a(mix(cols[i], Color.WHITE, 0.5f), fade), a(cols[i], fade), a(mix(cols[i], Color.BLACK, 0.8f), fade)), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+            c.drawCircle(x, y, r, paint); paint.shader = null
+            if (i == 3) { stroke.strokeWidth = 3 * d; stroke.color = a(0xFFF2DDA8.toInt(), 0.75f * fade); c.drawOval(x - r * 1.9f, y - r * 0.55f, x + r * 1.9f, y + r * 0.55f, stroke) }
+        }
+        val behind = BooleanArray(4) { sin(t * (1.5f - it * 0.27f) + it * 1.9f) < 0f }
+        for (i in 0..3) if (behind[i]) planet(i)
+        // Sonne wächst mit dem Akku
+        val sr = (24f + 26f * shownLevel(t, 0.2f) / 100f) * d * (0.97f + 0.03f * sin(t * 4f))
+        glow(c, cx, cy, sr * 3f, a(0xFFFFA83D.toInt(), 0.7f * fade))
+        paint.color = Color.WHITE
+        paint.shader = RadialGradient(cx - sr * 0.2f, cy - sr * 0.25f, sr * 1.3f, intArrayOf(0xFFFFF8D0.toInt(), 0xFFFFC23D.toInt(), 0xFFF0601E.toInt()), null, Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy, sr, paint); paint.shader = null
+        for (i in 0..3) if (!behind[i]) planet(i)
+        drawPercent(c, cx, h * 0.14f, 72 * d, shownLevel(t, 0.2f))
+        drawLines(c, cx, h * 0.72f, t)
+    }
+
+    // ===== Stil 17: Lavalampe =====
+    private fun drawLava(c: Canvas, t: Float) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2; val top = h * 0.22f; val bot = h * 0.66f; val tall = bot - top
+        val heat = if (connected) easeOut(t / 1.5f) else 1f - easeOut(t / 1.8f)
+        glow(c, cx, (top + bot) / 2, w * 0.7f, a(c1, 0.3f * (0.3f + 0.7f * heat)))
+        path2.reset(); path2.moveTo(cx - 52 * d, top); path2.lineTo(cx + 52 * d, top)
+        path2.lineTo(cx + 104 * d, bot); path2.lineTo(cx - 104 * d, bot); path2.close()
+        c.save(); c.clipPath(path2)
+        paint.color = Color.WHITE
+        paint.shader = LinearGradient(0f, top, 0f, bot, 0xFF0C1030.toInt(), mix(0xFF0C1030.toInt(), c1, 0.45f), Shader.TileMode.CLAMP)
+        c.drawRect(0f, top, w, bot, paint); paint.shader = null
+        // Lachen unten und oben, Höhe unten = Akkustand
+        val fill = (0.08f + 0.3f * level / 100f * (if (connected) easeOut((t - 0.2f) / 1.8f) else 1f))
+        path.reset(); path.moveTo(cx - 120 * d, bot)
+        var x = cx - 120 * d
+        while (x <= cx + 120 * d) { path.lineTo(x, bot - tall * fill + sin(x / (26 * d) + t * 2f) * 7 * d); x += 6 * d }
+        path.lineTo(cx + 120 * d, bot); path.close()
+        paint.color = c2; c.drawPath(path, paint)
+        c.drawOval(cx - 56 * d, top - 14 * d, cx + 56 * d, top + 16 * d, paint)
+        // Blasen aus Lava steigen und sinken
+        for (i in 0 until 8) {
+            val p = 0.5f - 0.5f * cos(t * (0.55f + 0.5f * rv[i]) * (0.4f + 0.6f * heat) * 2f + rx[i] * 6.28f)
+            val y = bot - tall * fill * 0.6f - p * (tall * (1f - fill * 0.6f) - 20 * d)
+            val bx = cx + (ry[i] - 0.5f) * 100 * d + sin(t * 0.9f + i) * 10 * d
+            val r = (14 + 22 * rv[20 + i]) * d
+            val stretch = 1f + 0.35f * kotlin.math.abs(sin(t * (0.55f + 0.5f * rv[i]) * 2f + rx[i] * 6.28f))
+            glow(c, bx, y, r * 1.8f, a(c2, 0.45f))
+            paint.color = Color.WHITE
+            paint.shader = RadialGradient(bx, y + r * 0.4f, r * 1.6f, mix(c2, Color.WHITE, 0.35f), mix(c2, c1, 0.7f), Shader.TileMode.CLAMP)
+            c.drawOval(bx - r, y - r * stretch, bx + r, y + r * stretch, paint); paint.shader = null
+        }
+        c.restore()
+        // Glas, Sockel, Deckel
+        stroke.strokeWidth = 2 * d; stroke.color = a(Color.WHITE, 0.35f); c.drawPath(path2, stroke)
+        stroke.strokeWidth = 7 * d; stroke.color = a(Color.WHITE, 0.14f); c.drawLine(cx - 42 * d, top + 16 * d, cx - 82 * d, bot - 26 * d, stroke)
+        paint.color = Color.WHITE
+        paint.shader = LinearGradient(cx - 110 * d, 0f, cx + 110 * d, 0f, intArrayOf(0xFF3A4152.toInt(), 0xFFD5DDEA.toInt(), 0xFF2A2F3D.toInt()), floatArrayOf(0f, 0.32f, 1f), Shader.TileMode.CLAMP)
+        path.reset(); path.moveTo(cx - 104 * d, bot); path.lineTo(cx + 104 * d, bot); path.lineTo(cx + 64 * d, bot + 34 * d); path.lineTo(cx + 92 * d, bot + 66 * d)
+        path.lineTo(cx - 92 * d, bot + 66 * d); path.lineTo(cx - 64 * d, bot + 34 * d); path.close(); c.drawPath(path, paint)
+        path.reset(); path.moveTo(cx - 34 * d, top - 34 * d); path.lineTo(cx + 34 * d, top - 34 * d); path.lineTo(cx + 52 * d, top); path.lineTo(cx - 52 * d, top); path.close()
+        c.drawPath(path, paint); paint.shader = null
+        drawPercent(c, cx, h * 0.11f, 62 * d, shownLevel(t, 0.2f))
+        drawLines(c, cx, bot + 108 * d, t)
     }
 
     // ===== Nachttisch =====

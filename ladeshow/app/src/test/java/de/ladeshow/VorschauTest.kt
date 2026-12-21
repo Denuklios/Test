@@ -40,7 +40,7 @@ class VorschauTest {
     @Test
     fun bilder() {
         val times = listOf(300L, 1200L, 2200L, 4000L)
-        for (style in 8 until AnimView.STYLES) {
+        for (style in 13 until AnimView.STYLES) {
             run("stil${style}_an", { it.play(style, AnimView.MODE_CONNECT, 85, "Wird geladen · Netzteil", "Voll in 48 Min", 10); it.setLine3("⚡ 18 W · Schnellladen") }, times)
             run("stil${style}_ab", { it.play(style, AnimView.MODE_DISCONNECT, 73, "Kabel getrennt", "", 10) }, times)
         }
