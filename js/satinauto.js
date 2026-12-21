@@ -1000,7 +1000,12 @@
       if (!across(L1[0]) || !across(L2[0])) {
         // Säulen bleiben getrennt und werden nach dem Sticken an der Ecke zusammengesetzt (siehe joinTurns)
         const wMax = Math.max(...[L1[0], L2[0]].map((g1) => (S[g1] ? Math.min(S[g1].len, S[g1].wid) : 0)));
-        if (L * res <= 1.3 * wMax && endJoin(L1[0]) && endJoin(L2[0])) turnCuts.push({ a: c.a, b: c.b, g1: L1[0], g2: L2[0] });
+        const ej1 = endJoin(L1[0]), ej2 = endJoin(L2[0]);
+        // stark gebogenes Stück (Bogen einer runden 2/3): immer versuchen, am Stück weiterzusticken
+        const bent = (g1) => S[g1] && S[g1].fill < 0.55 && Math.max(S[g1].len, S[g1].wid) >= 4 * L * res;
+        const curved = (g1) => S[g1] && S[g1].fill < 0.8 && Math.max(S[g1].len, S[g1].wid) >= 2.6 * L * res;
+        // gebogenes Stück (runde 2): dessen Ende prüft joinTurns an der fertigen Säule
+        if (L * res <= 1.3 * wMax && ((ej1 && ej2) || (ej1 && curved(L2[0])) || (ej2 && curved(L1[0])) || bent(L1[0]) || bent(L2[0]))) turnCuts.push({ a: c.a, b: c.b, g1: L1[0], g2: L2[0] });
         continue;
       }
       // nicht über einen Knick verketten (K: Arm und Bein sind eigene Säulen, wie beim Digitalisieren von Hand)
@@ -1080,6 +1085,68 @@
         if (pr) { out.push(pr); miss = 0; } else if (out.length) miss++;
       }
       return out.length >= 2 ? out : null;
+    };
+    // Am Stück sticken: Säulen, deren Enden sich treffen (Mittellinien-Säulen eines runden 2, 3, E), zu einer
+    // Säule verbinden – an der Stelle, wo sich die Enden am nächsten kommen, überlappende Stiche fallen weg
+    const mergeEnds = (cols) => {
+      const P = (c) => { const o = []; for (let i = 0; i + 1 < c.length; i += 2) o.push([c[i], c[i + 1]]); return o; };
+      const mid = (r) => G.lerp(r[0], r[1], 0.5), wdt = (r) => G.dist(r[0], r[1]);
+      let list = cols.map(P).filter((c) => c.length >= 2);
+      for (let guard = 0; guard < 8; guard++) {
+        let best = null;
+        for (let x = 0; x < list.length; x++) for (let y = 0; y < list.length; y++) {
+          if (x === y) continue;
+          const A = list[x], B = list[y];
+          // Ende von A gegen Anfang von B (Richtungen werden unten durch Umdrehen durchprobiert)
+          for (const ra of [false, true]) for (const rb of [false, true]) {
+            const AA = ra ? A.slice().reverse() : A, BB = rb ? B.slice().reverse() : B;
+            const ka = Math.max(0, AA.length - 40), kb = Math.min(BB.length, 40);
+            for (let i = ka; i < AA.length; i++) for (let j = 0; j < kb; j++) {
+              const d = G.dist(mid(AA[i]), mid(BB[j])), w2 = Math.max(wdt(AA[i]), wdt(BB[j]));
+              if (d > 0.6 * w2 + 0.1) continue;
+              const ua = norm({ x: AA[i][1].x - AA[i][0].x, y: AA[i][1].y - AA[i][0].y }), ub = norm({ x: BB[j][1].x - BB[j][0].x, y: BB[j][1].y - BB[j][0].y });
+              if (Math.abs(ua.x * ub.x + ua.y * ub.y) < Math.cos((60 * Math.PI) / 180)) continue;
+              // nur echte Enden: was von A hinter i und von B vor j liegt, muss kurz sein
+              const restA = AA.length - 1 - i, restB = j;
+              // glatter Weiterlauf zählt: gleiche Stichrichtung, nah beieinander, echte Enden
+              const score = d / w2 + 2 * (1 - Math.abs(ua.x * ub.x + ua.y * ub.y)) + 0.02 * (restA + restB);
+              if (!best || score < best.score) best = { score, x, y, AA, BB, i, j };
+            }
+          }
+        }
+        if (!best) break;
+        const m = best.AA.slice(0, best.i + 1).concat(best.BB.slice(best.j + 1));
+        for (let k = 1; k < m.length; k++) { const p = m[k - 1], q = m[k]; if (G.dist(p[0], q[1]) + G.dist(p[1], q[0]) < G.dist(p[0], q[0]) + G.dist(p[1], q[1])) m[k] = [q[1], q[0]]; }
+        list = list.filter((_, k) => k !== best.x && k !== best.y).concat([m]);
+      }
+      // kurze Stummel (Mittelarm einer runden 3): Stiche parallel zur Laufrichtung des Nachbarstrichs, also quer
+      // zum Arm – sonst laufen sie längs und bilden einen Klumpen
+      const cl = (c) => { let L = 0; for (let k = 1; k < c.length; k++) L += G.dist(mid(c[k - 1]), mid(c[k])); return L; };
+      list = list.map((c, ci) => {
+        const wMax = Math.max(...c.map(wdt));
+        if (list.length < 2 || cl(c) >= 1.2 * wMax) return c;
+        const cen = c.reduce((a2, r) => { const m2 = mid(r); return { x: a2.x + m2.x / c.length, y: a2.y + m2.y / c.length }; }, { x: 0, y: 0 });
+        let bd = Infinity, v = null;
+        list.forEach((o, oi) => { if (oi === ci) return; for (let k = 1; k < o.length; k++) { const d = G.dist(mid(o[k]), cen); if (d < bd) { bd = d; v = norm({ x: mid(o[k]).x - mid(o[k - 1]).x, y: mid(o[k]).y - mid(o[k - 1]).y }); } } });
+        if (!v) return c;
+        const poly = c.map((r) => r[0]).concat(c.map((r) => r[1]).reverse()), n2 = { x: -v.y, y: v.x };
+        let lo = Infinity, hi = -Infinity; for (const q of poly) { const t2 = q.x * n2.x + q.y * n2.y; lo = Math.min(lo, t2); hi = Math.max(hi, t2); }
+        const out = [];
+        for (let t2 = lo + 0.05; t2 <= hi - 0.05; t2 += 0.1) {
+          let a3 = Infinity, b3 = -Infinity;
+          for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+            const p0 = poly[j], p1 = poly[i], s0 = p0.x * n2.x + p0.y * n2.y - t2, s1 = p1.x * n2.x + p1.y * n2.y - t2;
+            if ((s0 > 0) === (s1 > 0)) continue;
+            const X = G.lerp(p0, p1, s0 / (s0 - s1)), u2 = X.x * v.x + X.y * v.y;
+            a3 = Math.min(a3, u2); b3 = Math.max(b3, u2);
+          }
+          if (b3 - a3 < 0.15) continue;
+          const base = { x: n2.x * t2, y: n2.y * t2 };
+          out.push([{ x: base.x + v.x * a3, y: base.y + v.y * a3 }, { x: base.x + v.x * b3, y: base.y + v.y * b3 }]);
+        }
+        return out.length >= 2 ? out : c;
+      });
+      return list.map((c) => c.flatMap((r) => [{ ...r[0], c: false }, { ...r[1], c: false }]));
     };
     // Fächer um Punkt P (mm) durch Teil g: Strahlen ab Richtung dir0, drehend zum Teil hin, bis sie es verlassen –
     // die Stiche drehen um die Innenecke wie beim Schreiben (S-Endserife in den Fuß)
@@ -1492,6 +1559,8 @@
             rr = HW.scan.contours(HW.scan.blur(f, w, h, 0.7), w, h, 0.5).map((r) => HW.scan.cleanRing(r, { mm: res, ox, oy, sigma: 0.04, corner: 55, step: 0.08 }).dense).filter((r) => r.length >= 4);
           }
           const sub = rr && rr.length ? shapeToColumns(m, w, h, res, { x: ox, y: oy }, rr, { regions: false, station: 0.8, turnDeg: 6 }) : null;
+          if (sub && sub.columns.length > 1 && opts.oneStroke !== false) sub.columns = mergeEnds(sub.columns);
+          if (sub) sub.columns.forEach((c) => { c._g = [gi]; });
           if (sub) { sub.columns.forEach((c) => columns.push(c)); sub.widths.forEach((x) => widths.push(x)); continue; }
           let d = s.d, u = s.nn, t0 = s.t0, t1 = s.t1;
           if (s.wid > s.len) { d = s.nn; u = { x: -s.d.x, y: -s.d.y }; t0 = s.s0; t1 = s.s1; }
@@ -1575,7 +1644,8 @@
       const todo = turnCuts.slice();
       for (let pass = 0; pass < 3; pass++) for (let ti = todo.length - 1; ti >= 0; ti--) {
         const t = todo[ti];
-        const ia = columns.findIndex((c) => c && c._g && c._g.includes(t.g1)), ib = columns.findIndex((c) => c && c._g && c._g.includes(t.g2));
+        const pick = (g) => { let bi = -1, bd = Infinity; columns.forEach((c, k) => { if (!c || !c._g || !c._g.includes(g) || c.length < 4) return; const n = c.length; const d = Math.min(G.distToSeg(G.lerp(c[0], c[1], 0.5), t.a, t.b).d, G.distToSeg(G.lerp(c[n - 2], c[n - 1], 0.5), t.a, t.b).d); if (d < bd) { bd = d; bi = k; } }); return bi; };
+        const ia = pick(t.g1), ib = pick(t.g2);
         if (ia < 0 || ib < 0 || ia === ib) continue;
         const cu = unit({ x: t.b.x - t.a.x, y: t.b.y - t.a.y }), cn = { x: -cu.y, y: cu.x };
         const sideC = (q) => (q.x - t.a.x) * cn.x + (q.y - t.a.y) * cn.y;
@@ -1590,15 +1660,16 @@
         const gsAB = [...new Set([...(columns[ia]._g || []), ...(columns[ib]._g || [])])];
         let res = null, why = '';
         // nur kleine, kompakte Endstücke (Serifen) dürfen neu abgetastet werden
-        const compact = (i) => { const g = columns[i]._g; if (!g || g.length !== 1 || !S[g[0]]) return false; const q = S[g[0]]; return bnd[g[0]].length <= 1 && Math.max(q.len, q.wid) < 2.5 * Math.min(q.len, q.wid); };
-        for (const mode of [1, 2, 3]) for (const [iA, iB] of [[ia, ib], [ib, ia]]) {
+        const compact = (i) => { const g = columns[i]._g; if (!g || g.length !== 1 || !S[g[0]]) return false; const q = S[g[0]]; return bnd[g[0]].length <= 1 && Math.max(q.len, q.wid) < 2.5 * Math.min(q.len, q.wid) && Math.max(q.len, q.wid) <= 1.8 * G.dist(t.a, t.b); };
+        for (const mode of [1, 2, 3, 4]) for (const [iA, iB] of [[ia, ib], [ib, ia]]) {
           if (res) break;
           const A = prep(iA, true); let B = prep(iB, false);
           if (!A || !B) { why += 'fern '; continue; }
           why += 'w' + angC(A[A.length - 1], cu).toFixed(2) + '/' + angC(B[0], cu).toFixed(2) + ' ';
           const angA = angC(A[A.length - 1], cu);
-          const aPar = mode === 1 ? angA > 0.8 : mode === 3 ? angA >= 0.5 : false, aPerp = mode === 2 && angA < 0.5;
-          let bPar = angC(B[0], cu) > 0.8;
+          const aPar = mode === 1 ? angA > 0.8 : mode >= 3 ? angA >= 0.5 : false, aPerp = mode === 2 && angA < 0.5;
+          // Stufe 4: beide Enden schräg zum Schnitt (runde Ziffern) – trotzdem am Stück, die Stiche drehen über den Schnitt
+          let bPar = angC(B[0], cu) > 0.8 || (mode === 4 && angC(B[0], cu) >= 0.5);
           if (mode === 1 && !bPar) continue;
           if (aPar) {
             if (!bPar) {
@@ -1846,6 +1917,16 @@
           if (!best || hi - lo < best.wd) best = { wd: hi - lo, u: { x: ux, y: uy }, d: { x: -uy, y: ux } };
         }
         if (best.wd * res < 0.35) continue; // nur Randsaum, kein eigener Strich
+        // gedrungener Rest (Mittelarm einer runden 3): Stiche parallel zur Laufrichtung des nächsten Strichs
+        {
+          let wdMax = 0;
+          for (let k = 0; k < 36; k++) { const an = (k * Math.PI) / 36, ux = Math.cos(an), uy = Math.sin(an); let lo = Infinity, hi = -Infinity; for (const q of px) { const v = ((q % w) - cx) * ux + (((q / w) | 0) - cy) * uy; if (v < lo) lo = v; if (v > hi) hi = v; } wdMax = Math.max(wdMax, hi - lo); }
+          if (wdMax < 1.8 * best.wd && columns.length) {
+            const cm = toMM(cx, cy); let bd = Infinity, tg = null;
+            for (const col of columns) for (let i = 2; i + 1 < col.length; i += 2) { const m0 = G.lerp(col[i - 2], col[i - 1], 0.5), m1 = G.lerp(col[i], col[i + 1], 0.5), d = G.dist(m1, cm); if (d < bd && G.dist(m0, m1) > 1e-6) { bd = d; tg = norm({ x: m1.x - m0.x, y: m1.y - m0.y }); } }
+            if (tg) best = { wd: best.wd, u: tg, d: { x: -tg.y, y: tg.x } };
+          }
+        }
         const bins = new Map(), stp = Math.max(1, Math.round(0.1 / res));
         for (const q of px) {
           const x = (q % w) - cx, y = ((q / w) | 0) - cy, t = Math.round((x * best.d.x + y * best.d.y) / stp), v = x * best.u.x + y * best.u.y;
