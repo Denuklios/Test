@@ -168,6 +168,34 @@
     autoNest(); renderItems(); renderProps();
   }
 
+  /* Auftrag aus dem Auftragsprogramm: Motiv + Barcode (Auftragsnummer) als Streifen darunter, Größe und Anzahl aus dem Auftrag */
+  async function addAuftrag(blob, name, meta) {
+    if (/\.pdf$/i.test(name) || blob.type === 'application/pdf' || /\.svg$/i.test(name)) {
+      await addFile(new File([blob], name, { type: blob.type === 'application/octet-stream' ? '' : blob.type }));
+    } else {
+      const bmp = await createImageBitmap(blob), c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0);
+      const id = c.getContext('2d').getImageData(0, 0, c.width, c.height), tb = DTF.white.trimBox(id.data, c.width, c.height);
+      const m = tb.empty ? { x: 0, y: 0, w: c.width, h: c.height } : tb;
+      const dpiFile = await readDpi(new File([blob], name));
+      let wT = meta.wMm || 0;   // Zielbreite: aus dem Auftrag, sonst größtmöglich in „bis a × b cm“
+      if (!wT && meta.maxWMm && meta.maxHMm) { const bw = m.w <= m.h ? meta.maxWMm : meta.maxHMm, bh = m.w <= m.h ? meta.maxHMm : meta.maxWMm; wT = Math.min(bw, bh * m.w / m.h); }
+      const dpi = wT > 0 ? m.w / (wT / 25.4) : (dpiFile >= 72 ? dpiFile : 300);
+      const wd = Math.max(dpi, Math.min(300, 6000 / Math.max(1, m.w / dpi * 25.4 / 25.4))), f = wd / dpi;   // Arbeitsauflösung: mind. ~300 dpi, damit der Barcode scharf bleibt
+      const mm = (v) => Math.round(v / 25.4 * wd);
+      const mw = Math.round(m.w * f), mh = Math.round(m.h * f);
+      const tmp = document.createElement('canvas'); tmp.width = m.w; tmp.height = m.h; tmp.getContext('2d').putImageData(id, -m.x, -m.y, m.x, m.y, m.w, m.h);
+      const bc = code128(meta.nr), BW = mm(44), sc = Math.max(1, Math.floor(BW / bc.length)), bw = bc.length * sc, bh = mm(6), th = mm(3.5), gap = mm(3);
+      const W = Math.max(mw, bw), out = document.createElement('canvas'); out.width = W; out.height = mh + gap + bh + th;
+      const g = out.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(tmp, 0, 0, mw, mh);
+      g.fillStyle = '#000'; bc.forEach((bar, i) => { if (bar) g.fillRect(i * sc, mh + gap, sc, bh); });
+      g.font = 'bold ' + Math.round(th * 0.9) + 'px monospace'; g.textBaseline = 'top'; g.fillText(meta.nr + (meta.kunde ? '  ' + meta.kunde : ''), 0, mh + gap + bh + Math.round(th * 0.1), W);
+      addCanvas(out, name, wd, false);
+    }
+    const it = items[items.length - 1]; if (!it) return;
+    it.nr = meta.nr; it.name = meta.nr + (meta.kunde ? ' · ' + meta.kunde : ''); it.qty = meta.qty || 1;
+    syncPlacements(); autoNest(); renderItems(); renderProps(); render();
+  }
+
   function testImage() {
     const c = document.createElement('canvas'); c.width = 1800; c.height = 1200;
     const g = c.getContext('2d');
@@ -816,7 +844,8 @@
       const t0 = Date.now();
       for (const name of h.files) {
         const blob = await (await fetch('/api/hotfolder/file?name=' + encodeURIComponent(name))).blob();
-        try { await addFile(new File([blob], name, { type: blob.type === 'application/octet-stream' ? '' : blob.type })); } catch (e) { banner(t('„{n}“ konnte nicht geladen werden: {m}', { n: name, m: e.message }), 'err'); }
+        const meta = await (await fetch('/api/hotfolder/meta?name=' + encodeURIComponent(name))).json().catch(() => ({}));
+        try { if (meta.nr) await addAuftrag(blob, name, meta); else await addFile(new File([blob], name, { type: blob.type === 'application/octet-stream' ? '' : blob.type })); } catch (e) { banner(t('„{n}“ konnte nicht geladen werden: {m}', { n: name, m: e.message }), 'err'); }
         await fetch('/api/hotfolder/done?name=' + encodeURIComponent(name), { method: 'POST' });
       }
       if (S.hotAuto && placements.length && target()) {

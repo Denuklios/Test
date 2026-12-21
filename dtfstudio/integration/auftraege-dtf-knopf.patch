@@ -1,0 +1,52 @@
+diff --git a/auftraege/assets/app.js b/auftraege/assets/app.js
+index ca88443..963c15a 100644
+--- a/auftraege/assets/app.js
++++ b/auftraege/assets/app.js
+@@ -468,6 +468,7 @@ route(/^\/order\/(\d+)$/, async (id) => {
+     !o.deleted_at && trackCard(o, reload),
+     !o.deleted_at && typeof mailCard === 'function' && mailCard({ order_id: o.id }),
+     !o.deleted_at && orderMoneyCard(o, reload),
++    !o.deleted_at && dtfCard(o),
+     h('div', { class: 'card' }, h('h3', { style: 'margin-bottom:10px' }, t('files')),
+       photoButtons(async (list) => { await uploadFiles(o.id, list); reload(); }),
+       h('div', { class: 'files' }, o.files.map((f) => h('div', { class: 'file' },
+@@ -475,6 +476,39 @@ route(/^\/order\/(\d+)$/, async (id) => {
+         h('div', { class: 'n' }, h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, f.original_name), h('a', { href: '#', title: t('delete'), onclick: async (e) => { e.preventDefault(); if (confirm(t('confirm_delete_file'))) { await api('file_delete', { body: { id: f.id } }); reload(); } } }, '✕')))))),
+     h('div', { class: 'card' }, h('h3', {}, t('history')), h('ul', { class: 'log' }, o.log.map((l) => h('li', {}, `${l.at.slice(0, 16)} · ${l.user_name} · ${logText(l.what)}`)))));
+ });
++
++// ---------- DTF: Auftrag per Knopfdruck an das DTFStudio-Programm schicken ----------
++// Erkennt DTF-Positionen am Namen/Artikelnummer (z. B. „DTF-Druck A3 bis 30 × 42 cm“, WF-VE-011…014).
++// DTFStudio läuft auf dem Werkstatt-PC (http://localhost:8095) und legt den Auftrag mit Auftragsnummer-Barcode in seine Auftragsliste.
++function dtfCard(o) {
++  const dtf = (o.items || []).filter((i) => /dtf/i.test(i.name || '') || /^WF-VE-01[1-4]$/i.test(i.sku || ''));
++  if (!dtf.length) return null;
++  const imgs = (o.files || []).filter((f) => /^image\//.test(f.mime) || f.mime === 'application/pdf');
++  const qty = dtf.reduce((n, i) => n + (+i.qty || 0), 0) || 1;
++  const m = /(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*cm/i.exec(dtf[0].name || '');
++  const dims = m ? [parseFloat(m[1].replace(',', '.')) * 10, parseFloat(m[2].replace(',', '.')) * 10].sort((x, y) => x - y) : null;
++  const sel = h('select', {}, imgs.map((f) => h('option', { value: f.id }, f.original_name)));
++  const msg = h('div', { class: 'muted', style: 'margin-top:8px;font-size:.85rem' });
++  const send = async () => {
++    const f = imgs.find((x) => String(x.id) === sel.value);
++    if (!f) { msg.textContent = 'Zuerst eine Datei (Druckvorlage) am Auftrag hochladen.'; return; }
++    msg.textContent = 'Wird gesendet …';
++    try {
++      const blob = await (await fetch(`${BASE}file.php?id=${f.id}`, { credentials: 'same-origin' })).blob();
++      const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
++      const ext = f.mime === 'application/pdf' ? 'pdf' : (f.original_name.split('.').pop() || 'png');
++      const r = await fetch('http://localhost:8095/api/auftrag', { method: 'POST', headers: { 'Content-Type': 'application/json' },
++        body: JSON.stringify({ nr: o.nr, kunde: o.customer_company || o.customer_name || '', qty, name: f.original_name, ext, data, maxWMm: dims ? dims[0] : 0, maxHMm: dims ? dims[1] : 0 }) });
++      if (!r.ok) throw new Error('HTTP ' + r.status);
++      msg.textContent = '✓ An DTFStudio gesendet – liegt dort in der Auftragsliste (Barcode: ' + o.nr + ').';
++      toast('An DTFStudio gesendet');
++    } catch (e) { msg.textContent = 'DTFStudio nicht erreichbar. Läuft das Programm auf diesem PC? (' + e.message + ')'; }
++  };
++  return h('div', { class: 'card' }, h('h3', { style: 'margin-bottom:8px' }, '🖨 DTF-Druck'),
++    h('div', { class: 'muted', style: 'margin-bottom:8px' }, `${qty} × ${dtf.map((i) => i.name).join(', ')}`),
++    imgs.length ? h('div', { class: 'row' }, sel, h('button', { class: 'btn primary', onclick: send }, 'An DTFStudio senden')) : h('div', { class: 'muted' }, 'Noch keine Druckvorlage am Auftrag (unten bei „Vorlagen & Fotos“ hochladen).'),
++    msg);
++}
+ // Status setzen; bei „Abgeholt/Versendet“ erst fragen: abgeholt oder verschickt (Dienst + Sendungsnummer)
+ function setStatus(o, s) {
+   return setStatusRaw(o, s).then((r) => { if (r && s !== o.status) labelAuto(o.id, s); return r; });

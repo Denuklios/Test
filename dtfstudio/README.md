@@ -59,3 +59,6 @@ Nicht enthalten: ICC-Profile-Import, Hintergrund-adaptive Profile (BGAP).
 
 ## Start als Programm
 `DTFStudio.vbs` doppelklicken (oder `Verknuepfung-auf-Desktop-anlegen.bat` einmal ausführen): DTFStudio öffnet sich als eigenes Fenster ohne Adresszeile, ohne Konsole. Fenster schließen beendet alles. `start-dtfstudio.bat` geht weiterhin (Browser).
+
+## Aufträge aus dem Auftragsprogramm (Wunsch-Fabrik)
+Das Auftragsprogramm schickt per Knopf „An DTFStudio senden“ (Auftrag mit DTF-Position) die Druckvorlage an `http://localhost:8095/api/auftrag` (nur von wunsch-fabrik.dk erlaubt). DTFStudio legt sie mit Auftragsnummer, Kunde und Stückzahl in die Job-Liste und hängt einen Barcode (Code 128, Auftragsnummer) als Streifen unter das Motiv. Größe: „bis a × b cm“ aus dem Produktnamen. Den Barcode vor dem Pressen abschneiden. Scannen am Pressplatz: Nummer ins Suchfeld des Auftragsprogramms. Der Knopf-Patch liegt in `integration/auftraege-dtf-knopf.patch`.

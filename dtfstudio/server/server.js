@@ -144,7 +144,28 @@ const server = http.createServer(async (req, res) => {
     const p = url.pathname;
     // Nur lokal erreichbar (Schutz vor fremden Webseiten)
     const origin = req.headers.origin;
-    if (origin && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return send(res, 403, { error: 'nicht erlaubt' });
+    const AUFTRAG_ORIGIN = /^https:\/\/(www\.)?wunsch-fabrik\.dk$/;
+    if (p === '/api/auftrag' && origin && AUFTRAG_ORIGIN.test(origin)) {   // nur das Auftragsprogramm darf Aufträge schicken
+      res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type'); res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
+      res.setHeader('Access-Control-Allow-Private-Network', 'true');
+      if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+    } else if (origin && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return send(res, 403, { error: 'nicht erlaubt' });
+    // Auftragsprogramm -> DTF: {nr, kunde, qty, wMm, name, ext, data(base64)} landet im Hotfolder mit Zusatzdatei (.json)
+    if (p === '/api/auftrag') {
+      if (req.method === 'GET') return send(res, 200, { ok: true, version: VERSION.version });
+      if (req.method !== 'POST') return send(res, 405, { error: 'POST' });
+      const chunks = []; let n = 0;
+      for await (const c of req) { n += c.length; if (n > 60 << 20) return send(res, 413, { error: 'Datei zu groß' }); chunks.push(c); }
+      let j; try { j = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return send(res, 400, { error: 'JSON ungültig' }); }
+      const nr = String(j.nr || '').replace(/[^\w.\-]/g, '').slice(0, 40), ext = String(j.ext || 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (!nr || !/^(png|jpe?g|webp|svg|gif|bmp|pdf)$/.test(ext) || !j.data) return send(res, 400, { error: 'nr, ext, data nötig' });
+      const HOT = path.join(DATA, 'hotfolder'); fs.mkdirSync(HOT, { recursive: true });
+      const base = nr + '__' + Date.now(), meta = { nr, kunde: String(j.kunde || '').slice(0, 80), qty: Math.max(1, Math.min(500, +j.qty || 1)), wMm: +j.wMm > 0 ? +j.wMm : 0, maxWMm: +j.maxWMm > 0 ? +j.maxWMm : 0, maxHMm: +j.maxHMm > 0 ? +j.maxHMm : 0, name: String(j.name || '').slice(0, 80) };
+      fs.writeFileSync(path.join(HOT, base + '.json'), JSON.stringify(meta));
+      fs.writeFileSync(path.join(HOT, base + '.' + ext), Buffer.from(String(j.data), 'base64'));
+      return send(res, 200, { ok: true, id: base });
+    }
 
     if (p === '/api/version') return send(res, 200, VERSION);
     if (p === '/api/update/check') return send(res, 200, await checkUpdate());
@@ -199,7 +220,8 @@ const server = http.createServer(async (req, res) => {
       const nm = path.basename(url.searchParams.get('name') || '');
       if (p === '/api/hotfolder') return send(res, 200, { path: HOT, files: fs.readdirSync(HOT).filter((f) => /\.(png|jpe?g|webp|svg|gif|bmp|pdf)$/i.test(f)) });
       if (p === '/api/hotfolder/file') { const f = path.join(HOT, nm); if (!nm || !fs.existsSync(f)) return send(res, 404, { error: 'fehlt' }); res.writeHead(200, { 'Content-Type': 'application/octet-stream' }); return fs.createReadStream(f).pipe(res); }
-      if (p === '/api/hotfolder/done' && req.method === 'POST') { const f = path.join(HOT, nm); if (nm && fs.existsSync(f)) fs.renameSync(f, path.join(HOT, 'erledigt', Date.now() + '-' + nm)); return send(res, 200, { ok: true }); }
+      if (p === '/api/hotfolder/meta') { const f = path.join(HOT, nm.replace(/\.[^.]+$/, '') + '.json'); return send(res, 200, fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}); }
+      if (p === '/api/hotfolder/done' && req.method === 'POST') { const f = path.join(HOT, nm); if (nm && fs.existsSync(f)) { fs.renameSync(f, path.join(HOT, 'erledigt', Date.now() + '-' + nm)); const jf = path.join(HOT, nm.replace(/\.[^.]+$/, '') + '.json'); if (fs.existsSync(jf)) fs.renameSync(jf, path.join(HOT, 'erledigt', Date.now() + '-' + path.basename(jf))); } return send(res, 200, { ok: true }); }
     }
     // Statische Dateien: web/ und engine/
     let rel = p === '/' ? '/web/index.html' : p;
