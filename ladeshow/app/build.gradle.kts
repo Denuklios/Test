@@ -11,8 +11,8 @@ android {
         applicationId = "de.ladeshow"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "3.3"
+        versionCode = 11
+        versionName = "4.0"
     }
 
     signingConfigs {

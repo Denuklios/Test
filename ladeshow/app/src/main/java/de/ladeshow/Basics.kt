@@ -65,24 +65,24 @@ object Styles {
         "Polarlicht", "Lagerfeuer", "Planeten", "Lavalampe")
     val icons = listOf("🔮", "⚡", "💫", "🎆", "🌌", "💓", "🌱", "🎲", "🐠", "🚀", "💻", "🌅", "🌀", "🎄", "🌠", "🔥", "🪐", "🫧")
     val descr = listOf(
-        "Blasen fliegen herein, die Kugel füllt sich mit blubbernder Flüssigkeit",
-        "Ein Blitz schlägt ein – mit Funken, Druckwelle und knisternden Entladungen",
-        "Ein leuchtender Ring füllt sich, Kometen kreisen, Wellen pulsieren",
-        "Raketen steigen auf und explodieren in deinen Farben",
-        "Ein Sternenstrudel dreht sich ein, der Kern wächst mit dem Akku",
-        "Ein Herz schlägt mit EKG-Linie und füllt sich mit Energie",
-        "Eine Pflanze wächst mit dem Akkustand – ab 80 % blüht sie",
+        "Leuchtende Energie-Kugel, um die Lichtpunkte kreisen",
+        "Gewitternacht mit Wetterleuchten",
+        "Neon-Ring – der Akkustand läuft als heller Bogen herum",
+        "Feuerwerk über der Stadt",
+        "Spiralgalaxie mit funkelnden Sternen",
+        "Gläsernes Herz, das schlägt",
+        "Pflanze mit Glühwürmchen",
         "Jedes Mal ein anderer Stil",
-        "Der Bildschirm läuft voll Wasser, Fische schwimmen mit",
-        "Eine Rakete startet, rechts füllt sich der Tank",
-        "Zeichenregen wie im Film, dazu ein Blockbalken",
-        "Neon-Gitter und eine Sonne, die beim Laden aufgeht",
+        "Korallenriff mit aufsteigenden Blasen",
+        "Raketenstart mit Glut und Feuerschein",
+        "Server-Halle mit Zeichenregen",
+        "Retro-Sonnenuntergang wie in den 80ern",
         "Mit Lichtgeschwindigkeit durch den Tunnel",
-        "Die Lichter gehen mit dem Akkustand an – ab 80 % leuchtet der Stern",
-        "Nordlichter tanzen über Bergen und See",
-        "Das Feuer brennt umso höher, je voller der Akku ist",
-        "Planeten kreisen, die Sonne wächst mit dem Akku",
-        "Heiße Blasen steigen und sinken in deinen Farben"
+        "Verschneiter Tannenbaum, die Lichter funkeln mit dem Akkustand",
+        "Nordlichter über dem Fjord",
+        "Lagerfeuer im Wald mit fliegenden Funken",
+        "Sonne und Planeten",
+        "Lavalampe im Dunkeln"
     )
     val themes = listOf("Automatisch", "Lila-Pink", "Ozean", "Gold", "Feuer", "Regenbogen")
 
