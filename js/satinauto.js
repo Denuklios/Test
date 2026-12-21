@@ -1799,6 +1799,107 @@
       }
       for (let k = columns.length - 1; k >= 0; k--) if (!columns[k]) columns.splice(k, 1);
     }
+    // Serifen an geraden Stämmen (kleine, runde Schrift findet dort keine Schnitte): springt die Säule am Ende
+    // deutlich in die Breite, während die Stiche gerade bleiben, ist das Ende eine Serife (I, N, Fuß der 1) oder
+    // ein hochgezogenes Ende (2). Es wird ein eigener Querblock mit Stichen in Laufrichtung des Stamms.
+    if (opts.serifSplit !== false) {
+      const mid = (r) => G.lerp(r[0], r[1], 0.5), wdt = (r) => G.dist(r[0], r[1]);
+      const ru = (r) => norm({ x: r[1].x - r[0].x, y: r[1].y - r[0].y });
+      const slice = (rs, v) => {
+        const poly = rs.map((r) => r[0]).concat(rs.map((r) => r[1]).reverse()), n2 = { x: -v.y, y: v.x };
+        let lo = Infinity, hi = -Infinity; for (const q of poly) { const t2 = q.x * n2.x + q.y * n2.y; lo = Math.min(lo, t2); hi = Math.max(hi, t2); }
+        const out = [];
+        for (let t2 = lo + 0.04; t2 <= hi - 0.04; t2 += 0.08) {
+          let a3 = Infinity, b3 = -Infinity;
+          for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+            const p0 = poly[j], p1 = poly[i], s0 = p0.x * n2.x + p0.y * n2.y - t2, s1 = p1.x * n2.x + p1.y * n2.y - t2;
+            if ((s0 > 0) === (s1 > 0)) continue;
+            const X = G.lerp(p0, p1, s0 / (s0 - s1)), u2 = X.x * v.x + X.y * v.y;
+            a3 = Math.min(a3, u2); b3 = Math.max(b3, u2);
+          }
+          if (b3 - a3 < 0.12) continue;
+          out.push([{ x: n2.x * t2 + v.x * a3, y: n2.y * t2 + v.y * a3 }, { x: n2.x * t2 + v.x * b3, y: n2.y * t2 + v.y * b3 }]);
+        }
+        return out;
+      };
+      const extra = [];
+      for (let ci = 0; ci < columns.length; ci++) {
+        let P = []; const col = columns[ci]; if (col._raw && col._raw.length >= 2) P = col._raw.map((r) => [r[0], r[1]]); else for (let i = 0; i + 1 < col.length; i += 2) P.push([col[i], col[i + 1]]);
+        if (P.length < 6) continue;
+        // dicht machen, damit der Breitensprung genau gefunden wird
+        const D = [P[0]];
+        for (let k = 1; k < P.length; k++) { const m2 = Math.max(1, Math.ceil(G.dist(mid(P[k - 1]), mid(P[k])) / 0.08)); for (let j = 1; j <= m2; j++) D.push([G.lerp(P[k - 1][0], P[k][0], j / m2), G.lerp(P[k - 1][1], P[k][1], j / m2)]); }
+        const ws = D.map(wdt), sorted = ws.slice(Math.floor(ws.length * 0.2), Math.ceil(ws.length * 0.8)).sort((x, y) => x - y);
+        const wm = sorted[Math.floor(sorted.length / 2)] || 0;
+        if (!(wm > 0)) continue;
+        let changed = false;
+        for (const atEnd of [false, true]) {
+          const Q = atEnd ? D.slice().reverse() : D;
+          // Stammbreite: unteres Viertel der Breiten im vorderen Teil (Serife ist breit, der Stamm dahinter schmal;
+          // die runde Spitze ganz vorn ist wieder schmal und wird übersprungen)
+          const front = Q.slice(0, Math.ceil(Q.length * 0.45)).map(wdt).sort((x, y) => x - y);
+          const back = Q.slice(Math.floor(Q.length * 0.45), Math.ceil(Q.length * 0.9)).map(wdt).sort((x, y) => x - y);
+          const wBack = back[Math.floor(back.length / 2)] || wm;
+          const f25 = front[Math.floor(front.length * 0.25)] || wm;
+          const wA = f25 > 1.3 * wBack ? wBack : f25, wB = front[Math.floor(front.length * 0.12)] || wm;
+          for (const tier of (opts.serifB ? ['A', 'B'] : ['A'])) {
+          const wl = tier === 'A' ? wA : wB;
+          // Grenze Serife/Stamm: stärkster Breitenabfall im vorderen Teil
+          let k0 = -1, drop = 0;
+          const W = (k) => wdt(Q[Math.max(0, Math.min(Q.length - 1, k))]);
+          for (let k = 3; k < Q.length * 0.5; k++) { const dd = W(k - 3) - W(k + 3); if (dd > drop) { drop = dd; k0 = k; } }
+          if (k0 < 0) continue;
+          // genau an die Kante: bis die Breite fast auf Stammbreite gefallen ist
+          const after = Q.slice(k0 + 3, k0 + 3 + 18).map(wdt).sort((x, y) => x - y), wS = after[Math.floor(after.length / 2)] || wl;
+          while (k0 < Q.length - 1 && wdt(Q[k0]) > 1.12 * wS) k0++;
+          if (drop < 0.25 * wS) continue;
+          const wlS = wS;
+          const reg = Q.slice(0, k0 + 1);
+          // Keil an einer Abzweigung (N oben links) ist keine Serife: Bereich liegt an einer anderen Säule
+          {
+            const cen = reg.reduce((a2, r) => { const m2 = mid(r); return { x: a2.x + m2.x / reg.length, y: a2.y + m2.y / reg.length }; }, { x: 0, y: 0 });
+            const near = columns.some((o, oi) => {
+              if (oi === ci || !o || o.length < 4) return false;
+              const poly = o.filter((_, i) => i % 2 === 0).concat(o.filter((_, i) => i % 2 === 1).reverse());
+              if (G.pointInRings(cen, [poly])) return true;
+              for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) if (G.distToSeg(cen, poly[j], poly[i]).d < 0.9 * wl) return true;
+              return false;
+            });
+            if (near) continue;
+          }
+          if (Math.max(...reg.map(wdt)) < (tier === 'A' ? 1.45 : 1.4) * wlS) continue;
+          let regLen = 0; for (let k = 1; k < reg.length; k++) regLen += G.dist(mid(reg[k - 1]), mid(reg[k]));
+          if (regLen < 0.25) continue;
+          // gerade: Stichrichtung im Serifenbereich und im Stamm danach gleich (sonst gebogenes Ende -> weiterdrehen)
+          const kR = Math.min(Q.length - 1, k0 + Math.max(4, Math.round((tier === 'A' ? 1.2 : 2.0) / 0.08))), uR = ru(Q[kR]);
+          const seg = Q.slice(0, kR + 1), bad = seg.filter((r) => Math.abs(ru(r).x * uR.x + ru(r).y * uR.y) < (tier === 'A' ? 0.94 : 0.97)).length;
+          if (bad > (tier === 'A' ? 0.15 : 0.03) * seg.length) continue;
+          // schon quer gestickte Serife (über einen Schnitt angehängt): nicht noch einmal abtrennen
+          if (reg.filter((r) => Math.abs(ru(r).x * uR.x + ru(r).y * uR.y) < 0.94).length > 0.05 * reg.length) continue;
+          const v = norm({ x: mid(Q[kR]).x - mid(Q[k0]).x, y: mid(Q[kR]).y - mid(Q[k0]).y });
+          // Serife steht beidseitig über den Stamm über; einseitig nur das hochgezogene Ende eines waagerechten
+          // Balkens (2-Fuß) – nicht die Fahne der 1 oder die verbreiterte Spitze einer Diagonale
+          {
+            const st = Q[Math.min(Q.length - 1, k0 + 3)], c0 = mid(st), uS = ru(st), hw = wdt(st) / 2;
+            let lo2 = 0, hi2 = 0;
+            for (const r of reg) for (const q of r) { const t3 = (q.x - c0.x) * uS.x + (q.y - c0.y) * uS.y; lo2 = Math.min(lo2, t3 + hw); hi2 = Math.max(hi2, t3 - hw); }
+            const both = -lo2 > 0.15 * wl && hi2 > 0.15 * wl;
+            const flick = !both && Math.abs(uS.y) > 0.9;
+            if (!both && !flick) continue;
+          }
+          const blk = slice(reg, v);
+          if (blk.length < 2) continue;
+          extra.push(blk);
+          const rest = Q.slice(k0);
+          if (atEnd) D.splice(0, D.length, ...rest.reverse()); else D.splice(0, D.length, ...rest);
+          changed = true;
+          break;
+          }
+        }
+        if (changed) { const th = thinPairs(D.map((r) => [r[0], r[1]])); const c2 = th.flatMap((r) => [{ ...r[0], c: false }, { ...r[1], c: false }]); c2._g = col._g; c2._raw = D; columns[ci] = c2; }
+      }
+      for (const blk of extra) { const th = thinPairs(blk); columns.push(th.flatMap((r) => [{ ...r[0], c: false }, { ...r[1], c: false }])); }
+    }
     if (opts.turns !== false && turnCuts.length) joinTurns();
     // Striche wie geschrieben durchziehen: jedes Säulenende läuft über offene Stoßstellen weiter
     // bis in den Nachbarstrich (Arm bis in den Stamm, Bein bis an den Arm) und überlappt ihn leicht
