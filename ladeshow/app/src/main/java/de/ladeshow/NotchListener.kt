@@ -45,6 +45,7 @@ class NotchListener : NotificationListenerService() {
                 watch(it.getActiveSessions(me))
             }
         } catch (_: SecurityException) {}
+        updateIcons()
         Notch.mediaControl = { cmd ->
             current?.let { c ->
                 when (cmd) {
@@ -61,7 +62,7 @@ class NotchListener : NotificationListenerService() {
         watched.forEach { it.unregisterCallback(callback) }
         watched = emptyList(); current = null
         handler.removeCallbacksAndMessages(null)
-        Notch.media = null; Notch.mediaControl = null
+        Notch.media = null; Notch.mediaControl = null; Notch.icons = emptyList()
     }
 
     private fun watch(list: List<MediaController>) {
@@ -98,7 +99,27 @@ class NotchListener : NotificationListenerService() {
         if (!playing(c)) handler.postDelayed(forget, 120_000L)
     }
 
+    /** Kleine weiße Symbole wie in der Statusleiste, je App eines */
+    private fun updateIcons() {
+        val list = try { activeNotifications ?: return } catch (_: Exception) { return }
+        val rank = Ranking()
+        val icons = list.sortedByDescending { it.postTime }
+            .filter { s ->
+                !s.isOngoing && s.packageName != packageName && s.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 &&
+                    !(currentRanking?.getRanking(s.key, rank) == true && rank.importance < NotificationManager.IMPORTANCE_LOW)
+            }
+            .distinctBy { it.packageName }.take(3)
+            .mapNotNull { s ->
+                try {
+                    val d = s.notification.smallIcon?.loadDrawable(this)?.mutate() ?: return@mapNotNull null
+                    d.setTint(android.graphics.Color.WHITE); bitmap(d)
+                } catch (_: Exception) { null }
+            }
+        Notch.icons = icons
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        updateIcons()
         val p = Prefs(this)
         if (!p.notch || !p.notchMessages || sbn.packageName == packageName) return
         val n = sbn.notification
@@ -111,6 +132,8 @@ class NotchListener : NotificationListenerService() {
         val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
         val text = n.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
         if (title.isBlank() && text.isBlank()) return
+        if (sbn.packageName !in p.seenApps) p.seenApps = p.seenApps + sbn.packageName
+        if (sbn.packageName in p.blockedApps) return
         val stamp = "$title|$text"
         if (seen[sbn.key] == stamp) return
         if (seen.size > 100) seen.clear()
@@ -123,7 +146,7 @@ class NotchListener : NotificationListenerService() {
         handler.post { Notch.notify(note, n.contentIntent) }
     }
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification) { seen.remove(sbn.key) }
+    override fun onNotificationRemoved(sbn: StatusBarNotification) { seen.remove(sbn.key); updateIcons() }
 
     private fun bitmap(d: Drawable): Bitmap {
         val b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)

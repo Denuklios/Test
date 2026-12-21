@@ -31,7 +31,24 @@ class Prefs(ctx: Context) {
     var notch: Boolean get() = sp.getBoolean("notch", true); set(v) = sp.edit().putBoolean("notch", v).apply()
     var notchIdle: Boolean get() = sp.getBoolean("notchIdle", true); set(v) = sp.edit().putBoolean("notchIdle", v).apply()
     var notchMessages: Boolean get() = sp.getBoolean("notchMessages", true); set(v) = sp.edit().putBoolean("notchMessages", v).apply()
-    var notchGlow: Boolean get() = sp.getBoolean("notchGlow", true); set(v) = sp.edit().putBoolean("notchGlow", v).apply()
+    /** 0 = aus, 1 = dezent, 2 = stark */
+    var glowLevel: Int get() = sp.getInt("glowLevel", if (sp.getBoolean("notchGlow", true)) 2 else 0); set(v) = sp.edit().putInt("glowLevel", v).apply()
+    var glowSpeed: Int get() = sp.getInt("glowSpeed", 1); set(v) = sp.edit().putInt("glowSpeed", v).apply()
+    var notchColor: Int get() = sp.getInt("notchColor", 0); set(v) = sp.edit().putInt("notchColor", v).apply()
+    /** Inhalt links/rechts: siehe NotchView.SIDES */
+    var notchLeft: Int get() = sp.getInt("notchLeft", 2); set(v) = sp.edit().putInt("notchLeft", v).apply()
+    var notchRight: Int get() = sp.getInt("notchRight", 1); set(v) = sp.edit().putInt("notchRight", v).apply()
+    var notchMusic: Boolean get() = sp.getBoolean("notchMusic", true); set(v) = sp.edit().putBoolean("notchMusic", v).apply()
+    var notchCharge: Boolean get() = sp.getBoolean("notchCharge", true); set(v) = sp.edit().putBoolean("notchCharge", v).apply()
+    var notchTapInfo: Boolean get() = sp.getBoolean("notchTapInfo", true); set(v) = sp.edit().putBoolean("notchTapInfo", v).apply()
+    var notchSecs: Int get() = sp.getInt("notchSecs", 5); set(v) = sp.edit().putInt("notchSecs", v).apply()
+    var notchCorner: Int get() = sp.getInt("notchCorner", 100); set(v) = sp.edit().putInt("notchCorner", v).apply()
+    var notchDisc: Boolean get() = sp.getBoolean("notchDisc", true); set(v) = sp.edit().putBoolean("notchDisc", v).apply()
+    var notchBars: Boolean get() = sp.getBoolean("notchBars", true); set(v) = sp.edit().putBoolean("notchBars", v).apply()
+    var seenApps: Set<String> get() = sp.getStringSet("seenApps", emptySet())!!.toSet(); set(v) = sp.edit().putStringSet("seenApps", v).apply()
+    var blockedApps: Set<String> get() = sp.getStringSet("blockedApps", emptySet())!!.toSet(); set(v) = sp.edit().putStringSet("blockedApps", v).apply()
+    var hideIcons: Boolean get() = sp.getBoolean("hideIcons", false); set(v) = sp.edit().putBoolean("hideIcons", v).apply()
+    var tab: Int get() = sp.getInt("tab", 0); set(v) = sp.edit().putInt("tab", v).apply()
     var notchText: Boolean get() = sp.getBoolean("notchText", true); set(v) = sp.edit().putBoolean("notchText", v).apply()
     /** Größe in dp, 0 = automatisch. Lage: Abweichung in dp von der automatischen */
     var notchW: Int get() = sp.getInt("notchW", 0); set(v) = sp.edit().putInt("notchW", v).apply()
@@ -146,6 +163,31 @@ object Sounds {
                 v.vibrate(effect, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_NOTIFICATION))
             else @Suppress("DEPRECATION") v.vibrate(effect, android.media.AudioAttributes.Builder()
                 .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_EVENT).build())
+        } catch (_: Exception) {}
+    }
+}
+
+/**
+ * Blendet die System-Symbole (Netz, WLAN, Akku, Wecker …) oben aus, die Uhr bleibt.
+ * Android erlaubt das nur mit einer Berechtigung, die man einmal per Computer freischaltet.
+ */
+object StatusIcons {
+    const val COMMAND = "adb shell pm grant de.ladeshow android.permission.WRITE_SECURE_SETTINGS"
+    private const val LIST = "wifi,mobile,airplane,battery,alarm_clock,bluetooth,zen,volume,mute,vpn,nfc,nfc_on,location,hotspot," +
+        "headset,rotate,managed_profile,cast,data_saver,ethernet,speakerphone,sync_active,sync_failing,tty,ims,powersave,knox_container,secure_folder"
+
+    fun granted(ctx: Context) = ctx.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) ==
+        android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    fun apply(ctx: Context) {
+        if (!granted(ctx)) return
+        val p = Prefs(ctx)
+        val hide = p.hideIcons && p.notch
+        // nichts anfassen, solange LadeShow nie etwas ausgeblendet hat
+        if (!hide && !p.sp.getBoolean("iconsHidden", false)) return
+        try {
+            android.provider.Settings.Secure.putString(ctx.contentResolver, "icon_blacklist", if (hide) LIST else "")
+            p.sp.edit().putBoolean("iconsHidden", hide).apply()
         } catch (_: Exception) {}
     }
 }

@@ -25,6 +25,16 @@ import kotlin.random.Random
 
 /** Zeichnet die Notch: klein um die Kamera herum, aufgeklappt als Karte. */
 class NotchView(ctx: Context) : View(ctx) {
+    companion object {
+        val SIDES = listOf("Nichts", "Akku", "Symbole", "Wecker", "Netz", "Datum")
+        val COLOR_NAMES = listOf("Auto", "Lila-Pink", "Ozean", "Gold", "Feuer", "Regenbogen", "Grün", "Weiß")
+        val COLORS = arrayOf(
+            intArrayOf(0, 0), intArrayOf(0xFFB44CFF.toInt(), 0xFFFF4FD8.toInt()), intArrayOf(0xFF3D7BFF.toInt(), 0xFF22E0FF.toInt()),
+            intArrayOf(0xFFFFA800.toInt(), 0xFFFFE58A.toInt()), intArrayOf(0xFFFF3D2E.toInt(), 0xFFFFB13D.toInt()), intArrayOf(0, 0),
+            intArrayOf(0xFF2EF59A.toInt(), 0xFFB8F53A.toInt()), intArrayOf(0xFFFFFFFF.toInt(), 0xFF9FB0C8.toInt())
+        )
+    }
+
     enum class Card { MEDIA, NOTIF, CHARGE, INFO }
 
     class Media(val title: String, val artist: String, val art: Bitmap?, val playing: Boolean,
@@ -54,8 +64,23 @@ class NotchView(ctx: Context) : View(ctx) {
     var chargeLine = ""
     var chargeTitle = ""
     var showIdle = true
-    /** Leuchtrand, Funken und Bewegung */
-    var glow = true
+    /** Leuchtrand, Funken und Bewegung: 0 = aus, 1 = dezent, 2 = stark */
+    var glowLevel = 2
+    private val glow get() = glowLevel > 0
+    var speed = 1f
+    /** Eigene Farbe (0 = automatisch) */
+    var colorChoice = 0
+    var corner = 1f
+    var disc = true
+    var bars = true
+    var showCharge = true
+    /** Was links und rechts in der kleinen Pille steht */
+    var leftItem = 0
+    var rightItem = 0
+    var icons: List<Bitmap> = emptyList()
+    var alarm = ""
+    var net = ""
+    var ringer = ""
     /** Farben für Uhr und Ruhezustand */
     var themeA = 0xFF8B5CFF.toInt()
     var themeB = 0xFF22D3EE.toInt()
@@ -94,13 +119,26 @@ class NotchView(ctx: Context) : View(ctx) {
 
     // ---------- Größen ----------
     /** Breite der kleinen Pille, je nachdem was läuft */
-    fun collapsedW(): Int = when {
-        media != null -> baseW + (baseH * 2.1f).toInt()
-        charging -> baseW + (baseH * 2.6f).toInt()
-        else -> baseW
+    fun collapsedW(): Int {
+        if (media != null) return baseW + (baseH * 2.1f).toInt()
+        // beide Seiten gleich breit, damit die Kamera in der Mitte bleibt
+        val side = maxOf(sideWidth(leftItem), sideWidth(rightShown()))
+        return baseW + (side * 2 * baseH).toInt()
     }
 
-    val hidden: Boolean get() = card == null && media == null && !charging && !showIdle
+    private fun live() = charging && showCharge
+    private fun rightShown() = if (live()) 1 else rightItem
+
+    private fun sideWidth(item: Int): Float = when (item) {
+        1 -> 1.7f
+        2 -> if (icons.isEmpty()) 0f else 0.25f + 0.62f * minOf(icons.size, 3)
+        3 -> if (alarm.isEmpty()) 0f else 1.8f
+        4 -> if (net.isEmpty()) 0f else 1.4f
+        5 -> 1.5f
+        else -> 0f
+    }
+
+    val hidden: Boolean get() = card == null && media == null && !live() && !showIdle
 
     fun cardHeight(c: Card): Int = topSpace + dp(when (c) {
         Card.MEDIA -> 142f; Card.NOTIF -> 76f; Card.CHARGE -> 88f; Card.INFO -> 70f
@@ -171,6 +209,9 @@ class NotchView(ctx: Context) : View(ctx) {
             (k == null || k == Card.MEDIA) && m != null -> { colA = m.art?.let { colorOf(it) } ?: themeA; colB = shift(colA, 70f) }
             else -> { colA = themeA; colB = themeB }
         }
+        val disconnected = k == Card.CHARGE && !charging
+        if (colorChoice == 5) { val h = time() * 40f; colA = hsv(h, 0.75f, 1f); colB = hsv(h + 80f, 0.75f, 1f) }
+        else if (colorChoice > 0 && !disconnected) COLORS.getOrNull(colorChoice)?.let { colA = it[0]; colB = it[1] }
     }
 
     private fun alpha(color: Int, a: Float) = (color and 0x00FFFFFF) or ((a.coerceIn(0f, 1f) * (color ushr 24)).toInt() shl 24)
@@ -193,8 +234,8 @@ class NotchView(ctx: Context) : View(ctx) {
         val h = h0 + ((if (k != null) cardHeight(k).toFloat() else h0) - h0) * p
         val cx = sw / 2f + if (wide) offsetX * (1f - p.coerceIn(0f, 1f)) else 0f
         rect.set(cx - w / 2, 0f, cx + w / 2, h)
-        val radius = minOf(h / 2, dp(34f))
-        val busy = k != null || media != null || charging
+        val radius = minOf(h / 2, dp(34f)) * corner
+        val busy = k != null || media != null || live()
         if (glow) drawHalo(c, radius, if (busy) 1f else 0.35f)
         paint.shader = null; paint.color = Color.BLACK; paint.style = Paint.Style.FILL
         c.drawRoundRect(rect, radius, radius, paint)
@@ -222,7 +263,7 @@ class NotchView(ctx: Context) : View(ctx) {
             sparks.isNotEmpty() -> 16L
             k != null && glow -> 33L
             media?.playing == true -> 50L
-            charging && glow -> 66L
+            live() && glow -> 66L
             k == Card.INFO -> 1000L
             else -> 0L
         }
@@ -232,15 +273,16 @@ class NotchView(ctx: Context) : View(ctx) {
     private fun sweep(a: Float): Shader {
         val g = SweepGradient(rect.centerX(), rect.centerY(),
             intArrayOf(alpha(colA, a), alpha(colB, a), alpha(colA, a * 0.25f), alpha(colB, a), alpha(colA, a)), null)
-        spin.setRotate((time() * 110f) % 360f, rect.centerX(), rect.centerY())
+        spin.setRotate((time() * 110f * speed) % 360f, rect.centerX(), rect.centerY())
         g.setLocalMatrix(spin)
         return g
     }
 
     /** Weicher Schein hinter der Pille */
     private fun drawHalo(c: Canvas, radius: Float, a: Float) {
+        val strong = if (glowLevel >= 2) 1f else 0.4f
         for ((wd, al) in listOf(18f to 0.07f, 12f to 0.12f, 7f to 0.2f)) {
-            stroke.strokeWidth = dp(wd); stroke.shader = sweep(al * a)
+            stroke.strokeWidth = dp(wd); stroke.shader = sweep(al * a * strong)
             c.drawRoundRect(rect, radius, radius, stroke)
         }
     }
@@ -256,7 +298,7 @@ class NotchView(ctx: Context) : View(ctx) {
     private fun drawSparks(c: Canvas, dt: Float, h: Float) {
         if (burst && progress > 0.35f) {
             burst = false
-            repeat(44) {
+            repeat(if (glowLevel >= 2) 44 else 16) {
                 val x = rect.left + rect.width() * Random.nextFloat()
                 val side = (x - rect.centerX()) / (rect.width() / 2)
                 sparks += Spark(x, h - dp(6f), side * dp(90f) + (Random.nextFloat() - 0.5f) * dp(60f),
@@ -278,19 +320,65 @@ class NotchView(ctx: Context) : View(ctx) {
         val m = media
         val pad = h * 0.13f
         val s = h - pad * 2
-        val left = cx - w / 2 + pad * 1.6f; val right = cx + w / 2 - pad * 1.8f
+        val left = cx - w / 2 + pad * 1.8f; val right = cx + w / 2 - pad * 1.8f
         if (m != null) {
-            drawDisc(c, m.art, left + s / 2, h / 2, s / 2, a)
-            drawBars(c, right - s * 0.95f, h / 2, s * 0.95f, s * 0.8f, 5, m.playing, a)
-        } else if (charging) {
-            val pulse = 0.5f + 0.5f * sin(time() * 4f)
-            if (glow) glowDot(c, left + s * 0.4f, h / 2, s * 0.75f, colA, a * (0.25f + 0.35f * pulse))
-            drawBolt(c, left + s * 0.4f, h / 2, s * 0.85f, alpha(colA, a))
-            text.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            text.textSize = h * 0.42f; text.textAlign = Paint.Align.RIGHT
-            text.color = Color.WHITE; text.shader = grad(right - h, right, a)
-            c.drawText("$level %", right, h / 2 + h * 0.15f, text)
-            text.shader = null
+            if (disc) drawDisc(c, m.art, left + s / 2, h / 2, s / 2, a) else drawArt(c, m.art, left, pad, s, s * 0.28f, a)
+            if (bars) drawBars(c, right - s * 0.95f, h / 2, s * 0.95f, s * 0.8f, 5, m.playing, a)
+            return
+        }
+        drawSide(c, leftItem, left, h, false, a)
+        drawSide(c, rightShown(), right, h, true, a)
+    }
+
+    /** Ein Feld links oder rechts neben der Kamera */
+    private fun drawSide(c: Canvas, item: Int, edge: Float, h: Float, atRight: Boolean, a: Float) {
+        val size = h * 0.4f
+        val y = h / 2 + size * 0.36f
+        fun label(s: String, x: Float, color: Int) {
+            text.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); text.shader = null
+            text.textSize = size; text.textAlign = Paint.Align.LEFT; text.color = alpha(color, a)
+            c.drawText(s, x, y, text)
+        }
+        fun startFor(width: Float) = if (atRight) edge - width else edge
+        text.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); text.textSize = size
+        when (item) {
+            1 -> {
+                val s = "$level %"
+                val iw = h * 0.42f
+                val x = startFor(iw + h * 0.12f + text.measureText(s))
+                if (live()) {
+                    val pulse = 0.5f + 0.5f * sin(time() * 4f)
+                    if (glow) glowDot(c, x + iw / 2, h / 2, h * 0.55f, colA, a * (0.25f + 0.35f * pulse))
+                    drawBolt(c, x + iw / 2, h / 2, h * 0.62f, alpha(colA, a))
+                    label(s, x + iw + h * 0.12f, colA)
+                } else {
+                    val col = if (level <= 20) 0xFFFF6A5A.toInt() else Color.WHITE
+                    val bh = h * 0.26f
+                    stroke.shader = null; stroke.strokeWidth = dp(1.2f); stroke.color = alpha(col, a * 0.8f)
+                    c.drawRoundRect(x, h / 2 - bh / 2, x + iw, h / 2 + bh / 2, dp(2f), dp(2f), stroke)
+                    paint.color = alpha(col, a)
+                    c.drawRect(x + dp(2f), h / 2 - bh / 2 + dp(2f), x + dp(2f) + (iw - dp(4f)) * level / 100f, h / 2 + bh / 2 - dp(2f), paint)
+                    c.drawRect(x + iw + dp(1f), h / 2 - bh / 5, x + iw + dp(2.5f), h / 2 + bh / 5, paint)
+                    label(s, x + iw + h * 0.12f, col)
+                }
+            }
+            2 -> {
+                val shown = icons.take(3)
+                if (shown.isEmpty()) return
+                val is_ = h * 0.5f; val gap = h * 0.12f
+                var x = startFor(shown.size * is_ + (shown.size - 1) * gap)
+                for (b in shown) {
+                    paint.color = alpha(Color.WHITE, a); paint.isFilterBitmap = true
+                    c.drawBitmap(b, null, RectF(x, h / 2 - is_ / 2, x + is_, h / 2 + is_ / 2), paint)
+                    x += is_ + gap
+                }
+            }
+            3 -> if (alarm.isNotEmpty()) label("⏰ $alarm", startFor(text.measureText("⏰ $alarm")), Color.WHITE)
+            4 -> if (net.isNotEmpty()) label(net, startFor(text.measureText(net)), colA)
+            5 -> {
+                val s = java.text.SimpleDateFormat("EE d.", java.util.Locale.GERMANY).format(java.util.Date())
+                label(s, startFor(text.measureText(s)), Color.WHITE)
+            }
         }
     }
 
@@ -369,11 +457,12 @@ class NotchView(ctx: Context) : View(ctx) {
             paint.shader = LinearGradient(0f, 0f, 0f, rect.bottom, alpha(0xFF000000.toInt(), 1f), alpha(0x80000000.toInt(), a), Shader.TileMode.CLAMP)
             c.drawRect(rect, paint); paint.shader = null
         }
-        drawDisc(c, m.art, x + dp(28f), top + dp(26f), dp(30f), a)
+        if (disc) drawDisc(c, m.art, x + dp(28f), top + dp(26f), dp(30f), a)
+        else drawArt(c, m.art, x, top - dp(2f), dp(58f), dp(12f), a)
         val tx = x + dp(72f); val max = w - dp(160f)
         line(c, m.title, tx, top + dp(22f), max, dp(16f), alpha(Color.WHITE, a), true)
         line(c, m.artist, tx, top + dp(44f), max, dp(14f), alpha(0xFFB9C2D3.toInt(), a))
-        drawBars(c, left + w - dp(62f), top + dp(26f), dp(42f), dp(34f), 7, m.playing, a)
+        if (bars) drawBars(c, left + w - dp(62f), top + dp(26f), dp(42f), dp(34f), 7, m.playing, a)
         // Fortschritt mit Leuchtpunkt
         val py = top + dp(68f); val px0 = x; val px1 = left + w - dp(20f)
         if (m.duration > 0) {
@@ -480,7 +569,8 @@ class NotchView(ctx: Context) : View(ctx) {
         c.drawArc(rx - r, ry - r, rx + r, ry + r, -90f, level * 3.6f, false, stroke); stroke.shader = null
         line(c, "$level", rx, ry + dp(5f), r * 2, dp(14f), alpha(Color.WHITE, a), true, Paint.Align.CENTER)
         line(c, date, rx - r - dp(14f), top + dp(28f), w - dp(230f), dp(14f), alpha(0xFFB9C2D3.toInt(), a), false, Paint.Align.RIGHT)
-        line(c, if (charging) "⚡ lädt" else "Akku", rx - r - dp(14f), top + dp(48f), dp(100f), dp(13f), alpha(colB, a), true, Paint.Align.RIGHT)
+        val extras = listOf(if (charging) "⚡ lädt" else "", net, ringer, if (alarm.isNotEmpty()) "⏰ $alarm" else "").filter { it.isNotEmpty() }
+        line(c, extras.joinToString(" · ").ifEmpty { "Akku" }, rx - r - dp(14f), top + dp(48f), w - dp(230f), dp(13f), alpha(colB, a), true, Paint.Align.RIGHT)
     }
 
     // ---------- Antippen und Wischen ----------

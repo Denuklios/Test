@@ -34,9 +34,12 @@ object Notch {
         set(m) {
             field = m
             val v = view ?: return
-            v.media = m
-            if (m == null && v.card == NotchView.Card.MEDIA) close() else refresh()
+            v.media = if (ctx?.let { Prefs(it).notchMusic } == false) null else m
+            if (v.media == null && v.card == NotchView.Card.MEDIA) close() else refresh()
         }
+    /** Symbole der offenen Benachrichtigungen */
+    var icons: List<android.graphics.Bitmap> = emptyList()
+        set(l) { field = l; val v = view ?: return; v.icons = l; fit() }
     var mediaControl: ((Int) -> Unit)? = null
     var mediaOpen: PendingIntent? = null
     private var noteOpen: PendingIntent? = null
@@ -51,20 +54,26 @@ object Notch {
     /** Ein- oder ausblenden, je nach Einstellungen */
     fun sync(context: Context) {
         val p = Prefs(context)
+        StatusIcons.apply(context)
         if (!p.notch || !Settings.canDrawOverlays(context)) { hide(); return }
-        if (view == null) show(context.applicationContext) else { measure(); refresh() }
+        if (view == null) show(context.applicationContext) else { measure(); status(); refresh() }
     }
 
     private fun show(c: Context) {
         val v = NotchView(c)
         ctx = c
-        v.media = media
-        v.onTapPill = { open(if (v.media != null) NotchView.Card.MEDIA else if (v.charging) NotchView.Card.CHARGE else NotchView.Card.INFO, 6000) }
+        v.media = if (Prefs(c).notchMusic) media else null
+        v.icons = icons
+        v.onTapPill = {
+            if (v.media != null) open(NotchView.Card.MEDIA)
+            else if (v.charging && v.showCharge) open(NotchView.Card.CHARGE)
+            else if (Prefs(c).notchTapInfo) { status(); open(NotchView.Card.INFO) }
+        }
         v.onClose = { close() }
         v.onOutside = { if (v.card != null) close() }
-        v.onPrev = { mediaControl?.invoke(-1); open(NotchView.Card.MEDIA, 6000) }
-        v.onPlay = { mediaControl?.invoke(0); open(NotchView.Card.MEDIA, 6000) }
-        v.onNext = { mediaControl?.invoke(1); open(NotchView.Card.MEDIA, 6000) }
+        v.onPrev = { mediaControl?.invoke(-1); open(NotchView.Card.MEDIA) }
+        v.onPlay = { mediaControl?.invoke(0); open(NotchView.Card.MEDIA) }
+        v.onNext = { mediaControl?.invoke(1); open(NotchView.Card.MEDIA) }
         v.onOpen = {
             val pi = if (v.card == NotchView.Card.MEDIA) mediaOpen else noteOpen
             close()
@@ -92,12 +101,50 @@ object Notch {
         val s = c.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         v.charging = (s?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
         v.level = Battery.read(c).level
-        measure(); refresh()
+        measure(); status(); refresh()
+        try { c.getSystemService(android.net.ConnectivityManager::class.java).registerDefaultNetworkCallback(network, handler) } catch (_: Exception) {}
+        handler.postDelayed(tick, 30_000)
+    }
+
+    private val network = object : android.net.ConnectivityManager.NetworkCallback() {
+        override fun onCapabilitiesChanged(n: android.net.Network, caps: android.net.NetworkCapabilities) {
+            val name = when {
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "WLAN"
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobil"
+                else -> ""
+            }
+            setNet(name)
+        }
+        override fun onLost(n: android.net.Network) = setNet("Offline")
+    }
+
+    private fun setNet(name: String) {
+        val v = view ?: return
+        if (v.net != name) { v.net = name; fit() }
+    }
+
+    /** Wecker, Klingelmodus und Datum nachführen */
+    private fun status() {
+        val c = ctx ?: return; val v = view ?: return
+        val next = c.getSystemService(android.app.AlarmManager::class.java).nextAlarmClock?.triggerTime
+        // nur Wecker der nächsten 24 Stunden zeigen
+        v.alarm = if (next != null && next - System.currentTimeMillis() < 24 * 3600_000L)
+            java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY).format(java.util.Date(next)) else ""
+        v.ringer = when (c.getSystemService(android.media.AudioManager::class.java).ringerMode) {
+            android.media.AudioManager.RINGER_MODE_SILENT -> "lautlos"
+            android.media.AudioManager.RINGER_MODE_VIBRATE -> "Vibration"
+            else -> ""
+        }
+    }
+
+    private val tick: Runnable = object : Runnable {
+        override fun run() { status(); if (view?.card == null) fit(); handler.postDelayed(this, 30_000) }
     }
 
     fun hide() {
         val v = view ?: return
         handler.removeCallbacksAndMessages(null)
+        try { ctx?.getSystemService(android.net.ConnectivityManager::class.java)?.unregisterNetworkCallback(network) } catch (_: Exception) {}
         try { ctx?.unregisterReceiver(screen) } catch (_: Exception) {}
         try { ctx?.getSystemService(WindowManager::class.java)?.removeView(v) } catch (_: Exception) {}
         view = null; params = null
@@ -139,9 +186,14 @@ object Notch {
         // etwas Luft nach oben für den Leuchtrand
         v.topPad = minOf(v.sidePad, y)
         lp.y = y - v.topPad
-        v.glow = p.notchGlow
-        if (p.theme in 1..4) { v.themeA = AnimView.THEMES[p.theme][0]; v.themeB = AnimView.THEMES[p.theme][1] }
-        else { v.themeA = 0xFF8B5CFF.toInt(); v.themeB = 0xFF22D3EE.toInt() }
+        v.glowLevel = p.glowLevel
+        v.speed = floatArrayOf(0.4f, 1f, 2.2f)[p.glowSpeed.coerceIn(0, 2)]
+        v.colorChoice = p.notchColor
+        v.corner = p.notchCorner / 100f
+        v.disc = p.notchDisc; v.bars = p.notchBars
+        v.showCharge = p.notchCharge
+        v.leftItem = p.notchLeft; v.rightItem = p.notchRight
+        v.media = if (p.notchMusic) media else null
         // Inhalt der Karte beginnt unter der Statusleiste, damit die Knöpfe antippbar sind
         v.topSpace = maxOf(a.statusBar - y + (6 * d).toInt(), v.baseH + (4 * d).toInt())
         v.showIdle = p.notchIdle
@@ -155,7 +207,7 @@ object Notch {
         val card = v.card
         v.wide = card != null
         if (landscape || v.hidden) { lp.width = 1; lp.height = 1; lp.x = 0 }
-        else if (card != null) { lp.width = WindowManager.LayoutParams.MATCH_PARENT; lp.height = v.topPad + v.cardHeight(card) + ((if (v.glow) 28 else 12) * d).toInt(); lp.x = 0 }
+        else if (card != null) { lp.width = WindowManager.LayoutParams.MATCH_PARENT; lp.height = v.topPad + v.cardHeight(card) + ((if (v.glowLevel > 0) 28 else 12) * d).toInt(); lp.x = 0 }
         // etwas höher als die Pille: Berührungen in der Statusleiste fängt Android selbst ab
         else { lp.width = v.collapsedW() + 2 * v.sidePad; lp.height = v.topPad + v.baseH + (12 * d).toInt(); lp.x = v.offsetX }
         v.alpha = if (landscape) 0f else 1f
@@ -169,7 +221,7 @@ object Notch {
 
     private val autoClose = Runnable { close() }
 
-    private fun open(card: NotchView.Card, ms: Long) {
+    private fun open(card: NotchView.Card, ms: Long = (ctx?.let { Prefs(it).notchSecs } ?: 5) * 1000L) {
         val v = view ?: return
         handler.removeCallbacks(autoClose)
         // erst das Fenster vergrößern, dann aufklappen
@@ -197,7 +249,7 @@ object Notch {
         val b = Battery.read(c)
         v.charging = connected; v.level = b.level
         fit()
-        if (!peek) return
+        if (!peek || !v.showCharge) return
         fun fill() {
             v.chargeTitle = if (connected) (if (b.level >= 100) "Voll geladen" else "Wird geladen") else "Kabel getrennt"
             v.chargeLine = if (connected) listOf(Battery.wattText(Battery.watts(c)),
@@ -205,7 +257,7 @@ object Notch {
                 .ifEmpty { b.plug } else ""
         }
         fill()
-        open(NotchView.Card.CHARGE, 3800)
+        open(NotchView.Card.CHARGE)
         // Die Ladeleistung steht erst kurz nach dem Anstecken fest
         if (connected) handler.postDelayed({ fill(); v.invalidate() }, 1500)
     }
@@ -226,7 +278,7 @@ object Notch {
         // Aufgeklappte Musik-Steuerung nicht wegreißen, während man sie bedient
         if (v.card == NotchView.Card.MEDIA) return
         v.note = note; noteOpen = open
-        open(NotchView.Card.NOTIF, 4500)
+        open(NotchView.Card.NOTIF)
     }
 
     private fun send(pi: PendingIntent?) {

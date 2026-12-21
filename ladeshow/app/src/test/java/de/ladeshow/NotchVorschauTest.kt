@@ -29,6 +29,7 @@ class NotchVorschauTest {
         val music = NotchView.Media("Sommer in der Stadt", "Die Beispielband", art, true, 62_000, 200_000, 0, 0f)
         val states = listOf<(NotchView) -> Unit>(
             { it.jumpTo(null) },
+            { it.leftItem = 3; it.rightItem = 4; it.jumpTo(null) },
             { it.media = music; it.jumpTo(null) },
             { it.charging = true; it.level = 23; it.jumpTo(null) },
             { it.media = music; it.jumpTo(NotchView.Card.MEDIA) },
@@ -41,6 +42,8 @@ class NotchVorschauTest {
         states.forEachIndexed { i, set ->
             val v = NotchView(RuntimeEnvironment.getApplication())
             v.baseW = 330; v.baseH = 96; v.topSpace = 130; v.topPad = 24
+            val dot = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).also { b -> Canvas(b).drawCircle(32f, 32f, 26f, android.graphics.Paint().apply { color = Color.WHITE }) }
+            v.leftItem = 2; v.rightItem = 1; v.icons = listOf(dot, dot); v.net = "WLAN"; v.alarm = "06:30"; v.level = 81
             set(v)
             v.wide = v.card != null
             v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
