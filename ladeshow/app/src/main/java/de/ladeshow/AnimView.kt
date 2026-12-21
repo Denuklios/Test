@@ -25,8 +25,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Zeichnet die Lade-Animation selbst (ohne Bibliotheken), drei Stile:
- * 0 = Energie-Kugel, 1 = Blitz, 2 = Neon-Ring. Jeweils eine Variante fürs
+ * Zeichnet die Lade-Animation selbst (ohne Bibliotheken), Namen der Stile in [Styles]. Jeweils eine Variante fürs
  * Anschließen (grün/türkis, Energie fließt hinein) und fürs Abziehen (orange/rot, Energie entweicht).
  */
 class AnimView(ctx: Context) : View(ctx) {
@@ -81,7 +80,7 @@ class AnimView(ctx: Context) : View(ctx) {
         this.wireless = wireless; this.theme = theme; this.night = false
         this.line1 = line1; this.line2 = line2; line3 = ""
         duration = if (connected || mode == MODE_LOW) seconds * 1000L else max(2800L, seconds * 500L)
-        nextRocket = 0f; confetti = false; setupGalaxy()
+        nextRocket = 0f; confetti = false; setupGalaxy(); setupRandom()
         portArcT = -1f; portArcs.clear()
         startAt = SystemClock.uptimeMillis(); lastFrame = startAt
         parts.clear(); arcs.clear(); bursted = false; lastArcs = -1f
@@ -111,7 +110,9 @@ class AnimView(ctx: Context) : View(ctx) {
         const val MODE_DISCONNECT = 1
         const val MODE_FULL = 2
         const val MODE_LOW = 3
-        const val STYLES = 7
+        /** Platz 7 heißt „Zufall“ – bleibt so, damit gespeicherte Einstellungen stimmen */
+        const val RANDOM = 7
+        const val STYLES = 14
         val THEMES = arrayOf(
             intArrayOf(0, 0),
             intArrayOf(0xFFB44CFF.toInt(), 0xFFFF4FD8.toInt()),
@@ -177,6 +178,12 @@ class AnimView(ctx: Context) : View(ctx) {
             4 -> drawGalaxy(c, t)
             5 -> drawHeart(c, t)
             6 -> drawPlant(c, t)
+            8 -> drawAquarium(c, t)
+            9 -> drawRocket(c, t)
+            10 -> drawMatrix(c, t)
+            11 -> drawRetro(c, t)
+            12 -> drawWarp(c, t)
+            13 -> drawXmas(c, t)
             else -> drawOrb(c, t)
         }
         if (mode == MODE_LOW) {
@@ -924,6 +931,310 @@ class AnimView(ctx: Context) : View(ctx) {
             parts += P(cx + rf(-40f, 40f) * d, ground - rf(0.2f, 0.8f) * stemH, 0f, rf(50f, 110f) * d, 4f, 4f, rf(6f, 10f) * d, green1, 10)
         drawPercent(c, cx, h * 0.14f, 58 * d, shownLevel(t, 0.2f))
         drawLines(c, cx, ground + 105 * d, t)
+    }
+
+    // ===== Gemeinsames für die neuen Stile =====
+    private val rx = FloatArray(160); private val ry = FloatArray(160); private val rv = FloatArray(160)
+    private fun setupRandom() { for (i in rx.indices) { rx[i] = rnd.nextFloat(); ry[i] = rnd.nextFloat(); rv[i] = rnd.nextFloat() } }
+    private fun frac(v: Float) = v - kotlin.math.floor(v)
+    private fun dot(c: Canvas, x: Float, y: Float, r: Float, color: Int) { paint.shader = null; paint.color = color; c.drawCircle(x, y, r, paint) }
+    private fun glow(c: Canvas, x: Float, y: Float, r: Float, color: Int) {
+        paint.color = Color.WHITE
+        paint.shader = RadialGradient(x, y, r, intArrayOf(color, color and 0x00FFFFFF), null, Shader.TileMode.CLAMP)
+        c.drawCircle(x, y, r, paint); paint.shader = null
+    }
+
+    // ===== Stil 8: Aquarium =====
+    private fun drawAquarium(c: Canvas, t: Float) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val target = level / 100f
+        val f = if (connected) max(0.06f, target * easeOut((t - 0.1f) / 2f)) else target * (1f - 0.95f * easeOut((t - 0.3f) / 2.2f))
+        val surf = h - h * 0.92f * f
+        val amp = (6f + 14f * exp(-t)) * d
+        for (layer in 0..1) {
+            path.reset(); path.moveTo(0f, h)
+            var x = 0f
+            while (x <= w + 8 * d) {
+                path.lineTo(x, surf + sin(x / (48 * d) + t * (2.2f + layer) + layer * 2f) * amp * (1f - 0.4f * layer)); x += 6 * d
+            }
+            path.lineTo(w, h); path.close()
+            paint.color = Color.WHITE
+            paint.shader = LinearGradient(0f, surf, 0f, h, a(c2, if (layer == 0) 0.35f else 0.45f), a(mix(c1, 0xFF00102A.toInt(), 0.75f), 0.9f), Shader.TileMode.CLAMP)
+            c.drawPath(path, paint); paint.shader = null
+        }
+        // Seegras
+        for (i in 0 until 9) {
+            val bx = w * (i + 0.5f) / 9f + (rx[i] - 0.5f) * 30 * d
+            val len = (50 + 90 * ry[i]) * d
+            path.reset(); path.moveTo(bx, h)
+            var k = 0.1f
+            while (k <= 1f) { path.lineTo(bx + sin(t * 1.6f + i + k * 3f) * 14 * d * k, h - len * k); k += 0.1f }
+            stroke.strokeWidth = 6 * d; stroke.color = a(mix(c1, c2, rv[i]), 0.45f); c.drawPath(path, stroke)
+        }
+        // Fische: schwimmen im Wasser, beim Abziehen schnell davon
+        val colors = intArrayOf(0xFFFF8A3D.toInt(), 0xFFFFD23F.toInt(), 0xFFFF4FD8.toInt(), 0xFF4FE3FF.toInt(), 0xFFFF5A5A.toInt(), 0xFFB8F53A.toInt())
+        for (i in 0 until 6) {
+            val dir = if (i % 2 == 0) 1f else -1f
+            val speed = (0.07f + 0.09f * rv[20 + i]) * (if (connected) 1f else 1f + 3f * easeOut(t))
+            var px = frac(rx[20 + i] + t * speed)
+            if (dir < 0) px = 1f - px
+            val x = px * (w + 120 * d) - 60 * d
+            val y = max(surf + 40 * d, h * (0.2f + 0.65f * ry[20 + i])) + sin(t * 2f + i) * 10 * d
+            if (y > h - 30 * d) continue
+            val s = (13 + 12 * rv[30 + i]) * d
+            c.save(); c.translate(x, y); c.scale(dir, 1f)
+            paint.color = colors[i]
+            c.drawOval(-s, -s * 0.6f, s, s * 0.6f, paint)
+            val wag = sin(t * 11f + i) * s * 0.25f
+            path.reset(); path.moveTo(-s * 0.8f, 0f); path.lineTo(-s * 1.6f, -s * 0.55f + wag); path.lineTo(-s * 1.6f, s * 0.55f + wag); path.close()
+            c.drawPath(path, paint)
+            dot(c, s * 0.5f, -s * 0.12f, s * 0.16f, Color.WHITE); dot(c, s * 0.54f, -s * 0.12f, s * 0.09f, Color.BLACK)
+            c.restore()
+        }
+        // Blasen
+        stroke.strokeWidth = 1.4f * d
+        for (i in 40 until 80) {
+            val y = h - frac(ry[i] + t * (0.1f + 0.2f * rv[i])) * h
+            if (y < surf + 10 * d) continue
+            stroke.color = a(Color.WHITE, 0.45f)
+            c.drawCircle(rx[i] * w + sin(t * 3f + i) * 5 * d, y, (2 + 5 * rv[i] * rv[i]) * d, stroke)
+        }
+        drawPercent(c, w / 2, h * 0.30f, min(w, h) * 0.24f, shownLevel(t, 0.1f))
+        drawLines(c, w / 2, h * 0.30f + min(w, h) * 0.26f, t)
+    }
+
+    // ===== Stil 9: Rakete =====
+    private fun drawRocket(c: Canvas, t: Float) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2
+        val thrust = if (connected) easeOut((t - 0.3f) / 0.8f) else 1f - easeOut(t / 0.8f)
+        // Sterne ziehen vorbei
+        val travel = if (connected) t + 2.5f * max(0f, t - 0.8f) else (1f - exp(-t * 2f)) * 1.2f
+        for (i in 0 until 90) {
+            val y = frac(ry[i] + travel * (0.04f + 0.16f * rv[i])) * h
+            val len = (1.5f + 26 * rv[i] * thrust) * d
+            stroke.strokeWidth = (1f + 1.5f * rv[i]) * d; stroke.color = a(if (i % 7 == 0) c2 else Color.WHITE, 0.25f + 0.55f * rv[i])
+            c.drawLine(rx[i] * w, y, rx[i] * w, y + len, stroke)
+        }
+        val base = h * 0.40f
+        val y = if (connected) base + h * 0.3f * (1f - easeOut((t - 0.2f) / 1.6f)) + sin(t * 3f) * 6 * d
+            else base + h * 0.18f * easeOut((t - 0.3f) / 2f) + sin(t * 2f) * 4 * d
+        val x = cx + sin(t * 38f) * 1.2f * d * thrust
+        val s = 62 * d
+        c.save(); c.translate(x, y); if (!connected) c.rotate(16f * easeOut((t - 0.4f) / 1.5f))
+        // Flamme
+        if (thrust > 0.02f) {
+            val len = s * (1.4f + 0.35f * sin(t * 31f) + 0.2f * rnd.nextFloat()) * thrust * (0.6f + level / 160f)
+            glow(c, 0f, s + len * 0.4f, len * 0.9f, a(0xFFFF9A2E.toInt(), 0.55f * thrust))
+            for ((wd, col) in listOf(0.46f to 0xFFFF6A2E.toInt(), 0.30f to 0xFFFFC83D.toInt(), 0.15f to Color.WHITE)) {
+                path.reset(); path.moveTo(-s * wd, s * 0.9f)
+                path.quadTo(-s * wd * 0.8f, s + len * 0.5f, 0f, s + len * (0.55f + wd))
+                path.quadTo(s * wd * 0.8f, s + len * 0.5f, s * wd, s * 0.9f); path.close()
+                paint.color = col; c.drawPath(path, paint)
+            }
+            if (connected && rnd.nextFloat() < 0.6f)
+                parts += P(x + rf(-20f, 20f) * d, y + s * 1.5f, rf(-60f, 60f) * d, rf(200f, 420f) * d, 0.9f, 0.9f, rf(2f, 4f) * d, if (rnd.nextBoolean()) c1 else 0xFFFFC83D.toInt(), 6)
+        } else {
+            for (i in 0..4) { val p = frac(t * 0.5f + i / 5f); dot(c, sin(i * 2.3f) * 14 * d * p, s + p * s * 2f, (6 + 16 * p) * d, a(0xFF8D9AB0.toInt(), 0.4f * (1 - p))) }
+        }
+        // Flossen
+        paint.color = c1
+        for (side in intArrayOf(-1, 1)) {
+            path.reset(); path.moveTo(side * s * 0.4f, s * 0.15f); path.quadTo(side * s * 1.05f, s * 0.55f, side * s * 0.9f, s * 1.15f)
+            path.lineTo(side * s * 0.35f, s * 0.8f); path.close(); c.drawPath(path, paint)
+        }
+        // Rumpf
+        path.reset(); path.moveTo(0f, -s * 1.45f)
+        path.cubicTo(s * 0.75f, -s * 0.8f, s * 0.6f, s * 0.4f, s * 0.38f, s * 0.95f)
+        path.lineTo(-s * 0.38f, s * 0.95f)
+        path.cubicTo(-s * 0.6f, s * 0.4f, -s * 0.75f, -s * 0.8f, 0f, -s * 1.45f); path.close()
+        paint.color = Color.WHITE
+        paint.shader = LinearGradient(-s * 0.6f, 0f, s * 0.6f, 0f, intArrayOf(0xFF9AA8C0.toInt(), Color.WHITE, 0xFF7D8AA5.toInt()), null, Shader.TileMode.CLAMP)
+        c.drawPath(path, paint); paint.shader = null
+        c.save(); c.clipPath(path); paint.color = c1; c.drawRect(-s, -s * 1.5f, s, -s * 0.95f, paint); c.restore()
+        // Fenster
+        dot(c, 0f, -s * 0.35f, s * 0.30f, c1); dot(c, 0f, -s * 0.35f, s * 0.22f, mix(c2, 0xFF04122A.toInt(), 0.35f))
+        dot(c, -s * 0.08f, -s * 0.43f, s * 0.06f, Color.WHITE)
+        c.restore()
+        // Tankanzeige
+        val gx = w - 34 * d; val top = h * 0.22f; val bot = h * 0.58f
+        val fuel = level / 100f * (if (connected) easeOut((t - 0.2f) / 1.6f) else 1f)
+        for (i in 0 until 20) {
+            val yy = bot - (i + 1) * (bot - top) / 20f
+            rect.set(gx - 9 * d, yy + 2 * d, gx + 9 * d, yy + (bot - top) / 20f - 2 * d)
+            paint.color = if (i < fuel * 20) mix(c1, c2, i / 20f) else 0x22FFFFFF
+            c.drawRoundRect(rect, 3 * d, 3 * d, paint)
+        }
+        drawPercent(c, cx, h * 0.12f, 62 * d, shownLevel(t, 0.2f))
+        drawLines(c, cx, h * 0.69f, t)
+    }
+
+    // ===== Stil 10: Matrix =====
+    private val glyphs = "01ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾊﾋﾌﾍﾎ"
+    private val one = CharArray(1)
+    private fun drawMatrix(c: Canvas, t: Float) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cell = 17 * d
+        val cols = (w / cell).toInt() + 1
+        val slow = if (connected) 1f else 1f - easeOut(t / 2f)
+        val run = if (connected) t else (1f - exp(-t * 1.5f)) / 1.5f
+        small.textSize = 15 * d; small.typeface = Typeface.MONOSPACE
+        for (i in 0 until cols) {
+            val speed = 7f + 14f * rv[i % 160]
+            val head = frac(ry[i % 160] + run * speed / 70f) * 70f - 8f
+            for (j in 0 until 18) {
+                val row = head.toInt() - j
+                if (row < 0 || row * cell > h) continue
+                one[0] = glyphs[Math.floorMod(i * 31 + row * 17 + (t * (if (j == 0) 18f else 2f) * slow).toInt() + (rv[(i + row + 200) % 160] * 40).toInt(), glyphs.length)]
+                small.color = if (j == 0) a(Color.WHITE, 0.95f) else a(mix(c2, c1, j / 18f), (1f - j / 18f) * (0.35f + 0.55f * slow))
+                c.drawText(one, 0, 1, i * cell + cell / 2, row * cell, small)
+            }
+        }
+        val cx = w / 2; val cy = h * 0.40f
+        glow(c, cx, cy, w * 0.55f, 0xF0000000.toInt())
+        stroke.strokeWidth = 2 * d; stroke.color = a(c2, 0.8f)
+        rect.set(cx - 112 * d, cy - 78 * d, cx + 112 * d, cy + 78 * d); c.drawRoundRect(rect, 10 * d, 10 * d, stroke)
+        drawPercent(c, cx, cy - 14 * d, 74 * d, shownLevel(t, 0.3f))
+        // Ladebalken aus Blöcken
+        val lit = 16 * level / 100f * (if (connected) easeOut((t - 0.3f) / 1.6f) else 1f)
+        for (i in 0 until 16) {
+            paint.color = if (i < lit) mix(c1, c2, i / 16f) else 0x22FFFFFF
+            c.drawRect(cx - 96 * d + i * 12 * d, cy + 44 * d, cx - 96 * d + i * 12 * d + 9 * d, cy + 60 * d, paint)
+        }
+        rect.set(0f, cy + 100 * d, w, cy + 200 * d)
+        paint.color = 0xC0040710.toInt(); c.drawRect(rect, paint)
+        drawLines(c, cx, cy + 132 * d, t)
+    }
+
+    // ===== Stil 11: Retro-Sonne =====
+    private fun drawRetro(c: Canvas, t: Float) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2; val horizon = h * 0.52f; val r = w * 0.34f
+        for (i in 0 until 60) dot(c, rx[i] * w, ry[i] * horizon, (0.6f + rv[i]) * d, a(Color.WHITE, 0.3f + 0.3f * sin(t * 3f + i)))
+        // Sonne geht beim Laden auf, beim Abziehen unter
+        val up = if (connected) easeOut((t - 0.1f) / 1.8f) * (0.35f + 0.65f * level / 100f) else (0.35f + 0.65f * level / 100f) * (1f - easeOut((t - 0.2f) / 1.8f))
+        val sy = horizon + r - up * r * 1.55f
+        c.save(); c.clipRect(0f, 0f, w, horizon)
+        glow(c, cx, sy, r * 1.9f, a(c1, 0.35f))
+        paint.color = Color.WHITE
+        paint.shader = LinearGradient(0f, sy - r, 0f, sy + r, mix(c2, 0xFFFFE86A.toInt(), 0.6f), mix(c1, 0xFFFF2E88.toInt(), 0.6f), Shader.TileMode.CLAMP)
+        c.drawCircle(cx, sy, r, paint); paint.shader = null
+        paint.color = 0xFF040710.toInt()
+        for (i in 0 until 7) {
+            val p = frac(i / 7f + t * 0.12f)
+            val yy = sy + p * r
+            c.drawRect(cx - r, yy, cx + r, yy + (1f + 7f * p) * d, paint)
+        }
+        c.restore()
+        // Berge
+        path.reset(); path.moveTo(0f, horizon); path.lineTo(w * 0.12f, horizon - 60 * d); path.lineTo(w * 0.24f, horizon - 15 * d); path.lineTo(w * 0.34f, horizon)
+        path.moveTo(w * 0.66f, horizon); path.lineTo(w * 0.8f, horizon - 75 * d); path.lineTo(w * 0.9f, horizon - 30 * d); path.lineTo(w, horizon - 55 * d); path.lineTo(w, horizon)
+        paint.color = 0xFF0A0F22.toInt(); c.drawPath(path, paint)
+        stroke.strokeWidth = 1.5f * d; stroke.color = a(c2, 0.8f); c.drawPath(path, stroke)
+        // Neon-Gitter fährt auf einen zu
+        val move = if (connected) t * 0.9f else 0.9f * (1f - exp(-t * 1.5f)) / 1.5f
+        stroke.strokeWidth = 1.6f * d
+        for (i in 0 until 12) {
+            val p = frac(i / 12f + move)
+            val yy = horizon + (h - horizon) * p * p
+            stroke.color = a(c1, 0.2f + 0.7f * p); c.drawLine(0f, yy, w, yy, stroke)
+        }
+        stroke.color = a(c2, 0.55f)
+        for (i in -8..8) c.drawLine(cx + i * w * 0.03f, horizon, cx + i * w * 0.24f, h, stroke)
+        c.drawLine(0f, horizon, w, horizon, stroke)
+        drawPercent(c, cx, h * 0.14f, 74 * d, shownLevel(t, 0.2f))
+        paint.color = 0xD0040710.toInt(); rect.set(24 * d, horizon + 56 * d, w - 24 * d, horizon + 152 * d); c.drawRoundRect(rect, 18 * d, 18 * d, paint)
+        drawLines(c, cx, horizon + 92 * d, t)
+    }
+
+    // ===== Stil 12: Warp-Tunnel =====
+    private fun drawWarp(c: Canvas, t: Float) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2; val cy = h * 0.42f; val max = hypot(w, h) * 0.6f
+        val run = if (connected) t * 0.55f + 0.12f * t * t.coerceAtMost(3f) else -(1f - exp(-t * 1.2f)) * 1.1f
+        glow(c, cx, cy, w * 0.7f, a(c1, 0.3f))
+        // Ringe
+        for (i in 0 until 10) {
+            val p = frac(i / 10f + run * 0.6f)
+            val rr = max * p * p * p + 30 * d
+            stroke.strokeWidth = (1f + 9f * p) * d; stroke.color = a(mix(c1, c2, frac(i / 3f)), p * 0.55f)
+            rect.set(cx - rr, cy - rr, cx + rr, cy + rr)
+            for (k in 0..2) c.drawArc(rect, t * 40f * (if (i % 2 == 0) 1 else -1) + i * 23f + k * 120f, 70f, false, stroke)
+        }
+        // Lichtstreifen
+        for (i in 0 until 130) {
+            val ang = rx[i] * 2 * PI.toFloat()
+            val p = frac(ry[i] + run * (0.5f + rv[i]))
+            val r0 = max * p * p; val r1 = r0 + (6f + 90f * p) * d * (if (connected) 1f else 0.4f)
+            stroke.strokeWidth = (0.6f + 2.4f * p) * d; stroke.color = a(if (i % 5 == 0) Color.WHITE else mix(c2, c1, rv[i]), p)
+            c.drawLine(cx + cos(ang) * r0, cy + sin(ang) * r0, cx + cos(ang) * r1, cy + sin(ang) * r1, stroke)
+        }
+        glow(c, cx, cy, 110 * d, 0xE6000000.toInt())
+        drawPercent(c, cx, cy, 70 * d, shownLevel(t, 0.2f))
+        paint.color = 0xB0040710.toInt(); rect.set(24 * d, h * 0.62f, w - 24 * d, h * 0.62f + 100 * d); c.drawRoundRect(rect, 18 * d, 18 * d, paint)
+        drawLines(c, cx, h * 0.62f + 38 * d, t)
+    }
+
+    // ===== Stil 13: Weihnachtsbaum =====
+    private fun drawXmas(c: Canvas, t: Float) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2; val top = h * 0.24f; val bottom = h * 0.66f; val th = bottom - top
+        val half = w * 0.36f
+        glow(c, cx, top + th * 0.5f, w * 0.65f, a(c1, 0.16f))
+        // Schnee auf dem Boden
+        paint.color = 0xFFDCE8FA.toInt(); c.drawOval(-w * 0.2f, bottom + 34 * d, w * 1.2f, bottom + 80 * d, paint)
+        paint.color = 0xFF040710.toInt(); c.drawRect(0f, bottom + 62 * d, w, bottom + 90 * d, paint)
+        paint.color = 0xFF5A3A22.toInt(); c.drawRect(cx - 18 * d, bottom - 4 * d, cx + 18 * d, bottom + 46 * d, paint)
+        // drei Etagen Tanne
+        for (i in 2 downTo 0) {
+            val y0 = top + th * (i * 0.24f); val y1 = top + th * (0.46f + i * 0.27f)
+            val wd = half * (0.55f + i * 0.225f)
+            path.reset(); path.moveTo(cx, y0)
+            path.quadTo(cx + wd * 0.35f, y0 + (y1 - y0) * 0.7f, cx + wd, y1)
+            path.quadTo(cx, y1 + 22 * d, cx - wd, y1)
+            path.quadTo(cx - wd * 0.35f, y0 + (y1 - y0) * 0.7f, cx, y0); path.close()
+            paint.color = Color.WHITE
+            paint.shader = LinearGradient(0f, y0, 0f, y1, 0xFF1F8A52.toInt(), 0xFF0B4028.toInt(), Shader.TileMode.CLAMP)
+            c.drawPath(path, paint); paint.shader = null
+        }
+        // Lichter gehen von unten nach oben an – je voller der Akku, desto mehr
+        val on = 36 * level / 100f * (if (connected) easeOut((t - 0.2f) / 1.8f) else 1f - easeOut((t - 0.2f) / 1.6f))
+        val colors = intArrayOf(0xFFFF4D4D.toInt(), 0xFFFFD23F.toInt(), 0xFF4FB4FF.toInt(), 0xFFFF6FE0.toInt())
+        for (i in 0 until 36) {
+            val p = 1f - (i + 0.5f) / 36f
+            val x = cx + sin(i * 2.4f) * half * (0.08f + 0.68f * p)
+            val y = top + th * (0.1f + 0.84f * p)
+            val lit = i < on
+            val tw = 0.75f + 0.25f * sin(t * 5f + i * 1.7f)
+            if (lit) glow(c, x, y, 15 * d, a(colors[i % 4], 0.65f * tw))
+            dot(c, x, y, 4.5f * d, if (lit) mix(colors[i % 4], Color.WHITE, 0.3f * tw) else 0xFF38584A.toInt())
+        }
+        // Stern leuchtet, wenn voll genug
+        val star = level >= 80 || mode == MODE_FULL
+        val sb = if (!connected) 1f - easeOut(t) else if (star) easeOut((t - 1.6f) / 0.6f) else 0f
+        if (sb > 0f) glow(c, cx, top, 60 * d * sb * (0.9f + 0.1f * sin(t * 4f)), a(0xFFFFE27A.toInt(), 0.8f * sb))
+        path.reset()
+        for (i in 0 until 10) {
+            val ang = -PI.toFloat() / 2 + i * PI.toFloat() / 5
+            val rr = if (i % 2 == 0) 22 * d else 9 * d
+            if (i == 0) path.moveTo(cx + cos(ang) * rr, top + sin(ang) * rr) else path.lineTo(cx + cos(ang) * rr, top + sin(ang) * rr)
+        }
+        path.close()
+        paint.color = mix(0xFF6A6240.toInt(), 0xFFFFE27A.toInt(), sb); c.drawPath(path, paint)
+        // Geschenke
+        for ((i, gx) in floatArrayOf(-0.30f, -0.17f, 0.22f).withIndex()) {
+            val s = (if (i == 1) 26f else 38f) * d
+            val x = cx + gx * w; val y = bottom + 48 * d
+            paint.color = colors[(i * 2) % 4]; c.drawRect(x - s / 2, y - s, x + s / 2, y, paint)
+            paint.color = 0xFFFFF2C4.toInt(); c.drawRect(x - s * 0.09f, y - s, x + s * 0.09f, y, paint); c.drawRect(x - s / 2, y - s * 0.62f, x + s / 2, y - s * 0.46f, paint)
+        }
+        // Schneeflocken
+        for (i in 0 until 110) {
+            val y = frac(ry[i] + t * (0.05f + 0.09f * rv[i])) * h
+            dot(c, rx[i] * w + sin(t * 1.4f + i) * 12 * d, y, (1f + 2.6f * rv[i]) * d, a(Color.WHITE, 0.35f + 0.5f * rv[i]))
+        }
+        drawPercent(c, cx, h * 0.10f, 62 * d, shownLevel(t, 0.2f))
+        drawLines(c, cx, bottom + 110 * d, t)
     }
 
     // ===== Nachttisch =====

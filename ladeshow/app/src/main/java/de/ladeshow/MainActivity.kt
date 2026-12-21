@@ -131,7 +131,8 @@ class MainActivity : Activity() {
             addView(chips(secs.map { "$it s" }, secs.indexOf(p.seconds)) { p.seconds = secs[it] })
         }
         section("Stil – antippen zeigt eine Vorschau") {
-            for (row in Styles.names.indices.chunked(2)) addView(hbox().apply {
+            // „Zufall“ steht am Ende
+            for (row in Styles.names.indices.sortedBy { it == AnimView.RANDOM }.chunked(2)) addView(hbox().apply {
                 for ((k, i) in row.withIndex()) {
                     val sel = p.style == i
                     addView(button("${Styles.icons[i]}  ${Styles.names[i]}", primary = sel) {
