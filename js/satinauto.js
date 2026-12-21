@@ -1067,6 +1067,38 @@
       return [toMM(P.x - u.x * (lo + 0.5), P.y - u.y * (lo + 0.5)), toMM(P.x + u.x * (hi + 0.5), P.y + u.y * (hi + 0.5))];
     };
     const norm = (v) => { const l = Math.hypot(v.x, v.y) || 1; return { x: v.x / l, y: v.y / l }; };
+    // Teil g mit Stichen parallel zum Schnitt a–b abtasten, vom Schnitt weg (Laufrichtung weg vom Anschluss)
+    const scanPar = (g, a, b) => {
+      const s = S[g]; if (!s) return null;
+      const pa = toPx(a), pb = toPx(b), u = norm({ x: pb.x - pa.x, y: pb.y - pa.y });
+      let d = { x: -u.y, y: u.x };
+      const m = { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 };
+      if ((s.cx - m.x) * d.x + (s.cy - m.y) * d.y < 0) d = { x: -d.x, y: -d.y };
+      const out = []; let miss = 0;
+      for (let t = 0.5; t < (satinMax * 2) / res && miss < 3; t += Math.max(1, Math.round(0.1 / res))) {
+        const pr = scan({ x: m.x + d.x * t, y: m.y + d.y * t }, u, g, true);
+        if (pr) { out.push(pr); miss = 0; } else if (out.length) miss++;
+      }
+      return out.length >= 2 ? out : null;
+    };
+    // Fächer um Punkt P (mm) durch Teil g: Strahlen ab Richtung dir0, drehend zum Teil hin, bis sie es verlassen –
+    // die Stiche drehen um die Innenecke wie beim Schreiben (S-Endserife in den Fuß)
+    const fanFrom = (g, P, dir0) => {
+      const s = S[g]; if (!s) return null;
+      const pp = toPx(P), c = { x: s.cx - pp.x, y: s.cy - pp.y };
+      const a0 = Math.atan2(dir0.y, dir0.x);
+      const sg = Math.sign(Math.cos(a0) * c.y - Math.sin(a0) * c.x) || 1;
+      const out = []; let miss = 0;
+      for (let k = 0; k <= 120; k++) {
+        const an = a0 + sg * k * (Math.PI / 90), u = { x: Math.cos(an), y: Math.sin(an) };
+        let t = 1, inside = false, last = 0;
+        for (; t < (satinMax * 1.6) / res; t += 0.5) { const q = gAt(pp.x + u.x * t, pp.y + u.y * t); if (q === g) { inside = true; last = t; } else if (inside) break; }
+        if (!inside || last * res < 0.3) { if (out.length && ++miss > 12) break; continue; }
+        miss = 0;
+        out.push([toMM(pp.x + u.x * last, pp.y + u.y * last), P]);
+      }
+      return out.length >= 3 ? out : null;
+    };
     const thinPairs = (pairs) => {
       if (pairs.length < 3) return pairs;
       const tpar = [0];
@@ -1398,6 +1430,25 @@
           const pr = midRails(gi, E, X, s.fill < 0.86);
           if (pr && pr.length >= 3 && Math.max(...pr.map((q) => G.dist(q[0], q[1]))) <= satinMax) pairs = [cutPair(E)].concat(pr.slice(1, -1), [cutPair(X)]);
         }
+        const squat = Lax < 1.5 * Math.min(s.len, s.wid);
+        const longCuts = bnd[gi].length === 2 && (G.dist(bnd[gi][0].a, bnd[gi][0].b) + G.dist(bnd[gi][1].a, bnd[gi][1].b)) / 2 >= 0.75 * Lax;
+        if (!pairs.length && (squat || longCuts) && bnd[gi].length === 2) {
+          // kurzes Stück zwischen zwei Strichen (A-Querbalken im Æ): Stiche laufen wie die Nachbarstriche und
+          // drehen von einem Schnitt zum anderen
+          const [c1, c2] = bnd[gi], u1 = norm2(c1.b.x - c1.a.x, c1.b.y - c1.a.y), u2 = norm2(c2.b.x - c2.a.x, c2.b.y - c2.a.y);
+          const sep = G.dist(G.lerp(c1.a, c1.b, 0.5), G.lerp(c2.a, c2.b, 0.5));
+          if (Math.abs(u1.x * u2.x + u1.y * u2.y) > Math.cos((40 * Math.PI) / 180) && sep >= 0.3 * (G.dist(c1.a, c1.b) + G.dist(c2.a, c2.b)) / 2) {
+            const E = { A: c1.a, B: c1.b }, X = { A: c2.a, B: c2.b };
+            const pr = midRails(gi, E, X, true);
+            if (pr && pr.length >= 3 && Math.max(...pr.map((q) => G.dist(q[0], q[1]))) <= satinMax) pairs = [cutPair(E)].concat(pr.slice(1, -1), [cutPair(X)]);
+          }
+        }
+        if (!pairs.length && squat && bnd[gi].length === 1) {
+          // kurzer Arm, der ganz am Strich ansetzt (E-Mittelarm): Stiche parallel zum Anschluss, also quer zum Arm
+          const c = bnd[gi][0], cu2 = norm2(c.b.x - c.a.x, c.b.y - c.a.y);
+          const ext = Math.abs(cu2.x * s.d.x + cu2.y * s.d.y) * s.len + Math.abs(cu2.x * s.nn.x + cu2.y * s.nn.y) * s.wid;
+          if (G.dist(c.a, c.b) >= 0.7 * ext) { const sp = scanPar(gi, c.a, c.b); if (sp) pairs = sp; }
+        }
         if (pairs.length) { /* fertig */ } else if (s.fill >= 0.8 || Math.min(s.len, s.wid) < 1.2 || small) {
           let d = s.d, u = s.nn, t0 = s.t0, t1 = s.t1;
           if (s.wid > s.len) { d = s.nn; u = { x: -s.d.x, y: -s.d.y }; t0 = s.s0; t1 = s.s1; }
@@ -1502,7 +1553,7 @@
       const onCut = (r, a, b) => Math.min(G.dist(r[0], a) + G.dist(r[1], b), G.dist(r[0], b) + G.dist(r[1], a));
       const orient = (prs) => { for (let k = 1; k < prs.length; k++) { const p = prs[k - 1], q = prs[k]; if (G.dist(p[0], q[1]) + G.dist(p[1], q[0]) < G.dist(p[0], q[0]) + G.dist(p[1], q[1])) prs[k] = [q[1], q[0]]; } return prs; };
       // Teil g neu abtasten: Stiche parallel zum Schnitt, vom Schnitt weg
-      const rescan = (g, a, b) => {
+      const rescan0 = (g, a, b) => {
         const s = S[g]; if (!s) return null;
         const pa = toPx(a), pb = toPx(b), u = unit({ x: pb.x - pa.x, y: pb.y - pa.y });
         let d = { x: -u.y, y: u.x };
@@ -1517,6 +1568,7 @@
       };
       // ganze Säule so drehen, dass ihr Stich k mit Ende 0 bei Punkt q liegt
       const alignK = (P, k, q) => (G.dist(P[k][0], q) <= G.dist(P[k][1], q) ? P : P.map((r) => [r[1], r[0]]));
+      const rescan = (g, a, b) => scanPar(g, a, b);
       const toCol = (m, gs) => { const th = thinPairs(m.map((r) => [r[0], r[1]])); const c = th.flatMap((r) => [{ ...r[0], c: false }, { ...r[1], c: false }]); c._g = gs; c._raw = m; return c; };
       const segD = (r, a, b) => Math.min(G.distToSeg(r[0], a, b).d, G.distToSeg(r[1], a, b).d, G.distToSeg(G.lerp(r[0], r[1], 0.5), a, b).d);
       const angC = (r, cu) => { const u = unit({ x: r[1].x - r[0].x, y: r[1].y - r[0].y }); return Math.abs(u.x * cu.x + u.y * cu.y); };
@@ -1550,10 +1602,12 @@
           if (mode === 1 && !bPar) continue;
           if (aPar) {
             if (!bPar) {
-              // kleines Endstück (S-Endserife): quer zum Schnitt neu abtasten
+              // kleines Endstück (S-Endserife): Stiche drehen um die Innenecke vom Schnitt bis zum Ende des Stücks
               const g = columns[iB]._g;
               if (!compact(iB)) continue;
-              const rs = rescan(g[0], t.a, t.b);
+              let cx = 0, cy = 0; for (const r of A) { cx += r[0].x + r[1].x; cy += r[0].y + r[1].y; } cx /= 2 * A.length; cy /= 2 * A.length;
+              const Pv = G.dist(t.a, { x: cx, y: cy }) < G.dist(t.b, { x: cx, y: cy }) ? t.a : t.b, Po = Pv === t.a ? t.b : t.a;
+              const rs = fanFrom(g[0], Pv, unit({ x: Po.x - Pv.x, y: Po.y - Pv.y })) || rescan(g[0], t.a, t.b);
               if (!rs) continue;
               B = rs;
             }
