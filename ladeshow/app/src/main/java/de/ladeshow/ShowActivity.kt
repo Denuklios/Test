@@ -54,6 +54,7 @@ class ShowActivity : Activity() {
         }
         // Android baut das Fenster manchmal neu auf (Bildschirm an, Sperrbildschirm): dann nicht von vorn anfangen
         if (b != null) { finish(); return }
+        Notch.suppressed = true
         play(intent)
     }
 
@@ -124,5 +125,9 @@ class ShowActivity : Activity() {
         @Suppress("DEPRECATION") overridePendingTransition(0, 0)
     }
 
-    override fun onDestroy() { handler.removeCallbacksAndMessages(null); super.onDestroy() }
+    override fun onStart() { super.onStart(); Notch.suppressed = true }
+
+    override fun onStop() { super.onStop(); Notch.suppressed = false }
+
+    override fun onDestroy() { handler.removeCallbacksAndMessages(null); Notch.suppressed = false; super.onDestroy() }
 }

@@ -13,6 +13,7 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.Switch
 import de.ladeshow.Ui.button
 import de.ladeshow.Ui.card
@@ -38,6 +39,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         ChargeService.start(this)
+        NotchListener.rebind(this)
         render()
         checkUpdate(false)
     }
@@ -93,7 +95,7 @@ class MainActivity : Activity() {
         root.addView(card().apply {
             addView(switchRow("Animation an", p.enabled) {
                 p.enabled = it
-                if (it) ChargeService.start(this@MainActivity) else ChargeService.stop(this@MainActivity)
+                ChargeService.apply(this@MainActivity)
             })
             addView(switchRow("Auch beim Abziehen", p.onUnplug) { p.onUnplug = it })
             addView(switchRow("Kurz vibrieren beim Anstecken", p.vibrate) { p.vibrate = it })
@@ -101,6 +103,9 @@ class MainActivity : Activity() {
             addView(text("Dauer der Animation", 16f).apply { setPadding(0, dp(10), 0, 0) })
             addView(chips(listOf(4, 7, 10, 15, 30).map { "$it s" }, listOf(4, 7, 10, 15, 30).indexOf(p.seconds)) { p.seconds = listOf(4, 7, 10, 15, 30)[it] })
         })
+
+        // --- Notch ---
+        root.addView(notchCard(p))
 
         // --- Extras ---
         root.addView(card().apply {
@@ -161,6 +166,56 @@ class MainActivity : Activity() {
 
         // --- Updates ---
         root.addView(updateCard())
+    }
+
+    private fun notchCard(p: Prefs) = card(Ui.CARD, Ui.ACCENT2).apply {
+        addView(text("Notch", 18f, bold = true))
+        addView(text("Schwarze Pille um die Kamera. Antippen klappt sie auf, nach oben wischen zu.", 13f, Ui.MUTED))
+        addView(switchRow("Notch an", p.notch) { p.notch = it; ChargeService.apply(this@MainActivity); render() })
+        if (!p.notch) return@apply
+        addView(switchRow("Auch zeigen, wenn nichts passiert", p.notchIdle) { p.notchIdle = it; Notch.sync(this@MainActivity) })
+        addView(switchRow("Leuchteffekte (Rand, Funken)", p.notchGlow) { p.notchGlow = it; Notch.sync(this@MainActivity) })
+        if (!NotchListener.granted(this@MainActivity)) {
+            addView(text("Für Musik und Nachrichten: unten tippen und „LadeShow Notch“ einschalten.", 14f, Ui.WARN).apply { setPadding(0, dp(8), 0, 0) })
+            addView(button("Zugriff auf Benachrichtigungen", primary = true) {
+                try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: Exception) {}
+            })
+            addView(text("Ausgegraut oder „Eingeschränkte Einstellung“? App-Info öffnen → ⋮ → „Eingeschränkte Einstellungen zulassen“.", 13f, Ui.MUTED).apply { setPadding(0, dp(6), 0, 0) })
+            addView(button("App-Info öffnen") {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            })
+        } else {
+            addView(switchRow("Neue Nachrichten anzeigen", p.notchMessages) { p.notchMessages = it })
+            addView(switchRow("Mit Nachrichtentext", p.notchText) { p.notchText = it })
+        }
+        val auto = Notch.autoSpot(this@MainActivity)
+        val d = resources.displayMetrics.density
+        addView(text("Größe und Lage an die Kamera anpassen", 15f).apply { setPadding(0, dp(12), 0, 0) })
+        addView(slider("Breite", 60, 220, if (p.notchW > 0) p.notchW else (auto.w / d).toInt()) { p.notchW = it })
+        addView(slider("Höhe", 20, 48, if (p.notchH > 0) p.notchH else (auto.h / d).toInt()) { p.notchH = it })
+        addView(slider("Links / rechts", -180, 180, p.notchX) { p.notchX = it })
+        addView(slider("Hoch / runter", -20, 40, p.notchY) { p.notchY = it })
+        addView(button("Automatisch") { p.notchW = 0; p.notchH = 0; p.notchX = 0; p.notchY = 0; Notch.sync(this@MainActivity); render() })
+        addView(button("▶ Nachricht testen") {
+            Notch.sync(this@MainActivity)
+            Notch.notify(NotchView.Note("LadeShow", "So sieht eine Nachricht aus", "Antippen öffnet die App, wischen schließt.", null), null)
+        })
+        addView(button("▶ Ladeanzeige testen") { Notch.sync(this@MainActivity); Notch.testCharge() })
+    }
+
+    private fun slider(label: String, min: Int, max: Int, value: Int, set: (Int) -> Unit) = hbox().apply {
+        addView(text(label, 14f, Ui.MUTED), LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT))
+        addView(SeekBar(this@MainActivity).apply {
+            this.max = max - min
+            progress = (value - min).coerceIn(0, max - min)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(s: SeekBar?, v: Int, fromUser: Boolean) {
+                    if (fromUser) { set(v + min); Notch.sync(this@MainActivity) }
+                }
+                override fun onStartTrackingTouch(s: SeekBar?) {}
+                override fun onStopTrackingTouch(s: SeekBar?) {}
+            })
+        }, LinearLayout.LayoutParams(0, dp(40), 1f))
     }
 
     /** Reihe gleich breiter Auswahlknöpfe */

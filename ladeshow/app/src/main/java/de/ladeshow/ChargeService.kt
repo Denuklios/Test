@@ -14,9 +14,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.SystemClock
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.provider.Settings
 
 /**
@@ -52,6 +49,9 @@ class ChargeService : Service() {
         val before = lastPlugged
         lastPlugged = now
         if (before == null || before == now) return@Runnable
+        // Die Notch klappt nur auf, wenn keine Vollbild-Animation kommt
+        val p = Prefs(this)
+        Notch.power(now, !p.enabled || (!now && !p.onUnplug))
         if (now) {
             fullShown = Prefs(this).fullAt in 1..Battery.read(this).level; lowShown = false
             show(AnimView.MODE_CONNECT)
@@ -72,6 +72,7 @@ class ChargeService : Service() {
         if (l < 0 || sc <= 0) return
         val level = l * 100 / sc
         val plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+        Notch.battery(level, plugged)
         val p = Prefs(this)
         if (first) { first = false; fullShown = p.fullAt in 1..level; lowShown = level <= 15; return }
         if (plugged && p.fullAt > 0 && level >= p.fullAt && !fullShown) {
@@ -110,16 +111,24 @@ class ChargeService : Service() {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(power, f, RECEIVER_EXPORTED) else registerReceiver(power, f)
         handler.postDelayed(updateLoop, 60_000L)
         lastPlugged = pluggedNow()
+        Notch.sync(this)
+    }
+
+    override fun onConfigurationChanged(c: android.content.res.Configuration) {
+        super.onConfigurationChanged(c)
+        Notch.relayout()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!Prefs(this).enabled) { stopSelf(); return START_NOT_STICKY }
+        if (!wanted(this)) { stopSelf(); return START_NOT_STICKY }
+        Notch.sync(this)
         return START_STICKY
     }
 
     override fun onDestroy() {
         try { unregisterReceiver(power) } catch (_: Exception) {}
         handler.removeCallbacksAndMessages(null)
+        Notch.hide()
         super.onDestroy()
     }
 
@@ -137,8 +146,14 @@ class ChargeService : Service() {
     }
 
     companion object {
+        /** Der Dienst wird für die Animation oder für die Notch gebraucht */
+        private fun wanted(ctx: Context) = Prefs(ctx).let { it.enabled || it.notch }
+
+        /** Nach geänderten Einstellungen: starten oder beenden */
+        fun apply(ctx: Context) { if (wanted(ctx)) start(ctx) else stop(ctx) }
+
         fun start(ctx: Context) {
-            if (!Prefs(ctx).enabled) return
+            if (!wanted(ctx)) return
             try { ctx.startForegroundService(Intent(ctx, ChargeService::class.java)) } catch (_: Exception) {}
         }
 

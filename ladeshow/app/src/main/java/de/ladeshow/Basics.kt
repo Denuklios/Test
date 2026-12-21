@@ -28,6 +28,16 @@ class Prefs(ctx: Context) {
     var lowWarn: Boolean get() = sp.getBoolean("lowWarn", true); set(v) = sp.edit().putBoolean("lowWarn", v).apply()
     var night: Boolean get() = sp.getBoolean("night", true); set(v) = sp.edit().putBoolean("night", v).apply()
     var theme: Int get() = sp.getInt("theme", 0); set(v) = sp.edit().putInt("theme", v).apply()
+    var notch: Boolean get() = sp.getBoolean("notch", true); set(v) = sp.edit().putBoolean("notch", v).apply()
+    var notchIdle: Boolean get() = sp.getBoolean("notchIdle", true); set(v) = sp.edit().putBoolean("notchIdle", v).apply()
+    var notchMessages: Boolean get() = sp.getBoolean("notchMessages", true); set(v) = sp.edit().putBoolean("notchMessages", v).apply()
+    var notchGlow: Boolean get() = sp.getBoolean("notchGlow", true); set(v) = sp.edit().putBoolean("notchGlow", v).apply()
+    var notchText: Boolean get() = sp.getBoolean("notchText", true); set(v) = sp.edit().putBoolean("notchText", v).apply()
+    /** Größe in dp, 0 = automatisch. Lage: Abweichung in dp von der automatischen */
+    var notchW: Int get() = sp.getInt("notchW", 0); set(v) = sp.edit().putInt("notchW", v).apply()
+    var notchH: Int get() = sp.getInt("notchH", 0); set(v) = sp.edit().putInt("notchH", v).apply()
+    var notchX: Int get() = sp.getInt("notchX", 0); set(v) = sp.edit().putInt("notchX", v).apply()
+    var notchY: Int get() = sp.getInt("notchY", 0); set(v) = sp.edit().putInt("notchY", v).apply()
     var style: Int get() = sp.getInt("style", 0); set(v) = sp.edit().putInt("style", v).apply()
 }
 
