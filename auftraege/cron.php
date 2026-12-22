@@ -44,17 +44,21 @@ if ((int)$cnt->fetchColumn() >= 30 || $real === '' || !hash_equals($real, $key))
     http_response_code(403);
     exit("forbidden\n");
 }
-@set_time_limit(120);
+@set_time_limit(180);
 try {
     $archive = wf_archive_cfg()['mode'] !== '' ? wf_archive_run($db, 20) : ['sent' => 0, 'failed' => 0];
     $mails = wf_cm_run($db, 20);
     // Postfach abgleichen, damit Meldungen in der Handy-App auch ohne geöffnetes Programm kommen
     $inbox = wf_imap_cfg() ? wf_mail_sync($db, 40) : null;
+    // KI-Büro: eingeschaltete KI-Mitarbeiter arbeiten auch, wenn niemand den Admin-Bereich offen hat
+    require_once __DIR__ . '/inc/ki.php';
+    $ki = wf_ki_tick($db, 45);
 } catch (Throwable $e) {
     wf_cron_fail($e->getMessage() . ' in ' . basename($e->getFile()) . ':' . $e->getLine());
     exit;
 }
 $db->exec("DELETE FROM meta WHERE key = 'cron_error'");
-$res = "OK archive={$archive['sent']} failed={$archive['failed']} followup=$mails" . ($inbox ? ' postfach=' . ($inbox['ok'] ? (int)$inbox['new'] : 'fehler') : '');
+$res = "OK archive={$archive['sent']} failed={$archive['failed']} followup=$mails" . ($inbox ? ' postfach=' . ($inbox['ok'] ? (int)$inbox['new'] : 'fehler') : '')
+    . (!empty($ki['off']) ? '' : ' ki=' . (!empty($ki['ok']) ? 'ok' : 'fehler'));
 $db->prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('cron_last', ?), ('cron_result', ?)")->execute([date('Y-m-d H:i:s'), $res]);
 echo $res . "\n";

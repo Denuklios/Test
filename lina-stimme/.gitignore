@@ -1,0 +1,5 @@
+lina_stimme.ini
+lina_stimme*.log
+.venv/
+python_pfad.txt
+__pycache__/

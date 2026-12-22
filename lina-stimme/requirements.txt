@@ -1,0 +1,5 @@
+# torch/torchaudio installiert einrichten.ps1 passend zur Grafikkarte (CUDA oder CPU) – nicht hier
+qwen-tts
+soundfile
+audiotsm
+numpy

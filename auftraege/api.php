@@ -1094,7 +1094,7 @@ try {
             $st = json_decode((string)($db->query("SELECT value FROM meta WHERE key = 'mail_state'")->fetchColumn() ?: '{}'), true) ?: [];
             $meta = fn($k) => (string)($db->query("SELECT value FROM meta WHERE key = " . $db->quote($k))->fetchColumn() ?: '');
             wf_json(['ok' => true, 'configured' => (bool)$c, 'smtp' => (bool)wf_smtp_cfg(), 'from' => wf_mail_from(),
-                'imap' => ['host' => (string)($raw['host'] ?? ''), 'port' => (int)($raw['port'] ?? 993), 'user' => (string)($raw['user'] ?? ''), 'own_pass' => (string)($raw['pass'] ?? '') !== ''],
+                'imap' => ['host' => (string)($raw['host'] ?? ($c['host'] ?? '')), 'port' => (int)($raw['port'] ?? 993), 'user' => (string)($raw['user'] ?? ''), 'own_pass' => (string)($raw['pass'] ?? '') !== ''],
                 'unread' => (int)$db->query("SELECT COUNT(*) FROM mail_msgs WHERE folder = 'in' AND seen = 0 AND archived = 0 AND junk = 0")->fetchColumn(),
                 'last_sync' => $meta('mail_sync_last'), 'error' => $meta('mail_sync_error'), 'sent_box' => (string)($st['sent_box'] ?? ''),
                 'signature' => wf_mail_signature($db, $user), 'deepl' => wf_deepl_key() !== '', 'deepl_own' => $meta('deepl_key') !== '',

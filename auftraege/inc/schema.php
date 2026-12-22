@@ -5,7 +5,7 @@ function wf_migrate(PDO $db): void
 {
     $db->exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
-    if ($v >= 31) {
+    if ($v >= 39) {
         return;
     }
     if ($v < 1) {
@@ -83,6 +83,240 @@ function wf_migrate(PDO $db): void
     wf_migrate_v29($db);
     wf_migrate_v30($db);
     wf_migrate_v31($db);
+    wf_migrate_v32($db);
+    wf_migrate_v33($db);
+    wf_migrate_v34($db);
+    wf_migrate_v35($db);
+    wf_migrate_v36($db);
+    wf_migrate_v37($db);
+    wf_migrate_v38($db);
+    wf_migrate_v39($db);
+}
+
+/**
+ * Version 39: Strass nach Roberts Vorgabe – vorgefertigte Motive (unsere Vorlagen) zum Festpreis; ein Wunschmotiv braucht
+ * immer zuerst eine Schablone (Preis nach Aufwand) und wird nach Anzahl der Steine berechnet.
+ */
+function wf_migrate_v39(PDO $db): void
+{
+    $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
+    if ($v >= 39) {
+        return;
+    }
+    $db->beginTransaction();
+    $ren = $db->prepare('UPDATE products SET name = ? WHERE sku = ? AND name = ?');
+    foreach ([
+        ['WF-ST-002', 'Strass-Motiv klein bis 10 × 10 cm', 'Strass-Motiv aus unseren Vorlagen, klein bis 10 × 10 cm (Festpreis)'],
+        ['WF-ST-003', 'Strass-Motiv A5 bis 15 × 21 cm', 'Strass-Motiv aus unseren Vorlagen, A5 bis 15 × 21 cm (Festpreis)'],
+        ['WF-ST-004', 'Strass-Motiv A4 bis 21 × 30 cm', 'Strass-Motiv aus unseren Vorlagen, A4 bis 21 × 30 cm (Festpreis)'],
+        ['WF-ST-005', 'Strass-Schablone erstellen (eigenes Logo/Motiv, einmalig)', 'Strass-Schablone für Wunschmotiv/Logo erstellen (einmalig, je nach Aufwand ab)'],
+    ] as [$sku, $old, $new]) {
+        $ren->execute([$new, $sku, $old]);
+    }
+    $cat = (int)$db->query("SELECT category_id FROM products WHERE sku = 'WF-ST-001'")->fetchColumn();
+    if ($cat && !$db->query("SELECT 1 FROM products WHERE sku = 'WF-ST-007'")->fetchColumn()) {
+        $opts = (string)$db->query("SELECT options FROM products WHERE sku = 'WF-ST-001'")->fetchColumn();
+        $sort = (int)$db->query('SELECT COALESCE(MAX(sort),0)+1 FROM products')->fetchColumn();
+        // 39 kr inkl. Moms je angefangene 100 Steine (Steine + Aufbringen); Schablone kommt einmalig dazu
+        $db->prepare("INSERT INTO products (name, unit, price, kind, active, processes, category_id, sku, options, sort) VALUES (?, 'stk', 3120, 'services', 1, '[]', ?, 'WF-ST-007', ?, ?)")
+            ->execute(['Strass-Wunschmotiv: Steine aufbringen, je angefangene 100 Steine', $cat, $opts ?: '[]', $sort]);
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '39')");
+    $db->commit();
+}
+
+/**
+ * Version 38: neue Kategorie „Strass & Glitzersteine“ (Hotfix-Strass auf Textil). Preise inkl. Moms nach Marktvergleich Dezember 2026:
+ * Strass-Namen als Bügelbild in DE ca. 3,50–15 € (glitzerstudio.de, schwabendesign.de), Etsy DK ca. 104 kr;
+ * fertiges Shirt mit Strass-Namen ca. 33–38 € bzw. 37 $ (Etsy, justjen.com). Textil kommt wie bei Stick/Druck als eigene Position dazu.
+ */
+function wf_migrate_v38(PDO $db): void
+{
+    $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
+    if ($v >= 38) {
+        return;
+    }
+    $db->beginTransaction();
+    $cat = (int)$db->query("SELECT id FROM product_categories WHERE name = 'Strass & Glitzersteine' AND parent_id IS NULL LIMIT 1")->fetchColumn();
+    if (!$cat) {
+        $sort = (int)$db->query('SELECT COALESCE(MAX(sort),0)+1 FROM product_categories')->fetchColumn();
+        $db->prepare("INSERT INTO product_categories (parent_id, name, sort, sku_code) VALUES (NULL, 'Strass & Glitzersteine', ?, 'ST')")->execute([$sort]);
+        $cat = (int)$db->lastInsertId();
+    }
+    $has = $db->prepare("SELECT 1 FROM products WHERE sku = ?");
+    $ins = $db->prepare("INSERT INTO products (name, unit, price, kind, active, processes, category_id, sku, options, sort) VALUES (?, 'stk', ?, ?, 1, '[]', ?, ?, ?, ?)");
+    $sort = (int)$db->query('SELECT COALESCE(MAX(sort),0) FROM products')->fetchColumn();
+    $farbe = json_encode([['name' => 'Steinfarbe', 'values' => ['Kristall', 'Silber', 'Gold', 'Rosé', 'Schwarz', 'Bunt / gemischt'], 'split' => false]], JSON_UNESCAPED_UNICODE);
+    foreach ([
+        ['WF-ST-001', 'Strass-Name / Schriftzug bis 10 Zeichen', 7920, 'services', $farbe],                 // 99 kr inkl. Moms
+        ['WF-ST-002', 'Strass-Motiv klein bis 10 × 10 cm', 9520, 'services', $farbe],                       // 119 kr
+        ['WF-ST-003', 'Strass-Motiv A5 bis 15 × 21 cm', 14320, 'services', $farbe],                         // 179 kr
+        ['WF-ST-004', 'Strass-Motiv A4 bis 21 × 30 cm', 21520, 'services', $farbe],                         // 269 kr
+        ['WF-ST-005', 'Strass-Schablone erstellen (eigenes Logo/Motiv, einmalig)', 19920, 'services', '[]'], // 249 kr
+        ['WF-ST-006', 'Strass-Transfer zum Aufbügeln (Name/Motiv, ohne Textil)', 7120, 'goods', $farbe],     // 89 kr
+    ] as [$sku, $name, $price, $kind, $opts]) {
+        $has->execute([$sku]);
+        if (!$has->fetchColumn()) {
+            $ins->execute([$name, $price, $kind, $cat, $sku, $opts, ++$sort]);
+        }
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '38')");
+    $db->commit();
+}
+
+/** Version 37: doppelte Leistungen ausblenden (laut Robert dasselbe) – es bleiben „Siebdruck: Rahmen erstellen“ und „Grafikarbeit / Vektorisieren“. */
+function wf_migrate_v37(PDO $db): void
+{
+    $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
+    if ($v >= 37) {
+        return;
+    }
+    $db->beginTransaction();
+    if ((int)$db->query("SELECT COUNT(*) FROM products WHERE sku = 'WF-VE-005' AND active = 1")->fetchColumn() > 0) {
+        $db->exec("UPDATE products SET active = 0 WHERE sku = 'WF-LS-004'");
+    }
+    if ((int)$db->query("SELECT COUNT(*) FROM products WHERE sku = 'WF-VE-004' AND active = 1")->fetchColumn() > 0) {
+        $db->exec("UPDATE products SET active = 0 WHERE sku = 'WF-LS-003'");
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '37')");
+    $db->commit();
+}
+
+/**
+ * Version 36: „Logo digitalisieren“ heißt: schlechtes Foto/Bild sauber neu aufbauen (nicht Stickdatei) – Name klargestellt.
+ * „Stickdatei Erstellung“ ist dasselbe wie „Punchen Stickdatei klein/groß“ und wird ausgeblendet.
+ */
+function wf_migrate_v36(PDO $db): void
+{
+    $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
+    if ($v >= 36) {
+        return;
+    }
+    $db->beginTransaction();
+    $db->prepare("UPDATE products SET name = ? WHERE sku = 'WF-LS-001' AND name = 'Logo digitalisieren (Stickprogramm)'")
+        ->execute(['Logo digitalisieren (schlechtes Foto/Bild sauber neu aufbauen)']);
+    if ((int)$db->query("SELECT COUNT(*) FROM products WHERE name LIKE 'Punchen Stickdatei%' AND active = 1")->fetchColumn() > 0) {
+        $db->exec("UPDATE products SET active = 0 WHERE sku = 'WF-LS-025' AND name = 'Stickdatei Erstellung'");
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '36')");
+    $db->commit();
+}
+
+/**
+ * Version 35: Preise unter dem dänischen Marktmittel angehoben (Vergleich mit wf_price_refs, Stand Oktober 2026):
+ * Hoodies/Sweats, Polos, Caps/Mützen, Stofftaschen, gravierte Gläser. Mit Veredelung bleiben alle unter dem typischen Marktpreis.
+ * Nur Preise, die noch auf dem alten Wert stehen (von Hand geänderte bleiben).
+ */
+function wf_migrate_v35(PDO $db): void
+{
+    $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
+    if ($v >= 35) {
+        return;
+    }
+    $db->beginTransaction();
+    $q = $db->prepare('UPDATE products SET price = ? WHERE sku = ? AND price = ?');
+    foreach ([
+        ['WF-SW-001', 15920, 18320],   // Sweatshirt 199 → 229
+        ['WF-SW-002', 19920, 22320],   // Hoodie (Kapuzenpullover) 249 → 279
+        ['WF-SW-003', 23920, 26320],   // Zip-Hoodie (Kapuzenjacke) 299 → 329
+        ['WF-SW-004', 21520, 23920],   // Sweatjacke ohne Kapuze 269 → 299
+        ['WF-SW-005', 23920, 26320],   // Hoodie Bio-Baumwolle 299 → 329
+        ['WF-SW-006', 14320, 15920],   // Hoodie Kinder 179 → 199
+        ['WF-SW-007', 11920, 13520],   // Sweatshirt Kinder 149 → 169
+        ['WF-PO-001', 12720, 14320],   // Poloshirt Unisex 159 → 179
+        ['WF-PO-002', 12720, 14320],   // Poloshirt Damen 159 → 179
+        ['WF-PO-003', 9520, 10320],   // Poloshirt Kinder 119 → 129
+        ['WF-PO-004', 14320, 15920],   // Funktionspolo 179 → 199
+        ['WF-PO-005', 15920, 17520],   // Poloshirt Langarm 199 → 219
+        ['WF-KO-001', 7920, 9520],   // Baseball-Cap 99 → 119
+        ['WF-KO-002', 7920, 9520],   // Trucker-Cap (Mesh) 99 → 119
+        ['WF-KO-003', 10320, 11120],   // Snapback-Cap 129 → 139
+        ['WF-KO-004', 6320, 7120],   // Kinder-Cap 79 → 89
+        ['WF-KO-005', 6320, 7920],   // Beanie / Strickmütze 79 → 99
+        ['WF-KO-006', 7920, 9520],   // Bommelmütze 99 → 119
+        ['WF-KO-007', 10320, 11120],   // Bucket Hat (Fischerhut) 129 → 139
+        ['WF-TA-001', 3120, 4720],   // Baumwolltasche kurze Henkel 39 → 59
+        ['WF-TA-002', 3120, 4720],   // Baumwolltasche lange Henkel 39 → 59
+        ['WF-TA-003', 4720, 5520],   // Jutebeutel 59 → 69
+        ['WF-TA-004', 3920, 5520],   // Turnbeutel (Gymsac) 49 → 69
+        ['WF-GL-001', 12720, 14320],   // Weinglas 159 → 179
+        ['WF-GL-002', 12720, 14320],   // Sektglas 159 → 179
+        ['WF-GL-003', 11920, 12720],   // Bierglas / Willibecher 149 → 159
+        ['WF-GL-004', 13520, 14320],   // Weizenbierglas 169 → 179
+        ['WF-GL-006', 12720, 14320],   // Whiskyglas (Tumbler) 159 → 179
+        ['WF-GL-009', 14320, 15920],   // Ginglas (Ballon) 179 → 199
+    ] as [$sku, $old, $new]) {
+        $q->execute([$new, $sku, $old]);
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '35')");
+    $db->commit();
+}
+
+/** Version 34: T-Shirts ins Marktmittelfeld (Basic 84 → 109 kr inkl. Moms usw.); nur Preise, die noch auf dem alten Wert stehen. */
+function wf_migrate_v34(PDO $db): void
+{
+    $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
+    if ($v >= 34) {
+        return;
+    }
+    $db->beginTransaction();
+    $q = $db->prepare('UPDATE products SET price = ? WHERE sku = ? AND price = ?');
+    foreach ([
+        ['WF-TS-001', 6727, 8720],    // Basic Unisex 84 → 109
+        ['WF-TS-002', 9520, 11120],   // Premium 119 → 139
+        ['WF-TS-003', 8720, 10320],   // Bio 109 → 129
+        ['WF-TS-004', 7120, 8720],    // Damen 89 → 109
+        ['WF-TS-005', 5520, 6320],    // Kinder 69 → 79
+        ['WF-TS-006', 7120, 8720],    // V-Neck 89 → 109
+        ['WF-TS-007', 9520, 11120],   // Longsleeve 119 → 139
+        ['WF-TS-008', 6320, 7120],    // Tanktop 79 → 89
+        ['WF-TS-009', 7920, 9520],    // Funktionsshirt 99 → 119
+        ['WF-TS-010', 7120, 7920],    // Funktionsshirt Kinder 89 → 99
+    ] as [$sku, $old, $new]) {
+        $q->execute([$new, $sku, $old]);
+    }
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '34')");
+    $db->commit();
+}
+
+/** Version 33: Zuschlag für mitgebrachte Textilien 15 → 32 kr netto (40 kr inkl. Moms, Risiko bei Fremdware). */
+function wf_migrate_v33(PDO $db): void
+{
+    $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
+    if ($v >= 33) {
+        return;
+    }
+    $db->beginTransaction();
+    $db->prepare("UPDATE products SET price = 3200 WHERE sku = 'WF-LS-017' AND price = 1500")->execute();
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '33')");
+    $db->commit();
+}
+
+/**
+ * Version 32: Stickpreise angehoben (Robert, Dez. 2026: kleiner Brust-Stick ca. 8–9 € für den Kunden, bei kleinen Mengen
+ * lohnt sich Stick sonst nicht; Mengenrabatte kommen später). Netto in Øre, so gewählt, dass inkl. 25 % Moms runde Preise
+ * herauskommen. Nur wenn noch der alte Standardpreis drinsteht,
+ * selbst geänderte Preise bleiben.
+ */
+function wf_migrate_v32(PDO $db): void
+{
+    $v = (int)($db->query("SELECT value FROM meta WHERE key='schema_version'")->fetchColumn() ?: 0);
+    if ($v >= 32) {
+        return;
+    }
+    $db->beginTransaction();
+    $byName = $db->prepare('UPDATE products SET price = ? WHERE name = ? AND price = ?');
+    foreach ([
+        ['Stick klein bis 5.000 Stiche (ca. 8 cm)', 3500, 5200],      // 65 kr inkl. Moms ≈ 8,70 €
+        ['Stick mittel bis 10.000 Stiche (ca. 12 cm)', 5500, 6400],   // 80 kr inkl.
+        ['Stick groß bis 20.000 Stiche (ca. 20 cm)', 9000, 9600],     // 120 kr inkl.
+        ['Stick Name / Schriftzug (bis 15 Zeichen)', 4000, 4800],     // 60 kr inkl.
+    ] as [$name, $old, $new]) {
+        $byName->execute([$new, $name, $old]);
+    }
+    $db->prepare("UPDATE products SET price = 5200 WHERE sku = 'WF-LS-010' AND price = 5500")->execute();
+    $db->exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '32')");
+    $db->commit();
 }
 
 /** Version 31: Richtpreise für alle übrigen Katalogprodukte (siehe wf_catalog_prices), nur wo der Preis noch 0 ist. */
@@ -132,11 +366,11 @@ function wf_migrate_v29(PDO $db): void
         ['Stickdatei anpassen (bestehende Datei ändern)', 'stk', 15000],
         ['Grafikarbeit / Vektorisieren', 'timer', 45000],
         ['Siebdruck: Rahmen erstellen (je Farbe)', 'stk', 25000],
-        ['Stick klein bis 5.000 Stiche (ca. 8 cm)', 'stk', 3500],
-        ['Stick mittel bis 10.000 Stiche (ca. 12 cm)', 'stk', 5500],
-        ['Stick groß bis 20.000 Stiche (ca. 20 cm)', 'stk', 9000],
+        ['Stick klein bis 5.000 Stiche (ca. 8 cm)', 'stk', 5200],
+        ['Stick mittel bis 10.000 Stiche (ca. 12 cm)', 'stk', 6400],
+        ['Stick groß bis 20.000 Stiche (ca. 20 cm)', 'stk', 9600],
         ['Stick Rücken bis 40.000 Stiche (ca. 30 cm)', 'stk', 16000],
-        ['Stick Name / Schriftzug (bis 15 Zeichen)', 'stk', 4000],
+        ['Stick Name / Schriftzug (bis 15 Zeichen)', 'stk', 4800],
         ['DTF-Druck klein bis 10 × 10 cm', 'stk', 2500],
         ['DTF-Druck A5 bis 15 × 21 cm', 'stk', 4000],
         ['DTF-Druck A4 bis 21 × 30 cm', 'stk', 6000],

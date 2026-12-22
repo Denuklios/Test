@@ -15,8 +15,8 @@
     'Design-Bibliothek…': 'Design library…',
     'In Bibliothek speichern': 'Save to library',
     'Vektorgrafik importieren (SVG, PDF, AI)…': 'Import vector graphic (SVG, PDF, AI)…',
-    'Stickdatei importieren (DST, PES, JEF, EXP)…': 'Import embroidery file (DST, PES, JEF, EXP)…',
-    'Stickdatei exportieren (DST, PES, JEF, EXP)': 'Export embroidery file (DST, PES, JEF, EXP)',
+    'Stickdatei importieren (DST, PES, JEF, VP3 u. a.)…': 'Import embroidery file (DST, PES, JEF, VP3 etc.)…',
+    'Stickdatei exportieren (DST, PES, JEF, VP3 u. a.)': 'Export embroidery file (DST, PES, JEF, VP3 etc.)',
     'Teamnamen / Seriennamen…': 'Team names / serial names…',
     'Auf mehrere Einspannungen verteilen…': 'Split across multiple hoopings…',
     'Arbeitsblatt drucken': 'Print worksheet',
@@ -88,6 +88,7 @@
     'Stickrahmen…': 'Hoops…',
     'Hilfe-Infos beim Überfahren': 'Help tips on hover',
     'Hilfe / Tastatur': 'Help / keyboard',
+    'Sicherheitshinweise': 'Safety notes',
     // Tastenkürzel
     'Strg+O': 'Ctrl+O', 'Strg+S': 'Ctrl+S', 'Strg+B': 'Ctrl+B', 'Strg+E': 'Ctrl+E',
     'Strg+Z': 'Ctrl+Z', 'Strg+Y': 'Ctrl+Y', 'Strg+D': 'Ctrl+D', 'Strg+A': 'Ctrl+A',

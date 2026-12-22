@@ -39,8 +39,14 @@ function wf_offer_doc(PDO $db, int $orderId, ?string $lang = null): ?array
         }
         $lines = [['description' => $desc, 'qty' => $even ? $qty : 1, 'unit' => 'stk', 'unit_price' => $even ? intdiv($price, $qty) : $price, 'discount' => 0, 'kind' => 'goods']];
     }
+    // Beschreibung: bei einer Position unter die Position, bei mehreren als Text über der Summe (nicht an Position 1 hängen)
+    $descNote = '';
     if (trim((string)$o['description']) !== '') {
-        $lines[0]['description'] .= "\n" . trim((string)$o['description']);
+        if (count($lines) === 1) {
+            $lines[0]['description'] .= "\n" . trim((string)$o['description']);
+        } else {
+            $descNote = trim((string)$o['description']);
+        }
     }
     $cf = $db->prepare('SELECT expires_at, signed_at, signer_name FROM order_confirmations WHERE order_id = ? AND revoked_at IS NULL ORDER BY id DESC LIMIT 1');
     $cf->execute([$orderId]);
@@ -53,7 +59,7 @@ function wf_offer_doc(PDO $db, int $orderId, ?string $lang = null): ?array
         'delivery_date' => (string)($o['due_date'] ?? ''),
         'customer_id' => (int)$cust['id'], 'customer_snap' => wf_customer_snap($cust), 'seller_snap' => $co,
         'currency' => (string)$o['currency'], 'vat_scheme' => $scheme, 'prices_incl' => $incl,
-        'rate' => '0', 'rate_date' => '', 'rate_source' => '', 'note' => !empty($o['notes_offer']) ? trim((string)$o['notes']) : '', 'lang' => $lang, 'credit_of' => null,
+        'rate' => '0', 'rate_date' => '', 'rate_source' => '', 'note' => trim($descNote . "\n\n" . (!empty($o['notes_offer']) ? trim((string)$o['notes']) : '')), 'lang' => $lang, 'credit_of' => null,
         'lines' => $lines,
         'terms' => wf_confirm_terms($co, $lang, empty($cust['is_business'])),
         'accepted' => $conf && $conf['signed_at'] ? ['date' => substr((string)$conf['signed_at'], 0, 10), 'name' => (string)$conf['signer_name']] : null,
@@ -119,15 +125,20 @@ function wf_offer_doc_from_conf(PDO $db, array $c): ?array
         }
         $lines = [['description' => $desc, 'qty' => $even ? $qty : 1, 'unit' => 'stk', 'unit_price' => $even ? intdiv($price, $qty) : $price, 'discount' => 0, 'kind' => 'goods']];
     }
+    $descNote = '';
     if (trim((string)($snap['description'] ?? '')) !== '') {
-        $lines[0]['description'] .= "\n" . trim((string)$snap['description']);
+        if (count($lines) === 1) {
+            $lines[0]['description'] .= "\n" . trim((string)$snap['description']);
+        } else {
+            $descNote = trim((string)$snap['description']);
+        }
     }
     return wf_offer_finish([
         'type' => 'offer', 'status' => 'final', 'id' => (int)$c['order_id'], 'number' => (string)($snap['nr'] ?? ''),
         'issue_date' => (string)($snap['created'] ?? date('Y-m-d')), 'due_date' => (string)($snap['valid_until'] ?? ''), 'delivery_date' => (string)($snap['due_date'] ?? ''),
         'customer_id' => $cid, 'customer_snap' => $custSnap, 'seller_snap' => wf_company(),
         'currency' => (string)($snap['currency'] ?? 'DKK'), 'vat_scheme' => $scheme, 'prices_incl' => $incl,
-        'rate' => '0', 'rate_date' => '', 'rate_source' => '', 'note' => (string)($snap['notes'] ?? ''), 'lang' => $lang, 'credit_of' => null,
+        'rate' => '0', 'rate_date' => '', 'rate_source' => '', 'note' => trim($descNote . "\n\n" . (string)($snap['notes'] ?? '')), 'lang' => $lang, 'credit_of' => null,
         'lines' => $lines, 'terms' => (array)($snap['terms'] ?? []),
         'accepted' => $c['signed_at'] ? ['date' => substr((string)$c['signed_at'], 0, 10), 'name' => (string)$c['signer_name']] : null,
         'no_lang_links' => true,

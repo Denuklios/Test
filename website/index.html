@@ -2836,6 +2836,8 @@ document.addEventListener('DOMContentLoaded', updateStickyCta);
   function updateCounters() {
     // Zählt den Besuch (Zahlen sieht man nur im Admin-Bereich)
     fetch('track.php?tz=' + encodeURIComponent((() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })()), { credentials: 'same-origin' }).catch(() => {});
+    // KI-Büro anstoßen (nur wenn laut Einstellungen gerade Arbeit fällig ist; ohne Cookies)
+    setTimeout(() => { fetch('auftraege/ki.php?a=ping', { credentials: 'omit', keepalive: true }).catch(() => {}); }, 4000);
   }
 
   window.addEventListener('DOMContentLoaded', () => {
@@ -4079,5 +4081,6 @@ document.getElementById('send-btn').addEventListener('click', async () => {
 window.__wfFormStart = Date.now();
 </script>
 <script src="xmas.js" defer></script>
+<script src="lina-chat.js?v=3" defer></script>
 </body>
 </html>

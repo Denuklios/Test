@@ -24,7 +24,7 @@
     fabric: '#f4f1ea',
     material: 'baumwolle',
     bg: null,
-    settings: { trimDist: 2.0, jumpMax: 0, lockJump: true, lock: true, trimJumps: 3, spm: 800, machine: 'industrie', limits: {}, checkPopup: true, autoRoute: true, hideTravel: true },
+    settings: { sv: 2, trimDist: 2.0, jumpMax: 18, lockJump: true, lock: true, trimJumps: 3, spm: 800, machine: 'industrie', limits: {}, checkPopup: true, autoRoute: true, hideTravel: true },
     defaults: {
       run: { ...S.DEFAULTS.run },
       triple: { ...S.DEFAULTS.run, style: 'triple' },
@@ -77,9 +77,9 @@
   function redo() { if (redoStack.length) { undoStack.push(snapshot()); restore(redoStack.pop()); } }
 
   function objName(o) {
-    if (o.type === 'run') return o.params.style === 'triple' ? 'Dreifachstich' : o.params.style === 'bean' ? 'Bohnenstich' : 'Laufstich';
+    if (o.type === 'run') return ({ triple: 'Dreifachstich', bean: 'Bohnenstich', back: 'Rückstich', stem: 'Stielstich', blanket: 'Langettenstich', motif: 'Motivlauf', candle: 'Knötchen', hand: 'Handstich' })[o.params.style] || 'Laufstich';
     if (o.applPart) return { place: 'Applikation: Platzierung', tack: 'Applikation: Heften', cover: 'Applikation: Abdeckung' }[o.applPart];
-    if (o.type === 'fill') return ({ satin: 'Satin-Fläche', contour: 'Kontur-Fläche', spiral: 'Spiral-Fläche', wave: 'Wellen-Fläche', pattern: 'Muster-Fläche', gradient: 'Verlaufs-Fläche', cross: 'Kreuzstich', knock: 'Knockdown' })[o.params.fillType] || 'Tatami-Fläche';
+    if (o.type === 'fill') return ({ satin: 'Satin-Fläche', contour: 'Kontur-Fläche', spiral: 'Spiral-Fläche', wave: 'Wellen-Fläche', pattern: 'Muster-Fläche', gradient: 'Verlaufs-Fläche', cross: 'Kreuzstich', knock: 'Knockdown', motif: 'Motivfüllung' })[o.params.fillType] || 'Tatami-Fläche';
     if (o.params && o.params.puff) return (TYPE_NAMES[o.type] || o.type) + ' (3D-Puff)';
     return TYPE_NAMES[o.type] || o.type;
   }
@@ -101,6 +101,7 @@
   }
 
   function changed(keepPlay) {
+    syncBorders();
     cmds = computeCmds(st.objects);
     const n = cmds.length;
     const sl = $('#playSlider');
@@ -120,13 +121,18 @@
     // Ein-/Ausstiege der Reihe nach wählen (kürzeste Verbindung); das Ende des vorigen Objekts bestimmt den Einstieg des nächsten
     let prevExit = null;
     const vis = objects.filter((o) => !o.hidden && (o.type === 'manual' ? o.stitches.length : o.points.length));
-    const planned = st.settings.autoRoute ? HW.route.plan(vis) : [];
+    const planned = st.settings.autoRoute ? HW.route.plan(vis, st.settings) : [];
     vis.forEach((o, i) => {
       let routeOnly = false;
       if (st.settings.autoRoute) {
         let r = planned[i];
         // Flächen: Einstieg am tatsächlichen Ende des vorigen Objekts
         if (o.type === 'fill' && prevExit) r = HW.route.choose(o, prevExit, null, false);
+        // Flächen: Ende nahe am nächsten Objekt derselben Farbe (spart Sprung und Schnitt)
+        if (o.type === 'fill' && vis[i + 1] && vis[i + 1].color === o.color) {
+          const ex = HW.route.exitTarget(o, vis[i + 1]);
+          if (ex) r = { ...(r || {}), exit: ex };
+        }
         if (JSON.stringify(r) !== JSON.stringify(o._route || null)) { routeOnly = !!o._st; o._route = r; o._st = null; o._bb = null; }
       } else if (o._route) { routeOnly = !!o._st; o._route = null; o._st = null; }
       if (!o._st) {
@@ -292,6 +298,37 @@
   }
 
 
+  // Objekte, die gerade gezogen werden: nur Umriss zeichnen, Stiche erst beim Loslassen neu berechnen
+  let dragIds = null;
+  function drawDragOutlines() {
+    if (!dragIds) return;
+    ctx.save();
+    for (const id of dragIds) {
+      const o = byId(id);
+      if (!o || o.type === 'manual') continue;
+      const hex = colOf(o.color);
+      if (o.type === 'fill') {
+        ctx.beginPath();
+        [o.points, ...(o.holes || [])].forEach((ring) => { const pts = G.buildPath(ring, true).pts; pts.forEach((p, i) => { const q = toScr(p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.closePath(); });
+        ctx.globalAlpha = 0.35; ctx.fillStyle = hex; ctx.fill('evenodd');
+        ctx.globalAlpha = 1; ctx.strokeStyle = hex; ctx.lineWidth = 1.5; ctx.stroke();
+      } else if (o.type === 'colA') drawColAEdges(o.points);
+      else controlArrays(o).forEach((arr, k) => { ctx.save(); drawCtrlPath(o, arr, isClosedArr(o, k), hex); ctx.stroke(); ctx.restore(); });
+    }
+    ctx.restore();
+  }
+  function dragTouch(objs) {
+    if (!dragIds) dragIds = new Set();
+    objs.forEach((o) => dragIds.add(o.id));
+  }
+  function dragFinish() {
+    if (!dragIds) return false;
+    const ids = dragIds; dragIds = null;
+    ids.forEach((id) => { const o = byId(id); if (o) invalidate(o); });
+    changed();
+    return true;
+  }
+
   function drawStitchList(list, colorFn, alpha = 1, limit = Infinity) {
     const lw = view.trueView ? Math.max(1, 0.45 * view.scale) : 1;
     ctx.save();
@@ -319,6 +356,7 @@
     const n = Math.min(limit, list.length);
     for (let i = 0; i < n; i++) {
       const c = list[i];
+      if (dragIds && c.obj && dragIds.has(c.obj)) { if (c.cmd === 'color') colorFn(c); flush(); prev = null; continue; }
       const hex = colorFn(c);
       const s = toScr(c);
       if (c.cmd === 'stitch' || (c.cmd === undefined && !c.j)) {
@@ -393,6 +431,7 @@
       ctx.strokeStyle = '#d00'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(end.x, end.y, 7, 0, 7); ctx.moveTo(end.x - 11, end.y); ctx.lineTo(end.x + 11, end.y); ctx.moveTo(end.x, end.y - 11); ctx.lineTo(end.x, end.y + 11); ctx.stroke();
     }
+    drawDragOutlines();
     // Auswahl
     for (const o of selected()) {
       if (!o._bb) continue;
@@ -415,6 +454,11 @@
     if (draft) drawDraft();
     drawGarmentCalib();
     try { updateScrollbars(); } catch (e) { /* Leisten noch nicht angelegt */ }
+    if (tool === 'angle' && angleStart && mouse.mm) {
+      const a = toScr(angleStart), b = toScr(mouse.mm);
+      ctx.save(); ctx.strokeStyle = '#1769c2'; ctx.lineWidth = 2; ctx.setLineDash([5, 3]);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
+    }
     if (tool === 'knife' && knifeStart && mouse.mm) {
       const a = toScr(knifeStart), b = toScr(mouse.mm);
       ctx.save(); ctx.strokeStyle = '#d32f2f'; ctx.lineWidth = 2; ctx.setLineDash([6, 3]);
@@ -522,7 +566,7 @@
       return makeTemp('fill', { points: draft.outline, holes: draft.holes });
     }
     if (t === 'manual') return makeTemp('manual', { stitches: withMouse(draft.pts).map((p) => ({ x: p.x, y: p.y, j: p.j || 0 })) });
-    if (t === 'rect' || t === 'ellipse') return draft.shape ? makeTemp('fill', { points: draft.shape }) : null;
+    if (t === 'rect' || t === 'ellipse' || t === 'eye' || t === 'nose') return draft.shape ? makeTemp('fill', { points: draft.shape }) : null;
     return makeTemp(t, { points: withMouse(draft.pts) });
   }
   function makeTemp(type, data) { const o = makeObj(type, data); nextId--; return o; }
@@ -533,9 +577,18 @@
     if (draft.tool === 'fill' && draft.phase === 2 && draft.angleStart && mouse.mm) {
       o.params.angle = (Math.atan2(mouse.mm.y - draft.angleStart.y, mouse.mm.x - draft.angleStart.x) * 180) / Math.PI;
     }
-    let pts = [];
-    try { pts = S.generate(o); } catch (e) { pts = []; }
-    drawStitchList(pts, () => colOf(st.curColor), 0.8);
+    if (o.type === 'fill') {
+      // Flächen: nur Umriss (halbdurchsichtig gefüllt) – Stiche entstehen erst mit Enter
+      ctx.save();
+      ctx.beginPath();
+      [o.points, ...(o.holes || [])].forEach((ring) => { if (ring.length < 2) return; const pts = G.buildPath(ring, true).pts; pts.forEach((p, i) => { const q = toScr(p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.closePath(); });
+      ctx.globalAlpha = 0.25; ctx.fillStyle = colOf(st.curColor); ctx.fill('evenodd');
+      ctx.restore();
+    } else {
+      let pts = [];
+      try { pts = S.generate(o); } catch (e) { pts = []; }
+      drawStitchList(pts, () => colOf(st.curColor), 0.8);
+    }
     ctx.save();
     controlArrays(o).forEach((arr, k) => {
       drawCtrlPath(o, arr, isClosedArr(o, k) && draft.phase > 0, 'rgba(31,111,235,.8)');
@@ -623,9 +676,13 @@
     });
   }
 
+  let listMode = (() => { try { return localStorage.getItem('stickstudio-list') || 'colors'; } catch (e) { return 'colors'; } })();
   function renderList() {
     const el = $('#objlist');
     el.innerHTML = '';
+    $('#ltColors') && $('#ltColors').classList.toggle('on', listMode === 'colors');
+    $('#ltObjs') && $('#ltObjs').classList.toggle('on', listMode !== 'colors');
+    if (listMode === 'colors') return renderBlocks(el);
     st.objects.forEach((o, i) => {
       const d = document.createElement('div');
       d.className = 'obj' + (sel.has(o.id) ? ' sel' : '');
@@ -640,38 +697,107 @@
       el.appendChild(d);
     });
   }
+  // Farbblöcke: aufeinanderfolgende Objekte derselben Farbe = ein Block (wie an der Maschine), mit Vorschaubild.
+  // ▸ klappt den Block auf: darin jedes Teil einzeln anklickbar. Klick auf einen ausgewählten Block wählt ab.
+  const openBlocks = new Set();
+  function renderBlocks(el) {
+    const blocks = [];
+    for (const o of st.objects) {
+      const last = blocks[blocks.length - 1];
+      if (last && last.color === o.color && !o.stopBefore) last.objs.push(o); else blocks.push({ color: o.color, objs: [o] });
+    }
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const o of st.objects) for (const q of o._st || []) { if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; }
+    const sc = isFinite(x0) ? Math.min(108 / Math.max(1, x1 - x0), 76 / Math.max(1, y1 - y0)) : 1;
+    const ox = isFinite(x0) ? (116 - (x1 - x0) * sc) / 2 : 0, oy = isFinite(y0) ? (84 - (y1 - y0) * sc) / 2 : 0;
+    const pick = (ids, e) => {
+      const allSel = ids.every((id) => sel.has(id));
+      if (e.shiftKey || e.ctrlKey) ids.forEach((id) => (allSel ? sel.delete(id) : sel.add(id)));
+      else sel = allSel && sel.size === ids.length ? new Set() : new Set(ids);
+      selNodes = [];
+      renderList(); renderProps(); draw();
+    };
+    blocks.forEach((bk) => {
+      const c = st.palette[bk.color] || { hex: '#888', name: '?', needle: '?' };
+      const key = bk.objs[0].id;
+      const n = bk.objs.reduce((t, o) => t + (o._st || []).length, 0);
+      const types = [...new Set(bk.objs.map((o) => objName(o)))];
+      const hidden = bk.objs.every((o) => o.hidden);
+      const ids = bk.objs.map((o) => o.id);
+      const open = openBlocks.has(key) || (bk.objs.length > 1 && bk.objs.some((o) => sel.has(o.id)) && !ids.every((id) => sel.has(id)));
+      const d = document.createElement('div');
+      d.className = 'blk' + (ids.every((id) => sel.has(id)) ? ' sel' : ids.some((id) => sel.has(id)) ? ' part' : '');
+      d.innerHTML = `<span class="nd" style="background:${c.hex}">${c.needle}</span><canvas width="116" height="84"></canvas><span>${(c.name || c.hex).replace(/</g, '&lt;')}<small>${bk.objs.length} × ${types.slice(0, 2).join(', ')}${types.length > 2 ? ' …' : ''}</small></span><span class="c">${n}</span><span class="tools">${bk.objs.length > 1 ? `<button class="tg" title="${tr('Teile einzeln zeigen')}">${open ? '▾' : '▸'}</button>` : ''}<button class="eye" title="Ein-/Ausblenden">${hidden ? '◌' : '👁'}</button></span>`;
+      const x = d.querySelector('canvas').getContext('2d');
+      x.strokeStyle = c.hex; x.lineWidth = 1; x.beginPath();
+      for (const o of bk.objs) (o._st || []).forEach((q, k) => { const px = ox + (q.x - x0) * sc, py = oy + (q.y - y0) * sc; if (k === 0 || q.j) x.moveTo(px, py); else x.lineTo(px, py); });
+      x.stroke();
+      d.onclick = (e) => {
+        if (e.target.classList.contains('eye')) { bk.objs.forEach((o) => (o.hidden = !hidden)); changed(); return; }
+        if (e.target.classList.contains('tg')) { open ? openBlocks.delete(key) : openBlocks.add(key); renderList(); return; }
+        pick(ids, e);
+      };
+      el.appendChild(d);
+      if (open && bk.objs.length > 1) {
+        bk.objs.forEach((o) => {
+          const r = document.createElement('div');
+          r.className = 'obj sub' + (sel.has(o.id) ? ' sel' : '');
+          r.innerHTML = `<span class="dot" style="background:${c.hex}"></span><span class="n">${st.objects.indexOf(o) + 1}. ${objName(o)}</span><span class="c">${(o._st || []).length}</span><button class="eye" title="Ein-/Ausblenden">${o.hidden ? '◌' : '👁'}</button>`;
+          r.onclick = (e) => {
+            if (e.target.classList.contains('eye')) { o.hidden = !o.hidden; changed(); return; }
+            if (e.shiftKey || e.ctrlKey) sel.has(o.id) ? sel.delete(o.id) : sel.add(o.id);
+            else sel = sel.size === 1 && sel.has(o.id) ? new Set() : new Set([o.id]);
+            selNodes = [];
+            renderList(); renderProps(); draw();
+          };
+          el.appendChild(r);
+        });
+      }
+    });
+  }
 
   const PARAM_DEFS = {
     run: [
-      ['style', 'Stichart', 'select', [['single', 'Laufstich'], ['triple', 'Dreifachstich'], ['bean', 'Bohnenstich']]],
+      ['style', 'Stichart', 'select', [['single', 'Laufstich'], ['triple', 'Dreifachstich'], ['bean', 'Bohnenstich'], ['back', 'Rückstich'], ['stem', 'Stielstich'], ['blanket', 'Langettenstich'], ['motif', 'Motivlauf'], ['candle', 'Knötchen (Candlewicking)'], ['hand', 'Handstich-Effekt']]],
       ['len', 'Stichlänge (mm)', 'num', 0.5, 12, 0.1],
+      ['rw', 'Breite (mm)', 'num', 0.3, 10, 0.1],
+      ['motif', 'Motiv', 'select', [['wave', 'Welle'], ['zigzag', 'Zickzack'], ['diamond', 'Raute'], ['scallop', 'Bögen'], ['loop', 'Schlaufe'], ['heart', 'Herz'], ['cross', 'Kreuz']]],
+      ['knotGap', 'Knötchen-Abstand (mm)', 'num', 1.5, 30, 0.5],
+      ['knotSize', 'Knötchen-Größe (mm)', 'num', 0.8, 4, 0.1],
       ['closed', 'Geschlossen', 'bool'],
     ],
     satin: [
       ['style', 'Stichart', 'select', [['satin', 'Satin'], ['e', 'E-Stich (Applikation)']]],
       ['spacing', 'Dichte / Abstand (mm)', 'num', 0.2, 6, 0.02],
       ['pull', 'Zugkompensation (mm)', 'num', 0, 1.5, 0.05],
-      ['underlay', 'Unterlage', 'select', [['none', 'keine'], ['center', 'Mittellauf'], ['edge', 'Kantenlauf'], ['zigzag', 'Zickzack'], ['edge+zigzag', 'Kante + Zickzack'], ['center+zigzag', 'Mitte + Zickzack']]],
+      ['underlay', 'Unterlage', 'select', [['none', 'keine'], ['center', 'Mittellauf'], ['edge', 'Kantenlauf'], ['zigzag1', 'Zickzack (einfach)'], ['zigzag', 'Doppelzickzack (über Kreuz)'], ['edge+zigzag', 'Kante + Doppelzickzack'], ['center+zigzag', 'Mitte + Doppelzickzack']]],
       ['split', 'Auto-Split ab (mm, 0=aus)', 'num', 0, 12, 0.5],
       ['shortSt', 'Kurzstiche in Bögen', 'bool'],
+      ['tilt', 'Schräge der Stiche (°)', 'num', -60, 60, 1],
+      ['raised', 'Erhöht (Polster darunter)', 'select', [['0', 'aus'], ['1', '1 Lage'], ['2', '2 Lagen'], ['3', '3 Lagen']]],
       ['puff', '3D-Puff (Schaum)', 'bool'],
     ],
     fill: [
-      ['fillType', 'Füllart', 'select', [['tatami', 'Tatami'], ['satin', 'Satin (fester Winkel)'], ['contour', 'Kontur (parallel zum Rand)'], ['spiral', 'Spirale'], ['wave', 'Welle'], ['pattern', 'Muster (Tatami)'], ['gradient', 'Verlauf (dicht → offen)'], ['cross', 'Kreuzstich'], ['knock', 'Knockdown (Gitter)']]],
+      ['fillType', 'Füllart', 'select', [['tatami', 'Tatami'], ['satin', 'Satin (fester Winkel)'], ['contour', 'Kontur (parallel zum Rand)'], ['spiral', 'Spirale'], ['wave', 'Welle'], ['pattern', 'Muster (Tatami)'], ['gradient', 'Verlauf (dicht → offen)'], ['cross', 'Kreuzstich'], ['knock', 'Knockdown (Gitter)'], ['motif', 'Motivfüllung']]],
       ['pattern', 'Muster', 'select', [['diamond', 'Rauten'], ['diagonal', 'Diagonal'], ['brick', 'Ziegel'], ['wave', 'Wellen']]],
       ['waveAmp', 'Wellenhöhe (mm)', 'num', 0.3, 10, 0.1],
       ['waveLen', 'Wellenlänge (mm)', 'num', 3, 60, 0.5],
       ['gradEnd', 'Verlauf bis Abstand (mm)', 'num', 0.4, 6, 0.1],
       ['crossSize', 'Kreuzgröße (mm)', 'num', 1.5, 8, 0.1],
       ['crossDouble', 'Kreuze doppelt', 'bool'],
+      ['motif', 'Motiv', 'select', [['heart', 'Herz'], ['wave', 'Welle'], ['zigzag', 'Zickzack'], ['diamond', 'Raute'], ['scallop', 'Bögen'], ['loop', 'Schlaufe'], ['cross', 'Kreuz']]],
+      ['motifSize', 'Motivgröße (mm)', 'num', 2, 40, 0.5],
+      ['motifGap', 'Reihenabstand (× Größe)', 'num', 0.6, 3, 0.1],
       ['spacing', 'Dichte / Abstand (mm)', 'num', 0.2, 3, 0.02],
       ['len', 'Stichlänge (mm)', 'num', 1, 7, 0.1],
       ['angle', 'Stichwinkel (°)', 'num', -360, 360, 1],
       ['pull', 'Zugkompensation (mm)', 'num', 0, 1.5, 0.05],
-      ['underlay', 'Unterlage', 'select', [['none', 'keine'], ['edge', 'Kantenlauf'], ['tatami', 'Tatami'], ['edge+tatami', 'Kante + Tatami']]],
+      ['push', 'Druckausgleich quer (mm)', 'num', 0, 1.5, 0.05],
+      ['underlay', 'Unterlage', 'select', [['none', 'keine'], ['edge', 'Kantenlauf'], ['tatami', 'Tatami'], ['tatami2', 'Tatami doppelt (über Kreuz)'], ['edge+tatami', 'Kante + Tatami']]],
+      ['ulSpacing', 'Unterlage-Abstand (mm)', 'num', 1.2, 5, 0.1],
       ['split', 'Satin-Split ab (mm)', 'num', 0, 12, 0.5],
       ['border', 'Kontur', 'select', [['none', 'keine'], ['run', 'Laufstich'], ['triple', 'Dreifachstich'], ['satin', 'Satin']]],
-      ['borderWidth', 'Satin-Konturbreite (mm)', 'num', 0.8, 10, 0.1],
+      ['borderWidth', 'Satin-Konturbreite (mm)', 'num', 0.6, 10, 0.1],
     ],
   };
   function defsFor(type) {
@@ -707,7 +833,160 @@
     el.appendChild(f2);
   }
 
+
+  /* ---------- Satinrand für Flächen ---------- */
+  // Rand in Flächenfarbe: Teil der Fläche (params.border = 'satin').
+  // Rand in anderer Farbe: eigene, mit der Fläche verknüpfte Satinsäule (colC, geschlossen) je Umriss und Loch.
+  const borderObjs = (fill) => st.objects.filter((o) => o.borderFor === fill.id);
+  function borderState(fill) {
+    const lk = borderObjs(fill);
+    if (lk.length) return { on: true, width: lk[0].params.width, color: lk[0].color, spacing: fill.params.borderSpacing || 0 };
+    if (fill.params.border === 'satin') return { on: true, width: fill.params.borderWidth || 2, color: 'same', spacing: fill.params.borderSpacing || 0 };
+    return { on: false, width: fill.params.borderWidth || 2, color: 'same', spacing: fill.params.borderSpacing || 0 };
+  }
+  function borderParams(width, sp) {
+    return { ...HW.stitch.borderSatinParams(width, st.defaults.colC, sp), closed: true };
+  }
+  function applyBorder(fills, cfg) {
+    for (const f of fills) {
+      // alte verknüpfte Ränder entfernen
+      st.objects = st.objects.filter((o) => o.borderFor !== f.id);
+      if (f.params.border === 'satin') f.params.border = 'none';
+      if (cfg.on) {
+        if (cfg.color === 'same' || cfg.color === f.color) {
+          f.params.border = 'satin'; f.params.borderWidth = cfg.width;
+        } else {
+          const rings = [f.points, ...(f.holes || [])].filter((r) => r && r.length >= 3);
+          const idx = st.objects.indexOf(f);
+          const made = rings.map((r, k) => {
+            const o = makeObj('colC', { points: clone(r), color: cfg.color });
+            o.params = borderParams(cfg.width, cfg.spacing);
+            o.borderFor = f.id; o.borderRing = k; o._sig = JSON.stringify(r);
+            return o;
+          });
+          st.objects.splice(idx + 1, 0, ...made);
+        }
+        f.params.borderWidth = cfg.width;
+        f.params.borderSpacing = cfg.spacing || 0;
+      }
+      invalidate(f);
+    }
+  }
+  // verknüpfte Ränder folgen ihrer Fläche (Form, Löcher, Sichtbarkeit); verwaiste werden entfernt
+  function syncBorders() {
+    if (!st.objects.some((o) => o.borderFor)) return;
+    const keep = [];
+    for (const o of st.objects) {
+      if (!o.borderFor) { keep.push(o); continue; }
+      const f = byId(o.borderFor);
+      const src = f ? (o.borderRing ? (f.holes || [])[o.borderRing - 1] : f.points) : null;
+      if (!f || f.type !== 'fill' || !src || src.length < 3) continue;
+      const sig = JSON.stringify(src);
+      if (o._sig !== sig) { o.points = clone(src); o._sig = sig; o._st = null; o._rings = null; o._bb = null; o._cover = undefined; }
+      o.hidden = f.hidden;
+      keep.push(o);
+    }
+    // neue Löcher bekommen ebenfalls einen Rand
+    for (const f of keep.filter((o) => o.type === 'fill')) {
+      const lk = keep.filter((o) => o.borderFor === f.id);
+      if (!lk.length) continue;
+      for (let k = 1; k <= (f.holes || []).length; k++) {
+        if (lk.some((o) => o.borderRing === k) || !f.holes[k - 1] || f.holes[k - 1].length < 3) continue;
+        const o = makeObj('colC', { points: clone(f.holes[k - 1]), color: lk[0].color });
+        o.params = { ...lk[0].params }; o.borderFor = f.id; o.borderRing = k; o._sig = JSON.stringify(f.holes[k - 1]);
+        keep.splice(keep.indexOf(lk[lk.length - 1]) + 1, 0, o);
+      }
+    }
+    st.objects = keep;
+  }
+  // Bedienblock „Rand“ (für ausgewählte Flächen oder als Vorgabe für neue Flächen)
+  function borderBlock(el, fills) {
+    const isDefault = !fills.length;
+    const cur = isDefault ? (st.defaults.fillBorder || { on: false, width: 2, color: 'same' }) : borderState(fills[0]);
+    const box = document.createElement('fieldset');
+    box.className = 'borderBox';
+    box.innerHTML = `<legend>Rand</legend>`;
+    const row = (label, inp, help) => { const f = document.createElement('div'); f.className = 'field'; f.dataset.help = help; const lb = document.createElement('label'); lb.textContent = label; f.append(lb, inp); box.appendChild(f); };
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!cur.on; cb.id = 'bdOn';
+    const wi = document.createElement('input'); wi.type = 'number'; wi.min = 0.6; wi.max = 10; wi.step = 0.1; wi.value = cur.width || 2; wi.id = 'bdW';
+    const art = document.createElement('select'); art.id = 'bdA';
+    [['2', 'normal (2 mm)'], ['1', 'fein (1 mm)'], ['x', 'eigene Breite']].forEach(([v, t]) => { const op = document.createElement('option'); op.value = v; op.textContent = t; art.appendChild(op); });
+    art.value = (cur.width || 2) === 2 ? '2' : (cur.width || 2) === 1 ? '1' : 'x';
+    const cs = document.createElement('select'); cs.id = 'bdC';
+    const o0 = document.createElement('option'); o0.value = 'same'; o0.textContent = 'wie die Fläche'; cs.appendChild(o0);
+    st.palette.forEach((c, i) => { const op = document.createElement('option'); op.value = String(i); op.textContent = `${i + 1}. ${c.name || c.hex}`; op.style.background = c.hex; cs.appendChild(op); });
+    cs.value = cur.color === 'same' || cur.color === undefined ? 'same' : String(cur.color);
+    row(isDefault ? 'Neue Flächen mit Satinrand' : 'Satinrand', cb, 'p:border.on');
+    row('Randart', art, 'p:border.kind');
+    row('Randbreite (mm)', wi, 'p:border.width');
+    const sp = document.createElement('input'); sp.type = 'number'; sp.min = 0.15; sp.max = 2; sp.step = 0.05; sp.id = 'bdS'; sp.placeholder = 'auto'; sp.value = cur.spacing ? cur.spacing : '';
+    row('Stichabstand (mm, leer = automatisch)', sp, 'p:border.spacing');
+    row('Randfarbe', cs, 'p:border.color');
+    const upd = () => {
+      const cfg = { on: cb.checked, width: Math.max(0.6, Math.min(10, parseFloat(wi.value) || 2)), spacing: parseFloat(sp.value) > 0 ? Math.max(0.15, Math.min(2, parseFloat(sp.value))) : 0, color: cs.value === 'same' ? 'same' : parseInt(cs.value, 10) };
+      if (isDefault) { st.defaults.fillBorder = cfg; return; }
+      pushUndo();
+      applyBorder(fills, cfg);
+      changed();
+    };
+    art.onchange = () => { if (art.value !== 'x') { wi.value = art.value; if (!cb.checked) cb.checked = true; } upd(); };
+    wi.onchange = () => { const w = parseFloat(wi.value); art.value = w === 2 ? '2' : w === 1 ? '1' : 'x'; upd(); };
+    cb.onchange = upd; cs.onchange = upd; sp.onchange = upd;
+    el.appendChild(box);
+  }
+
+  // Kontextzeile oben: die wichtigsten Einstellungen der Auswahl (Rest im Bereich „Eigenschaften“)
+  const CTX_KEYS = { fill: ['fillType', 'spacing', 'angle'], satin: ['spacing', 'underlay', 'pull'], run: ['style', 'len'] };
+  function renderCtx() {
+    const box = $('#ctxProps');
+    if (!box) return;
+    const tws = $('#twSel'); if (tws && document.activeElement !== tws) tws.value = String(st.settings.threadWeight || 40);
+    box.innerHTML = '';
+    const objs = selected();
+    if (!objs.length) { box.innerHTML = `<span class="cl">${tr('Objekt anklicken – die wichtigsten Einstellungen erscheinen hier.')}</span>`; return; }
+    const t0 = objs[0].type;
+    if (!objs.every((o) => o.type === t0) || !['fill', 'colA', 'colB', 'colC', 'run'].includes(t0)) { box.innerHTML = `<span class="ctit">${objs.length} ${tr('Objekte')}</span>`; return; }
+    const kind = t0 === 'fill' ? 'fill' : t0 === 'run' ? 'run' : 'satin';
+    const defs = PARAM_DEFS[kind].filter((d) => CTX_KEYS[kind].includes(d[0]));
+    const o0 = objs[0];
+    const eff = (o0._eff && o0._eff.params) || o0.params;
+    const managed = kind === 'run' ? [] : HW.fabric.MANAGED[kind];
+    box.insertAdjacentHTML('beforeend', `<span class="ctit">${objs.length > 1 ? objs.length + ' × ' : ''}${tr(objName(o0))}</span>`);
+    if (t0 === 'colC') defs.unshift(['width', 'Breite (mm)', 'num', 0.5, 12, 0.1]);
+    for (const [key, label, kd, a, b2, step] of defs) {
+      const lab = document.createElement('label');
+      const SHORT = { spacing: 'Dichte', angle: 'Winkel', pull: 'Zug', len: 'Länge', width: 'Breite', fillType: 'Füllart', underlay: 'Unterlage', style: 'Stichart' };
+      lab.innerHTML = `<span class="cl">${tr(SHORT[key] || label)}</span>`;
+      let inp;
+      const cur = managed.includes(key) && o0.autoFab !== false && !(o0.manual && o0.manual[key]) ? eff[key] : o0.params[key] ?? eff[key];
+      if (kd === 'select') {
+        inp = document.createElement('select');
+        a.forEach(([v, t]) => { const op = document.createElement('option'); op.value = v; op.textContent = tr(t); inp.appendChild(op); });
+        inp.value = cur ?? a[0][0];
+      } else {
+        inp = document.createElement('input'); inp.type = 'number'; inp.min = a; inp.max = b2; inp.step = step;
+        inp.value = Math.round((cur ?? 0) * 1000) / 1000;
+      }
+      inp.onchange = () => {
+        let v = kd === 'num' ? parseFloat(inp.value) : inp.value;
+        if (kd === 'num') { if (!isFinite(v)) return; v = Math.max(a, Math.min(b2, v)); }
+        pushUndo();
+        objs.forEach((o) => {
+          if (key === 'fillType' && v === 'knock') Object.assign(o.params, { spacing: 1.6, len: 4, underlay: 'none', border: 'none' });
+          if (key === 'fillType' && v === 'motif') Object.assign(o.params, { underlay: 'none' });
+          o.params[key] = v;
+          if (managed.includes(key)) o.manual = { ...(o.manual || {}), [key]: true };
+          invalidate(o);
+        });
+        changed();
+      };
+      lab.appendChild(inp);
+      box.appendChild(lab);
+    }
+  }
+
   function renderProps() {
+    try { renderCtx(); } catch (e) { /* Kontextzeile ist nur eine Abkürzung */ }
     const el = $('#props');
     const objs = selected();
     let target, type, title;
@@ -748,6 +1027,15 @@
     const defs = defsFor(type);
     if (!g0) el.innerHTML = '';
     if (objs.length) connectField(el, objs);
+    if (type === 'fill' && (!objs.length || objs.every((o) => o.type === 'fill'))) borderBlock(el, objs);
+    if (objs.length && objs.some((o) => o.borderFor)) {
+      const r = document.createElement('div'); r.className = 'row';
+      const p0 = document.createElement('p'); p0.style.color = '#6a7480'; p0.style.margin = '4px 0';
+      p0.textContent = 'Satinrand einer Fläche – folgt automatisch deren Form. Breite und Farbe bei der Fläche ändern.';
+      const bt = document.createElement('button'); bt.textContent = 'Verknüpfung lösen'; bt.dataset.help = 'p:border.unlink';
+      bt.onclick = () => { pushUndo(); objs.forEach((o) => { delete o.borderFor; delete o.borderRing; delete o._sig; }); changed(); };
+      r.append(bt); el.append(p0, r);
+    }
     if (objs.length && objs.every((o) => o.type === 'colC')) {
       const r = document.createElement('div'); r.className = 'row';
       const bt = document.createElement('button'); bt.textContent = 'In Satin A umwandeln (Breite frei formen)'; bt.dataset.help = 'cmd:toColA';
@@ -783,8 +1071,14 @@
     const dflt = S.DEFAULTS[fabKind || (type === 'triple' ? 'run' : type)] || {};
     for (const [key, label, kind, a, b, step] of defs) {
       if (target[key] === undefined && dflt[key] !== undefined) target[key] = dflt[key];
+      if ((type === 'run' || type === 'triple') && key === 'rw' && !['stem', 'blanket', 'motif'].includes(target.style)) continue;
+      if ((type === 'run' || type === 'triple') && key === 'motif' && target.style !== 'motif') continue;
+      if ((type === 'run' || type === 'triple') && (key === 'knotGap' || key === 'knotSize') && target.style !== 'candle') continue;
       if (type === 'fill' && key === 'len' && ['satin', 'cross'].includes(target.fillType)) continue;
       if (type === 'fill' && key === 'pattern' && target.fillType !== 'pattern') continue;
+      if (type === 'fill' && key === 'ulSpacing' && !String(isAuto('underlay') ? o0._eff.params.underlay : target.underlay).includes('tatami')) continue;
+      if (type === 'fill' && (key === 'motif' || key === 'motifSize' || key === 'motifGap') && target.fillType !== 'motif') continue;
+      if (type === 'fill' && (key === 'len' || key === 'spacing' || key === 'pull' || key === 'push') && target.fillType === 'motif') continue;
       if (type === 'fill' && (key === 'waveAmp' || key === 'waveLen') && target.fillType !== 'wave') continue;
       if (type === 'fill' && key === 'gradEnd' && target.fillType !== 'gradient') continue;
       if (type === 'fill' && (key === 'crossSize' || key === 'crossDouble') && target.fillType !== 'cross') continue;
@@ -792,6 +1086,7 @@
       if (type === 'fill' && key === 'angle' && (target.fillType === 'contour' || target.fillType === 'spiral')) continue;
       if (type === 'fill' && key === 'split' && target.fillType !== 'satin') continue;
       if (type === 'fill' && key === 'borderWidth' && target.border !== 'satin') continue;
+      if (type === 'fill' && key === 'push' && ['contour', 'spiral', 'cross'].includes(target.fillType)) continue;
       const f = document.createElement('div');
       f.className = 'field';
       f.dataset.help = `p:${fabKind || 'run'}.${key}`;
@@ -816,6 +1111,7 @@
             if (key === 'puff' && v) Object.assign(o.params, { spacing: 0.25, underlay: 'none', shortSt: false, split: 0, pull: 0 }), (o.autoFab = false), (o.stopBefore = true);
             if (key === 'puff' && !v) { delete o.stopBefore; o.autoFab = true; }
             if (key === 'fillType' && v === 'knock') Object.assign(o.params, { spacing: 1.6, len: 4, underlay: 'none', border: 'none' });
+            if (key === 'fillType' && v === 'motif') Object.assign(o.params, { underlay: 'none' });
             o.params[key] = v;
             if (managed.includes(key)) o.manual = { ...(o.manual || {}), [key]: true };
             invalidate(o);
@@ -841,7 +1137,7 @@
       garment: 'Kleidung verschieben: mit gedrückter Maustaste ziehen. Rahmen und Design bleiben stehen, die Kleidung wandert darunter. Die genauen Abstände stehen im Kleidungs-Fenster. Esc = fertig.',
       pan: 'Verschieben: mit gedrückter Maustaste ziehen, um die Ansicht zu verschieben. Esc = zurück zum Auswählen.',
       select: 'Klicken = auswählen, ziehen = verschieben, Rahmen ziehen = mehrere wählen. Ansicht verschieben: Mausrad (Shift = seitlich), Leertaste + Ziehen oder mittlere Maustaste. Strg + Mausrad = Zoom.',
-      reshape: 'Punkte ziehen. Leertaste = Ecke ↔ Kurve, Entf = Punkt löschen, Doppelklick auf Linie = Punkt einfügen. Oranger Griff = Stichwinkel.',
+      reshape: 'Punkte ziehen. Strg + Klick = Ecke ↔ sanfte Kurve, Strg + Ziehen hoch/runter = runder/flacher (bei Satin beide Kanten, Strg+Umschalt = nur dieser Punkt). Leertaste = Ecke ↔ Kurve, Entf = löschen, Doppelklick auf Linie = Punkt einfügen. Oranger Griff = Stichwinkel.',
       run: 'Linksklick = Eckpunkt, Rechtsklick = Kurvenpunkt. Enter = fertig, Rücktaste = letzten Punkt löschen, Esc = abbrechen.',
       triple: 'Linksklick = Eckpunkt, Rechtsklick = Kurvenpunkt. Enter = fertig.',
       colC: 'Mittellinie digitalisieren: Links = Ecke, Rechts = Kurve. Enter = fertig. Breite rechts bei Eigenschaften.',
@@ -850,8 +1146,11 @@
       fill: 'Umriss: Links = Ecke, Rechts = Kurve, Enter schließt. Dann Löcher (Enter überspringt), dann Stichwinkel mit 2 Klicks (Enter = Vorgabe).',
       rect: 'Ziehen, um ein Rechteck zu erstellen.',
       ellipse: 'Ziehen, um einen Kreis/eine Ellipse zu erstellen (Shift = Kreis).',
+      eye: 'Auge: Rahmen genau über das Auge im Bild ziehen (Shift = rund). Es entsteht ein fertiges Auge – Iris in der Bildfarbe, Pupille, dunkler Satinrand, Glanzpunkt.',
+      nose: 'Nase: Rahmen über die Nase im Bild ziehen. Es entsteht eine fertige Nase – Fläche in der Bildfarbe, Nasenlöcher, Kontur, Lichtpunkt, Mundlinie.',
       text: 'Auf die Arbeitsfläche klicken, um Text einzufügen.',
       knife: 'Messer: zwei Punkte klicken – die Linie teilt die ausgewählten Flächen (oder alle Flächen, die sie kreuzt).',
+      angle: 'Stichwinkel: zwei Punkte quer über eine Satinsäule oder einen Buchstaben klicken – dort laufen die Stiche dann genau in dieser Richtung. Mehrere Linien formen den Bogen. Rückgängig mit Strg+Z.',
       manual: 'Jeder Linksklick = ein Stich, Rechtsklick = Sprung. Enter = fertig.',
     };
     let h = H[tool] || '';
@@ -871,11 +1170,11 @@
   }
 
   function setTool(t) {
-    knifeStart = null;
+    knifeStart = null; angleStart = null;
     if (draft) finishDraft(true);
     tool = t;
     draft = null;
-    document.querySelectorAll('#toolbox [data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === t));
+    document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === t));
     cv.style.cursor = t === 'select' ? 'default' : t === 'reshape' ? 'pointer' : t === 'pan' || t === 'garment' ? 'grab' : 'crosshair';
     if (t === 'garment' && !garmentOn()) { gst().on = true; garmentFocus(); }
     if (t !== 'garment' && gcalib && t !== 'select') gcalib = null;
@@ -910,6 +1209,7 @@
     const o = makeObj('fill', { points: draft.outline, holes: draft.holes });
     if (angle !== undefined) o.params.angle = angle;
     st.objects.push(o);
+    if (st.defaults.fillBorder && st.defaults.fillBorder.on) applyBorder([o], st.defaults.fillBorder);
     sel = new Set([o.id]);
     draft = null;
     setHint();
@@ -948,6 +1248,72 @@
     } else draft = null;
     setHint();
     changed();
+  }
+
+  // Auge / Nase: fertige Detailteile über einer Fadenmalerei (Farben aus dem Vorlagenbild)
+  function bgPixels(x0, y0, x1, y1) {
+    const b = st.bg; if (!b || !b._img) return [];
+    if (!b._cv) { const c = document.createElement('canvas'); c.width = b._img.naturalWidth || b._img.width; c.height = b._img.naturalHeight || b._img.height; c.getContext('2d').drawImage(b._img, 0, 0); b._cv = c; b._cd = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; }
+    const W = b._cv.width, H = b._cv.height, sx = W / b.w, sy = H / b.h, out = [];
+    const u0 = Math.max(0, Math.floor((x0 - b.x) * sx)), u1 = Math.min(W - 1, Math.ceil((x1 - b.x) * sx)), v0 = Math.max(0, Math.floor((y0 - b.y) * sy)), v1 = Math.min(H - 1, Math.ceil((y1 - b.y) * sy));
+    const st2 = Math.max(1, Math.floor(Math.sqrt(((u1 - u0 + 1) * (v1 - v0 + 1)) / 4000)));
+    for (let v = v0; v <= v1; v += st2) for (let u = u0; u <= u1; u += st2) { const i = (v * W + u) * 4; if (b._cd[i + 3] > 128) out.push({ x: b.x + u / sx, y: b.y + v / sy, c: [b._cd[i], b._cd[i + 1], b._cd[i + 2]] }); }
+    return out;
+  }
+  function eyeNose(kind, x0, y0, x1, y1) {
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2;
+    if (rx < 0.8 || ry < 0.8) return [];
+    const lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+    const hex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+    const mean = (arr, def) => arr.length ? [0, 1, 2].map((k) => arr.reduce((t, q) => t + q.c[k], 0) / arr.length) : def;
+    const inEl = (q, f) => ((q.x - cx) / (rx * f)) ** 2 + ((q.y - cy) / (ry * f)) ** 2 < 1;
+    const px = bgPixels(x0, y0, x1, y1).filter((q) => inEl(q, 1));
+    const sorted = px.slice().sort((a, b) => lum(a.c) - lum(b.c));
+    const darkC = mean(sorted.slice(0, Math.max(1, Math.floor(sorted.length * 0.12))), [20, 18, 18]);
+    const dark = lum(darkC) > 70 ? [25, 22, 22] : darkC;
+    const ell = (ex, ey, ax, ay, n = 16) => Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2; return { x: ex + Math.cos(t) * ax, y: ey + Math.sin(t) * ay, c: true }; });
+    const gid = 'en' + Date.now();
+    const col = (c, name) => addPaletteColor(hex(c), name);
+    const fill = (pts, c, name, extra = {}) => makeObj('fill', { points: pts, holes: [], color: col(c, name), grp: gid, params: { ...st.defaults.fill, spacing: 0.35, underlay: 'none', ...extra } });
+    const satin = (pts, c, name, w, closed) => makeObj('colC', { points: pts, color: col(c, name), grp: gid, params: { ...S.DEFAULTS.satin, ...st.defaults.colC, width: w, closed, underlay: 'none', spacing: 0.28 } });
+    const made = [];
+    if (kind === 'eye') {
+      // Iris: mittlere Helligkeiten im Ring zwischen Pupille und Rand (ohne Pupille, ohne Spiegelungen)
+      const ring = sorted.filter((q) => !inEl(q, 0.45));
+      const irisC = mean(ring.slice(Math.floor(ring.length * 0.35), Math.floor(ring.length * 0.9)), [150, 100, 40]);
+      const bw = Math.max(0.5, Math.min(1.6, Math.min(rx, ry) * 0.2));
+      const irisL = lum(irisC) - lum(dark) < 45 ? irisC.map((v) => Math.min(255, v * 1.5 + 45)) : irisC;
+      made.push(fill(ell(cx, cy, rx - bw * 0.3, ry - bw * 0.3), irisL, 'Auge Iris', { angle: 90 }));
+      made.push(fill(ell(cx + rx * 0.04, cy + ry * 0.04, Math.max(0.5, rx * 0.4), Math.max(0.5, ry * 0.42)), dark, 'Auge Pupille', { angle: 0 }));
+      made.push(satin(ell(cx, cy, rx, ry, 20), dark, 'Auge Rand', bw, true));
+      const hr = Math.max(0.55, Math.min(rx, ry) * 0.3);
+      made.push(fill(ell(cx - rx * 0.28, cy - ry * 0.28, hr, hr * 0.9, 10), [250, 250, 248], 'Glanzpunkt', { angle: 45, spacing: 0.3 }));
+      made.push(fill(ell(cx + rx * 0.3, cy + ry * 0.3, hr * 0.45, hr * 0.4, 8), [250, 250, 248], 'Glanzpunkt', { angle: 45, spacing: 0.3 }));
+    } else {
+      const inner = px.filter((q) => inEl(q, 0.6));
+      const isorted = inner.slice().sort((a, b) => lum(a.c) - lum(b.c));
+      const baseC = mean(isorted.slice(Math.floor(isorted.length * 0.25), Math.floor(isorted.length * 0.85)), [90, 60, 55]);
+      const nostC = lum(baseC) < 80 ? [12, 10, 10] : baseC.map((v) => v * 0.3);
+      // Nasenform: oben breit und leicht gewölbt, unten zur Mitte spitz zulaufend
+      const w = rx, h = ry;
+      const shape = [
+        { x: cx - w * 0.95, y: cy - h * 0.55 }, { x: cx - w * 0.5, y: cy - h * 0.95 }, { x: cx, y: cy - h * 0.85 }, { x: cx + w * 0.5, y: cy - h * 0.95 }, { x: cx + w * 0.95, y: cy - h * 0.55 },
+        { x: cx + w * 0.8, y: cy + h * 0.05 }, { x: cx + w * 0.3, y: cy + h * 0.55 }, { x: cx, y: cy + h * 0.95 }, { x: cx - w * 0.3, y: cy + h * 0.55 }, { x: cx - w * 0.8, y: cy + h * 0.05 },
+      ].map((q) => ({ ...q, c: true }));
+      made.push(fill(shape, baseC, 'Nase', { angle: 0 }));
+      // Nasenlöcher: schräge Kommas links und rechts, etwas über der Mitte
+      for (const sgn of [-1, 1]) {
+        const nx = cx + sgn * w * 0.4, ny = cy - h * 0.12;
+        made.push(satin([{ x: nx - sgn * w * 0.16, y: ny - h * 0.04, c: true }, { x: nx, y: ny - h * 0.1, c: true }, { x: nx + sgn * w * 0.12, y: ny + h * 0.12, c: true }], nostC, 'Nasenloch', Math.max(0.6, h * 0.2), false));
+      }
+      // Kontur nur unten (Nasenspiegel), läuft in die Mundlinie
+      made.push(satin([shape[6], shape[7], shape[8]].map((q) => ({ ...q, c: false })), nostC, 'Nase Kontur', Math.max(0.5, Math.min(1, w * 0.09)), false));
+      const hl = baseC.map((v) => Math.min(255, v + 90));
+      made.push(satin([{ x: cx - w * 0.3, y: cy - h * 0.58 }, { x: cx + w * 0.05, y: cy - h * 0.66 }], hl, 'Nase Licht', Math.max(0.5, h * 0.16), false));
+      const run = makeObj('triple', { points: [{ x: cx, y: cy + h * 0.95 }, { x: cx, y: cy + h * 1.5 }], color: col(nostC, 'Nasenloch'), grp: gid });
+      made.push(run);
+    }
+    return made;
   }
 
   function shapePoints(a, b, kind, circle) {
@@ -1218,6 +1584,7 @@
 
   function forEachPoint(o, f) {
     controlArrays(o).forEach((arr) => arr.forEach(f));
+    (o.caps || []).forEach((ring) => ring.forEach(f)); // Eckkappen wandern mit
   }
   function transformSel(fn, angleFn) {
     const objs = selected();
@@ -1274,7 +1641,14 @@
     } else if (tool === 'reshape') {
       const n = hitNode(p);
       if (n && n.angle) { drag.kind = 'angle'; drag.o = n.o; }
-      else if (n) {
+      else if (n && (e.ctrlKey || e.metaKey)) {
+        // Strg + Klick: Ecke <-> sanfte Kurve; Strg + Ziehen hoch/runter: Rundung stärker/schwächer.
+        // Bei Satin A wird der gegenüberliegende Punkt mit umgestellt (Strg + Umschalt = nur dieser Punkt).
+        const tg = [n.arr[n.i]];
+        if (n.o.type === 'colA' && n.arr === n.o.points && !e.shiftKey) { const j = n.i ^ 1; if (n.arr[j]) tg.push(n.arr[j]); }
+        drag.kind = 'curve'; drag.o = n.o; drag.targets = tg; drag.k0 = tg.map((q) => (q.c ? q.k ?? 1 : 0.5));
+        selNodes = [n];
+      } else if (n) {
         const already = selNodes.some((s) => s.arr === n.arr && s.i === n.i);
         if (drag.shift) { if (already) selNodes = selNodes.filter((s) => !(s.arr === n.arr && s.i === n.i)); else selNodes.push(n); }
         else if (!already) selNodes = [n];
@@ -1286,7 +1660,7 @@
         drag.kind = 'none';
       }
       draw();
-    } else if (tool === 'rect' || tool === 'ellipse') {
+    } else if (tool === 'rect' || tool === 'ellipse' || tool === 'eye' || tool === 'nose') {
       drag.kind = 'shape';
       draft = { tool, pts: [], shape: null, noRubber: true };
     }
@@ -1313,7 +1687,7 @@
     const p = toMM(e.offsetX, e.offsetY);
     mouse = { x: e.offsetX, y: e.offsetY, mm: p };
     $('#coords').textContent = `X ${fmt(p.x)}  Y ${fmt(-p.y)} mm`;
-    if (!drag) { if (draft || (tool === 'knife' && knifeStart)) draw(); return; }
+    if (!drag) { if (draft || (tool === 'knife' && knifeStart) || (tool === 'angle' && angleStart)) draw(); return; }
     if (Math.hypot(e.offsetX - drag.sx, e.offsetY - drag.sy) > 4) drag.moved = true;
     drag.cx = e.offsetX; drag.cy = e.offsetY;
     if (drag.kind === 'pan') { view.ox = drag.ox + e.offsetX - drag.sx; view.oy = drag.oy + e.offsetY - drag.sy; draw(); }
@@ -1329,24 +1703,32 @@
       const dx = tot.x - drag.off.x, dy = tot.y - drag.off.y;
       drag.off = tot;
       drag.last = p;
-      for (const o of selected()) { forEachPoint(o, (q) => { q.x += dx; q.y += dy; }); invalidate(o); }
-      changed();
+      for (const o of selected()) { forEachPoint(o, (q) => { q.x += dx; q.y += dy; }); if (o._bb) o._bb = { x0: o._bb.x0 + dx, y0: o._bb.y0 + dy, x1: o._bb.x1 + dx, y1: o._bb.y1 + dy }; }
+      dragTouch(selected());
+      draw();
+    } else if (drag.kind === 'curve' && drag.moved) {
+      if (!drag.undone) { pushUndo(); drag.undone = true; }
+      const dk = (drag.sy - e.offsetY) / 120;
+      drag.targets.forEach((q, i) => { q.c = true; q.k = +Math.max(0.15, Math.min(1.8, drag.k0[i] + dk)).toFixed(2); });
+      hintFlash(tr('Rundung') + ' ' + Math.round((drag.targets[0].k / 1) * 100) + ' %');
+      dragTouch([drag.o]);
+      draw();
     } else if (drag.kind === 'node' && drag.moved) {
       if (!drag.undone) { pushUndo(); drag.undone = true; }
       const sp = selNodes.length === 1 ? snapPt(p, selNodes[0].arr[selNodes[0].i]) : p;
       const dx = sp.x - drag.last.x, dy = sp.y - drag.last.y;
       drag.last = sp;
       for (const n of selNodes) { n.arr[n.i].x += dx; n.arr[n.i].y += dy; }
-      invalidate(drag.o);
-      changed(true);
+      dragTouch([drag.o]);
+      draw();
     } else if (drag.kind === 'angle') {
       if (!drag.undone) { pushUndo(); drag.undone = true; }
       const h = angleHandle(drag.o);
       drag.o.params.angle = Math.round((Math.atan2(p.y - h.c.y, p.x - h.c.x) * 180) / Math.PI);
-      invalidate(drag.o);
-      changed(true);
+      dragTouch([drag.o]);
+      draw();
     } else if (drag.kind === 'band') draw();
-    else if (drag.kind === 'shape') { draft.shape = shapePoints(drag.start, p, tool, e.shiftKey); draw(); }
+    else if (drag.kind === 'shape') { draft.shape = shapePoints(drag.start, p, tool === 'rect' ? 'rect' : 'ellipse', e.shiftKey); draw(); }
     else if (draft) draw();
   });
 
@@ -1356,6 +1738,7 @@
     if (!drag) return;
     const d = drag;
     drag = null;
+    if (dragFinish()) return;
     const p = toMM(e.offsetX, e.offsetY);
     if (d.kind === 'band' && d.moved) {
       const a = toMM(Math.min(d.sx, d.cx), Math.min(d.sy, d.cy)), b = toMM(Math.max(d.sx, d.cx), Math.max(d.sy, d.cy));
@@ -1366,18 +1749,40 @@
     if (d.kind === 'band') { renderList(); renderProps(); draw(); return; }
     if (d.kind === 'garment') { renderGarmentBox(); return; }
     if (d.kind === 'shape') {
-      if (d.moved && draft.shape) {
+      if (d.moved && draft.shape && (draft.tool === 'eye' || draft.tool === 'nose')) {
+        const xs = draft.shape.map((q) => q.x), ys = draft.shape.map((q) => q.y);
+        const made = eyeNose(draft.tool, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
+        if (made.length) { pushUndo(); st.objects.push(...made); sel = new Set(made.map((o) => o.id)); renderPalette(); }
+      } else if (d.moved && draft.shape) {
         pushUndo();
         const o = makeObj('fill', { points: draft.shape, holes: [] });
         st.objects.push(o); sel = new Set([o.id]);
+        if (st.defaults.fillBorder && st.defaults.fillBorder.on) applyBorder([o], st.defaults.fillBorder);
       }
       draft = null;
+      changed();
+      return;
+    }
+    if (d.kind === 'curve') {
+      if (!d.moved) {
+        pushUndo();
+        const toCurve = !d.targets[0].c;
+        d.targets.forEach((q) => { if (toCurve) { q.c = true; q.k = 0.5; } else { q.c = false; delete q.k; } });
+        hintFlash(toCurve ? tr('Kurve (sanft) – Strg gedrückt ziehen: hoch = runder, runter = flacher') : tr('Ecke'));
+      }
+      invalidate(d.o);
       changed();
       return;
     }
     if (d.kind !== 'click' || d.moved) { if (d.kind === 'node' || d.kind === 'angle') changed(); return; }
     // Klick ohne Ziehen in Digitalisierwerkzeugen
     if (tool === 'text') { textDialog(p); return; }
+    if (tool === 'angle') {
+      if (!angleStart) { angleStart = p; draw(); return; }
+      const a = angleStart; angleStart = null;
+      angleLine(a, p);
+      return;
+    }
     if (tool === 'knife') {
       if (!knifeStart) { knifeStart = p; draw(); return; }
       const a = knifeStart; knifeStart = null;
@@ -1733,17 +2138,19 @@
   }
 
   /* ---------- Export in mehreren Formaten, Teamnamen, Mehrfach-Einspannung ---------- */
-  const EXPORT_FMTS = () => [['dst', 'DST – Tajima / Texi'], ...(HW.formats || HW.online ? [['pes', 'PES – Brother'], ['jef', 'JEF – Janome'], ['exp', 'EXP – Melco / Bernina']] : [])];
+  const EXPORT_FMTS = () => [['dst', 'DST – Tajima / Texi'], ...(HW.formats || HW.online ? [['pes', 'PES – Brother'], ['jef', 'JEF – Janome'], ['exp', 'EXP – Melco / Bernina'], ['vp3', 'VP3 – Pfaff / Husqvarna Viking'], ['hus', 'HUS – Husqvarna Viking (ältere)'], ['xxx', 'XXX – Singer'], ['sew', 'SEW – Janome (ältere)'], ['pec', 'PEC – Brother (ältere)']] : [])];
   const safeName = (n) => String(n).replace(/[^\w\-äöüÄÖÜß ]/g, '_').trim() || 'design';
   // Stickdatei erzeugen – online auf dem Server (nur mit gültiger Lizenz), offline im Browser
   async function exportBytes(c, name, fmt) {
+    // vor der ersten Stickdatei für die Maschine: Sicherheitshinweise bestätigen (wird protokolliert)
+    if (window.WFSafety && !(await WFSafety.ensure())) throw Object.assign(new Error('abgebrochen'), { silent: true });
     const fo = c.find((q) => q.obj);
     const firstColor = fo ? (byId(fo.obj) || {}).color || 0 : 0;
     if (HW.online) return HW.online.exportFile(fmt, c, st.palette, { name, firstColor, settings: { trimJumps: st.settings.trimJumps } });
     if (fmt === 'dst' || !HW.formats) return D.writeDST(c, name, st.settings);
     return HW.formats.write(fmt, c, st.palette, { name, firstColor });
   }
-  const exportFailed = (e) => (e && e.license && HW.online ? HW.online.licenseDialog() : modal(tr('Export'), `<p>${tr('Die Stickdatei konnte nicht erzeugt werden:')} ${String((e && e.message) || e).replace(/</g, '&lt;')}</p>`));
+  const exportFailed = (e) => (e && e.silent ? null : e && e.license && HW.online ? HW.online.licenseDialog() : modal(tr('Export'), `<p>${tr('Die Stickdatei konnte nicht erzeugt werden:')} ${String((e && e.message) || e).replace(/</g, '&lt;')}</p>`));
   const fmtSelect = (id, v = 'dst') => `<select id="${id}">${EXPORT_FMTS().map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const cloneObjs = (objs) => objs.map((o) => ({ ...clone(o), _ack: o._ack }));
 
@@ -2409,7 +2816,7 @@
     st.objects = d.objects || []; st.palette = d.palette || st.palette; st.hoop = d.hoop || st.hoop;
     st.fabric = d.fabric || st.fabric;
     if (Array.isArray(d.customHoops)) { const ids = new Set(st.customHoops.map((c) => c.id)); st.customHoops = st.customHoops.concat(d.customHoops.filter((c) => !ids.has(c.id))); saveCustomHoops(); }
-    renderHoopSel(); st.material = d.material || st.material; if (d.threadBrand) st.threadBrand = d.threadBrand; st.guides = d.guides || []; if (d.threadAuto === false) st.threadAuto = false; st.objects.forEach(invalidate); Object.assign(st.settings, d.settings || {});
+    renderHoopSel(); st.material = d.material || st.material; if (d.threadBrand) st.threadBrand = d.threadBrand; st.guides = d.guides || []; if (d.threadAuto === false) st.threadAuto = false; st.objects.forEach(invalidate); Object.assign(st.settings, d.settings || {}); if (!(d.settings && d.settings.sv >= 2)) { st.settings.jumpMax = 18; st.settings.sv = 2; } if (HW.fabric) HW.fabric.setThreadWeight(st.settings.threadWeight || 40); // ältere Dateien: kurze Sprünge ohne Schnitt
     if (d.defaults) Object.keys(d.defaults).forEach((k) => Object.assign(st.defaults[k] || (st.defaults[k] = {}), d.defaults[k]));
     st.name = d.name || fname.replace(/\..*$/, '');
     nextId = Math.max(0, ...st.objects.map((o) => o.id || 0)) + 1;
@@ -2497,6 +2904,304 @@
       } }]);
   }
 
+  // Löcher füllen: Flächen ohne Aussparungen (z. B. nach dem Auto-Digitalisieren oder Vektor-Import)
+  function fillHolesCmd() {
+    const fills = selected().filter((o) => o.type === 'fill' && o.holes && o.holes.length);
+    if (!fills.length) return hintFlash(tr('Keine Fläche mit Löchern ausgewählt.'));
+    pushUndo();
+    let n = 0;
+    fills.forEach((o) => { n += o.holes.length; o.holes = []; invalidate(o); });
+    hintFlash(tr('Löcher gefüllt:') + ' ' + n);
+    changed();
+  }
+
+  // Umriss mit Abstand: um die ausgewählten Objekte (z. B. eine Schrift) eine Kontur, einen Satinrand oder eine
+  // Hintergrundfläche im gewünschten Abstand legen
+  function outlineDialog() {
+    const objs = selected().filter((o) => !o.hidden);
+    if (!objs.length) return hintFlash(tr('Zuerst Objekte auswählen (z. B. eine Schrift).'));
+    const colOpts = st.palette.map((c, i) => `<option value="${i}" ${i === st.curColor ? 'selected' : ''}>${i + 1}. ${(c.name || c.hex).replace(/</g, '&lt;')}</option>`).join('');
+    modal('Umriss mit Abstand',
+      '<p>Legt um die ausgewählten Objekte einen Umriss im gewünschten Abstand – zum Beispiel einen Rand um eine Schrift. Enge Zwischenräume (zwischen Buchstaben) werden dabei geschlossen.</p>' +
+      field('Abstand (mm)', '<input id="olD" type="number" value="2" min="0" max="30" step="0.1">') +
+      field('Art', '<select id="olT"><option value="run">Laufstich</option><option value="triple">Dreifachstich</option><option value="satin">Satinrand</option><option value="fill">Hintergrundfläche</option></select>') +
+      field('Satinbreite (mm)', '<input id="olW" type="number" value="2" min="0.6" max="10" step="0.1">') +
+      field('Innenräume mitnehmen (z. B. im O)', '<input type="checkbox" id="olH">') +
+      field('Farbe', `<select id="olC">${colOpts}</select>`),
+      [{ label: 'Abbrechen' }, { label: 'Erstellen', primary: true, action: () => {
+        const B = HW.boolean;
+        objs.forEach(ensure);
+        const rl = [];
+        for (const o of objs) {
+          let r = o.type === 'run' && o.params.closed ? [G.buildPath(o.points, true).pts] : B.ringsOf(o);
+          if (!r && (o.type === 'run' || o.type === 'manual')) {
+            // offene Linie: als schmales Band um die Linie
+            const pl = o.type === 'run' ? G.buildPath(o.points, false).pts : (o.stitches || []).filter((q) => !q.j);
+            if (pl.length >= 2) r = [G.offsetPolyline(pl, -0.3).concat(G.offsetPolyline(pl, 0.3).reverse())];
+          }
+          if (r) rl.push(r);
+        }
+        if (!rl.length) return;
+        const d = Math.max(0, Math.min(30, num('olD') || 0));
+        const bb = G.bbox(rl.flat().flat());
+        const gr = B.grid({ x0: bb.x0 - d - 2, y0: bb.y0 - d - 2, x1: bb.x1 + d + 2, y1: bb.y1 + d + 2 });
+        let mask = new Uint8Array(gr.w * gr.h);
+        rl.forEach((r) => B.paint(gr, r, mask));
+        mask = B.morph(mask, gr.w, gr.h, -Math.max(1, Math.round(d * B.RES)));
+        const shapes = B.maskToShapes(gr, mask, 1);
+        if (!shapes.length) return;
+        const kind = val('olT'), ci = parseInt(val('olC'), 10) || 0, withHoles = $('#olH').checked;
+        const pts = (r) => r.map((p) => ({ x: p.x, y: p.y, c: p.c !== false }));
+        const made = [];
+        for (const sh of shapes) {
+          const rings = [sh.outer, ...(withHoles ? sh.holes : [])];
+          if (kind === 'fill') made.push(makeObj('fill', { points: pts(sh.outer), holes: withHoles ? sh.holes.map(pts) : [], color: ci, params: { ...st.defaults.fill } }));
+          else if (kind === 'satin') rings.forEach((r) => { const o = makeObj('colC', { points: pts(r), color: ci }); o.params = borderParams(Math.max(0.6, Math.min(10, num('olW') || 2))); made.push(o); });
+          else rings.forEach((r) => made.push(makeObj(kind === 'triple' ? 'triple' : 'run', { points: pts(r), color: ci, params: { ...(st.defaults[kind] || S.DEFAULTS.run), style: kind === 'triple' ? 'triple' : 'single', closed: true } })));
+        }
+        pushUndo();
+        if (kind === 'fill') {
+          // Hintergrund zuerst sticken: vor das erste ausgewählte Objekt
+          const first = Math.min(...objs.map((o) => st.objects.indexOf(o)));
+          st.objects.splice(first, 0, ...made);
+        } else {
+          const last = Math.max(...objs.map((o) => st.objects.indexOf(o)));
+          st.objects.splice(last + 1, 0, ...made);
+        }
+        sel = new Set(made.map((o) => o.id));
+        changed();
+      } }]);
+  }
+
+  // Trapunto: Form wird gepolstert. 1. Platzierungslinie → Stopp, Watte von hinten unterlegen →
+  // 2. Heftlinie (Dreifachstich) hält die Watte → Stopp, Watte knapp abschneiden → 3. Kontur (optional Satin)
+  function trapuntoDialog() {
+    const objs = selected().filter((o) => o.type === 'fill' || ((o.type === 'run' || o.type === 'colC') && o.params.closed));
+    if (!objs.length) return modal('Trapunto', '<p>Bitte zuerst eine oder mehrere geschlossene Formen auswählen (Fläche, Ellipse, Herz, geschlossene Linie).</p>');
+    modal('Trapunto (gepolsterte Form)',
+      '<p>Die Form wird mit Füllwatte gepolstert und wölbt sich plastisch. Ablauf an der Maschine: <b>1. Platzierungslinie</b> → Stopp, Watte unterlegen → <b>2. Heftlinie</b> → Stopp, Watte knapp abschneiden → <b>3. Kontur</b>. Die Form selbst bleibt innen ungestickt, damit sie sich hochwölbt.</p>' +
+      field('Kontur', '<select id="tpK"><option value="triple">Dreifachstich</option><option value="satin">Satinrand</option><option value="none">keine (nur Heftlinie)</option></select>') +
+      field('Satinbreite (mm)', '<input id="tpW" type="number" value="2" min="0.6" max="8" step="0.1">') +
+      field('Fläche entfernen (innen ungestickt)', '<input type="checkbox" id="tpDel" checked>'),
+      [{ label: 'Abbrechen' }, { label: 'Erstellen', primary: true, action: () => {
+        pushUndo();
+        const kind = val('tpK'), w = Math.max(0.6, num('tpW') || 2), del = $('#tpDel').checked;
+        const gid = 'tp' + Date.now();
+        const rings = objs.map((o) => o.points);
+        const color = objs[0].color;
+        const parts = [];
+        rings.forEach((r) => parts.push(makeObj('run', { points: r.map((p) => ({ ...p })), color, trapPart: 'place', grp: gid, params: { ...S.DEFAULTS.run, closed: true, len: 2.5, style: 'single' } })));
+        rings.forEach((r, i) => parts.push(makeObj('run', { points: r.map((p) => ({ ...p })), color, trapPart: 'tack', grp: gid, stopBefore: i === 0 || undefined, params: { ...S.DEFAULTS.run, closed: true, len: 2.2, style: 'triple' } })));
+        if (kind !== 'none') rings.forEach((r, i) => {
+          const o = kind === 'satin'
+            ? makeObj('colC', { points: r.map((p) => ({ ...p })), color, trapPart: 'edge', grp: gid, stopBefore: i === 0 || undefined, params: borderParams(w) })
+            : makeObj('run', { points: r.map((p) => ({ ...p })), color, trapPart: 'edge', grp: gid, stopBefore: i === 0 || undefined, params: { ...S.DEFAULTS.run, closed: true, len: 2.5, style: 'triple' } });
+          parts.push(o);
+        });
+        const idx = st.objects.indexOf(objs[0]);
+        if (del) st.objects = st.objects.filter((o) => !objs.includes(o));
+        st.objects.splice(Math.max(0, Math.min(del ? idx : idx + 1, st.objects.length)), 0, ...parts);
+        sel = new Set(parts.map((o) => o.id));
+        changed();
+      } }]);
+  }
+
+  // Kaleido-Spiegeln: Auswahl n-mal um eine Mitte drehen, wahlweise jede zweite Kopie gespiegelt (Kaleidoskop)
+  function kaleidoDialog() {
+    const objs = selected();
+    if (!objs.length) return modal('Kaleido-Spiegeln', '<p>Bitte zuerst ein Motivteil auswählen (z. B. ein Blatt oder eine Blüte).</p>');
+    modal('Kaleido-Spiegeln',
+      '<p>Das ausgewählte Teil wird rund um eine Mitte vervielfältigt – für Mandalas, Rosetten und Schneeflocken.</p>' +
+      field('Anzahl Segmente', '<select id="kaN"><option>4</option><option selected>6</option><option>8</option><option>10</option><option>12</option><option>16</option></select>') +
+      field('Spiegeln wie im Kaleidoskop', '<input type="checkbox" id="kaM" checked>') +
+      field('Mitte', '<select id="kaC"><option value="hoop">Rahmenmitte</option><option value="below">unter der Auswahl</option><option value="sel">Mitte der Auswahl</option></select>') +
+      field('Abstand zur Mitte bei „unter der Auswahl“ (mm)', '<input id="kaR" type="number" value="5" min="0" step="0.5">'),
+      [{ label: 'Abbrechen' }, { label: 'Erstellen', primary: true, action: () => {
+        const n = Math.max(2, parseInt(val('kaN'), 10) || 6), mirror = $('#kaM').checked && n % 2 === 0;
+        const bb = bbOfObjs(objs);
+        const c0 = { x: (bb.x0 + bb.x1) / 2, y: (bb.y0 + bb.y1) / 2 };
+        const C = val('kaC') === 'hoop' ? { x: 0, y: 0 } : val('kaC') === 'sel' ? c0 : { x: c0.x, y: bb.y1 + Math.max(0, num('kaR') || 0) };
+        pushUndo();
+        const w = (2 * Math.PI) / n;
+        const th0 = Math.atan2(c0.y - C.y, c0.x - C.x);
+        // Spiegelachse: Kante des Segments neben dem Original
+        const phi = th0 + w / 2;
+        const refl = (p) => { const dx = p.x - C.x, dy = p.y - C.y, c2 = Math.cos(2 * phi), s2 = Math.sin(2 * phi); return { x: C.x + dx * c2 + dy * s2, y: C.y + dx * s2 - dy * c2 }; };
+        const made = [];
+        const steps = mirror ? n / 2 : n;
+        const rotStep = mirror ? 2 * w : w;
+        for (let k = 0; k < steps; k++) {
+          const a = k * rotStep, deg = (a * 180) / Math.PI;
+          if (k > 0) copyObjs(objs).forEach((c) => { xform(c, (p) => G.rot(p, a, C), deg); made.push(c); });
+          if (mirror && Number.isInteger(n / 2)) copyObjs(objs).forEach((c) => {
+            // spiegeln (Füllwinkel mitspiegeln, Satinseiten tauschen), dann drehen
+            forEachPoint(c, (p) => { const q = refl(p); p.x = q.x; p.y = q.y; });
+            if (c.type === 'fill') c.params.angle = (2 * phi * 180) / Math.PI - (c.params.angle || 0);
+            xform(c, (p) => G.rot(p, a, C), deg);
+            made.push(c);
+          });
+        }
+        const last = Math.max(...objs.map((o) => st.objects.indexOf(o)));
+        st.objects.splice(last + 1, 0, ...made);
+        sel = new Set([...objs, ...made].map((o) => o.id));
+        changed();
+      } }]);
+  }
+
+  // Laufstich-Zeichnung: dunkle Bereiche des Vorlagenbilds (Foto, Logo, SVG) werden mit Laufstichreihen hin und her
+  // gefüllt – wie eine Bleistiftschraffur. Graustufen: dunklere Stellen bekommen zusätzliche Reihen.
+  function sketchDialog() {
+    const b = st.bg;
+    if (!b || !b._img) return modal('Laufstich-Zeichnung', '<p>Zuerst ein Bild einfügen (Foto, Zeichnung, Logo oder SVG).</p>', [{ label: 'Abbrechen' }, { label: 'Bild einfügen…', primary: true, action: () => { run('insertImage', () => sketchDialog()); } }]);
+    modal('Laufstich-Zeichnung aus Bild',
+      '<p>Das Vorlagenbild wird mit einem einfachen Laufstich nachgezeichnet: dunkle Bereiche werden in Reihen hin und her gestickt, wie eine Schraffur mit dem Bleistift. Am besten für einfarbige Logos, Zeichnungen und Silhouetten. Bei Fotos gibt „Graustufen“ den dunkleren Stellen mehr Reihen.</p>' +
+      field('Art', '<select id="skM"><option value="mono">Einfarbig (hell/dunkel)</option><option value="gray">Graustufen (3 Stufen)</option></select>') +
+      field('Schwelle hell/dunkel (%)', '<input id="skT" type="number" value="50" min="5" max="95" step="5">') +
+      field('Reihenabstand (mm)', '<input id="skS" type="number" value="1.2" min="0.4" max="5" step="0.1">') +
+      field('Stichlänge (mm)', '<input id="skL" type="number" value="2.5" min="1" max="6" step="0.1">') +
+      field('Winkel der Reihen (°)', '<input id="skA" type="number" value="45" step="5">') +
+      field('Kontur mitsticken (Laufstich um die Formen)', '<input type="checkbox" id="skO" checked>') +
+      field('Kleine Flecken weglassen bis (mm²)', '<input id="skMin" type="number" value="2" min="0" max="50" step="0.5">') +
+      field('Farbe', `<select id="skC">${st.palette.map((c, i) => `<option value="${i}" ${i === st.curColor ? 'selected' : ''}>${i + 1}. ${(c.name || c.hex).replace(/</g, '&lt;')}</option>`).join('')}</select>`),
+      [{ label: 'Abbrechen' }, { label: 'Erstellen', primary: true, action: () => {
+        const B = HW.boolean;
+        const gr = B.grid({ x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h });
+        // Bild in der Auflösung des Rasters (10 Punkte je mm) einlesen
+        const cv2 = document.createElement('canvas'); cv2.width = gr.w; cv2.height = gr.h;
+        const x = cv2.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, gr.w, gr.h);
+        x.drawImage(b._img, (b.x - gr.x0) * B.RES, (b.y - gr.y0) * B.RES, b.w * B.RES, b.h * B.RES);
+        const D = x.getImageData(0, 0, gr.w, gr.h).data;
+        const dark = new Float32Array(gr.w * gr.h);
+        for (let i = 0; i < dark.length; i++) dark[i] = 1 - (0.299 * D[i * 4] + 0.587 * D[i * 4 + 1] + 0.114 * D[i * 4 + 2]) / 255;
+        const t = Math.max(0.05, Math.min(0.95, (num('skT') || 50) / 100));
+        const sp = Math.max(0.4, num('skS') || 1.2), len = Math.max(1, num('skL') || 2.5), ang = num('skA') || 0;
+        const minA = Math.max(0, num('skMin') || 0), outline = $('#skO').checked, ci = parseInt(val('skC'), 10) || 0;
+        // Stufen: einfarbig eine Schwelle; Graustufen drei Schwellen mit wachsender Dichte
+        const levels = val('skM') === 'gray'
+          ? [{ t: Math.max(0.12, t - 0.25), sp: sp * 2, a: ang }, { t, sp: sp * 2, a: ang + 90 }, { t: Math.min(0.92, t + 0.22), sp: sp * 1.4, a: ang + 45 }]
+          : [{ t, sp, a: ang }];
+        const made = [];
+        levels.forEach((lv, li) => {
+          const mask = new Uint8Array(gr.w * gr.h);
+          for (let i = 0; i < mask.length; i++) mask[i] = dark[i] >= lv.t ? 1 : 0;
+          const shapes = B.maskToShapes(gr, mask, Math.max(0.3, minA));
+          for (const sh of shapes) {
+            const pts = (r) => r.map((p) => ({ x: p.x, y: p.y, c: p.c !== false }));
+            made.push(makeObj('fill', {
+              points: pts(sh.outer), holes: sh.holes.map(pts), color: ci, autoFab: false, sketch: true,
+              params: { ...S.DEFAULTS.fill, fillType: 'tatami', spacing: lv.sp, len, angle: lv.a, underlay: 'none', pull: 0, push: 0, border: outline && li === 0 ? 'run' : 'none', borderLen: Math.min(2.5, len) },
+            }));
+          }
+        });
+        if (!made.length) return modal('Laufstich-Zeichnung', '<p>Im Bild wurden keine dunklen Bereiche gefunden. Die Schwelle erhöhen oder ein kontrastreicheres Bild wählen.</p>');
+        pushUndo();
+        st.objects.push(...made);
+        sel = new Set(made.map((o) => o.id));
+        changed();
+        hintFlash(tr('Laufstich-Zeichnung:') + ' ' + made.length + ' ' + tr('Bereiche'));
+      } }]);
+  }
+
+  // Fadenmalerei: Foto als viele kurze Laufstich-Striche in mehreren Garnfarben, die Fell und Kanten folgen
+  function threadPaintDialog() {
+    const b = st.bg;
+    if (!b || !b._img) return modal('Fadenmalerei', '<p>Zuerst ein Foto einfügen (z. B. ein Tierporträt) und auf die gewünschte Größe bringen.</p>', [{ label: 'Abbrechen' }, { label: 'Bild einfügen…', primary: true, action: () => { run('insertImage', () => threadPaintDialog()); } }]);
+    const dark = (() => { const h = String(st.fabric || '#ffffff'); const v = [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)); return 0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2] < 100; })();
+    modal('Fadenmalerei (Foto realistisch)',
+      '<p>Das Foto wird mit vielen kurzen Laufstich-Strichen in mehreren Garnfarben nachgemalt. Die Striche folgen der Richtung von Fell, Haaren und Kanten, jede Farbe liegt als eigene Schicht. Am schönsten: Tierporträts mit klarem Licht, auf dunklem Stoff (der Stoff bleibt in den Schatten sichtbar). Stofffarbe unter Einstellungen → Maschine.</p>' +
+      field('Stil', '<select id="tpStyle"><option value="design">Fell-Design (flache Farbflächen, dichte Fellreihen, Zackenkanten)</option><option value="fur">Fell (lange, dichte Striche)</option><option value="sketch">Locker (kurze Stiche)</option><option value="hatch">Skizzenstich (Schraffur wie Bleistift, 1–2 Garne)</option><option value="hatchc">Skizzenstich farbig (bunte Schraffur, freie Linien)</option></select>') +
+      field('Garnfarben', '<select id="tpN"><option>1</option><option>2</option><option>4</option><option>6</option><option>8</option><option>10</option><option selected>12</option><option>14</option><option>16</option></select>') +
+      field('Strichabstand (mm, kleiner = dichter)', '<input id="tpS" type="number" value="0.38" min="0.2" max="2" step="0.02">') +
+      field('Längster Strich (mm)', '<input id="tpL" type="number" value="12" min="3" max="40" step="1">') +
+      field('Stichlänge (mm)', '<input id="tpSt" type="number" value="2.6" min="1" max="6" step="0.1">') +
+      field('Striche doppelt (hin und zurück, deckt mehr)', '<input type="checkbox" id="tpD">') +
+      field('Richtung glätten (mm)', '<input id="tpF" type="number" value="2.5" min="0.5" max="6" step="0.1">') +
+      field('Feine Linien obendrauf (Schnurrhaare, Strähnen, Konturen)', '<input type="checkbox" id="tpDet" checked>') +
+      field('Hintergrund des Fotos weglassen', '<input type="checkbox" id="tpBg" checked>') +
+      field('Stofffarbe aussparen', `<input type="checkbox" id="tpFab" ${dark ? 'checked' : ''}>`),
+      [{ label: 'Abbrechen' }, { label: 'Erstellen', primary: true, action: () => {
+        const res = 6;
+        const w = Math.max(40, Math.min(1400, Math.round(b.w * res))), h = Math.max(40, Math.round((b._img.height / b._img.width) * w));
+        const cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = h;
+        const x = cv2.getContext('2d'); x.drawImage(b._img, 0, 0, w, h);
+        const img = x.getImageData(0, 0, w, h);
+        const fabHex = /^#[0-9a-f]{6}$/i.test(st.fabric || '') ? st.fabric : '#ffffff';
+        const layers = /^hatch/.test(val('tpStyle'))
+          ? HW.threadpaint.sketch(img, { x: b.x, y: b.y, w: b.w, h: b.h }, { colors: val('tpStyle') === 'hatchc' ? Math.max(3, parseInt(val('tpN'), 10) || 10) : Math.min(2, parseInt(val('tpN'), 10) || 2), spacing: num('tpS') || 1, len: num('tpSt') || 2, details: $('#tpDet').checked, removeBg: $('#tpBg').checked, fabric: fabHex })
+          : HW.threadpaint.paint(img, { x: b.x, y: b.y, w: b.w, h: b.h }, {
+          colors: parseInt(val('tpN'), 10) || 12, spacing: num('tpS') || 0.38, maxLen: num('tpL') || 12, len: num('tpSt') || 2.6,
+          ...(val('tpStyle') === 'design' ? { flatten: 1.6, merge: 2, feather: 3, featherBg: 3.5, blend: 1, minStitches: 40, detailThr: 26, detailKinds: ['light'], distinct: true } : {}),
+          double: $('#tpD').checked, flow: num('tpF') || 2.5, details: $('#tpDet').checked, removeBg: $('#tpBg').checked, skipFabric: $('#tpFab').checked, fabric: /^#[0-9a-f]{6}$/i.test(st.fabric || '') ? st.fabric : '#ffffff',
+        });
+        if (!layers.length) return modal('Fadenmalerei', '<p>Im Bild wurde nichts zum Sticken gefunden.</p>');
+        pushUndo();
+        const gid = 'tp' + Date.now();
+        const made = layers.map((l) => makeObj('manual', { stitches: l.stitches, color: addPaletteColor(l.hex, 'Fadenmalerei'), photo: true, grp: gid }));
+        st.objects.push(...made);
+        sel = new Set(made.map((o) => o.id));
+        renderPalette(); changed();
+        hintFlash(tr('Fadenmalerei:') + ' ' + made.length + ' ' + tr('Farben') + ', ' + made.reduce((t, o) => t + o.stitches.length, 0) + ' ' + tr('Stiche'));
+      } }]);
+    $('#tpStyle').onchange = () => {
+      const v = val('tpStyle'), sk = v === 'sketch', ha = /^hatch/.test(v);
+      const de = v === 'design';
+      $('#tpS').value = ha ? '1' : sk ? '0.45' : de ? '0.28' : '0.38'; $('#tpSt').value = ha ? '2' : sk ? '1.5' : de ? '3.2' : '2.6'; $('#tpD').checked = false;
+      $('#tpL').value = de ? '30' : '12'; $('#tpF').value = de ? '4' : '2.5';
+      $('#tpN').value = v === 'hatchc' ? '10' : ha ? '2' : de ? '10' : '12';
+    };
+    $('#tpStyle').onchange();
+  }
+
+  // PhotoStitch: Vorlagenbild in Zickzack-Reihen, deren Breite der Dunkelheit folgt
+  function photoStitchDialog() {
+    const b = st.bg;
+    if (!b || !b._img) return modal('PhotoStitch', '<p>Bitte zuerst ein Foto einfügen (Bild → Bild einfügen…) und auf die gewünschte Größe bringen.</p>');
+    modal('PhotoStitch (Foto in Stichreihen)',
+      '<p>Das Vorlagenbild wird in Reihen gestickt: dunkle Stellen bekommen breite, dicht deckende Zickzackreihen, helle Stellen schmale Linien, ganz helle bleiben frei. Am besten wirken kontrastreiche Porträts und Tierfotos mit ruhigem Hintergrund, in dunklem Garn auf hellem Stoff.</p><p>Mehrfarbig: Das Programm sucht die Hauptfarben des Fotos. Jede Farbe bekommt eigene Reihen, versetzt zwischen den anderen; je mehr von einer Farbe an einer Stelle ist, desto breiter ihre Reihen. So mischen sich die Garne zu Schattierungen. Die Stofffarbe (unter „Stoff“) wird ausgespart.</p>' +
+      field('Reihenabstand (mm)', '<input id="psR" type="number" value="1.2" min="0.6" max="4" step="0.1">') +
+      field('Einstichabstand (mm)', '<input id="psP" type="number" value="0.45" min="0.3" max="1.5" step="0.05">') +
+      field('Winkel der Reihen (°)', '<input id="psA" type="number" value="0" step="5">') +
+      field('Kontrast', '<input id="psK" type="number" value="1.3" min="0.5" max="3" step="0.1">') +
+      field('Helligkeit (Gamma)', '<input id="psG" type="number" value="1" min="0.4" max="2.5" step="0.1">') +
+      field('Garnfarben', '<select id="psN"><option value="1">1 (einfarbig)</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option><option value="8">8</option></select>') +
+      field('Stofffarbe aussparen (mehrfarbig)', '<input type="checkbox" id="psF" checked>') +
+      field('Umkehren (einfarbig: helles Garn auf dunklem Stoff)', '<input type="checkbox" id="psI">') +
+      field('Farbe', `<select id="psC">${st.palette.map((c, i) => `<option value="${i}" ${i === st.curColor ? 'selected' : ''}>${i + 1}. ${(c.name || c.hex).replace(/</g, '&lt;')}</option>`).join('')}</select>`),
+      [{ label: 'Abbrechen' }, { label: 'Erstellen', primary: true, action: () => {
+        const res = 6;
+        const w = Math.max(20, Math.min(1600, Math.round(b.w * res))), h = Math.max(20, Math.round((b._img.height / b._img.width) * w));
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const x = cv.getContext('2d'); x.drawImage(b._img, 0, 0, w, h);
+        const img = x.getImageData(0, 0, w, h);
+        const box = { x: b.x, y: b.y, w: b.w, h: b.h };
+        const po = { row: num('psR') || 1.2, pitch: num('psP') || 0.45, angle: num('psA') || 0, contrast: num('psK') || 1.3, gamma: num('psG') || 1, invert: $('#psI').checked };
+        const nCol = parseInt(val('psN'), 10) || 1;
+        if (nCol > 1) {
+          // mehrfarbig: Hauptfarben des Fotos, je Farbe eine Lage (hell zuerst, dunkel oben)
+          const fabric = /^#[0-9a-f]{6}$/i.test(st.fabric || '') ? st.fabric : '#ffffff';
+          const res2 = HW.photostitch.layers(img, box, { ...po, colors: nCol + ($('#psF').checked ? 1 : 0), fabric, stitchFabric: !$('#psF').checked });
+          if (!res2.layers.length) return modal('PhotoStitch', '<p>Im Bild wurden keine Farben gefunden.</p>');
+          pushUndo();
+          const gid = 'ps' + Date.now();
+          const made = res2.layers.map((l) => makeObj('manual', { stitches: l.stitches, color: addPaletteColor(l.hex, 'PhotoStitch'), photo: true, grp: gid }));
+          st.objects.push(...made);
+          sel = new Set(made.map((o) => o.id));
+          renderPalette(); changed();
+          hintFlash(tr('PhotoStitch:') + ' ' + made.length + ' ' + tr('Farben') + ', ' + made.reduce((t, o) => t + o.stitches.length, 0) + ' ' + tr('Stiche'));
+          return;
+        }
+        const stt = HW.photostitch.stitches(img, box, po);
+        if (stt.length < 10) return modal('PhotoStitch', '<p>Im Bild wurden keine dunklen Stellen gefunden. Kontrast erhöhen oder „Umkehren“ wählen.</p>');
+        pushUndo();
+        const o = makeObj('manual', { stitches: stt, color: parseInt(val('psC'), 10) || 0, photo: true });
+        st.objects.push(o);
+        sel = new Set([o.id]);
+        changed();
+        hintFlash(tr('PhotoStitch:') + ' ' + stt.length + ' ' + tr('Stiche'));
+      } }]);
+  }
+
   // Kappe: von der Mitte nach außen und von unten nach oben sticken (verhindert Verzug und Falten)
   function capDialog() {
     modal('Für Kappe sortieren',
@@ -2580,6 +3285,37 @@
       return ff.load().catch(() => null);
     } catch (e) { return null; }
   }));
+
+  // Eigene Schriften (TTF/OTF/WOFF) – im Browser dauerhaft gespeichert (IndexedDB)
+  const fontDB = () => new Promise((res, rej) => {
+    const q = indexedDB.open('stickstudio-fonts', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('fonts', { keyPath: 'name' });
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  });
+  async function registerCustomFont(name, buf) {
+    const ff = new FontFace('SS ' + name, buf);
+    await ff.load();
+    document.fonts.add(ff);
+    if (!(HW.FONTS || []).some((f) => f.name === name)) (HW.FONTS = HW.FONTS || []).push({ name, cat: 'eigene Schrift', custom: true });
+  }
+  async function saveCustomFont(name, buf) {
+    const db = await fontDB();
+    await new Promise((res, rej) => { const tx = db.transaction('fonts', 'readwrite'); tx.objectStore('fonts').put({ name, data: buf }); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+  }
+  async function deleteCustomFont(name) {
+    const db = await fontDB();
+    await new Promise((res) => { const tx = db.transaction('fonts', 'readwrite'); tx.objectStore('fonts').delete(name); tx.oncomplete = res; tx.onerror = res; });
+    HW.FONTS = (HW.FONTS || []).filter((f) => !(f.custom && f.name === name));
+  }
+  const customFontsReady = (async () => {
+    try {
+      if (typeof indexedDB === 'undefined') return;
+      const db = await fontDB();
+      const all = await new Promise((res) => { const q = db.transaction('fonts').objectStore('fonts').getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); });
+      for (const f of all) { try { await registerCustomFont(f.name, f.data); } catch (e) { /* defekte Datei überspringen */ } }
+    } catch (e) { /* kein Speicher verfügbar */ }
+  })();
+  void customFontsReady;
 
   // Text in eine Pixelmaske zeichnen. Rückgabe {img, res, wMM, hMM}
   function renderText(spec, forceRes) {
@@ -2856,12 +3592,14 @@
       const tags = f.keywords.filter((k) => kw[k] && k !== 'satin').map((k) => kw[k]).join(', ');
       return `<option value="ink:${f.id}" ${'ink:' + f.id === spec0.font ? 'selected' : ''}>${f.name}${tags ? ' – ' + tags : ''} (${f.size} mm)</option>`;
     }).join('');
-    const fonts = (HW.FONTS || []).map((f) => `<option value="${f.name}" ${f.name === spec0.font ? 'selected' : ''}>${f.name} – ${f.cat}</option>`).join('');
+    const fonts = (HW.FONTS || []).filter((f) => !f.custom).map((f) => `<option value="${f.name}" ${f.name === spec0.font ? 'selected' : ''}>${f.name} – ${f.cat}</option>`).join('');
+    const own = (HW.FONTS || []).filter((f) => f.custom).map((f) => `<option value="${f.name}" ${f.name === spec0.font ? 'selected' : ''}>${f.name}</option>`).join('');
     const sys = SYS_FONTS.map((f) => `<option value="${f}" ${f === spec0.font ? 'selected' : ''}>${f}</option>`).join('');
     const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     modal(editGrp ? 'Text bearbeiten' : 'Text einfügen',
       field('Text', `<textarea id="tText" rows="2" style="width:100%">${esc(spec0.text)}</textarea>`) +
-      field('Schriftart', `<select id="tFont">${inkOpts ? `<optgroup label="Stickschriften – fertig digitalisiert">${inkOpts}</optgroup>` : ''}<optgroup label="Schriften – automatisch in Satin umgewandelt">${fonts}</optgroup><optgroup label="Systemschriften">${sys}</optgroup></select>`) +
+      field('Schriftart', `<select id="tFont">${inkOpts ? `<optgroup label="Stickschriften – fertig digitalisiert">${inkOpts}</optgroup>` : ''}<optgroup id="tOwn" label="Eigene Schriften – automatisch in Satin umgewandelt">${own}</optgroup><optgroup label="Schriften – automatisch in Satin umgewandelt">${fonts}</optgroup><optgroup label="Systemschriften">${sys}</optgroup></select>`) +
+      '<div class="row" style="margin:0 0 4px"><button type="button" id="tLoad" data-help="cmd:fontLoad">Eigene Schrift laden… (TTF, OTF, WOFF)</button> <button type="button" id="tDel" data-help="cmd:fontDel">Eigene Schrift entfernen</button></div>' +
       '<p id="tInfo" style="color:#6a7480;margin:2px 0 6px"></p>' +
       field('Höhe Großbuchstaben (mm)', `<input id="tH" type="number" step="0.5" min="3" max="300" value="${spec0.height}">`) +
       field('Zeichenabstand (%)', `<input id="tSp" type="number" step="1" min="-30" max="100" value="${spec0.spacing}">`) +
@@ -2957,6 +3695,38 @@
       x.drawImage(r.canvas, (c.width - r.canvas.width * sc) / 2, (c.height - r.canvas.height * sc) / 2, r.canvas.width * sc, r.canvas.height * sc);
     };
     ['tText', 'tFont', 'tSp', 'tArc', 'tBold', 'tItalic', 'tH'].forEach((id) => $('#' + id).addEventListener('input', prev));
+    // eigene Schrift laden: wird im Browser gespeichert und steht danach immer zur Verfügung
+    $('#tLoad').onclick = () => {
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = '.ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2';
+      inp.onchange = async () => {
+        const f = inp.files && inp.files[0];
+        if (!f) return;
+        const name = f.name.replace(/\.(ttf|otf|woff2?)$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 60) || 'Eigene Schrift';
+        try {
+          const buf = await f.arrayBuffer();
+          await registerCustomFont(name, buf.slice(0));
+          await saveCustomFont(name, buf);
+          const og = $('#tOwn');
+          if (og && ![...og.children].some((o) => o.value === name)) { const op = document.createElement('option'); op.value = name; op.textContent = name; og.appendChild(op); }
+          $('#tFont').value = name;
+          prev();
+          $('#tInfo').textContent = `Schrift „${name}“ geladen und gespeichert. Sie wird automatisch in Satinsäulen umgewandelt.`;
+        } catch (e) {
+          $('#tInfo').textContent = 'Diese Datei ist keine lesbare Schrift (TTF, OTF oder WOFF).';
+        }
+      };
+      inp.click();
+    };
+    $('#tDel').onclick = async () => {
+      const name = val('tFont');
+      if (!(HW.FONTS || []).some((f) => f.custom && f.name === name)) { $('#tInfo').textContent = 'Bitte zuerst eine eigene Schrift auswählen.'; return; }
+      await deleteCustomFont(name);
+      const og = $('#tOwn');
+      if (og) [...og.children].forEach((o) => { if (o.value === name) o.remove(); });
+      $('#tFont').selectedIndex = 0; prev();
+      $('#tInfo').textContent = `Schrift „${name}“ entfernt.`;
+    };
     fontsReady.then(prev);
   }
 
@@ -3099,7 +3869,47 @@
   }
 
   /* ---------- Formen verrechnen ---------- */
-  let knifeStart = null;
+  let knifeStart = null, angleStart = null;
+  // Stichwinkel: Linie quer über eine Satinsäule (A) ziehen -> an dieser Stelle laufen die Stiche genau in Linienrichtung
+  // (es wird ein neues Kantenpaar eingefügt; die Stiche dazwischen drehen sich weich mit)
+  function angleLine(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
+    if (L < 0.5) return;
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    // Schnitt der (verlängerten) Linie mit einem Streckenzug: nächster Schnitt zur Linienmitte
+    const hit = (pl) => {
+      let best = null;
+      for (let i = 0; i + 1 < pl.length; i++) {
+        const p = pl[i], q = pl[i + 1], ex = q.x - p.x, ey = q.y - p.y, den = dx * ey - dy * ex;
+        if (Math.abs(den) < 1e-9) continue;
+        const t = ((p.x - a.x) * ey - (p.y - a.y) * ex) / den, u = ((p.x - a.x) * dy - (p.y - a.y) * dx) / den;
+        if (u < 0 || u > 1) continue;
+        const pt = { x: a.x + dx * t, y: a.y + dy * t }, dm = G.dist(pt, mid);
+        if (!best || dm < best.dm) best = { pt, i, dm };
+      }
+      return best;
+    };
+    const cand = (sel.size ? selected() : st.objects).filter((o) => o.type === 'colA' && !o.hidden);
+    let done = 0;
+    pushUndo();
+    for (const o of cand) {
+      const Lc = [], Rc = [];
+      for (let i = 0; i + 1 < o.points.length; i += 2) { Lc.push(o.points[i]); Rc.push(o.points[i + 1]); }
+      if (Lc.length < 2) continue;
+      const pL = G.buildPath(Lc, false), pR = G.buildPath(Rc, false);
+      const hl = hit(pL.pts), hr = hit(pR.pts);
+      if (!hl || !hr || hl.dm > L || hr.dm > L) continue;
+      const seg = (path, i) => { let k = 0; while (k + 1 < path.idx.length && path.idx[k + 1] <= i) k++; return k; };
+      const kl = seg(pL, hl.i), kr = seg(pR, hr.i);
+      if (kl !== kr) continue; // Linie muss innerhalb eines Abschnitts der Säule liegen
+      o.points.splice((kl + 1) * 2, 0, { x: hl.pt.x, y: hl.pt.y, c: true }, { x: hr.pt.x, y: hr.pt.y, c: true });
+      invalidate(o);
+      done++;
+    }
+    if (!done) { undoStack.pop(); hintFlash(tr('Keine Satinsäule (A) gekreuzt – Linie quer über die Säule ziehen, z. B. über einen Buchstaben.')); draw(); return; }
+    changed();
+    hintFlash(tr('Stichwinkel gesetzt') + (done > 1 ? ' (' + done + ')' : ''));
+  }
   // ersetzt Objekt o durch die Formen shapes (gleiche Farbe/Parameter)
   function replaceWithShapes(o, shapes) {
     const idx = st.objects.indexOf(o);
@@ -3294,6 +4104,7 @@
       field('Pop-up bei Problemen', `<input type="checkbox" id="mPop" ${st.settings.checkPopup ? 'checked' : ''}>`) +
 
       field('Stofffarbe', `<input type="color" id="mFabric" value="${st.fabric}">`) +
+      field('Garnstärke (Oberfaden)', `<select id="mTw">${[[40, '40 – Standard'], [60, '60 – fein (kleine Schrift ab ca. 3 mm, Nadel 65/9–70/10)'], [30, '30 – dick (kräftig, weniger Stiche)']].map(([v, t]) => `<option value="${v}" ${v === (st.settings.threadWeight || 40) ? 'selected' : ''}>${t}</option>`).join('')}</select>`) +
       field('Ein-/Ausstieg automatisch (kürzeste Verbindung)', `<input type="checkbox" id="mRoute" ${st.settings.autoRoute ? 'checked' : ''}>`) +
       field('Versteckte Laufwege statt Schnitt', `<input type="checkbox" id="mTravel" ${st.settings.hideTravel ? 'checked' : ''}>`) +
       '<h3 style="margin:12px 0 4px;font-size:14px">Verbindungen: Stich, Sprung oder Schnitt</h3>' +
@@ -3324,6 +4135,8 @@
         st.settings.jumpMax = Math.max(0, Math.min(fmax, num('mJumpMax') || 0));
         if ((num('mJumpMax') || 0) > fmax) setTimeout(() => modal('Sprunglänge begrenzt', `<p>Bei „Schnitt ab ${st.settings.trimJumps} Sprüngen“ kann ein Sprung ohne Schnitt höchstens ${fmt(fmax)} mm lang sein, sonst schneidet die Maschine trotzdem. Der Wert wurde auf ${fmt(fmax)} mm gesetzt. Für längere Sprünge an der Maschine und hier mehr Sprünge bis zum Schnitt einstellen.</p>`), 50);
         st.settings.spm = num('mSpm') || 800;
+        const tw = parseInt(val('mTw'), 10) || 40;
+        if (tw !== (st.settings.threadWeight || 40)) { st.settings.threadWeight = tw; HW.fabric.setThreadWeight(tw); st.objects.forEach(invalidate); }
         changed();
       } }]);
   }
@@ -3380,16 +4193,22 @@
       sec('Stichart',
         field('Stichart', '<select id="aMode"><option value="auto">Automatisch: schmale Formen = Satin, breite = Tatami</option><option value="tatami">Nur Tatami</option></select>') +
         field('Satin bis Strichbreite (mm)', '<input id="aSat" type="number" step="0.5" value="7">') +
+        field('Schrift erkennen (Buchstaben durch Stickschrift ersetzen)', '<input type="checkbox" id="aTxt">') +
         field('Dünner als … mm = Laufstich (0 = aus)', '<input id="aLine" type="number" step="0.1" min="0" max="2" value="0">') +
         field('Satin: Stützpunkt-Abstand (mm, kleiner = runder)', '<input id="aSt" type="number" step="0.1" min="0.5" max="4" value="1.4">') +
         field('Satin: Knickwinkel für Stützpunkt (°)', '<input id="aTu" type="number" min="2" max="30" value="8">') +
         field('Satin-Dichte (Abstand mm, 0 = Standard)', '<input id="aSS" type="number" step="0.05" min="0" max="1" value="0">') +
         field('Tatami-Dichte (Abstand mm, 0 = Standard)', '<input id="aFS" type="number" step="0.05" min="0" max="1" value="0">') +
-        field('Tatami-Winkel (°)', '<input id="aAng" type="number" value="45">')) +
+        field('Tatami-Winkel (°)', '<input id="aAng" type="number" placeholder="automatisch">')) +
       sec('Aufräumen',
         field('Überlappungen entfernen', '<input type="checkbox" id="aOv" checked>') +
         field('Überstand an Übergängen (mm)', '<input id="aKeep" type="number" step="0.1" min="0" max="1" value="0.4">') +
         field('Konturen (Laufstich)', '<input type="checkbox" id="aOut">') +
+        field('Flächen mit Satinrand', '<input type="checkbox" id="aBd">') +
+        field('Satinrand: Art', '<select id="aBdA"><option value="2">normal (2 mm)</option><option value="1">fein (1 mm)</option><option value="x">eigene Eingabe</option></select>') +
+        field('Satinrand: Breite (mm)', '<input id="aBdW" type="number" step="0.1" min="0.6" max="10" value="2">') +
+        field('Satinrand: Stichabstand (mm, leer = automatisch)', '<input id="aBdS" type="number" step="0.05" min="0.15" max="2" placeholder="auto">') +
+        field('Satinrand: Farbe', '<select id="aBdC"><option value="same">wie die Fläche</option><option value="dark">dunkelste Farbe des Bildes</option></select>') +
         field('Vorhandene Objekte ersetzen', '<input type="checkbox" id="aRep">')) +
       '<canvas id="aPrev" width="480" height="300"></canvas><p id="aInfo" style="color:#6a7480">„Vorschau“ rechnet die echten Stickobjekte (Kanten dunkel, Säulenrichtung als Linien) mit den aktuellen Einstellungen. Danach kann jedes Objekt einzeln umgeformt, umgefärbt und bearbeitet werden.</p>',
       [{ label: 'Vorschau', action: () => { preview(); return false; } }, { label: 'Abbrechen' },
@@ -3405,16 +4224,21 @@
     const options = () => {
       const wmm = num('aW') || b.w;
       const o = {
-        colors: Math.max(1, Math.min(15, num('aK') || 4)), widthMM: wmm, originX: b.x, originY: b.y,
-        minAreaMM2: num('aMin') || 1, removeBg: $('#aBg').checked, satinMax: num('aSat') || 7, mode: val('aMode'), outline: $('#aOut').checked, angle: num('aAng') || 45,
+        colors: Math.max(1, Math.min(15, num('aK') || 4)), widthMM: wmm, jumpMax: st.settings.jumpMax, trimJumps: st.settings.trimJumps, trimDist: st.settings.trimDist, originX: b.x, originY: b.y,
+        minAreaMM2: num('aMin') || 1, removeBg: $('#aBg').checked, satinMax: num('aSat') || 7, mode: val('aMode'), outline: $('#aOut').checked, angle: $('#aAng').value.trim() === '' ? undefined : num('aAng'),
         smooth: num('aSm'), edgeBlur: num('aBl'), corner: num('aCo') || 55, tol: num('aTol') || 0.04,
         lineMax: num('aLine') || 0, station: num('aSt') || 1.4, turnDeg: num('aTu') || 8,
         satinSpacing: num('aSS') || 0, fillSpacing: num('aFS') || 0,
         overlap: $('#aOv').checked, keepMM: num('aKeep'),
+        border: $('#aBd') && $('#aBd').checked ? { width: Math.max(0.6, Math.min(10, num('aBdW') || 2)), spacing: num('aBdS') > 0 ? Math.max(0.15, Math.min(2, num('aBdS'))) : 0, color: val('aBdC') } : null,
       };
       return o;
     };
     const set = (id, v) => { const e = $('#' + id); if (e) e.value = v; };
+    if ($('#aBdA')) {
+      $('#aBdA').onchange = () => { if ($('#aBdA').value === 'x') { $('#aBdW').focus(); return; } $('#aBdW').value = $('#aBdA').value; };
+      $('#aBdW').addEventListener('change', () => { const w = num('aBdW'); $('#aBdA').value = w === 2 || w === 1 ? String(w) : 'x'; });
+    }
     $('#aAuto').onclick = () => {
       const img = sample();
       const a = HW.auto.analyze(img, num('aW') || b.w);
@@ -3423,14 +4247,15 @@
       $('#aInfo').textContent = `Erkannt: ${a.colors} Farben, typische Strichbreite ${a.strokeMed.toFixed(1)} mm. Werte wurden gesetzt.`;
       preview();
     };
-    const preview = () => {
+    const preview = async () => {
       const img = sample();
+      const o0 = await withGlyphs(options());
       const c = $('#aPrev'); c.width = img.width; c.height = img.height;
       const x = c.getContext('2d');
       x.putImageData(img, 0, 0);
       x.fillStyle = 'rgba(255,255,255,.7)'; x.fillRect(0, 0, c.width, c.height);
       let r;
-      try { r = HW.auto.autoDigitize(img, options()); } catch (e) { $('#aInfo').textContent = 'Vorschau fehlgeschlagen: ' + e.message; return; }
+      try { r = HW.auto.autoDigitize(img, o0); } catch (e) { $('#aInfo').textContent = 'Vorschau fehlgeschlagen: ' + e.message; return; }
       const o = options(), s = img.width / o.widthMM;
       const P = (p) => [(p.x - b.x) * s, (p.y - b.y) * s];
       let n = 0;
@@ -3455,9 +4280,16 @@
       }
       $('#aInfo').textContent = `${n} Objekte (Satin-Säulen, Flächen, Linien). Zu zackig? „Kanten glätten“ erhöhen. Ecken verrundet? Ecken-Winkel senken.`;
     };
-    const doAuto = () => {
+    // Stickschriften für die Schrifterkennung einmal laden
+    let glyphs = null;
+    const withGlyphs = async (o) => {
+      if (!$('#aTxt') || !$('#aTxt').checked || !HW.glyphmatch) return o;
+      if (!glyphs) { $('#aInfo').textContent = 'Stickschriften für die Schrifterkennung werden geladen …'; glyphs = await HW.glyphmatch.prepare(); }
+      return { ...o, glyphs };
+    };
+    const doAuto = async () => {
       const img = sample();
-      const o = options(), wmm = o.widthMM;
+      const o = await withGlyphs(options()), wmm = o.widthMM;
       const r = HW.auto.autoDigitize(img, o);
       if (wmm !== b.w) { b.h = (b.h / b.w) * wmm; b.w = wmm; }
       pushUndo();
@@ -3469,12 +4301,16 @@
         const base = ob.type === 'fill' ? st.defaults.fill : ob.type === 'run' ? st.defaults.run : st.defaults.colA;
         const nob = makeObj(ob.type, { points: ob.points, holes: ob.holes, color: ci });
         nob.params = { ...base, ...ob.params };
+        if (ob.connect) nob.connect = ob.connect;
+        if (ob.caps) nob.caps = ob.caps;
+        if (ob.fixedDir) nob.fixedDir = true;
         st.objects.push(nob); ids.push(nob.id);
       });
       sel = new Set(ids);
       b.opacity = 0.25;
       renderPalette();
       changed();
+      if (r.recognized && r.recognized.length) hintFlash('Schrift erkannt: ' + r.recognized.map((t) => `„${t.text}“ (${t.font})`).join(', ') + ' – durch Stickschrift ersetzt.');
     };
     setTimeout(preview, 30);
   }
@@ -3547,7 +4383,7 @@
         loadProject(JSON.parse(txt), f.name);
       } catch (e) { modal('Fehler', '<p>Datei konnte nicht gelesen werden.</p>'); }
     }, 'text'),
-    importDst: () => pickFile('.dst,.DST,.pes,.PES,.jef,.JEF,.exp,.EXP,.pec,.PEC', async (buf, f) => {
+    importDst: () => pickFile('.dst,.DST,.pes,.PES,.jef,.JEF,.exp,.EXP,.pec,.PEC,.vp3,.VP3,.hus,.HUS,.xxx,.XXX,.sew,.SEW', async (buf, f) => {
       const ext = (f.name.split('.').pop() || 'dst').toLowerCase();
       let c, colors = [];
       try {
@@ -3557,7 +4393,7 @@
         else { const r = HW.formats.read(ext, new Uint8Array(buf)); c = r.cmds; colors = r.colors || []; }
       } catch (e) { return modal('Import', `<p>Datei konnte nicht gelesen werden: ${String(e.message || e).replace(/</g, '&lt;')}</p>`); }
       pushUndo();
-      // Garnfarben aus PES/JEF übernehmen
+      // Garnfarben aus der Datei übernehmen (PES, JEF, VP3, HUS, XXX, SEW)
       const colIdx = colors.map((hx) => addPaletteColor(hx, 'Import'));
       if (colIdx.length) renderPalette();
       let ci = 0, cur = [];
@@ -3614,7 +4450,7 @@
       const b0 = score(before);
       const old = st.objects;
       pushUndo();
-      st.objects = HW.route.optimizeOrder(st.objects);
+      try { st.objects = HW.route.sequence(st.objects, { ...st.settings, material: st.material, keepOverlapOrder: true }); } catch (e) { st.objects = HW.route.optimizeOrder(st.objects); }
       changed();
       let after = D.stats(cmds);
       if (score(after) >= b0) {
@@ -3624,7 +4460,7 @@
         changed();
         return modal('Reihenfolge optimieren', '<p>Die aktuelle Reihenfolge ist bereits optimal – es wurde nichts geändert.</p>');
       }
-      modal('Reihenfolge optimiert', `<p>Objekte gleicher Farbe wurden nach kürzesten Wegen sortiert. Überlappende Objekte behalten ihre Reihenfolge, Schriften bleiben unverändert.</p><p>Schnitte: ${before.trims} → <b>${after.trims}</b><br>Versteckte Laufwege: ${before.travels} → <b>${after.travels}</b></p>`);
+      modal('Reihenfolge optimiert', `<p>Objekte gleicher Farbe wurden so sortiert, dass möglichst wenig geschnitten wird: Verbindungen laufen, wo es geht, versteckt unter später gestickten Objekten. Überlappende Objekte behalten ihre Reihenfolge, Schriften bleiben unverändert.</p><p>Schnitte: ${before.trims} → <b>${after.trims}</b><br>Versteckte Laufwege: ${before.travels} → <b>${after.travels}</b></p>`);
     },
     sortColor: () => {
       pushUndo();
@@ -3669,6 +4505,7 @@
     hoops: () => hoopDialog(),
     fitHoop: () => fitToHoop(),
     help: helpDialog,
+    safety: () => window.WFSafety && WFSafety.show(),
     addColor: () => { st.palette.push({ hex: '#888888', name: 'Neue Farbe', needle: Math.min(15, st.palette.length + 1) }); renderPalette(); editColor(st.palette.length - 1); },
     editColor: () => editColor(st.curColor),
     threadBrand: () => threadBrandDialog(),
@@ -3680,6 +4517,13 @@
     teamNames: () => teamDialog(),
     multiHoop: () => multiHoopDialog(),
     knockdown: () => knockdownDialog(),
+    fillHoles: () => fillHolesCmd(),
+    trapunto: () => trapuntoDialog(),
+    kaleido: () => kaleidoDialog(),
+    photoStitch: () => photoStitchDialog(),
+    sketch: () => sketchDialog(),
+    threadPaint: () => threadPaintDialog(),
+    outlineOffset: () => outlineDialog(),
     capSort: () => capDialog(),
     delColor: () => {
       if (st.palette.length <= 1) return;
@@ -3734,6 +4578,34 @@
   document.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
   $('#hoopSel').addEventListener('change', () => setHoop($('#hoopSel').value));
   $('#hoopBtn').addEventListener('click', () => hoopDialog());
+  // Symbolleiste: Simulation, Schnellrad; Kontextzeile: Garnstärke, Eigenschaften ein/aus; Reihenfolge-Ansicht
+  $('#tbPlay').addEventListener('click', () => $('#playBtn').click());
+  $('#tbWheel').addEventListener('click', () => commands.quickWheel());
+  $('#twSel').value = String(st.settings.threadWeight || 40);
+  $('#twSel').addEventListener('change', () => {
+    const tw = parseInt($('#twSel').value, 10) || 40;
+    st.settings.threadWeight = tw; HW.fabric.setThreadWeight(tw); st.objects.forEach(invalidate); changed();
+  });
+  const propOpen = () => { try { return localStorage.getItem('stickstudio-props') !== '0'; } catch (e) { return true; } };
+  const setPropOpen = (v) => { $('#propPanel').classList.toggle('closed', !v); $('#propToggle').classList.toggle('on', v); try { localStorage.setItem('stickstudio-props', v ? '1' : '0'); } catch (e) { /* egal */ } };
+  setPropOpen(propOpen());
+  $('#propToggle').addEventListener('click', () => setPropOpen($('#propPanel').classList.contains('closed')));
+  $('#ltColors').addEventListener('click', () => { listMode = 'colors'; try { localStorage.setItem('stickstudio-list', listMode); } catch (e) { /* egal */ } renderList(); });
+  $('#ltObjs').addEventListener('click', () => { listMode = 'objects'; try { localStorage.setItem('stickstudio-list', listMode); } catch (e) { /* egal */ } renderList(); });
+  // Werkzeuggruppen: Icon-Schiene, Werkzeuge klappen als Panel daneben auf (immer nur eine Gruppe offen)
+  const groups = [...document.querySelectorAll('#toolbox details')];
+  const closeGroups = (except) => groups.forEach((g2) => { if (g2 !== except) g2.open = false; });
+  groups.forEach((d) => {
+    d.open = false;
+    const fly = document.createElement('div'); fly.className = 'fly';
+    [...d.children].filter((c) => c.tagName !== 'SUMMARY').forEach((c) => fly.appendChild(c));
+    d.appendChild(fly);
+    d.querySelector('summary').title = d.querySelector('summary').textContent;
+    d.addEventListener('toggle', () => { if (d.open) closeGroups(d); });
+    fly.addEventListener('click', (e) => { if (e.target.closest('button')) setTimeout(() => (d.open = false), 0); });
+  });
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#toolbox')) closeGroups(null); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGroups(null); });
   $('#checkInfo').addEventListener('click', () => issueDialog(issues, false));
   $('#curveMode').addEventListener('click', () => { curveMode = !curveMode; $('#curveMode').classList.toggle('active', curveMode); setHint(); });
   $('#modal').addEventListener('pointerdown', (e) => { if (e.target.id === 'modal') closeModal(); });
@@ -3773,6 +4645,161 @@
       lastT = 0; requestAnimationFrame(tick);
     }
   });
+
+  /* ---------- Schnellrad: Werkzeuge im Kreis um den Mauszeiger (Taste Q oder Rechtsklick ohne Ziehen) ---------- */
+  const WHEEL_ACTIONS = [
+    ['t:select', '⬚', 'Auswählen'], ['t:reshape', '◇', 'Umformen'], ['t:run', '┄', 'Laufstich'], ['t:triple', '☰', 'Dreifachstich'],
+    ['t:colC', '▬', 'Satinlinie'], ['t:colA', '⫽', 'Satin A'], ['t:colB', '∥', 'Satin B'], ['t:fill', '▰', 'Fläche'],
+    ['t:rect', '▭', 'Rechteck'], ['t:ellipse', '◯', 'Ellipse'], ['t:text', 'A', 'Text'], ['t:knife', '✂', 'Messer'], ['t:angle', '⟋', 'Stichwinkel'], ['t:manual', '✚', 'Einzelstiche'],
+    ['c:autoDigitize', '✨', 'Auto-Digitalisieren'], ['c:photoStitch', '🖼', 'PhotoStitch'], ['c:kaleido', '❋', 'Kaleido'], ['c:outlineOffset', '◌', 'Umriss'],
+    ['c:applique', '◍', 'Applikation'], ['c:duplicate', '⧉', 'Duplizieren'], ['c:mirrorH', '⇋', 'Spiegeln'], ['c:rotate', '↻', 'Drehen…'],
+    ['c:toggleTrue', '🧵', 'Fadenansicht'], ['c:check', '✔', 'Prüfen'], ['c:optimizeOrder', '⇅', 'Reihenfolge opt.'], ['c:exportDst', '⤓', 'Sticken (DST)'], ['', '', '– leer –'],
+  ];
+  // Plätze: oben, oben rechts, rechts, unten rechts, unten, unten links, links, oben links
+  const WHEEL_DEFAULT = ['t:colC', 't:colA', 't:fill', 't:ellipse', 't:run', 't:reshape', 't:text', 'c:autoDigitize'];
+  const WHEEL_POS = ['oben', 'oben rechts', 'rechts', 'unten rechts', 'unten', 'unten links', 'links', 'oben links'];
+  const wheelCfg = () => { try { const v = JSON.parse(localStorage.getItem('stickstudio-wheel') || 'null'); if (Array.isArray(v) && v.length === 8) return v; } catch (e) { /* kein Speicher */ } return WHEEL_DEFAULT.slice(); };
+  let wheel = null;
+  function wheelAct(id) {
+    if (!id) return;
+    if (id.startsWith('t:')) setTool(id.slice(2)); else run(id.slice(2));
+  }
+  const wheelPin = () => { try { return localStorage.getItem('stickstudio-wheel-pin') === '1'; } catch (e) { return false; } };
+  const wheelPos = () => { try { return JSON.parse(localStorage.getItem('stickstudio-wheel-pos') || 'null'); } catch (e) { return null; } };
+  function openWheel(cx, cy, atSaved) {
+    closeWheel();
+    const pos = atSaved && wheelPos();
+    if (pos) { cx = Math.max(150, Math.min(innerWidth - 150, pos.x)); cy = Math.max(150, Math.min(innerHeight - 150, pos.y)); }
+    const cfg = wheelCfg(), R = 112;
+    const el = document.createElement('div');
+    el.id = 'qwheel';
+    el.style.left = cx + 'px'; el.style.top = cy + 'px';
+    const item = (id, k) => {
+      const a = WHEEL_ACTIONS.find((x) => x[0] === id) || ['', '', ''];
+      const ang = -Math.PI / 2 + (k * Math.PI) / 4;
+      return `<button class="qw-it${id ? '' : ' empty'}" data-k="${k}" style="left:${Math.cos(ang) * R}px;top:${Math.sin(ang) * R}px"><b>${a[1]}</b><span>${tr(a[2])}</span></button>`;
+    };
+    el.innerHTML = `<div class="qw-ring"></div>${cfg.map(item).join('')}<button class="qw-c" data-k="c" title="${tr('Auswählen – Mitte ziehen = Schnellrad verschieben')}"><b>⬚</b></button><button class="qw-set" title="${tr('Schnellrad belegen…')}">⚙</button><button class="qw-pin" title="${tr('Anheften: Schnellrad bleibt offen')}">📌</button><button class="qw-x" title="${tr('Schließen')}">✕</button>`;
+    document.body.appendChild(el);
+    wheel = { el, cx, cy, cfg, hot: null, pinned: wheelPin() };
+    el.classList.toggle('pinned', wheel.pinned);
+    el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    const done = () => { if (!wheel || !wheel.pinned) closeWheel(); };
+    el.querySelectorAll('.qw-it').forEach((b) => b.addEventListener('click', () => { const id = cfg[+b.dataset.k]; done(); wheelAct(id); }));
+    // Mitte: klicken = Auswählen, ziehen = Schnellrad verschieben (Position wird gemerkt)
+    const c = el.querySelector('.qw-c');
+    c.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const st0 = { x: e.clientX, y: e.clientY, cx: wheel.cx, cy: wheel.cy, moved: false };
+      c.setPointerCapture(e.pointerId);
+      const mv = (ev) => {
+        const dx = ev.clientX - st0.x, dy = ev.clientY - st0.y;
+        if (!st0.moved && Math.hypot(dx, dy) < 4) return;
+        st0.moved = true;
+        wheel.cx = Math.max(150, Math.min(innerWidth - 150, st0.cx + dx)); wheel.cy = Math.max(150, Math.min(innerHeight - 150, st0.cy + dy));
+        el.style.left = wheel.cx + 'px'; el.style.top = wheel.cy + 'px';
+      };
+      const up = () => {
+        c.removeEventListener('pointermove', mv); c.removeEventListener('pointerup', up);
+        if (st0.moved) { try { localStorage.setItem('stickstudio-wheel-pos', JSON.stringify({ x: wheel.cx, y: wheel.cy })); } catch (err) { /* egal */ } }
+        else { done(); setTool('select'); }
+      };
+      c.addEventListener('pointermove', mv); c.addEventListener('pointerup', up);
+    });
+    el.querySelector('.qw-set').addEventListener('click', () => { closeWheel(); wheelDialog(); });
+    el.querySelector('.qw-x').addEventListener('click', () => closeWheel());
+    el.querySelector('.qw-pin').addEventListener('click', () => {
+      wheel.pinned = !wheel.pinned; el.classList.toggle('pinned', wheel.pinned);
+      wheel.hot = null; el.querySelectorAll('.qw-it.hot').forEach((x) => x.classList.remove('hot'));
+      try { localStorage.setItem('stickstudio-wheel-pin', wheel.pinned ? '1' : '0'); localStorage.setItem('stickstudio-wheel-pos', JSON.stringify({ x: wheel.cx, y: wheel.cy })); } catch (err) { /* egal */ }
+    });
+  }
+  function closeWheel() { if (wheel) { wheel.el.remove(); wheel = null; } }
+  // Richtung der Maus vom Mittelpunkt -> Platz hervorheben (für „Q halten, wischen, loslassen“)
+  window.addEventListener('pointermove', (e) => {
+    if (!wheel || wheel.pinned) return;
+    const dx = e.clientX - wheel.cx, dy = e.clientY - wheel.cy;
+    let k = null;
+    if (Math.hypot(dx, dy) > 30) k = ((Math.round((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI / 4)) % 8) + 8) % 8;
+    if (k !== wheel.hot) { wheel.hot = k; wheel.el.querySelectorAll('.qw-it').forEach((b) => b.classList.toggle('hot', +b.dataset.k === k)); }
+  });
+  window.addEventListener('pointerdown', (e) => { if (wheel && !wheel.pinned && !e.target.closest('#qwheel')) closeWheel(); }, true);
+  window.addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('input, select, textarea')) return;
+    if (!$('#modal').classList.contains('hidden')) return;
+    if ((e.key === 'q' || e.key === 'Q') && !e.ctrlKey && !e.metaKey && !e.repeat) {
+      if (wheel) { closeWheel(); return; }
+      const r = cv.getBoundingClientRect();
+      const x = Math.min(r.right - 150, Math.max(r.left + 150, (lastClient.x || r.left + r.width / 2)));
+      const y = Math.min(r.bottom - 150, Math.max(r.top + 150, (lastClient.y || r.top + r.height / 2)));
+      openWheel(x, y); wheel.byKey = Date.now();
+    } else if (e.key === 'Escape' && wheel) closeWheel();
+  });
+  window.addEventListener('keyup', (e) => {
+    // Q gehalten und in eine Richtung gewischt: beim Loslassen auswählen
+    if ((e.key === 'q' || e.key === 'Q') && wheel && wheel.byKey && Date.now() - wheel.byKey > 250 && wheel.hot !== null) {
+      const id = wheel.cfg[wheel.hot]; closeWheel(); wheelAct(id);
+    }
+  });
+  const lastClient = { x: 0, y: 0 };
+  window.addEventListener('pointermove', (e) => { lastClient.x = e.clientX; lastClient.y = e.clientY; }, true);
+  // Rechtsklick ohne Ziehen (beim Auswählen/Umformen, nicht während gezeichnet wird) öffnet das Rad
+  let rDown = null;
+  cv.addEventListener('pointerdown', (e) => { rDown = e.button === 2 ? { x: e.clientX, y: e.clientY } : null; }, true);
+  cv.addEventListener('pointerup', (e) => {
+    if (e.button !== 2 || !rDown || draft || !(tool === 'select' || tool === 'reshape')) return;
+    if (Math.hypot(e.clientX - rDown.x, e.clientY - rDown.y) < 5) {
+      const r = cv.getBoundingClientRect();
+      openWheel(Math.min(r.right - 150, Math.max(r.left + 150, e.clientX)), Math.min(r.bottom - 150, Math.max(r.top + 150, e.clientY)));
+    }
+    rDown = null;
+  }, true);
+  // Knopf auf der Arbeitsfläche (auch für Touch): klicken = Schnellrad an seiner gemerkten Stelle, ziehen = Knopf verschieben
+  {
+    const b = document.createElement('button');
+    b.id = 'qwBtn'; b.title = tr('Schnellrad – klicken öffnet, ziehen verschiebt den Knopf'); b.textContent = '◎';
+    $('#stage').appendChild(b);
+    const place = () => {
+      let p = null;
+      try { p = JSON.parse(localStorage.getItem('stickstudio-wheel-btn') || 'null'); } catch (e) { p = null; }
+      if (p) { b.style.right = 'auto'; b.style.bottom = 'auto'; b.style.left = Math.max(4, Math.min($('#stage').clientWidth - 48, p.x)) + 'px'; b.style.top = Math.max(4, Math.min($('#stage').clientHeight - 48, p.y)) + 'px'; }
+    };
+    place();
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      b.setPointerCapture(e.pointerId);
+      const r0 = b.getBoundingClientRect(), sr = $('#stage').getBoundingClientRect();
+      const st0 = { x: e.clientX, y: e.clientY, moved: false };
+      const mv = (ev) => {
+        const dx = ev.clientX - st0.x, dy = ev.clientY - st0.y;
+        if (!st0.moved && Math.hypot(dx, dy) < 4) return;
+        st0.moved = true;
+        b.style.right = 'auto'; b.style.bottom = 'auto';
+        b.style.left = Math.max(4, Math.min(sr.width - 48, r0.left - sr.left + dx)) + 'px';
+        b.style.top = Math.max(4, Math.min(sr.height - 48, r0.top - sr.top + dy)) + 'px';
+      };
+      const up = () => {
+        b.removeEventListener('pointermove', mv); b.removeEventListener('pointerup', up);
+        if (st0.moved) { try { localStorage.setItem('stickstudio-wheel-btn', JSON.stringify({ x: parseFloat(b.style.left), y: parseFloat(b.style.top) })); } catch (err) { /* egal */ } return; }
+        if (wheel) { closeWheel(); return; }
+        const r = b.getBoundingClientRect();
+        openWheel(r.left - 120, r.top - 120, true);
+      };
+      b.addEventListener('pointermove', mv); b.addEventListener('pointerup', up);
+    });
+    window.addEventListener('resize', place);
+  }
+  function wheelDialog() {
+    const cfg = wheelCfg();
+    const opts = (cur) => WHEEL_ACTIONS.map(([id, ic, n]) => `<option value="${id}" ${id === cur ? 'selected' : ''}>${ic ? ic + '  ' : ''}${tr(n)}</option>`).join('');
+    modal('Schnellrad belegen',
+      '<p>Das Schnellrad öffnet sich mit der Taste <b>Q</b>, mit einem <b>Rechtsklick</b> auf die Arbeitsfläche (ohne zu ziehen) oder mit dem runden Knopf unten rechts. Mit Q kannst du auch blind arbeiten: Q gedrückt halten, Maus in die Richtung ziehen, loslassen. In der Mitte liegt immer „Auswählen“.</p>' +
+      WHEEL_POS.map((pos, k) => field(tr(pos[0].toUpperCase() + pos.slice(1)), `<select id="qw${k}">${opts(cfg[k])}</select>`)).join(''),
+      [{ label: 'Standard', action: () => { try { localStorage.removeItem('stickstudio-wheel'); } catch (e) { /* egal */ } } }, { label: 'Abbrechen' },
+        { label: 'Übernehmen', primary: true, action: () => { const v = WHEEL_POS.map((_, k) => val('qw' + k)); try { localStorage.setItem('stickstudio-wheel', JSON.stringify(v)); } catch (e) { modal('Schnellrad', '<p>Die Belegung konnte in diesem Browser nicht gespeichert werden.</p>'); } } }]);
+  }
+  commands.quickWheel = () => { if (wheel) { closeWheel(); return; } const r = cv.getBoundingClientRect(); openWheel(r.left + r.width / 2, r.top + r.height / 2, true); };
+  commands.quickWheelSetup = () => wheelDialog();
 
   window.addEventListener('resize', resize);
   window.HWApp = { st, commands, changed, setTool, view, get cmds() { return cmds; }, select(ids) { sel = new Set(ids); changed(true); } };

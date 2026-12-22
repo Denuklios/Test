@@ -50,6 +50,8 @@ async function mailSync(force) {
   return MAIL.syncP;
 }
 setInterval(() => { if (W.me && !document.hidden && MAIL.status && (MAIL.status.configured || MAIL.status.site_db)) mailSync(); }, 120000);
+// KI-Büro anstoßen, solange das Auftragstool offen ist (der Server prüft, ob laut Einstellungen Arbeit fällig ist)
+setInterval(() => { if (W.me && !document.hidden) fetch('ki.php?a=ping', { credentials: 'omit' }).catch(() => {}); }, 180000);
 setTimeout(async () => { if (W.me) { try { const s = await mailStatus(); if (s.configured) mailSync(); } catch (e) { /* kein Postfach */ } } }, 1500);
 
 // HTML einer Mail sicher anzeigen: eigene Seite ohne Skripte, Bilder nur data:/Netz (wenn freigegeben)

@@ -20,7 +20,8 @@ if (getenv('WF_TEST_DATA_DIR')) {
 if ($WF['session_name'] !== '') {
     session_name($WF['session_name']);
 }
-if (session_status() !== PHP_SESSION_ACTIVE) {
+// Öffentliche Schnittstellen ohne Anmeldung (z. B. Website-Chat) setzen WF_NO_SESSION: dann kein Sitzungs-Cookie
+if (!defined('WF_NO_SESSION') && session_status() !== PHP_SESSION_ACTIVE) {
     session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
     session_start();
 }

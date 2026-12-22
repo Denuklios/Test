@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KI-Büro – 3D-Vorschau</title>
+<script type="importmap">
+{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/geometries/RoundedBoxGeometry.js": "../vendor/three/RoundedBoxGeometry.js" } }
+</script>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f6f4fb; color: #2a2340; }
+  .wrap { max-width: 560px; margin: 24px auto; padding: 0 12px; }
+  .card { background: #fff; border-radius: 16px; box-shadow: 0 6px 24px rgba(60,30,120,.08); overflow: hidden; }
+  .scene { height: 340px; background: linear-gradient(180deg,#efeaf8,#f8f6fc); }
+  .head { padding: 12px 16px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+  .farben { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; justify-content: center; }
+  .farben a { padding: 8px 12px; border-radius: 999px; background: #fff; color: var(--c); border: 2px solid var(--c); text-decoration: none; font-weight: 600; font-size: 14px; }
+  .farben a.on { background: var(--c); color: #fff; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #8B2BE2; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="card">
+    <div class="head"><span class="dot"></span>📧 Mail-Mitarbeiter</div>
+    <div class="scene" id="scene"></div>
+  </div>
+  <div class="farben" id="farben">
+    <a href="?c=8B2BE2" style="--c:#8B2BE2">📧 Mails</a>
+    <a href="?c=ec4899" style="--c:#ec4899">📱 Social</a>
+    <a href="?c=f59e0b" style="--c:#f59e0b">💡 Ideen</a>
+    <a href="?c=059669" style="--c:#059669">💶 Angebote</a>
+    <a href="?c=2563eb" style="--c:#2563eb">📰 Newsletter</a>
+  </div>
+</div>
+<script type="module">
+  import { createAgentScene } from './ki3d.js';
+  const q = new URLSearchParams(location.search);
+  const color = q.get('c') ? '#' + q.get('c') : '#8B2BE2';
+  document.querySelector('.dot').style.background = color;
+  const names = { '8b2be2': '📧 Mail-Mitarbeiter', 'ec4899': '📱 Social-Mitarbeiterin', 'f59e0b': '💡 Ideen-Mitarbeiter', '059669': '💶 Angebots-Mitarbeiterin', '2563eb': '📰 Newsletter-Mitarbeiter' };
+  const key = color.slice(1).toLowerCase();
+  if (names[key]) document.querySelector('.head').lastChild.textContent = names[key];
+  document.querySelectorAll('.farben a').forEach(a => { if (a.getAttribute('href').slice(3).toLowerCase() === key) a.classList.add('on'); });
+  const screens = { '8b2be2': 'mail', 'ec4899': 'social', 'f59e0b': 'ideas', '059669': 'offers', '2563eb': 'newsletter' };
+  const agent = createAgentScene(document.getElementById('scene'), { color, screen: screens[key] || 'mail', hairStyle: { ec4899: 'long', '059669': 'ponytail' }[key], hair: { ec4899: '#1c1a1f', '059669': '#5a3420' }[key], skin: { ec4899: '#c98e6a', '059669': '#e2ad8a' }[key], coffeeAt: q.has('kaffee') ? 1 : (q.has('akt') ? 999 : undefined), action: q.get('akt') || undefined, actionAt: q.has('akt') ? 1 : undefined, actionRepeat: q.has('akt'), night: q.has('nacht') ? true : (q.has('tag') ? false : undefined), capture: q.has('capture'), pixelRatio: q.has('capture') ? 2 : undefined });
+  window.ki3d = agent;
+  if (!q.has('capture')) agent.start();
+  window.ki3dReady = true;
+</script>
+</body>
+</html>

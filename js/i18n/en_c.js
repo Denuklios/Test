@@ -50,8 +50,8 @@
     'Lädt ein Logo als SVG, PDF oder AI und wandelt die Formen automatisch in Stickobjekte um. Beste Qualität für Logos.':
       "Loads a logo as SVG, PDF or AI and automatically converts the shapes into embroidery objects. Best quality for logos.",
     'Stickdatei importieren': "Import embroidery file",
-    'Öffnet eine fertige Stickdatei (DST, PES, JEF, EXP). Die Stiche lassen sich ansehen, verschieben und einzeln bearbeiten.':
-      "Opens an existing embroidery file (DST, PES, JEF, EXP). You can view the stitches, move them and edit them one by one.",
+    'Öffnet eine fertige Stickdatei (DST, PES, PEC, JEF, EXP, VP3, HUS, XXX, SEW). Die Stiche lassen sich ansehen, verschieben und einzeln bearbeiten.':
+      "Opens an existing embroidery file (DST, PES, PEC, JEF, EXP, VP3, HUS, XXX, SEW). You can view the stitches, move them and edit them one by one.",
     'Stickdatei exportieren': "Export embroidery file",
     'Erzeugt die Datei für die Stickmaschine. Für die Texi 1501 „DST“ wählen, auf einen USB-Stick kopieren und an der Maschine laden.':
       "Creates the file for the embroidery machine. For the Texi 1501 choose “DST”, copy it to a USB stick and load it on the machine.",

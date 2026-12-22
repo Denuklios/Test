@@ -782,7 +782,147 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
   .xm-lang { display:none; } .xm-lang.on { display:block; }
   .xm-prev { display:flex; justify-content:center; gap:2rem; align-items:flex-end; padding:1rem; background:#0b0f1c; border-radius:12px; margin-bottom:1.2rem; }
   .xm-prev .wf-tree { height:120px; width:auto; } .xm-prev .xm-mini .wf-tree { height:40px; }
+
+/* ─── KI-BÜRO ─── */
+.ki-new{margin-left:auto;font-size:.62rem;font-weight:700;background:var(--purple);color:#fff;border-radius:99px;padding:1px 7px;line-height:1.5}
+.main-tab.active .ki-new{background:#fff;color:var(--purple)}
+.ki-sw{position:relative;width:46px;height:26px;border-radius:99px;background:#cfc9dc;flex:none;display:inline-block;vertical-align:middle;border:0;cursor:pointer;padding:0;transition:background .2s}
+.ki-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
+.ki-sw.on{background:var(--green)}.ki-sw.on::after{left:23px}
+.ki-sw.big{width:64px;height:34px}.ki-sw.big::after{width:28px;height:28px}.ki-sw.big.on::after{left:33px}
+.ki-sw.sm{width:38px;height:22px}.ki-sw.sm::after{width:16px;height:16px}.ki-sw.sm.on::after{left:19px}
+.ki-sw:disabled{opacity:.5;cursor:default}
+.ki-master{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;background:linear-gradient(120deg,#8B2BE2,#6d28d9);color:#fff;border-radius:18px;padding:1.1rem 1.4rem;margin-bottom:1rem;box-shadow:0 8px 24px rgba(124,34,201,.25)}
+.ki-master.off{background:linear-gradient(120deg,#6b6479,#4b4558)}
+.ki-master h2{font-size:1.25rem;font-weight:600;line-height:1.2;margin:0}
+.ki-master p{opacity:.85;font-size:.88rem;margin:.15rem 0 0}
+.ki-master .ki-sw.on{background:#34d399}
+.ki-kpis{margin-left:auto;display:flex;gap:1.4rem;align-items:center}
+.ki-kpis>div{text-align:center}.ki-kpis b{display:block;font-size:1.4rem;line-height:1.1}.ki-kpis small{opacity:.8;font-size:.72rem}
+.ki-run{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:.5rem .9rem;font:600 .82rem Outfit,sans-serif;cursor:pointer}
+.ki-run:disabled{opacity:.6;cursor:default}
+.ki-alert{border-radius:14px;padding:.8rem 1rem;margin-bottom:1rem;font-size:.88rem;display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}
+.ki-alert.warn{background:rgba(180,83,9,.1);border:1px solid rgba(180,83,9,.3);color:#7c3a06}
+.ki-alert.err{background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.3);color:#991b1b}
+.ki-alert input{flex:1;min-width:220px;padding:.45rem .6rem;border:1px solid var(--border);border-radius:8px;font:inherit}
+.ki-office{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:1rem;margin-bottom:1rem}
+@media (max-width:640px){.ki-office{grid-template-columns:1fr}.ki-kpis{margin-left:0}}
+.ki-desk{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:1rem;display:flex;flex-direction:column;gap:.6rem}
+.ki-desk.off .ki-scene,.ki-desk.off .ki-stats{opacity:.5;filter:grayscale(.8)}
+.ki-desk-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}
+.ki-head-btns{display:flex;align-items:center;gap:.4rem;flex:none}
+.ki-gear{width:32px;height:32px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card2);cursor:pointer;font-size:1rem;line-height:1;padding:0;transition:transform .3s}.ki-gear:hover{transform:rotate(60deg)}
+.ki-cfg{color:var(--purple-bright)!important;margin-top:.15rem}
+.ki-set-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--border)}.ki-set-row small{display:block;color:var(--text-dim);font-size:.78rem}
+.ki-step{display:flex;align-items:center;gap:.4rem;flex:none}.ki-step button{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card2);font-size:1.2rem;cursor:pointer}.ki-step b{min-width:2.2rem;text-align:center;font-size:1.1rem}
+.ki-desk-head b{font-size:1rem}.ki-desk-head small{display:block;color:var(--text-dim);font-size:.75rem;line-height:1.25}
+.ki-scene{background:linear-gradient(#f1eef7,#e9e4f3);border-radius:14px;height:166px;position:relative;overflow:hidden}
+.ki-scene.ki-3d-on{height:240px}.ki-scene.ki-3d-on svg{display:none}.ki-3d{position:absolute;inset:0}
+.ki-log b{color:var(--text);font-weight:600}
+.ki-scene svg{position:absolute;left:50%;bottom:0;transform:translateX(-50%)}
+.ki-scene .ki-scr{transition:opacity .3s}
+.ki-desk.busy .ki-scr{animation:kiblink 1.2s infinite}
+@keyframes kiblink{50%{opacity:.55}}
+.ki-scene svg g{transform-box:view-box}
+.ki-desk:not(.off) .ki-hd{transform-origin:66px 54px;animation:kiNod 4.2s ease-in-out var(--kd) infinite}
+.ki-desk:not(.off) .ki-bd{transform-origin:62px 101px;animation:kiBreath 3.6s ease-in-out var(--kd) infinite}
+.ki-desk:not(.off) .ki-eye{transform-box:fill-box;transform-origin:center;animation:kiBlinkEye 4.6s var(--kd) infinite}
+.ki-desk:not(.off) .ki-fn{animation:kiType .26s ease-in-out var(--kd) infinite alternate}
+.ki-desk:not(.off) .ki-ff{animation:kiType .26s ease-in-out calc(var(--kd) + .13s) infinite alternate}
+.ki-desk:not(.off) .ki-fw{animation:kiPen 1.5s ease-in-out var(--kd) infinite}
+.ki-desk.busy .ki-fn,.ki-desk.busy .ki-ff{animation-duration:.15s}
+.ki-desk.busy .ki-fw{animation-duration:.8s}
+@keyframes kiNod{0%,100%{transform:rotate(0)}30%{transform:rotate(2.5deg)}65%{transform:rotate(-2deg)}}
+@keyframes kiBreath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.01,1.025)}}
+@keyframes kiBlinkEye{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.15)}}
+@keyframes kiType{from{transform:rotate(0)}to{transform:rotate(-4deg)}}
+@keyframes kiPen{0%,100%{transform:rotate(0)}20%{transform:rotate(-3deg)}40%{transform:rotate(.5deg)}60%{transform:rotate(-2.5deg)}80%{transform:rotate(1deg)}}
+@media (prefers-reduced-motion: reduce){.ki-scene svg *{animation:none!important}}
+.ki-bubble{position:absolute;top:10px;left:10px;right:10px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:4px 8px;font-size:.72rem;color:var(--purple-bright);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}
+.ki-bubble i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:5px;vertical-align:middle}
+.ki-desk.off .ki-bubble{color:var(--text-dim)}.ki-desk.off .ki-bubble i{background:#c4bdd3}
+.ki-desk.busy .ki-bubble i{animation:kiblink .8s infinite}
+.ki-stats{display:flex;gap:.5rem}.ki-stats span{flex:1;background:var(--bg-card2);border-radius:10px;padding:.35rem;text-align:center;font-size:.7rem;color:var(--text-muted);line-height:1.3}
+.ki-stats b{display:block;font-size:1.05rem;color:var(--text-white)}
+.ki-opt{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem;font-size:.78rem;color:var(--text-muted);border-top:1px dashed var(--border);padding-top:.55rem;min-height:2.2rem}
+.ki-opt .swl{display:flex;align-items:center;gap:.4rem;font-weight:600}
+.ki-tag{font-size:.68rem;font-weight:700;border-radius:99px;padding:2px 8px;background:var(--purple-soft);color:var(--purple-bright);white-space:nowrap}
+.ki-tag.warn{background:rgba(180,83,9,.12);color:var(--orange)}.ki-tag.ok{background:rgba(5,150,105,.12);color:var(--green)}.ki-tag.err{background:rgba(220,38,38,.1);color:var(--red)}
+.ki-link{background:none;border:0;color:var(--purple-bright);font:600 .78rem Outfit,sans-serif;cursor:pointer;padding:0}
+.ki-bottom{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem;align-items:start}
+@media (max-width:1000px){.ki-bottom{grid-template-columns:1fr}}
+.ki-panel{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:1rem 1.1rem;margin-bottom:1rem}
+.ki-panel h3{font-size:1rem;font-weight:600;margin:0 0 .7rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.ki-panel h3 .cnt{background:var(--red);color:#fff;font-size:.7rem;border-radius:99px;padding:1px 8px}
+.ki-filter{margin-left:auto;display:flex;gap:.3rem}
+.ki-filter button{border:1px solid var(--border);background:#fff;border-radius:99px;padding:.15rem .6rem;font:600 .72rem Outfit,sans-serif;color:var(--text-muted);cursor:pointer}
+.ki-filter button.on{background:var(--purple);border-color:var(--purple);color:#fff}
+.ki-item{border:1px solid var(--border);border-radius:14px;background:#fff;margin-bottom:.6rem}
+/* lange Links/Adressen ohne Leerzeichen dürfen die Karte nicht breiter als den Bildschirm machen */
+.ki-desk,.ki-group,.ki-item,.ki-item-top,.ki-txt,.ki-detail,.ki-bubble{min-width:0;max-width:100%}
+.ki-item,.ki-bubble,.ki-log{overflow-wrap:break-word}
+.ki-item .ki-txt,.ki-bubble{overflow-wrap:anywhere}
+.ki-detail{overflow-x:auto}
+.ki-detail table td,.ki-detail table th{overflow-wrap:normal;word-break:normal}
+.ki-detail table td:first-child{min-width:9.5em}
+.ki-detail table td:not(:first-child),.ki-detail table th{white-space:nowrap}
+.ki-item.err{border-color:rgba(220,38,38,.4)}
+.ki-item-top{display:flex;gap:.8rem;align-items:flex-start;padding:.75rem;cursor:pointer}
+.ki-ico{font-size:1.25rem;width:38px;height:38px;border-radius:10px;background:var(--bg-card2);display:flex;align-items:center;justify-content:center;flex:none}
+.ki-txt{flex:1;min-width:0}.ki-txt b{font-size:.9rem;display:block}.ki-txt p{font-size:.8rem;color:var(--text-muted);line-height:1.4;margin:.1rem 0 0}
+.ki-txt .ki-warn{font-size:.76rem;margin-top:.3rem;color:var(--orange);font-weight:600}
+.ki-txt .ki-errt{font-size:.76rem;margin-top:.3rem;color:var(--red);font-weight:600}
+.ki-acts{display:flex;gap:.35rem;flex:none;flex-wrap:wrap;justify-content:flex-end}
+.ki-acts button{border:1px solid var(--border);background:#fff;border-radius:9px;padding:.35rem .6rem;font:600 .76rem Outfit,sans-serif;color:var(--text-white);cursor:pointer;white-space:nowrap}
+.ki-acts .ok{background:var(--green);border-color:var(--green);color:#fff}
+.ki-acts button:disabled{opacity:.55;cursor:default}
+.ki-item:not(.open) .ki-title,.ki-item:not(.open) .ki-sum{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.ki-item:not(.open) .ki-sum{-webkit-line-clamp:1}
+.ki-group{margin-top:.2rem}
+.ki-group .ki-item{margin-bottom:.45rem}
+.ki-group .ki-empty{padding:.5rem;font-size:.8rem}
+.ki-group>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:.5rem;padding:.55rem .75rem;border:1px solid var(--border);border-radius:12px;background:var(--bg-card2);font-weight:700;font-size:.88rem}
+.ki-group>summary::-webkit-details-marker{display:none}
+.ki-group>summary::after{content:'▾';margin-left:auto;transition:transform .2s}
+.ki-group:not([open])>summary::after{transform:rotate(-90deg)}
+.ki-group>summary .n{background:var(--purple);color:#fff;border-radius:99px;padding:0 .5rem;font-size:.75rem}
+.ki-group[open]>summary{margin-bottom:.5rem}
+.ki-group.ki-new>summary{animation:kiNewBlink 1.1s ease-in-out infinite}
+@keyframes kiNewBlink{50%{border-color:var(--purple);box-shadow:0 0 0 4px rgba(139,43,226,.3)}}
+.ki-newtag{background:#ef4444;color:#fff;border-radius:99px;padding:0 .45rem;font-size:.7rem;font-weight:700}
+@media (prefers-reduced-motion: reduce){.ki-group.ki-new>summary{animation:none;border-color:var(--purple)}}
+@media (max-width:640px){.ki-item-top{flex-wrap:wrap}.ki-acts{width:100%;justify-content:flex-start;padding-left:calc(38px + .8rem)}}
+.ki-group .ki-item-top{flex-wrap:wrap}.ki-group .ki-acts{width:100%;justify-content:flex-start;padding-left:calc(38px + .8rem)}
+.ki-detail{display:none;border-top:1px solid var(--border);padding:.75rem .9rem;font-size:.84rem;color:var(--text-white)}
+.ki-item.open .ki-detail{display:block}
+.ki-detail .lbl{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);margin:.5rem 0 .15rem}
+.ki-detail .lbl:first-child{margin-top:0}
+.ki-detail .box{background:var(--bg-card2);border-radius:10px;padding:.6rem .75rem;white-space:pre-wrap;line-height:1.45}
+.ki-lines{width:100%;border-collapse:collapse;font-size:.82rem}
+.ki-lines th{text-align:left;font-size:.7rem;color:var(--text-dim);font-weight:600;padding:.25rem .35rem;border-bottom:1px solid var(--border)}
+.ki-lines td{padding:.35rem;border-bottom:1px solid var(--border);vertical-align:top}
+.ki-lines td.num,.ki-lines th.num{text-align:right;white-space:nowrap}
+.ki-lines tfoot td{font-weight:700;border:0}
+.ki-lines input{width:100%;padding:.3rem .4rem;border:1px solid var(--border);border-radius:6px;font:inherit}
+.ki-log{font-size:.78rem;color:var(--text-muted)}.ki-log div{padding:.4rem 0;border-bottom:1px solid var(--border);display:flex;gap:.5rem}
+.ki-log time{color:var(--text-dim);flex:none;width:38px}
+.ki-empty{color:var(--text-dim);font-size:.85rem;padding:1rem;text-align:center}
+.ki-set{display:grid;gap:.6rem;font-size:.82rem}
+.ki-set label{display:flex;justify-content:space-between;align-items:center;gap:.5rem;color:var(--text-muted)}
+.ki-set select,.ki-set input{padding:.35rem .5rem;border:1px solid var(--border);border-radius:8px;font:inherit;background:#fff;max-width:60%}
+.ki-note{font-size:.75rem;color:var(--text-dim);margin-top:.5rem;line-height:1.45}
+.ki-modal{position:fixed;inset:0;background:rgba(31,26,43,.4);display:none;align-items:center;justify-content:center;z-index:1000;padding:1rem}
+.ki-modal.open{display:flex}
+.ki-modal-box{background:var(--bg-card);border-radius:18px;padding:1.2rem 1.3rem;width:min(760px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.ki-modal-box h3{margin:0 0 .8rem;font-size:1.05rem}
+.ki-modal-box label{display:block;font-size:.75rem;color:var(--text-dim);margin:.6rem 0 .2rem}
+.ki-modal-box input,.ki-modal-box textarea,.ki-modal-box select{width:100%;padding:.5rem .6rem;border:1px solid var(--border);border-radius:9px;font:inherit;background:#fff}
+.ki-modal-box textarea{min-height:200px;resize:vertical;line-height:1.45}
+.ki-modal-foot{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}
+.ki-modal-foot button{border:1px solid var(--border);background:#fff;border-radius:10px;padding:.5rem 1rem;font:600 .85rem Outfit,sans-serif;cursor:pointer}
+.ki-modal-foot .ok{background:var(--purple);border-color:var(--purple);color:#fff}
 </style>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/geometries/RoundedBoxGeometry.js": "./vendor/three/RoundedBoxGeometry.js" } }</script>
 <script>window.WF_XMAS_NO_AUTO = 1;</script>
 <script src="xmas.js" defer></script>
 </head>
@@ -830,6 +970,10 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
         <!-- Anfragen stehen jetzt als Aufträge („Angefragt“) im Auftragsprogramm -->
         <button class="main-tab" data-tab="inquiries" hidden style="display:none" onclick="switchTab('inquiries')"><span class="ic">✉️</span>Anfragen<span class="badge-count" id="navBadgeInquiries"></span></button>
         <button class="main-tab" data-tab="auftraege" onclick="switchTab('auftraege')"><span class="ic">🧾</span>Aufträge &amp; Rechnungen</button>
+      </div>
+      <div class="sb-group">
+        <div class="sb-group-title">KI-Mitarbeiter</div>
+        <button class="main-tab" data-tab="kibuero" onclick="switchTab('kibuero')"><span class="ic">🤖</span>KI-Büro<span class="badge-count" id="navBadgeKi"></span></button>
       </div>
       <div class="sb-group">
         <div class="sb-group-title">Webseite</div>
@@ -1135,6 +1279,50 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
         <summary>Alte Auftragsbestätigungen (vor dem neuen Programm) anzeigen</summary>
         <iframe data-src="auftrag-admin.html" title="Alte Auftragsbestätigungen"></iframe>
       </details>
+    </div>
+
+    <!-- TAB: KI-BÜRO (KI-Mitarbeiter: Postfach, TikTok/Instagram, Ideen, Angebote – Server: auftraege/ki.php) -->
+    <div class="tab-content" id="tab-kibuero">
+      <div class="ki-master off" id="kiMaster">
+        <button class="ki-sw big" id="kiMasterSw" role="switch" aria-checked="false" aria-label="KI-Büro ein- oder ausschalten" onclick="kiToggleMaster()"></button>
+        <div>
+          <h2 id="kiMasterTitle">KI-Büro lädt …</h2>
+          <p>Hauptschalter: Aus = alle Bereiche stoppen, nichts wird verschickt.</p>
+        </div>
+        <div class="ki-kpis">
+          <div><b id="kiKpiOn">–</b><small>Bereiche an</small></div>
+          <div><b id="kiKpiWait">–</b><small>warten auf dich</small></div>
+          <div><b id="kiKpiToday">–</b><small>Aufgaben heute</small></div>
+          <button class="ki-run" id="kiRunBtn" onclick="kiRun(true)">▶ Jetzt arbeiten</button>
+        </div>
+      </div>
+      <div id="kiAlerts"></div>
+      <div class="ki-office" id="kiOffice"></div>
+      <div class="ki-bottom">
+        <div>
+          <div class="ki-panel">
+            <h3>Was gerade passiert</h3>
+            <div class="ki-log" id="kiLog"></div>
+            <p class="ki-note" id="kiLastRun"></p>
+          </div>
+          <div class="ki-panel">
+            <h3>⚙️ KI-Einstellungen</h3>
+            <div class="ki-set">
+              <label>KI-Modell <select id="kiModel" onchange="kiSaveSettings({model:this.value})"></select></label>
+              <label>Höchstens KI-Aufrufe pro Tag <input type="number" id="kiLimit" min="5" max="2000" step="5" onchange="kiSaveSettings({daily_limit:+this.value})"></label>
+              <label>KI-Kosten heute <b id="kiCostDay">–</b></label>
+              <label>KI-Kosten diesen Monat <b id="kiCostMonth">–</b></label>
+              <label>Claude-Schlüssel <button class="ki-link" onclick="kiKeyDialog()" id="kiKeyState">–</button></label>
+            </div>
+            <p class="ki-note">Die Kosten sind eine Schätzung aus der Textmenge (Preise von Anthropic). Bei Anthropic (platform.claude.com) kannst du zusätzlich eine feste Ausgabegrenze pro Monat setzen.
+              Die Mitarbeiter arbeiten, solange diese Seite offen ist, und stündlich über den Zeitplan-Aufruf des Auftragsprogramms (cron.php).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="ki-modal" id="kiModal" onclick="if(event.target===this)kiCloseModal()">
+        <div class="ki-modal-box" id="kiModalBox"></div>
+      </div>
     </div>
 
     <!-- TAB: SHOP -->
@@ -3475,7 +3663,7 @@ setInterval(() => {
 let ME = null;             // angemeldeter Benutzer {id, name, role, perms, color}
 let AREAS = {};            // Bereich → Bezeichnung
 const TAB_TITLES = {
-  overview: '📊 Übersicht', inquiries: '✉️ Anfragen', auftraege: '🧾 Aufträge & Rechnungen',
+  overview: '📊 Übersicht', inquiries: '✉️ Anfragen', auftraege: '🧾 Aufträge & Rechnungen', kibuero: '🤖 KI-Büro',
   reviews: '⭐ Bewertungen', impressionen: '📸 Impressionen', logos: '🏢 Kunden-Logos', workshop: '🔧 Werkstatt-Fotos',
   shop: '🛒 Shop', sitetexts: '📝 Website-Texte', legal: '📄 Rechtstexte', popup: '📢 Popup', xmas: '🎄 Weihnachten', newsletter: '📰 Newsletter',
   team: '👥 Mitarbeiter', settings: '⚙️ Einstellungen'
@@ -3535,6 +3723,8 @@ function applyPermissions() {
   const av = document.getElementById('sbAvatar');
   av.textContent = initials(ME.name);
   av.setAttribute('style', avatarStyle(ME.color || '#A855F7'));
+  // KI-Büro: Zahl der wartenden Vorschläge in der Seitenleiste
+  if (can('kibuero')) kiApi('state').then(j => { if (j.ok) { kiCsrf = j.csrf; const b = document.getElementById('navBadgeKi'); if (b) b.textContent = j.items.length || ''; } }).catch(() => {});
 }
 
 function updateWelcome() {
@@ -3573,6 +3763,7 @@ function switchTab(tabName) {
   if (tabName === 'newsletter') nlLoad();
   if (tabName === 'team') loadTeam();
   if (tabName === 'auftraege') ensureOrdersFrame();
+  if (tabName === 'kibuero') kiOpen();
 }
 
 // ─── Aufträge-App ─────────────────────────────────────────────────
@@ -4039,6 +4230,479 @@ function previewXmas() {
   localStorage.setItem('wf_lang', l);
   window.wfXmasInit({ popup: true, texte, version: 'preview-' + Date.now(), delay: 0 });
   setTimeout(() => { if (prev === null) localStorage.removeItem('wf_lang'); else localStorage.setItem('wf_lang', prev); localStorage.removeItem('wf_xmas_seen'); }, 600);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// KI-BÜRO – fünf KI-Mitarbeiter (Server: auftraege/ki.php, Logik: auftraege/inc/ki.php)
+// ═══════════════════════════════════════════════════════════════
+const KI_API = 'auftraege/ki.php';
+let KI = null;            // letzter Stand vom Server
+let kiCsrf = '';
+let kiTimer = null;
+const kiOpenItems = new Set();
+let kiOfficeLast = '';
+const kiGroupOpen = {};   // auf-/zugeklappte Ergebnis-Listen unter den Mitarbeitern
+const KI_DESKS = {
+  mail:   { icon: '✉️', name: 'Lina · Postfach', sub: 'liest &amp; beantwortet Mails', shirt: '#8B2BE2', hair: '#3b2a1a', hair3d: '#6b3a1e', skin3d: '#e9b896', style3d: 'ponytail', screen: '#7c3aed', scr: 'lines', act: 'type' },
+  social: { icon: '📱', name: 'Maja · TikTok &amp; Instagram', sub: 'bereitet Posts vor', shirt: '#ec4899', hair: '#111', hair3d: '#1c1a1f', skin3d: '#c98e6a', style3d: 'long', screen: '#db2777', scr: 'play', act: 'write' },
+  ideas:  { icon: '💡', name: 'Benni · Ideen', sub: 'neue Produkte für deine Maschinen', shirt: '#f59e0b', hair: '#7c4a1e', hair3d: '#7a4a22', skin3d: '#f1c7a5', screen: '#b45309', scr: 'bulb', act: 'write' },
+  offers: { icon: '🧾', name: 'Kalle · Angebote', sub: 'Produkte raussuchen, Angebot vorbereiten', shirt: '#059669', hair: '#5b3a29', hair3d: '#5a3420', skin3d: '#e2ad8a', screen: '#047857', scr: 'doc', act: 'type' },
+  newsletter: { icon: '📰', name: 'Olli · Newsletter', sub: 'schreibt jede Woche einen Newsletter', shirt: '#2563eb', hair: '#a16207', hair3d: '#b98a45', skin3d: '#efc3a0', screen: '#1d4ed8', scr: 'mailenv', act: 'type' }
+};
+const KI_ICON = { mail: '✉️', offers: '🧾', social: '📱', ideas: '💡', newsletter: '📰' };
+const KI_SCR = {
+  lines: '<rect x="70" y="30" width="40" height="3" fill="#fff" opacity=".8"/><rect x="70" y="37" width="48" height="3" fill="#fff" opacity=".6"/><rect x="70" y="44" width="34" height="3" fill="#fff" opacity=".6"/><rect x="70" y="51" width="44" height="3" fill="#fff" opacity=".5"/>',
+  play: '<polygon points="88,34 88,52 103,43" fill="#fff"/>',
+  bulb: '<circle cx="95" cy="40" r="9" fill="#fde68a"/><rect x="91" y="49" width="8" height="5" fill="#fff"/>',
+  mailenv: '<rect x="78" y="31" width="34" height="23" rx="2" fill="#fff"/><polyline points="78,32 95,45 112,32" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>',
+  doc: '<rect x="80" y="28" width="30" height="30" rx="2" fill="#fff"/><rect x="84" y="33" width="18" height="2.5" fill="#8B2BE2"/><rect x="84" y="39" width="22" height="2" fill="#bbb"/><rect x="84" y="44" width="20" height="2" fill="#bbb"/><rect x="84" y="50" width="12" height="3" fill="#059669"/>'
+};
+function kiEsc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function kiKr(n) { return (Math.round((+n || 0) * 100) / 100).toLocaleString('da-DK', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' kr'; }
+// Server speichert UTC → in deutscher/dänischer Ortszeit anzeigen
+function kiDate(s) { if (!s) return null; const d = new Date(String(s).replace(' ', 'T') + (/[zZ+]/.test(String(s).slice(19)) ? '' : 'Z')); return isNaN(d) ? null : d; }
+function kiTime(s) { const d = kiDate(s); return d ? d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : (s ? String(s).slice(11, 16) : ''); }
+const KI_LOG_NAME = { mail: 'Lina (Postfach)', social: 'Maja (Social)', ideas: 'Benni (Ideen)', offers: 'Kalle (Angebote)', newsletter: 'Olli (Newsletter)' };
+// 3D-Mitarbeiter (Three.js, website/ki3d/ki3d.js). Ohne WebGL bleibt die einfache Zeichnung stehen.
+let kiThreeOk = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
+let kiThreeMod = null;
+const kiAgents3d = {};   // je Bereich: { el, ag } – bleibt beim Neuzeichnen erhalten, damit die Figuren nicht neu starten
+async function kiMount3d() {
+  if (!kiThreeOk) return;
+  try { kiThreeMod = kiThreeMod || await import('./ki3d/ki3d.js?v=20261217c'); }
+  catch (e) { kiThreeOk = false; document.querySelectorAll('.ki-scene.ki-3d-on').forEach(x => x.classList.remove('ki-3d-on')); return; }
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('#kiOffice .ki-3d').forEach((el, i) => {
+    const a = el.dataset.a, d = KI_DESKS[a], on = el.dataset.on === '1';
+    const old = kiAgents3d[a];
+    if (old) {
+      if (old.el !== el) el.replaceWith(old.el);
+      if (on && !still) old.ag.start(); else old.ag.stop();
+      return;
+    }
+    try {
+      const ag = kiThreeMod.createAgentScene(el, { color: d.shirt, screen: a, seed: 11 + i * 7, hair: d.hair3d, skin: d.skin3d, hairStyle: d.style3d,
+        fps: 30, view: 0.8, lookY: 0.84, pixelRatio: Math.min(1.5, window.devicePixelRatio || 1), coffeeAt: 6 + i * 5 });
+      if (on && !still) ag.start();
+      kiAgents3d[a] = { el, ag };
+    } catch (e) { kiThreeOk = false; el.closest('.ki-scene').classList.remove('ki-3d-on'); }
+  });
+}
+function kiFigure(d, a) {
+  // Mitarbeiter in Seitenansicht am Schreibtisch: sitzt auf dem Bürostuhl, schaut zum Bildschirm,
+  // tippt auf der Tastatur (act 'type') oder schreibt mit dem Stift (act 'write'). Bewegung per CSS (.ki-hd, .ki-fn …).
+  const write = d.act === 'write';
+  const skin = '#f2c4a0', skinD = '#dca482', pants = '#3b3355', dark = '#2b2140';
+  const sleeveD = 'filter:brightness(.82)';
+  const scr = `<g transform="translate(130 36) scale(.839) translate(-64 -24)">${KI_SCR[d.scr]}</g>`;
+  const deskItem = write
+    ? '<rect x="97" y="80.5" width="30" height="3.5" rx="1" fill="#fff" stroke="#cfc6e0" stroke-width=".8"/><rect x="99" y="79.3" width="26" height="1.6" rx=".6" fill="#ece6f6"/>'
+    : '<rect x="98" y="80.5" width="32" height="3.5" rx="1.2" fill="#4b3f63"/><rect x="100" y="80.6" width="28" height="1" rx=".5" fill="#7d6f99"/>';
+  const farArm = write
+    ? `<path d="M68 62 L84 80" stroke="${d.shirt}" stroke-width="8" stroke-linecap="round" style="${sleeveD}"/><path d="M84 80 L118 80" stroke="${skinD}" stroke-width="5.5" stroke-linecap="round"/><circle cx="120" cy="80" r="3" fill="${skinD}"/>`
+    : `<path d="M68 62 L84 80" stroke="${d.shirt}" stroke-width="8" stroke-linecap="round" style="${sleeveD}"/><g class="ki-ff" style="transform-origin:84px 80px"><path d="M84 80 L116 79" stroke="${skinD}" stroke-width="5.5" stroke-linecap="round"/><circle cx="118" cy="78.6" r="3" fill="${skinD}"/></g>`;
+  const nearFore = write
+    ? `<g class="ki-fw" style="transform-origin:76px 86px"><path d="M76 86 L106 80" stroke="${skin}" stroke-width="6.5" stroke-linecap="round"/><circle cx="108" cy="79.4" r="3.6" fill="${skin}"/><line x1="111" y1="81.5" x2="104" y2="70" stroke="${dark}" stroke-width="1.8" stroke-linecap="round"/><circle cx="111" cy="81.5" r=".9" fill="${dark}"/></g>`
+    : `<g class="ki-fn" style="transform-origin:76px 86px"><path d="M76 86 L106 80" stroke="${skin}" stroke-width="6.5" stroke-linecap="round"/><circle cx="108" cy="79.6" r="3.6" fill="${skin}"/></g>`;
+  return `<svg width="200" height="146" viewBox="0 -6 200 146" aria-hidden="true" style="--kd:${({ mail: 0, social: .7, ideas: 1.3, offers: .4, newsletter: 1 })[a] || 0}s">
+<ellipse cx="110" cy="134" rx="88" ry="5" fill="#d9d2e6"/>
+<!-- Stuhl -->
+<rect x="35" y="60" width="7" height="48" rx="3.5" fill="#4b3f63"/><rect x="38" y="102" width="46" height="7" rx="3.5" fill="#5b4d78"/>
+<rect x="58" y="109" width="6" height="14" fill="#4b3f63"/><rect x="41" y="122" width="40" height="4" rx="2" fill="#4b3f63"/><circle cx="44" cy="130" r="3.2" fill="${dark}"/><circle cx="78" cy="130" r="3.2" fill="${dark}"/>
+<!-- Schreibtisch + Bildschirm -->
+<rect x="118" y="90" width="6" height="40" fill="#8b6fb7"/><rect x="182" y="90" width="6" height="40" fill="#8b6fb7"/>
+<rect x="150" y="74" width="7" height="10" fill="${dark}"/><rect x="142" y="82" width="23" height="3" rx="1.5" fill="${dark}"/>
+<rect x="126" y="32" width="60" height="44" rx="4" fill="${dark}"/><g class="ki-scr"><rect x="130" y="36" width="52" height="36" rx="2" fill="${d.screen}"/>${scr}</g>
+<rect x="88" y="84" width="104" height="7" rx="3" fill="#a78bcf"/>
+<rect x="170" y="76" width="9" height="8" rx="1.5" fill="#fff" stroke="#cfc6e0" stroke-width=".8"/><path d="M179 78.5 q4 1.5 0 4" stroke="#cfc6e0" stroke-width="1.4" fill="none"/>
+${deskItem}
+<!-- Beine -->
+<path d="M58 101 L97 101" stroke="${pants}" stroke-width="14" stroke-linecap="round"/><path d="M97 101 L99 125" stroke="${pants}" stroke-width="11" stroke-linecap="round"/><ellipse cx="105" cy="128" rx="9" ry="4" fill="${dark}"/>
+<!-- hinterer Arm -->
+${farArm}
+<!-- Oberkörper, Kopf -->
+<g class="ki-bd"><path d="M49 101 C46 82 48 64 57 56 Q65 51 72 56 C80 63 80 82 76 101 Z" fill="${d.shirt}"/></g>
+<g class="ki-hd"><g ${write ? 'transform="rotate(9 66 52)"' : ''}><rect x="62" y="46" width="8" height="10" rx="2" fill="${skinD}"/>
+<circle cx="67" cy="37" r="12.5" fill="${skin}"/><path d="M79.5 39 q3 2 0 4 z" fill="${skin}"/>
+<path d="M55 41 Q52 23 67 23 Q81 23 80.5 32 Q73 28 66 30.5 Q61.5 33 61 42 Z" fill="${d.hair}"/>
+<circle cx="62.5" cy="39.5" r="2.3" fill="${skinD}"/><g class="ki-eye"><circle cx="74.5" cy="36.5" r="1.4" fill="${dark}"/></g>
+<path d="M74 44.2 q2 1 3.6 0" stroke="#b9775c" stroke-width="1.1" fill="none" stroke-linecap="round"/></g></g>
+<!-- vorderer Arm -->
+<path d="M62 62 L76 86" stroke="${d.shirt}" stroke-width="9" stroke-linecap="round"/>
+${nearFore}
+</svg>`;
+}
+
+async function kiApi(a, body) {
+  const opt = { credentials: 'same-origin', headers: {} };
+  if (body !== undefined) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.headers['X-CSRF-Token'] = kiCsrf; opt.body = JSON.stringify(body); }
+  const r = await fetch(`${KI_API}?a=${a}`, opt);
+  let j; try { j = await r.json(); } catch (e) { j = { ok: false, error: 'Server-Antwort unlesbar (HTTP ' + r.status + ')' }; }
+  if (r.status === 401) j.error = 'Bitte neu anmelden (Sitzung abgelaufen) – oder dir fehlt das Recht „Aufträge“.';
+  return j;
+}
+
+// Anstoß fürs KI-Büro, solange der Admin-Bereich offen ist (Server entscheidet, ob Arbeit fällig ist)
+setInterval(() => { if (typeof ME !== 'undefined' && ME && !document.hidden) fetch(KI_API + '?a=ping', { credentials: 'omit' }).catch(() => {}); }, 120000);
+
+function kiOpen() {
+  kiLoad(true);
+  clearInterval(kiTimer);
+  kiTimer = setInterval(() => {
+    if (!document.getElementById('tab-kibuero').classList.contains('active')) { clearInterval(kiTimer); kiTimer = null; return; }
+    if (!document.hidden) kiLoad(false);
+  }, 20000);
+}
+
+async function kiLoad(autoRun) {
+  const j = await kiApi('state');
+  if (!j.ok) { document.getElementById('kiAlerts').innerHTML = `<div class="ki-alert err">⚠ ${kiEsc(j.error || 'KI-Büro nicht erreichbar')}</div>`; return; }
+  KI = j; kiCsrf = j.csrf || kiCsrf;
+  kiRender();
+  // Beim Öffnen: arbeiten lassen, wenn der letzte Durchlauf über 10 Minuten her ist (Server prüft das selbst)
+  if (autoRun && j.settings.master && j.has_key && !j.running) kiRun(false);
+}
+
+async function kiRun(force) {
+  const btn = document.getElementById('kiRunBtn');
+  if (!KI || !KI.settings.master) { toast('Erst den Hauptschalter einschalten.'); return; }
+  btn.disabled = true; btn.textContent = '⏳ arbeitet …';
+  document.querySelectorAll('.ki-desk:not(.off)').forEach(d => d.classList.add('busy'));
+  const r = await kiApi('run', { force: !!force });
+  btn.disabled = false; btn.textContent = '▶ Jetzt arbeiten';
+  if (!r.ok && r.error) toast('⚠ ' + r.error);
+  else if (force && !r.skipped) toast(r.busy ? 'Die Mitarbeiter arbeiten schon.' : 'Fertig – neue Vorschläge stehen unten.');
+  kiLoad(false);
+}
+
+function kiRender() {
+  const s = KI.settings, st = KI.stats;
+  const areasOn = Object.keys(KI_DESKS).filter(a => s.areas[a].on).length;
+  const waiting = KI.items.length;
+  const today = Object.values(st).reduce((n, x) => n + (x.today || 0), 0);
+  document.getElementById('kiMaster').classList.toggle('off', !s.master);
+  const msw = document.getElementById('kiMasterSw');
+  msw.classList.toggle('on', s.master); msw.setAttribute('aria-checked', s.master ? 'true' : 'false');
+  document.getElementById('kiMasterTitle').textContent = s.master ? 'KI-Büro ist eingeschaltet' : 'KI-Büro ist ausgeschaltet';
+  document.getElementById('kiKpiOn').textContent = s.master ? `${areasOn}/${Object.keys(KI_DESKS).length}` : '0/' + Object.keys(KI_DESKS).length;
+  document.getElementById('kiKpiWait').textContent = waiting;
+  document.getElementById('kiKpiToday').textContent = today;
+  const navB = document.getElementById('navBadgeKi');
+  if (navB) navB.textContent = waiting ? waiting : '';
+
+  // Hinweise
+  const al = [];
+  if (!KI.has_key) al.push(`<div class="ki-alert warn">🔑 Für die KI-Mitarbeiter fehlt noch ein Claude-Schlüssel. <button class="ki-run" style="background:var(--purple);border-color:var(--purple)" onclick="kiKeyDialog()">Schlüssel eintragen</button></div>`);
+  if (!KI.has_mailbox && (s.areas.mail.on || s.areas.offers.on)) al.push(`<div class="ki-alert warn">📭 Das Postfach ist im Auftragsprogramm noch nicht verbunden (Einstellungen → Postfach/IMAP). Ohne Postfach liest der Postfach-Mitarbeiter keine Mails; Webshop-Anfragen bearbeitet der Angebots-Mitarbeiter trotzdem.</div>`);
+  if (KI.error && s.master) al.push(`<div class="ki-alert err">⚠ Letzter Durchlauf: ${kiEsc(KI.error)}</div>`);
+  document.getElementById('kiAlerts').innerHTML = al.join('');
+
+  // Schreibtische
+  const officeHtml = Object.entries(KI_DESKS).map(([a, d]) => {
+    const on = s.master && s.areas[a].on, x = st[a] || {};
+    const bubble = !s.master ? 'Feierabend – Hauptschalter ist aus' : !s.areas[a].on ? 'ausgeschaltet' : KI.running ? 'arbeitet gerade …'
+      : (x.last ? kiTime(x.last.at) + ' · ' + x.last.text : 'wartet auf Arbeit');
+    const stats = a === 'mail' ? [[KI.mail_unread, 'ungelesen'], [x.waiting, 'Entwürfe'], [x.sent_today, 'heute gesendet']]
+      : a === 'offers' ? [[x.waiting, 'warten'], [x.price_check, 'Preis prüfen'], [x.week, 'diese Woche']]
+      : a === 'newsletter' ? [[x.waiting, 'Entwürfe'], [x.sent_today, 'heute übernommen'], [x.week, 'diese Woche']]
+      : [[x.waiting, a === 'social' ? 'Posts fertig' : 'neue Ideen'], [x.saved, 'gemerkt'], [x.week, 'diese Woche']];
+    let opt = '';
+    if (a === 'mail') opt = `<button class="ki-link" onclick="kiComposeDialog()" ${on ? '' : 'disabled'}>✍️ Mail schreiben lassen</button>
+      <span class="swl" title="Antworten ohne Prüfung sofort senden">Auto-Senden <button class="ki-sw sm ${s.areas.mail.auto ? 'on' : ''}" role="switch" aria-checked="${s.areas.mail.auto}" aria-label="Antworten automatisch senden" onclick="kiToggleAuto('mail')"></button></span>
+      <span class="swl" title="Lina beantwortet Fragen im Chat auf der Webseite (Knopf unten rechts)">Website-Chat <button class="ki-sw sm ${s.areas.chat.on ? 'on' : ''}" role="switch" aria-checked="${s.areas.chat.on}" aria-label="Website-Chat ein- oder ausschalten" onclick="kiToggleArea('chat')"></button></span>
+      <span class="swl" title="${KI.tts && KI.tts.online ? 'Stimmen-PC ist an' : 'Stimmen-PC ist aus' + (KI.tts && KI.tts.seen ? ' (zuletzt ' + escapeHtml(KI.tts.seen) + ' UTC)' : '') + ' – Lina schreibt dann nur'}">🔊 Stimme ${KI.tts ? (KI.tts.online ? '<b style="color:#22c55e">●</b>' : '<b style="color:#ef4444">●</b>') : ''} <button class="ki-sw sm ${s.areas.chat.voice ? 'on' : ''}" role="switch" aria-checked="${s.areas.chat.voice}" aria-label="Linas Stimme im Website-Chat ein- oder ausschalten" onclick="kiSaveSettings({ areas: { chat: { voice: !KI.settings.areas.chat.voice } } })"></button></span>`;
+    else if (a === 'offers') opt = `<span>Angebote automatisch senden</span><span class="swl">${s.areas.offers.auto ? 'AN' : 'AUS'} <button class="ki-sw sm ${s.areas.offers.auto ? 'on' : ''}" role="switch" aria-checked="${s.areas.offers.auto}" aria-label="Angebote automatisch senden" onclick="kiToggleAuto('offers')"></button></span>`;
+    else if (a === 'social') opt = `<span>Posts automatisch veröffentlichen</span><span class="swl">${s.areas.social.auto ? 'AN' : 'AUS'} <button class="ki-sw sm ${s.areas.social.auto ? 'on' : ''}" role="switch" aria-checked="${s.areas.social.auto}" aria-label="Posts automatisch veröffentlichen" onclick="kiToggleAuto('social')"></button></span>${s.areas.social.auto ? '<small style="flex-basis:100%;color:var(--text-dim)">Noch kein TikTok-/Instagram-Konto verbunden – bis dahin bleiben die Posts hier zum Freigeben.</small>' : ''}`;
+    else if (a === 'newsletter') opt = `<span>Newsletter automatisch verschicken</span><span class="swl">${s.areas.newsletter.auto ? 'AN' : 'AUS'} <button class="ki-sw sm ${s.areas.newsletter.auto ? 'on' : ''}" role="switch" aria-checked="${s.areas.newsletter.auto}" aria-label="Newsletter automatisch verschicken" onclick="kiToggleAuto('newsletter')"></button></span>`;
+    else opt = `<span>${kiAreaSummary(a)}</span>`;
+    return `<div class="ki-desk ${on ? '' : 'off'} ${on && KI.running ? 'busy' : ''}">
+      <div class="ki-desk-head"><div><b>${d.icon} ${d.name}</b><small>${d.sub}</small><small class="ki-cfg">${kiAreaSummary(a)}</small></div>
+        <div class="ki-head-btns"><button class="ki-gear" title="Einstellungen für ${d.name}" aria-label="Einstellungen für ${d.name}" onclick="kiAreaSettings('${a}')">⚙️</button>
+        <button class="ki-sw ${s.areas[a].on ? 'on' : ''}" role="switch" aria-checked="${s.areas[a].on}" aria-label="${d.name} ein- oder ausschalten" onclick="kiToggleArea('${a}')"></button></div></div>
+      <div class="ki-scene ${kiThreeOk ? 'ki-3d-on' : ''}"><div class="ki-bubble" title="${kiEsc(bubble)}"><i></i>${kiEsc(bubble)}</div><div class="ki-3d" data-a="${a}" data-on="${on ? 1 : 0}"></div>${kiFigure(d, a)}</div>
+      <div class="ki-stats">${stats.map(([n, l]) => `<span><b>${+n || 0}</b>${l}</span>`).join('')}</div>
+      <div class="ki-opt">${opt}</div>${kiDeskResults(a)}</div>`;
+  }).join('');
+  // nur neu zeichnen, wenn sich etwas geändert hat – sonst springen die Animationen bei jeder Aktualisierung
+  const officeEl = document.getElementById('kiOffice');
+  if (kiOfficeLast !== officeHtml) { officeEl.innerHTML = officeHtml; kiOfficeLast = officeHtml; kiMount3d(); }
+
+  document.getElementById('kiLog').innerHTML = KI.log.length ? KI.log.slice(0, 14).map(l => `<div><time>${kiTime(l.at)}</time><span><b>${KI_LOG_NAME[l.area] || 'KI-Büro'}:</b> ${kiEsc(l.text)}</span></div>`).join('') : '<div>Noch nichts passiert.</div>';
+  document.getElementById('kiLastRun').textContent = KI.last_run ? 'Letzter Durchlauf: ' + (kiDate(KI.last_run) || new Date()).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : 'Noch kein Durchlauf.';
+
+  // Einstellungen
+  const sel = document.getElementById('kiModel');
+  sel.innerHTML = Object.entries(KI.models).map(([k, l]) => `<option value="${k}" ${k === s.model ? 'selected' : ''}>${kiEsc(l)}</option>`).join('');
+  document.getElementById('kiLimit').value = s.daily_limit;
+  const usd = (v) => '$' + (+v).toFixed(v < 0.1 ? 3 : 2) + ' (≈ ' + Math.round(v * 7).toLocaleString('da-DK') + ' kr)';
+  document.getElementById('kiCostDay').textContent = usd(KI.usage.usd_today) + ' · ' + KI.usage.calls_today + ' Aufrufe';
+  document.getElementById('kiCostMonth').textContent = usd(KI.usage.usd_month);
+  document.getElementById('kiKeyState').textContent = KI.has_key ? '✅ eingetragen – ändern' : '➕ eintragen';
+}
+
+// Ergebnisse eines Mitarbeiters direkt unter seinem Schreibtisch (zum Einklappen)
+function kiSeen() { try { return JSON.parse(localStorage.getItem('kiSeen') || '{}'); } catch (e) { return {}; } }
+function kiGroupToggle(el, key) {
+  kiGroupOpen[key] = el.open;
+  if (el.open) {
+    const seen = kiSeen(); seen[key] = Math.max(seen[key] || 0, +el.dataset.max || 0);
+    try { localStorage.setItem('kiSeen', JSON.stringify(seen)); } catch (e) {}
+    el.classList.remove('ki-new'); el.querySelector('.ki-newtag')?.remove();
+  }
+}
+function kiDeskResults(a) {
+  const items = KI.items.filter(i => i.area === a), saved = KI.saved.filter(i => i.area === a);
+  const grp = (key, title, list, html, empty) => {
+    // immer eingeklappt; Neues blinkt, bis die Liste einmal aufgeklappt wurde
+    const open = !!kiGroupOpen[key];
+    const maxId = list.reduce((m, i) => Math.max(m, +i.id || 0), 0);
+    const fresh = !open && maxId > (kiSeen()[key] || 0);
+    return `<details class="ki-group ${fresh ? 'ki-new' : ''}" ${open ? 'open' : ''} data-max="${maxId}" ontoggle="kiGroupToggle(this,'${key}')"><summary>${title} <span class="n">${list.length}</span>${fresh ? '<span class="ki-newtag">neu</span>' : ''}</summary>${list.length ? list.map(html).join('') : `<div class="ki-empty">${empty}</div>`}</details>`;
+  };
+  const label = { mail: 'Antworten zum Freigeben', offers: 'Angebote zum Freigeben', social: 'Fertige Posts', ideas: 'Neue Ideen', newsletter: 'Newsletter-Entwürfe' }[a];
+  let out = grp(a, label, items, kiItemHtml, KI.settings.master ? 'Gerade nichts – alles erledigt.' : 'Hauptschalter ist aus.');
+  if (a === 'social' || a === 'ideas') out += grp(a + '_saved', '⭐ Gemerkt', saved, kiSavedHtml, 'Noch nichts gemerkt.');
+  if (a === 'mail') out += grp('chat', '💬 Website-Chats (30 Tage)', KI.chats || [], kiChatHtml, KI.settings.areas.chat.on ? 'Noch keine Chats auf der Webseite.' : 'Website-Chat ist ausgeschaltet.');
+  return out;
+}
+
+function kiItemHtml(i) {
+  const d = i.data || {}, open = kiOpenItems.has(i.id);
+  const icon = KI_ICON[i.area];
+  const send = i.area === 'mail' || i.area === 'offers';
+  let warn = '';
+  if (i.flag === 'price_check') {
+    const ln = (d.lines || []).filter(l => ['market', 'estimate', 'missing'].includes(l.price_src));
+    warn = '⚠ Preis prüfen: ' + ln.map(l => `„${kiEsc(l.name)}“ ${l.price_src === 'missing' ? 'ohne Preis' : kiKr(l.price) + (l.price_src === 'market' ? ' (Marktpreis-Mittel DK/DE' + (l.price_range ? ', ' + l.price_range[0] + '–' + l.price_range[1] + ' kr' : '') + ')' : ' (geschätzt)')}`).join(', ') + '. Passt das?';
+  }
+  let sub = kiEsc(i.summary);
+  if (i.area === 'offers') sub = `${d.case ? '<b>Vorgang ' + kiEsc(d.case) + '</b>' + (d.version > 1 ? ' · Version ' + d.version + ' (vom Kunden geändert)' : '') + ' · ' : ''}${(d.lines || []).length} Positionen · gesamt <b>${kiKr(d.total)}</b> inkl. Moms · ${d.email ? 'an ' + kiEsc(d.email) + (d.chat_id ? ' + 💬 Website-Chat' : '') : d.chat_id ? '💬 erscheint im Website-Chat (keine E-Mail)' : 'an – keine E-Mail –'}${i.summary ? '<br>' + kiEsc(i.summary) : ''}`;
+  if (i.area === 'newsletter') sub = `„${kiEsc(d.de?.subject)}“<br>${kiEsc(i.summary)}`;
+  if (i.area === 'mail') sub = `An ${kiEsc(d.to)} · „${kiEsc(d.subject)}“<br>${kiEsc(i.summary)}`;
+  const acts = i.area === 'newsletter'
+    ? `<button class="ok" onclick="event.stopPropagation();kiSend(${i.id},this)">📰 In Newsletter übernehmen</button>`
+    : send
+    ? `<button class="ok" onclick="event.stopPropagation();kiSend(${i.id},this)">✅ ${i.status === 'error' ? 'Erneut senden' : 'Senden'}</button><button onclick="event.stopPropagation();kiEditDialog(${i.id})">✏️ Ändern</button>${i.area === 'mail' && i.kind === 'reply' ? `<button onclick="event.stopPropagation();kiRedo(${i.id},this)">🔄 Neu schreiben</button>` : ''}${i.area === 'offers' && i.kind === 'offer' ? `<button onclick="event.stopPropagation();kiRedo(${i.id},this,'recalc')">🔄 Neu berechnen</button>` : ''}`
+    : `<button class="ok" onclick="event.stopPropagation();kiDecide(${i.id},'saved')">⭐ Merken</button>`;
+  return `<div class="ki-item ${i.status === 'error' ? 'err' : ''} ${open ? 'open' : ''}" id="kiItem${i.id}">
+    <div class="ki-item-top" onclick="kiToggleItem(${i.id})"><div class="ki-ico">${icon}</div>
+      <div class="ki-txt"><b class="ki-title">${kiEsc(i.title)}</b><p class="ki-sum">${sub}</p>${warn ? `<div class="ki-warn">${warn}</div>` : ''}${i.status === 'error' ? `<div class="ki-errt">⚠ ${kiEsc(i.error)}</div>` : ''}
+        <p style="font-size:.72rem;color:var(--text-dim)">${kiTime(i.created_at) ? new Date(i.created_at.replace(' ', 'T') + 'Z').toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : ''} · ${open ? '▲ weniger' : '▼ ansehen'}</p></div>
+      <div class="ki-acts">${acts}<button title="Verwerfen" onclick="event.stopPropagation();kiDecide(${i.id},'discarded')">❌</button></div></div>
+    <div class="ki-detail">${kiDetailHtml(i)}</div></div>`;
+}
+
+function kiDetailHtml(i) {
+  const d = i.data || {};
+  if (i.area === 'mail') {
+    return (d.orig_subject ? `<div class="lbl">Ursprüngliche Mail: „${kiEsc(d.orig_subject)}“</div><div class="box" style="color:var(--text-muted)">${kiEsc(d.orig_excerpt)}</div>` : '')
+      + (d.topic ? `<div class="lbl">Dein Auftrag</div><div class="box" style="color:var(--text-muted)">${kiEsc(d.topic)}</div>` : '')
+      + `<div class="lbl">Entwurf an ${kiEsc(d.to)} · Betreff: ${kiEsc(d.subject)}</div><div class="box">${kiEsc(d.text)}</div><p class="ki-note">Deine Signatur wird beim Senden automatisch angehängt.</p>`;
+  }
+  if (i.area === 'offers') {
+    const src = { own: ['ok', 'dein Preis'], checked: ['ok', 'geprüft'], market: ['warn', 'Marktpreis'], estimate: ['warn', 'geschätzt'], missing: ['err', 'fehlt'] };
+    return `<table class="ki-lines"><thead><tr><th>Position</th><th class="num">Menge</th><th class="num">Stückpreis</th><th class="num">Summe</th><th></th></tr></thead><tbody>`
+      + (d.lines || []).map(l => `<tr><td>${kiEsc(l.name)}${l.sku ? ` <small style="color:var(--text-dim)">${kiEsc(l.sku)}</small>` : ''}${l.extra ? `<br><small style="color:var(--text-muted)">${kiEsc(l.extra)}</small>` : ''}</td>
+        <td class="num">${l.qty}</td><td class="num">${kiKr(l.price)}</td><td class="num">${kiKr(l.qty * l.price)}</td><td><span class="ki-tag ${(src[l.price_src] || src.missing)[0]}">${(src[l.price_src] || src.missing)[1]}</span></td></tr>`).join('')
+      + `</tbody><tfoot><tr><td colspan="3">Gesamt inkl. Moms</td><td class="num">${kiKr(d.total)}</td><td></td></tr></tfoot></table>`
+      + (d.note_customer ? `<div class="lbl">Text für den Kunden</div><div class="box">${kiEsc(d.note_customer)}</div>` : '')
+      + (d.open_questions ? `<div class="lbl">Unklar / angenommen</div><div class="box" style="color:var(--orange)">${kiEsc(d.open_questions)}</div>` : '')
+      + `<div class="lbl">Anfrage (${d.source === 'shop' ? 'Webshop' : 'Mail'})</div><div class="box" style="color:var(--text-muted)">${kiEsc(d.request)}</div>`
+      + `<p class="ki-note">„Senden“ legt im Auftragsprogramm einen Auftrag „Angefragt“ mit diesen Positionen an und schickt dem Kunden das Angebot mit Link zum Unterschreiben – wie „Angebot zum Unterschreiben senden“.</p>`;
+  }
+  if (i.area === 'newsletter') {
+    return [['da', 'Dänisch'], ['de', 'Deutsch'], ['en', 'Englisch']].map(([l, n]) => d[l] ? `<div class="lbl">${n} · Betreff: ${kiEsc(d[l].subject)}</div><div class="box">${kiEsc(d[l].body)}</div>` : '').join('')
+      + `<p class="ki-note">„In Newsletter übernehmen“ legt ihn als <b>Entwurf</b> im Menü „Newsletter“ an. Dort kannst du ihn ändern, dir eine Testmail schicken und den Versand starten. Ist „automatisch verschicken“ an, wird jeder neue Newsletter für 48 Stunden später eingeplant – bis dahin dort änder- oder stoppbar.</p>`;
+  }
+  if (i.area === 'social') {
+    return `<div class="lbl">${kiEsc((d.platforms || []).join(' + '))} · ${kiEsc(d.format)} · Vorschlag: ${kiEsc(d.best_time)}</div>
+      <div class="lbl">Post-Text (Dänisch) <button class="ki-link" onclick="kiCopy(${i.id})">⧉ kopieren</button></div><div class="box">${kiEsc(d.caption_da)}\n\n${kiEsc(d.hashtags)}</div>
+      <div class="lbl">Auf Deutsch</div><div class="box" style="color:var(--text-muted)">${kiEsc(d.caption_de)}</div>
+      <div class="lbl">Was filmen / fotografieren</div><div class="box">${kiEsc(d.shots)}</div>`;
+  }
+  return `<div class="box">${kiEsc(d.description_de)}</div>
+    <div class="lbl">Herstellung</div><div class="box">${kiEsc(d.process)} · Material ca. ${kiKr(d.material_cost_dkk)} pro Stück</div>
+    <div class="lbl">Üblicher Verkaufspreis in DK</div><div class="box">${kiKr(d.price_low_dkk)} – ${kiKr(d.price_high_dkk)} · Zielgruppe: ${kiEsc(d.target)}</div>`;
+}
+
+// Ein Chat von der Webseite: wer, wann, ob an Kalle übergeben – aufgeklappt der ganze Verlauf
+function kiChatHtml(c) {
+  const k = 'c' + c.id, d = kiDate(c.updated_at), today = d && d.toDateString() === new Date().toDateString();
+  const when = d ? (today ? 'heute ' : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ') + kiTime(c.updated_at) : '';
+  const who = c.name || c.email ? kiEsc(c.name || '') + (c.email ? ' &lt;' + kiEsc(c.email) + '&gt;' : '') : 'Besucher';
+  const state = { 1: '⏳ geht gerade an Kalle', 2: '✅ Angebot von Kalle vorbereitet', 3: '⚠ bitte selbst beantworten' }[c.handoff] || '';
+  const flag = { da: '🇩🇰', de: '🇩🇪', en: '🇬🇧' }[c.lang] || '';
+  const first = (c.msgs.find(m => m.r === 'u') || {}).t || '';
+  const msgs = c.msgs.map(m => m.r === 'x'
+    ? `<div style="text-align:center;font-size:.78rem;color:#15803d;margin:.3rem 0">✓ ${kiEsc(m.t)}</div>`
+    : `<div style="display:flex;justify-content:${m.r === 'u' ? 'flex-end' : 'flex-start'};margin:.25rem 0"><div style="max-width:85%;padding:.45rem .7rem;border-radius:12px;white-space:pre-wrap;font-size:.86rem;${m.r === 'u' ? 'background:#8B2BE2;color:#fff' : 'background:#f1ecf8;color:#2c0f52'}">${kiEsc(m.t)}<div style="font-size:.68rem;opacity:.65;margin-top:2px">${m.r === 'u' ? 'Kunde' : 'Lina'} · ${kiTime(m.at)}</div></div></div>`).join('');
+  return `<div class="ki-item ${kiOpenItems.has(k) ? 'open' : ''}" id="kiItem${k}"><div class="ki-item-top" onclick="kiToggleItem('${k}')"><div class="ki-ico">💬</div>
+    <div class="ki-txt"><b class="ki-title">${flag} ${who} · ${when}</b><p class="ki-sum">${c.user_msgs} Nachrichten${state ? ' · <b>' + state + '</b>' : ''}<br>„${kiEsc(first.slice(0, 120))}${first.length > 120 ? '…' : ''}“</p></div></div>
+    <div class="ki-detail">${c.request ? `<div class="ki-warn" style="background:#f5f0ff;color:#2c0f52">📋 An Kalle: ${kiEsc(c.request)}</div>` : ''}${msgs}</div></div>`;
+}
+
+function kiSavedHtml(i) {
+  const d = i.data || {};
+  return `<div class="ki-item ${kiOpenItems.has(i.id) ? 'open' : ''}" id="kiItem${i.id}"><div class="ki-item-top" onclick="kiToggleItem(${i.id})"><div class="ki-ico">${i.area === 'social' ? '📱' : '💡'}</div>
+    <div class="ki-txt"><b class="ki-title">${kiEsc(i.title)}</b><p class="ki-sum">${kiEsc(i.area === 'social' ? (d.best_time || '') : (d.process || ''))}</p></div>
+    <div class="ki-acts"><button title="Erledigt / entfernen" onclick="event.stopPropagation();kiDecide(${i.id},'discarded')">✓ erledigt</button></div></div>
+    <div class="ki-detail">${kiDetailHtml(i)}</div></div>`;
+}
+
+function kiToggleItem(id) { kiOpenItems.has(id) ? kiOpenItems.delete(id) : kiOpenItems.add(id); document.getElementById('kiItem' + id)?.classList.toggle('open'); kiRender(); }
+
+async function kiSaveSettings(patch) {
+  const r = await kiApi('settings', patch);
+  if (!r.ok) { toast('⚠ ' + (r.error || 'Speichern fehlgeschlagen')); return; }
+  KI.settings = r.settings; kiRender();
+}
+async function kiToggleMaster() {
+  const on = !KI.settings.master;
+  await kiSaveSettings({ master: on });
+  toast(on ? 'KI-Büro eingeschaltet – die Mitarbeiter legen los.' : 'KI-Büro ausgeschaltet – nichts wird mehr bearbeitet oder verschickt.');
+  if (on && KI.has_key) kiRun(false);
+}
+function kiToggleArea(a) { kiSaveSettings({ areas: { [a]: { on: !KI.settings.areas[a].on } } }); }
+const KI_EVERY = { 1: 'jeden Tag', 2: 'alle 2 Tage', 3: 'alle 3 Tage', 7: 'einmal pro Woche', 14: 'alle 2 Wochen', 30: 'einmal im Monat' };
+const KI_IV = { 10: 'alle 10 Minuten', 15: 'alle 15 Minuten', 30: 'alle 30 Minuten', 60: 'jede Stunde', 120: 'alle 2 Stunden' };
+function kiAreaSummary(a) {
+  const x = (KI && KI.settings.areas[a]) || {};
+  if (a === 'mail') return `abrufen ${KI_IV[x.interval] || ''} · bis ${x.per_run} Mails`;
+  if (a === 'offers') return `bis ${x.per_run} Webshop-Anfragen pro Durchgang`;
+  if (a === 'social') return `${x.count} Post${x.count > 1 ? 's' : ''} ${KI_EVERY[x.every] || ''}`;
+  if (a === 'ideas') return `${x.count} Idee${x.count > 1 ? 'n' : ''} ${KI_EVERY[x.every] || ''}`;
+  if (a === 'newsletter') return `Newsletter ${KI_EVERY[x.every] || ''}`;
+  return '';
+}
+// Zahnrad: eigene Einstellungen je Mitarbeiter
+const KI_SET = {
+  mail: [['interval', 'Postfach abrufen', 'Wie oft neue Mails geholt und beantwortet werden', 'sel', KI_IV],
+         ['per_run', 'Mails pro Durchgang', 'Höchstens so viele Mails beantwortet er auf einmal', 'num', 1, 25]],
+  offers: [['per_run', 'Anfragen pro Durchgang', 'Webshop-Anfragen, für die er auf einmal Angebote vorbereitet', 'num', 1, 10]],
+  social: [['count', 'Posts pro Durchgang', 'Wie viele Post-Ideen er jedes Mal vorbereitet', 'num', 1, 5],
+           ['every', 'Wie oft', '', 'sel', { 1: 'jeden Tag', 2: 'alle 2 Tage', 3: 'alle 3 Tage', 7: 'einmal pro Woche' }]],
+  ideas: [['count', 'Ideen pro Durchgang', 'Wie viele neue Produktideen er jedes Mal sucht', 'num', 1, 8],
+          ['every', 'Wie oft', '', 'sel', { 1: 'jeden Tag', 2: 'alle 2 Tage', 3: 'alle 3 Tage', 7: 'einmal pro Woche' }]],
+  newsletter: [['every', 'Wie oft', 'Ein neuer Newsletter-Entwurf', 'sel', { 7: 'einmal pro Woche', 14: 'alle 2 Wochen', 30: 'einmal im Monat' }]]
+};
+let kiSetDraft = {};
+function kiAreaSettings(a) {
+  const d = KI_DESKS[a], x = KI.settings.areas[a];
+  kiSetDraft = {};
+  const rows = KI_SET[a].map(([k, label, hint, type, p1, p2]) => {
+    const ctl = type === 'sel'
+      ? `<select onchange="kiSetDraft['${k}']=+this.value">${Object.entries(p1).map(([v, l]) => `<option value="${v}" ${+v === x[k] ? 'selected' : ''}>${l}</option>`).join('')}</select>`
+      : `<div class="ki-step"><button type="button" onclick="kiStep('${k}',-1,${p1},${p2})" aria-label="weniger">−</button><b id="kiSet_${k}">${x[k]}</b><button type="button" onclick="kiStep('${k}',1,${p1},${p2})" aria-label="mehr">+</button></div>`;
+    return `<div class="ki-set-row"><div><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</div>${ctl}</div>`;
+  }).join('');
+  const note = a === 'mail' ? '<p class="ki-note" style="font-size:.8rem;margin-top:.8rem">Ohne geöffnete Seite stößt der Server die Mitarbeiter jede Stunde an. Kürzere Abstände klappen über Besuche auf deiner Webseite und das geöffnete Auftragstool – dabei schauen die Mitarbeiter nach, ob ihre Zeit um ist.</p>' : '';
+  kiModal(`<h3>⚙️ ${d.icon} ${d.name}</h3>${rows}${note}
+    <div class="ki-modal-foot"><button onclick="kiCloseModal()">Abbrechen</button><button class="ok" onclick="kiAreaSettingsSave('${a}')">Speichern</button></div>`);
+}
+function kiStep(k, dir, min, max) {
+  const el = document.getElementById('kiSet_' + k);
+  const v = Math.max(min, Math.min(max, (+el.textContent || 0) + dir));
+  el.textContent = v; kiSetDraft[k] = v;
+}
+async function kiAreaSettingsSave(a) {
+  if (Object.keys(kiSetDraft).length) await kiSaveSettings({ areas: { [a]: kiSetDraft } });
+  kiCloseModal(); toast('Einstellungen gespeichert ✅');
+}
+
+function kiToggleAuto(a) {
+  const on = !KI.settings.areas[a].auto;
+  const q = { mail: 'Antworten dann ohne deine Prüfung automatisch senden?',
+    offers: 'Angebote dann ohne deine Prüfung automatisch senden?\n\nAngebote mit geschätzten Preisen kommen trotzdem immer erst zu dir.',
+    social: 'Posts dann automatisch auf TikTok und Instagram veröffentlichen?\n\nDafür muss noch dein Konto verbunden werden – bis dahin bleiben die Posts zum Freigeben im KI-Büro.',
+    newsletter: 'Newsletter dann automatisch an alle Abonnenten verschicken?\n\nJeder neue Newsletter wird für 48 Stunden später eingeplant – bis dahin kannst du ihn unter „Newsletter“ ändern oder stoppen.' }[a];
+  if (on && !confirm(q)) return;
+  kiSaveSettings({ areas: { [a]: { auto: on } } });
+}
+
+async function kiSend(id, btn) {
+  btn.disabled = true; btn.textContent = '⏳ sendet …';
+  const r = await kiApi('send', { id });
+  if (r.ok) toast(r.nr ? `Angebot ${r.nr} gesendet ✅` : r.nl_id ? 'Als Entwurf unter „Newsletter“ angelegt ✅' : 'Gesendet ✅');
+  else toast('⚠ ' + (r.error || 'Senden fehlgeschlagen'));
+  kiLoad(false);
+}
+async function kiRedo(id, btn, what = 'redo') {
+  btn.disabled = true; btn.textContent = what === 'recalc' ? '⏳ rechnet neu …' : '⏳ schreibt neu …';
+  const r = await kiApi(what, { id });
+  toast(r.ok ? (what === 'recalc' ? 'Neu berechnet ✅' : 'Neu geschrieben ✅') : '⚠ ' + (r.error || 'Fehler'));
+  kiLoad(false);
+}
+async function kiDecide(id, status) {
+  const r = await kiApi('decide', { id, status });
+  if (!r.ok) toast('⚠ ' + (r.error || 'Fehler'));
+  else toast(status === 'saved' ? 'Gemerkt ⭐' : 'Entfernt');
+  kiLoad(false);
+}
+function kiCopy(id) {
+  const i = [...KI.items, ...KI.saved].find(x => x.id === id); if (!i) return;
+  navigator.clipboard.writeText((i.data.caption_da || '') + '\n\n' + (i.data.hashtags || '')).then(() => toast('Text kopiert ⧉'), () => toast('Kopieren nicht möglich'));
+}
+
+// ─── Dialoge ───
+function kiModal(html) { document.getElementById('kiModalBox').innerHTML = html; document.getElementById('kiModal').classList.add('open'); }
+function kiCloseModal() { document.getElementById('kiModal').classList.remove('open'); }
+
+function kiEditDialog(id) {
+  const i = KI.items.find(x => x.id === id); if (!i) return;
+  const d = i.data;
+  if (i.area === 'mail') {
+    kiModal(`<h3>✏️ Mail ändern</h3><label>An</label><input id="kiEdTo" value="${kiEsc(d.to)}"><label>Betreff</label><input id="kiEdSubj" value="${kiEsc(d.subject)}">
+      <label>Text (deine Signatur kommt automatisch dazu)</label><textarea id="kiEdText">${kiEsc(d.text)}</textarea>
+      <div class="ki-modal-foot"><button onclick="kiCloseModal()">Abbrechen</button><button class="ok" onclick="kiSaveEdit(${id})">Speichern</button></div>`);
+  } else {
+    kiModal(`<h3>✏️ Angebot ändern</h3><label>E-Mail des Kunden</label><input id="kiEdMail" value="${kiEsc(d.email)}"><label>Titel</label><input id="kiEdTitle" value="${kiEsc(d.title)}">
+      <label>Positionen (Stückpreis in kr. inkl. Moms)</label><table class="ki-lines"><thead><tr><th>Position</th><th style="width:80px">Menge</th><th style="width:110px">Stückpreis</th><th style="width:32px"></th></tr></thead><tbody id="kiEdLines">
+      ${(d.lines || []).map(kiEdLine).join('')}</tbody></table><button class="ki-link" style="margin-top:.4rem" onclick="document.getElementById('kiEdLines').insertAdjacentHTML('beforeend',kiEdLine({name:'',qty:1,price:0}))">＋ Position</button>
+      <label>Text für den Kunden</label><textarea id="kiEdNote" style="min-height:90px">${kiEsc(d.note_customer)}</textarea>
+      <div class="ki-modal-foot"><button onclick="kiCloseModal()">Abbrechen</button><button class="ok" onclick="kiSaveEdit(${id})">Speichern</button></div>`);
+  }
+}
+function kiEdLine(l) {
+  return `<tr><td><input class="kiEdName" value="${kiEsc(l.name)}"><input class="kiEdExtra" value="${kiEsc(l.extra || '')}" placeholder="Ausführung (Größen, Farben …)" style="margin-top:3px;font-size:.78rem"></td>
+    <td><input class="kiEdQty" type="number" min="1" value="${+l.qty || 1}"></td><td><input class="kiEdPrice" inputmode="decimal" value="${l.price ? String(l.price).replace('.', ',') : ''}" placeholder="fehlt"></td>
+    <td><button class="ki-link" title="Entfernen" onclick="this.closest('tr').remove()">✕</button></td></tr>`;
+}
+async function kiSaveEdit(id) {
+  const i = KI.items.find(x => x.id === id); if (!i) return;
+  let data;
+  if (i.area === 'mail') data = { to: document.getElementById('kiEdTo').value, subject: document.getElementById('kiEdSubj').value, text: document.getElementById('kiEdText').value };
+  else data = { email: document.getElementById('kiEdMail').value, title: document.getElementById('kiEdTitle').value, note_customer: document.getElementById('kiEdNote').value,
+    lines: [...document.querySelectorAll('#kiEdLines tr')].map(tr => ({ name: tr.querySelector('.kiEdName').value, extra: tr.querySelector('.kiEdExtra').value, qty: tr.querySelector('.kiEdQty').value, price: tr.querySelector('.kiEdPrice').value })) };
+  const r = await kiApi('edit', { id, data });
+  if (!r.ok) { toast('⚠ ' + (r.detail || r.error)); return; }
+  kiCloseModal(); toast('Gespeichert'); kiLoad(false);
+}
+
+function kiComposeDialog() {
+  kiModal(`<h3>✍️ Mail schreiben lassen</h3><label>An (E-Mail)</label><input id="kiCoTo" type="email" placeholder="kunde@example.dk">
+    <label>Sprache</label><select id="kiCoLang"><option value="da">Dänisch</option><option value="de">Deutsch</option><option value="en">Englisch</option></select>
+    <label>Worum soll es gehen?</label><textarea id="kiCoTopic" style="min-height:120px" placeholder="z. B. Kunde fragen, ob er das Logo als Vektordatei schicken kann; Abholung ab Freitag möglich"></textarea>
+    <div class="ki-modal-foot"><button onclick="kiCloseModal()">Abbrechen</button><button class="ok" id="kiCoBtn" onclick="kiCompose()">Entwurf schreiben</button></div>`);
+}
+async function kiCompose() {
+  const btn = document.getElementById('kiCoBtn'); btn.disabled = true; btn.textContent = '⏳ schreibt …';
+  const r = await kiApi('compose', { to: document.getElementById('kiCoTo').value.trim(), lang: document.getElementById('kiCoLang').value, topic: document.getElementById('kiCoTopic').value });
+  if (!r.ok) { btn.disabled = false; btn.textContent = 'Entwurf schreiben'; toast('⚠ ' + (r.detail || r.error)); return; }
+  kiCloseModal(); kiOpenItems.add(r.id); toast('Entwurf steht in der Freigabe-Liste'); kiLoad(false);
+}
+
+function kiKeyDialog() {
+  kiModal(`<h3>🔑 Claude-Schlüssel</h3><p class="ki-note" style="font-size:.85rem">Den Schlüssel bekommst du bei Anthropic: platform.claude.com → Konto anlegen → „API Keys“ → „Create Key“. Er beginnt mit <b>sk-ant-</b>.
+    Es ist derselbe Schlüssel wie bei der Belegerkennung im Auftragsprogramm. Bezahlt wird dort nach Verbrauch; eine Ausgabegrenze kannst du dort einstellen.</p>
+    <label>Schlüssel ${KI.has_key ? '(ist eingetragen – leer lassen und „Entfernen“, um ihn zu löschen)' : ''}</label><input id="kiKeyIn" type="password" autocomplete="off" placeholder="sk-ant-…">
+    <div class="ki-modal-foot">${KI.has_key ? '<button onclick="kiSaveKey(true)">Entfernen</button>' : ''}<button onclick="kiCloseModal()">Abbrechen</button><button class="ok" onclick="kiSaveKey(false)">Speichern</button></div>`);
+}
+async function kiSaveKey(remove) {
+  const k = remove ? '' : document.getElementById('kiKeyIn').value.trim();
+  if (!remove && !k) { toast('Bitte den Schlüssel einfügen.'); return; }
+  const r = await kiApi('key', { key: k });
+  if (!r.ok) { toast(r.error === 'bad_key' ? '⚠ Das sieht nicht wie ein Claude-Schlüssel aus (sk-ant-…).' : '⚠ ' + r.error); return; }
+  kiCloseModal(); toast(remove ? 'Schlüssel entfernt' : 'Schlüssel gespeichert ✅'); kiLoad(true);
 }
 </script>
 </body>

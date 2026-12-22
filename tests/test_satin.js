@@ -9,11 +9,11 @@ function run(name, w, h, inside, expect) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data.set(inside(x / res, y / res) ? [0, 0, 0, 255] : [0, 0, 0, 0], (y * w + x) * 4);
   const r = HW.auto.autoDigitize({ width: w, height: h, data }, { colors: 1, widthMM: w / res, originX: 0, originY: 0, minAreaMM2: 0.5, removeBg: false });
   const types = r.objects.map((o) => o.type);
-  const cols = r.objects.filter((o) => o.type === 'colA');
+  const cols = r.objects.filter((o) => o.type === 'colA' || o.type === 'colC');
   ok(expect(types, cols), `${name}: ${types.join(',')}`);
   // Stiche müssen quer zur Strichrichtung liegen: Satinstich-Länge ~ Strichbreite
   for (const o of cols) {
-    const st = HW.stitch.generate({ type: 'colA', points: o.points, params: o.params });
+    const st = HW.stitch.generate({ type: o.type, points: o.points, params: o.params });
     const lens = [];
     for (let i = 1; i < st.length; i++) lens.push(G.dist(st[i - 1], st[i]));
     lens.sort((a, b) => a - b);

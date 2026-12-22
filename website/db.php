@@ -248,6 +248,9 @@ function wf_ensure_tables($mysqli) {
     ");
     // Rechtstexte: neues Impressum und neue Datenschutzerklärung (Stand Oktober 2026) einmalig übernehmen
     wf_legal_update_2026($mysqli);
+    wf_legal_add_chat($mysqli);
+    wf_legal_chat_2($mysqli);
+    wf_legal_chat_3($mysqli);
     require_once __DIR__ . '/newsletter_lib.php';
     wf_nl_legal($mysqli);
     wf_brand_wunsch($mysqli);
@@ -725,6 +728,79 @@ function wf_legal_update_2026($mysqli) {
         $k = 'legal_2026_' . $mysqli->real_escape_string($type);
         $mysqli->query("INSERT IGNORE INTO wf_meta (k, v) VALUES ('$k', NOW())");
     }
+}
+
+/**
+ * Einmalig: Absatz „Chat mit Lina (KI-Assistentin)“ in die gespeicherte Datenschutzerklärung (de/da/en) einfügen –
+ * vor dem Abschnitt „WhatsApp“, sonst ans Ende. Im Admin geänderte Texte bleiben ansonsten unverändert.
+ */
+function wf_legal_add_chat($mysqli) {
+    $mysqli->query("CREATE TABLE IF NOT EXISTS wf_meta (k VARCHAR(64) PRIMARY KEY, v VARCHAR(255) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $done = $mysqli->query("SELECT v FROM wf_meta WHERE k = 'legal_chat_1'");
+    if ($done && $done->num_rows) return;
+    if (!$mysqli->query("SHOW TABLES LIKE 'legal_texts'")->num_rows) return;
+    $add = ['content_de' => 'Chat mit Lina (KI-Assistentin)
+Unten rechts auf der Seite kannst du mit Lina chatten. Lina ist eine KI-Assistentin, kein Mensch; ihre Antworten sind unverbindlich. Damit Lina antworten kann, werden deine Nachrichten an unseren KI-Dienstleister Anthropic (Anthropic PBC, USA) übertragen und dort verarbeitet. Anthropic verarbeitet die Daten in unserem Auftrag und nutzt sie nicht zum Training seiner KI; die Übermittlung in die USA erfolgt auf Grundlage der EU-Standardvertragsklauseln. Wir speichern den Chatverlauf und – zum Schutz vor Missbrauch – eine täglich wechselnde Prüfsumme deiner IP-Adresse (nicht die IP selbst) und löschen beides nach 90 Tagen. Nennst du Lina deinen Namen und deine E-Mail-Adresse und möchtest ein Angebot, verarbeiten wir die Angaben wie bei einer Anfrage über das Kontaktformular (Art. 6 Abs. 1 lit. b DSGVO); sonst ist die Rechtsgrundlage unser berechtigtes Interesse, Fragen schnell zu beantworten (Art. 6 Abs. 1 lit. f DSGVO). Bis du den Tab schließt, liegt der Chat außerdem im Sitzungsspeicher deines Browsers; Cookies werden nicht gesetzt. Bitte gib im Chat keine sensiblen Daten ein.',
+        'content_da' => 'Chat med Lina (KI-assistent)
+Nederst til højre på siden kan du chatte med Lina. Lina er en KI-assistent, ikke et menneske, og hendes svar er uforpligtende. For at Lina kan svare, sendes dine beskeder til vores KI-leverandør Anthropic (Anthropic PBC, USA) og behandles der. Anthropic behandler oplysningerne på vores vegne og bruger dem ikke til at træne sin KI; overførslen til USA sker på grundlag af EU\'s standardkontraktbestemmelser. Vi gemmer chatforløbet og – for at beskytte mod misbrug – en daglig skiftende kontrolsum af din IP-adresse (ikke selve IP-adressen) og sletter begge dele efter 90 dage. Giver du Lina dit navn og din e-mail og ønsker et tilbud, behandler vi oplysningerne som ved en henvendelse via kontaktformularen (art. 6, stk. 1, litra b, GDPR); ellers er retsgrundlaget vores legitime interesse i at besvare spørgsmål hurtigt (art. 6, stk. 1, litra f, GDPR). Indtil du lukker fanen, ligger chatten desuden i din browsers sessionslager; der sættes ingen cookies. Skriv venligst ingen følsomme oplysninger i chatten.',
+        'content_en' => 'Chat with Lina (AI assistant)
+At the bottom right of the page you can chat with Lina. Lina is an AI assistant, not a human, and her answers are not binding. So that Lina can reply, your messages are sent to and processed by our AI provider Anthropic (Anthropic PBC, USA). Anthropic processes the data on our behalf and does not use it to train its AI; the transfer to the USA is based on the EU Standard Contractual Clauses. We store the chat history and – to prevent abuse – a daily changing checksum of your IP address (not the IP address itself) and delete both after 90 days. If you give Lina your name and email address and would like a quote, we process this information as with a request via the contact form (Art. 6(1)(b) GDPR); otherwise the legal basis is our legitimate interest in answering questions quickly (Art. 6(1)(f) GDPR). Until you close the tab, the chat is also kept in your browser\'s session storage; no cookies are set. Please do not enter sensitive data in the chat.'];
+    $res = $mysqli->query("SELECT content_de, content_da, content_en FROM legal_texts WHERE type = 'datenschutz'");
+    $row = $res ? $res->fetch_assoc() : null;
+    if (!$row) return;
+    foreach ($add as $col => $txt) {
+        $cur = (string)$row[$col];
+        if ($cur === '' || strpos($cur, 'Lina') !== false) continue;
+        $cur = str_replace("\r\n", "\n", $cur);
+        $pos = strpos($cur, "\n\nWhatsApp\n");
+        $new = $pos !== false ? substr($cur, 0, $pos) . "\n\n" . $txt . substr($cur, $pos) : rtrim($cur) . "\n\n" . $txt;
+        $stmt = $mysqli->prepare("UPDATE legal_texts SET $col = ? WHERE type = 'datenschutz'");
+        $stmt->bind_param('s', $new);
+        $stmt->execute();
+        $stmt->close();
+    }
+    $mysqli->query("INSERT IGNORE INTO wf_meta (k, v) VALUES ('legal_chat_1', NOW())");
+}
+
+/**
+ * Einmalig: Chat-Absatz der Datenschutzerklärung an das Angebot im Chat anpassen (Chat 14 Tage im Browser, Angebot auch ohne E-Mail).
+ */
+function wf_legal_chat_2($mysqli) {
+    $done = $mysqli->query("SELECT v FROM wf_meta WHERE k = 'legal_chat_2'");
+    if (!$done || $done->num_rows) return;
+    foreach ([
+        ['Bis du den Tab schließt, liegt der Chat außerdem im Sitzungsspeicher deines Browsers; Cookies werden nicht gesetzt.', 'Damit du den Chat beim nächsten Besuch fortsetzen und ein Angebot dort abrufen kannst, bleibt er außerdem bis zu 14 Tage im Speicher deines Browsers (mit „Neuer Chat“ löschst du ihn sofort); Cookies werden nicht gesetzt.'],
+        ['Nennst du Lina deinen Namen und deine E-Mail-Adresse und möchtest ein Angebot,', 'Möchtest du über Lina ein Angebot (per E-Mail oder direkt im Chat),'],
+        ['Indtil du lukker fanen, ligger chatten desuden i din browsers sessionslager; der sættes ingen cookies.', 'For at du kan fortsætte chatten ved dit næste besøg og hente et tilbud dér, gemmes den desuden i op til 14 dage i din browsers lager (med „Ny chat“ sletter du den med det samme); der sættes ingen cookies.'],
+        ['Giver du Lina dit navn og din e-mail og ønsker et tilbud,', 'Ønsker du et tilbud via Lina (på mail eller direkte i chatten),'],
+        ['Until you close the tab, the chat is also kept in your browser\'s session storage; no cookies are set.', 'So that you can continue the chat on your next visit and pick up a quote there, it is also kept in your browser\'s storage for up to 14 days (“New chat” deletes it immediately); no cookies are set.'],
+        ['If you give Lina your name and email address and would like a quote,', 'If you request a quote via Lina (by email or directly in the chat),']
+    ] as [$old, $new]) {
+        foreach (['content_de', 'content_da', 'content_en'] as $col) {
+            $stmt = $mysqli->prepare("UPDATE legal_texts SET $col = REPLACE($col, ?, ?) WHERE type = 'datenschutz'");
+            $stmt->bind_param('ss', $old, $new);
+            $stmt->execute();
+            $stmt->close();
+        }
+    }
+    $mysqli->query("INSERT IGNORE INTO wf_meta (k, v) VALUES ('legal_chat_2', NOW())");
+}
+
+/** Einmalig: Datenschutz – Linas Stimme (Vorlesen vom eigenen Rechner) und Mikrofon (Spracherkennung des Browsers). */
+function wf_legal_chat_3($mysqli) {
+    $done = $mysqli->query("SELECT v FROM wf_meta WHERE k = 'legal_chat_3'");
+    if (!$done || $done->num_rows) return;
+    foreach ([
+        ['content_de', 'Bitte gib im Chat keine sensiblen Daten ein.', 'Sprechen (freiwillig): Schaltest du den Lautsprecher ein, liest Lina ihre Antworten mit einer Computerstimme vor; den Ton erzeugen wir auf unserem eigenen Rechner aus dem Antworttext, er wird nicht an Dritte gegeben und nach 24 Stunden gelöscht. Tippst du auf das Mikrofon, wandelt die Spracherkennung deines Browsers deine Sprache in Text um – je nach Browser schickt dieser die Aufnahme dazu an seinen Anbieter (z. B. Google bei Chrome, Apple bei Safari, Microsoft bei Edge); wir selbst erhalten nur den fertigen Text, keine Aufnahme. Das Mikrofon ist nur aktiv, solange der Knopf rot leuchtet. Bitte gib im Chat keine sensiblen Daten ein.'],
+        ['content_da', 'Skriv venligst ingen følsomme oplysninger i chatten.', 'Tale (frivilligt): Slår du højttaleren til, læser Lina sine svar op med en computerstemme; lyden laver vi på vores egen computer ud fra svarteksten, den gives ikke videre og slettes efter 24 timer. Trykker du på mikrofonen, omsætter din browsers talegenkendelse din tale til tekst – afhængigt af browseren sendes optagelsen til dens udbyder (fx Google ved Chrome, Apple ved Safari, Microsoft ved Edge); vi modtager kun den færdige tekst, ingen optagelse. Mikrofonen er kun aktiv, så længe knappen lyser rødt. Skriv venligst ingen følsomme oplysninger i chatten.'],
+        ['content_en', 'Please do not enter sensitive data in the chat.', 'Voice (optional): If you switch on the speaker, Lina reads her answers aloud with a computer voice; we generate the audio on our own computer from the answer text, it is not passed on and is deleted after 24 hours. If you tap the microphone, your browser\'s speech recognition turns your speech into text – depending on the browser, the recording is sent to its provider for this (e.g. Google for Chrome, Apple for Safari, Microsoft for Edge); we only receive the finished text, never a recording. The microphone is only active while the button glows red. Please do not enter sensitive data in the chat.'],
+    ] as [$col, $old, $new]) {
+        $stmt = $mysqli->prepare("UPDATE legal_texts SET $col = REPLACE($col, ?, ?) WHERE type = 'datenschutz' AND $col NOT LIKE '%Spracherkennung%' AND $col NOT LIKE '%talegenkendelse%' AND $col NOT LIKE '%speech recognition%'");
+        $stmt->bind_param('ss', $old, $new);
+        $stmt->execute();
+        $stmt->close();
+    }
+    $mysqli->query("INSERT IGNORE INTO wf_meta (k, v) VALUES ('legal_chat_3', NOW())");
 }
 
 /**
