@@ -54,7 +54,7 @@
     '.wf-cd{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);z-index:9996;display:flex;align-items:center;gap:.5rem;background:rgba(16,23,58,.92);color:#fff6d8;' +
       'border:1px solid rgba(242,193,78,.5);border-radius:999px;padding:.45rem .5rem .45rem 1rem;font-size:.9rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap;font-variant-numeric:tabular-nums}' +
     '.wf-cd button{background:none;border:0;color:rgba(255,255,255,.55);cursor:pointer;font-size:.9rem;padding:0 .3rem}' +
-    '#wfSnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}' +
+    '#wfSnow{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9998;contain:strict}' +
     '.wf-xmas-ov{position:fixed;inset:0;background:rgba(5,8,20,.72);backdrop-filter:blur(3px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1.2rem;opacity:0;transition:opacity .35s}' +
     '.wf-xmas-ov.open{opacity:1}' +
     '.wf-xmas-box{position:relative;max-width:440px;width:100%;text-align:center;color:#f5f1e8;border-radius:22px;padding:2rem 1.8rem 1.8rem;' +
@@ -139,11 +139,20 @@
     }
     var CRY = [1, 7, 13, 29, 41, 57].map(crystalSprite), SOFT = softSprite(false), BOKEH = softSprite(true);
 
+    var mobile = window.innerWidth < 820 || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
+    var lastW = -1;
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth; H = window.innerHeight;
+      // Handy: Adressleiste fährt beim Scrollen rein/raus → nur bei echter Breitenänderung neu anlegen,
+      // sonst nur wachsen lassen (kein Neuanlegen der Zeichenfläche bei jedem Scrollen)
+      var nw = window.innerWidth, nh = Math.max(window.innerHeight, H);
+      if (nw === lastW && nh <= H) return;
+      if (nw !== lastW) nh = window.innerHeight + (mobile ? 120 : 0);
+      lastW = nw;
+      dpr = mobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);   // Schnee braucht keine Retina-Auflösung
+      W = nw; H = nh;
+      c.style.height = H + 'px'; c.style.bottom = 'auto';
       c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var want = Math.round(Math.min(150, Math.max(40, W * H / 9500)) * (reduce ? 0.3 : 1));
+      var want = Math.round(Math.min(mobile ? 55 : 130, Math.max(30, W * H / (mobile ? 11000 : 9500))) * (reduce ? 0.3 : 1));
       while (flakes.length < want) flakes.push(mk(true));
       flakes.length = want;
     }
@@ -156,11 +165,16 @@
         rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.012, tilt: Math.random() * 6.28, vt: 0.008 + Math.random() * 0.018,
         o: (crystal ? [0.6, 0.85, 0.8] : [0.7, 0.95, 0.45])[layer] * (0.8 + Math.random() * 0.2) };
     }
-    function frame() {
+    var lastT = 0, step = mobile ? 1000 / 30 : 0;   // Handy: 30 Bilder/s reichen für Schnee
+    function frame(now) {
+      requestAnimationFrame(frame);
+      if (step && now - lastT < step - 2) return;
+      var k = step ? Math.min(3, (now - lastT) / 16.7) : 1;   // gleiche Fallgeschwindigkeit bei weniger Bildern
+      lastT = now;
       x.clearRect(0, 0, W, H);
-      windT += 0.003; wind = Math.sin(windT) * 0.35 + Math.sin(windT * 2.7) * 0.15;   // sanfte Windböen
+      windT += 0.003 * k; wind = Math.sin(windT) * 0.35 + Math.sin(windT * 2.7) * 0.15;   // sanfte Windböen
       for (var i = 0; i < flakes.length; i++) {
-        var f = flakes[i], sp = reduce ? 0.4 : 1;
+        var f = flakes[i], sp = (reduce ? 0.4 : 1) * k;
         f.sw += f.sws; f.y += f.vy * sp; f.x += (Math.sin(f.sw) * f.amp + wind * (f.layer + 1) * 0.5) * sp; f.rot += f.vr * sp; f.tilt += f.vt * sp;
         if (f.y > H + 30 || f.x < -40 || f.x > W + 40) { flakes[i] = mk(false); if (f.x > W + 40) flakes[i].x = -20; else if (f.x < -40) flakes[i].x = W + 20; continue; }
         x.globalAlpha = f.o;
@@ -170,7 +184,6 @@
         } else x.drawImage(f.img, f.x - f.s / 2, f.y - f.s / 2, f.s, f.s);
       }
       x.globalAlpha = 1;
-      requestAnimationFrame(frame);
     }
     window.addEventListener('resize', resize);
     resize(); requestAnimationFrame(frame);

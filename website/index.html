@@ -2781,6 +2781,7 @@ document.addEventListener('DOMContentLoaded', updateStickyCta);
     const canvas = document.getElementById('juleSnow');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
+    const btn = document.getElementById('juleBtn');
     let W, H, flakes;
 
     function resize() {
@@ -2806,24 +2807,28 @@ document.addEventListener('DOMContentLoaded', updateStickyCta);
       flakes = Array.from({ length: 28 }, makeFlake);
     }
 
-    function draw() {
+    let lastT = 0;
+    function draw(now) {
+      requestAnimationFrame(draw);
+      if (now - lastT < 31 || btn.style.display === 'none') return;   // 30 Bilder/s, nichts tun wenn zugeklappt
+      lastT = now;
       ctx.clearRect(0, 0, W, H);
       flakes.forEach(f => {
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(255,255,255,${f.opacity})`;
         ctx.fill();
-        f.y += f.speed;
-        f.x += f.drift;
+        f.y += f.speed * 2;
+        f.x += f.drift * 2;
         if (f.y > H + 4) { Object.assign(f, makeFlake(), { y: -4 }); }
         if (f.x < -4 || f.x > W + 4) f.x = Math.random() * W;
       });
-      requestAnimationFrame(draw);
     }
 
     init();
-    draw();
-    window.addEventListener('resize', init);
+    requestAnimationFrame(draw);
+    let lw = canvas.offsetWidth;
+    window.addEventListener('resize', () => { if (canvas.offsetWidth !== lw) { lw = canvas.offsetWidth; init(); } });   // Handy-Adressleiste ignorieren
   }
 
   // Wait until button image is loaded
@@ -3242,10 +3247,11 @@ function makeDraggableMarquee(track, duration) {
   measure();
   if (window.ResizeObserver) new ResizeObserver(measure).observe(track);
 
-  let last = performance.now();
+  let last = performance.now(), onScreen = true;
+  if (window.IntersectionObserver) new IntersectionObserver((es) => { onScreen = es[0].isIntersecting; }, { rootMargin: '200px' }).observe(wrap);
   function frame(now) {
     const dt = Math.min(64, now - last); last = now;
-    if (st.half > 0 && track.dataset.static !== '1') {
+    if (st.half > 0 && track.dataset.static !== '1' && (onScreen || st.dragging)) {
       const auto = (st.half / (st.duration * 1000)) * st.dir;   // Pixel pro Millisekunde
       if (!st.dragging) {
         if (Math.abs(st.vel) > 0.02) {
@@ -4098,7 +4104,7 @@ document.getElementById('send-btn').addEventListener('click', async () => {
 });
 window.__wfFormStart = Date.now();
 </script>
-<script src="xmas.js?v=8" defer></script>
+<script src="xmas.js?v=9" defer></script>
 <script src="lina-chat.js?v=4" defer></script>
 </body>
 </html>
