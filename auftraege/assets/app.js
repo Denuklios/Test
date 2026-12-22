@@ -782,6 +782,7 @@ function logText(w) {
   if (w.startsWith('pay:')) return t('log_pay') + ' ' + t('pay_' + w.slice(4));
   if (w.startsWith('file:')) return t('log_file') + ' ' + w.slice(5);
   if (w.startsWith('confirmed:')) return t('log_confirmed');
+  if (w.startsWith('voucher:')) return '🎟️ ' + (lang === 'da' ? 'Gavekort indløst' : 'Gutschein eingelöst') + ': ' + w.slice(8);
   if (w.startsWith('mail:')) { const [k, to] = w.slice(5).split('|'); return '✉ ' + t('log_mail_' + k) + (to ? ' → ' + to : ''); }
   if (w.startsWith('mailfail:')) { const [k, why] = w.slice(9).split('|'); return '⚠ ' + t('log_mailfail', t('log_mail_' + k).replace(/ gesendet| sendt/, ''), why || '?'); }
   return t('log_' + w);

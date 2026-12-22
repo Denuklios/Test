@@ -11,6 +11,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/archive.php';
+require_once __DIR__ . '/voucher.php';
 
 const WF_MAIL_MAX_BYTES = 20 * 1024 * 1024;    // größere Mails nur mit Kopfzeilen (Hinweis „im Webmail öffnen“)
 const WF_MAIL_FIRST_DAYS = 30;                 // erster Abgleich: Mails der letzten 30 Tage
@@ -633,6 +634,10 @@ function wf_mail_store(PDO $db, string $raw, string $folder, ?int $uid, bool $se
         $row = ['id' => $id, 'from_addr' => $from['addr'], 'subject' => $subject, 'body_text' => $text, 'body_html' => $p['html'],
             'customer_id' => $cid, 'order_id' => $oid, 'in_reply_to' => $irt, 'refs' => implode(' ', $refs)];
         $junk = wf_mail_is_junk($db, $row, $H, $realAtts);
+        if (!$junk && $oid && wf_voucher_codes($subject . "\n" . $text)) {
+            // Lina: Gutscheincode in der Mail eines Kunden mit Auftrag → sofort prüfen und einlösen
+            try { wf_voucher_apply($db, (int)$oid, $subject . "\n" . $text, 'Mail von ' . $from['addr']); } catch (Throwable $e) { error_log('voucher mail: ' . $e->getMessage()); }
+        }
         if ($junk) {
             $db->prepare('UPDATE mail_msgs SET junk = 1 WHERE id = ?')->execute([$id]);
         } elseif ($realAtts) {

@@ -271,6 +271,7 @@ const TX = {
     custom: '✨ Personaliseret', customTag: 'Kan personaliseres', asIs: 'Færdig vare – du får den, som den er vist.', soldOut: 'Udsolgt', stockN: 'Kun {0} på lager', errStock: 'Der er kun {1} stk. på lager af: {0}',
     add: 'Læg i kurven', update: 'Opdatér', added: '✓ Lagt i kurven', needOpt: 'Vælg venligst: {0}', needQty: 'Angiv venligst antal', total: 'I alt',
     cartH: 'Din kurv', cartEmpty: 'Kurven er tom.', edit: 'Ret', remove: 'Fjern', subtotal: 'Subtotal', toCheckout: 'Til bestilling →', goOn: 'Fortsæt med at handle',
+    vLbl: 'Gavekort-kode (valgfri)', vBtn: 'Indløs', vOk: 'Gavekort gyldigt: −{0} % (ved køb over {1} kr)', vMin: 'Gavekortet gælder først ved køb over {0} kr – det gemmes og tjekkes igen, når vi laver ordrebekræftelsen.', vErr: { unknown: 'Koden kender vi ikke – tjek stavningen.', used: 'Gavekortet er allerede brugt.', expired: 'Gavekortet er udløbet.' }, vRow: 'Efter gavekort',
     finalNote: 'Den endelige pris inkl. fragt (og evt. personalisering) får du i ordrebekræftelsen. Du betaler først, når du har godkendt den.',
     coH: 'Bestilling', who: 'Jeg bestiller som', priv: 'Privatperson', biz: 'Firma / forening', name: 'Navn *', email: 'E-mail *', phone: 'Telefon', company: 'Firma / forening *', vatId: 'CVR / momsnr.',
     deliv: 'Levering', pickup: 'Afhentning i Vilsbæk (gratis)', ship: 'Forsendelse (pris i ordrebekræftelsen)', street: 'Adresse *', zip: 'Postnr. *', city: 'By *', country: 'Land', wish: 'Ønsket leveringsdato', msg: 'Besked til os',
@@ -295,6 +296,7 @@ const TX = {
     custom: '✨ Personalisiert', customTag: 'Personalisierbar', asIs: 'Fertige Ware – du bekommst sie so, wie sie abgebildet ist.', soldOut: 'Ausverkauft', stockN: 'Nur noch {0} vorrätig', errStock: 'Nur noch {1} Stück vorrätig von: {0}',
     add: 'In den Warenkorb', update: 'Aktualisieren', added: '✓ Im Warenkorb', needOpt: 'Bitte wählen: {0}', needQty: 'Bitte Menge angeben', total: 'Gesamt',
     cartH: 'Dein Warenkorb', cartEmpty: 'Der Warenkorb ist leer.', edit: 'Ändern', remove: 'Entfernen', subtotal: 'Zwischensumme', toCheckout: 'Zur Bestellung →', goOn: 'Weiter einkaufen',
+    vLbl: 'Gutscheincode (optional)', vBtn: 'Einlösen', vOk: 'Gutschein gültig: −{0} % (ab {1} kr Bestellwert)', vMin: 'Der Gutschein gilt erst ab {0} kr – er wird gespeichert und bei der Auftragsbestätigung noch einmal geprüft.', vErr: { unknown: 'Diesen Code kennen wir nicht – bitte die Schreibweise prüfen.', used: 'Dieser Gutschein wurde schon eingelöst.', expired: 'Dieser Gutschein ist abgelaufen.' }, vRow: 'Nach Gutschein',
     finalNote: 'Den Endpreis inkl. Versand (und ggf. Personalisierung) bekommst du mit der Auftragsbestätigung. Du zahlst erst, wenn du sie angenommen hast.',
     coH: 'Bestellung', who: 'Ich bestelle als', priv: 'Privatperson', biz: 'Firma / Verein', name: 'Name *', email: 'E-Mail *', phone: 'Telefon', company: 'Firma / Verein *', vatId: 'CVR / USt-IdNr.',
     deliv: 'Lieferung', pickup: 'Abholung in Vilsbæk (kostenlos)', ship: 'Versand (Preis in der Auftragsbestätigung)', street: 'Straße und Nr. *', zip: 'PLZ *', city: 'Ort *', country: 'Land', wish: 'Wunschtermin', msg: 'Nachricht an uns',
@@ -319,6 +321,7 @@ const TX = {
     custom: '✨ Personalised', customTag: 'Can be personalised', asIs: 'Ready-made – you get it exactly as shown.', soldOut: 'Sold out', stockN: 'Only {0} left', errStock: 'Only {1} left of: {0}',
     add: 'Add to cart', update: 'Update', added: '✓ Added to cart', needOpt: 'Please choose: {0}', needQty: 'Please enter a quantity', total: 'Total',
     cartH: 'Your cart', cartEmpty: 'Your cart is empty.', edit: 'Edit', remove: 'Remove', subtotal: 'Subtotal', toCheckout: 'Checkout →', goOn: 'Continue shopping',
+    vLbl: 'Voucher code (optional)', vBtn: 'Redeem', vOk: 'Voucher valid: −{0} % (orders from {1} kr)', vMin: 'The voucher only applies from {0} kr – it is saved and checked again for the order confirmation.', vErr: { unknown: 'We don’t know this code – please check the spelling.', used: 'This voucher has already been used.', expired: 'This voucher has expired.' }, vRow: 'After voucher',
     finalNote: "You'll get the final price incl. shipping (and personalisation, if any) with the order confirmation. You only pay once you've accepted it.",
     coH: 'Checkout', who: 'I am ordering as', priv: 'Private person', biz: 'Company / club', name: 'Name *', email: 'Email *', phone: 'Phone', company: 'Company / club *', vatId: 'CVR / VAT no.',
     deliv: 'Delivery', pickup: 'Pick-up in Vilsbæk (free)', ship: 'Shipping (price in the order confirmation)', street: 'Address *', zip: 'Postcode *', city: 'City *', country: 'Country', wish: 'Requested delivery date', msg: 'Message to us',
@@ -583,7 +586,9 @@ function openCheckout() {
       <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <label class="chk"><input type="checkbox" name="terms" value="1"> <span>${T.terms}</span></label>
       <label class="chk"><input type="checkbox" name="newsletter" value="1"> <span>${esc(T.nl)}</span></label>
-      <div class="sumrow"><span>${esc(T.subtotal)}${vatLbl() ? ' · ' + esc(vatLbl()) : ''}</span><b id="coSum">${kr(cartTotal())}</b></div><p class="hint">${esc(T.finalNote)}</p>
+      <div class="fld"><label>${esc(T.vLbl)}</label><div class="row" style="gap:8px;flex-wrap:nowrap"><input class="inp" name="voucher" maxlength="20" placeholder="WF-XXXX-XXXX" autocomplete="off" style="text-transform:uppercase;flex:1"><button type="button" class="btn ghost" id="coVBtn">${esc(T.vBtn)}</button></div><div class="hint" id="coVMsg"></div></div>
+      <div class="sumrow"><span>${esc(T.subtotal)}${vatLbl() ? ' · ' + esc(vatLbl()) : ''}</span><b id="coSum">${kr(cartTotal())}</b></div>
+      <div class="sumrow hidden" id="coVRow"><span id="coVRowL"></span><b id="coVSum"></b></div><p class="hint">${esc(T.finalNote)}</p>
       <div class="err hidden" id="coErr"></div>
       <div class="row" style="margin-top:16px;justify-content:space-between"><button type="button" class="btn ghost" id="coBack">${esc(T.back2)}</button><button type="submit" class="btn" id="coSend">${esc(T.send)}</button></div>
     </form>`, true);
@@ -597,6 +602,31 @@ function openCheckout() {
     if (isBiz !== biz) { biz = isBiz; store.set('wf_shop_biz', biz ? '1' : '0'); drawVat(); drawGrid(); dlg.querySelector('#coSum').textContent = kr(cartTotal()); dlg.querySelectorAll('.sumrow span')[0].textContent = T.subtotal + (vatLbl() ? ' · ' + vatLbl() : ''); }
   };
   f.addEventListener('change', sync); sync();
+  // Gutscheincode prüfen und Rabatt anzeigen (eingelöst wird er erst beim Übernehmen der Bestellung)
+  let vInfo = null;
+  const vShow = () => {
+    const row = dlg.querySelector('#coVRow'), tot = cartTotal();
+    if (!vInfo || (vInfo.min && tot < vInfo.min * 100)) { row.classList.add('hidden'); return; }
+    dlg.querySelector('#coVRowL').textContent = T.vRow + ' (−' + vInfo.percent + ' %)';
+    dlg.querySelector('#coVSum').textContent = kr(Math.round(tot * (1 - vInfo.percent / 100)));
+    row.classList.remove('hidden');
+  };
+  const vCheck = async () => {
+    const code = f.voucher.value.trim().toUpperCase(), msg = dlg.querySelector('#coVMsg');
+    f.voucher.value = code; vInfo = null; vShow();
+    if (!code) { msg.textContent = ''; return; }
+    try {
+      const r = await fetch('shop_api.php?a=voucher&code=' + encodeURIComponent(code)).then((x) => x.json());
+      if (!r.ok) { msg.textContent = '⚠️ ' + (T.vErr[r.error] || T.vErr.unknown); msg.style.color = '#f87171'; return; }
+      vInfo = r; msg.style.color = '#4ade80';
+      msg.textContent = '✓ ' + (r.min && cartTotal() < r.min * 100 ? fmtS(T.vMin, r.min) : fmtS(T.vOk, r.percent, r.min));
+      vShow();
+    } catch (e) { msg.textContent = ''; }
+  };
+  dlg.querySelector('#coVBtn').addEventListener('click', vCheck);
+  f.voucher.addEventListener('change', vCheck);
+  f.addEventListener('change', (e) => { if (e.target !== f.voucher) vShow(); });
+  f.voucher.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); vCheck(); } });
   dlg.querySelector('#coBack').addEventListener('click', openCart);
   f.addEventListener('submit', async (e) => {
     e.preventDefault();

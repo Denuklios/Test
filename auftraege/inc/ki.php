@@ -526,7 +526,8 @@ function wf_ki_mail_run(PDO $db, array $s, int $max, float $until, ?int $only = 
             . "3. Frage nur nach dem, was für ein Angebot WIRKLICH fehlt und nicht sinnvoll angenommen werden kann – höchstens eine oder zwei Fragen. Fehlt nichts Wichtiges, stelle keine einzige Frage. Kleinigkeiten (z. B. genaue Stickposition, wenn Brust links üblich ist) nimmst du sinnvoll an und nennst sie als Annahme.\n"
             . "4. Logo/Motiv: Hat der Kunde ein JPG/PNG/PDF oder Foto geschickt oder geschrieben, dass er nur das hat, dann ist das völlig in Ordnung – wir digitalisieren es selbst, wo nötig (das kommt als Position ins Angebot). Frage dann NIE nach SVG, Vektordatei oder besserer Qualität. Sagt der Kunde, er hat etwas nicht, frage nie wieder danach.\n"
             . "5. Erfinde keine Preise oder Liefertermine. Bei einer Produktanfrage schreibe, dass das Angebot mit allen Positionen gleich hinterherkommt (dein Kollege Kalle aus der Angebotsabteilung erstellt es).\n"
-            . "6. Anrede: Sprich den Kunden mit dem Namen an, mit dem er in der NEUEN Mail unterschreibt bzw. sich nennt (z. B. „Viele Grüße Paul“ → „Hallo Paul“). Dieser Name hat IMMER Vorrang vor dem Namen im Absenderfeld, in der Mailadresse oder in früheren Mails – mehrere Personen können dieselbe Adresse benutzen. Nur wenn die neue Mail gar keinen Namen enthält, nimm den Absendernamen. Trage genau diesen Namen in customer_name ein.\n";
+            . "6. Anrede: Sprich den Kunden mit dem Namen an, mit dem er in der NEUEN Mail unterschreibt bzw. sich nennt (z. B. „Viele Grüße Paul“ → „Hallo Paul“). Dieser Name hat IMMER Vorrang vor dem Namen im Absenderfeld, in der Mailadresse oder in früheren Mails – mehrere Personen können dieselbe Adresse benutzen. Nur wenn die neue Mail gar keinen Namen enthält, nimm den Absendernamen. Trage genau diesen Namen in customer_name ein.\n"
+            . "7. Gutscheine: Nennt der Kunde einen Gutscheincode (Form WF-XXXX-XXXX), bestätige kurz, dass wir ihn im Angebot berücksichtigen – er wird automatisch geprüft und, wenn gültig, als Rabatt eingetragen. Versprich keinen Rabatt ohne Code und erfinde keine Prozente.\n";
         $atts = !empty($m['has_att']) ? wf_ki_mail_atts($db, (int)$m['id']) : '';
         $prev = $s['areas']['offers']['on'] ? wf_ki_offer_open($db, (string)$m['from_addr'], (string)$m['subject'], $m) : null;
         $hist = wf_ki_mail_history($db, $m, $prev);
@@ -1126,6 +1127,16 @@ function wf_ki_send_offer(PDO $db, array $item, array $user): array
             }
         }
         $db->prepare('INSERT INTO status_log (order_id, user_name, what) VALUES (?,?,?)')->execute([$oid, (string)$user['name'], 'ki_offer']);
+        // Kalle: Gutscheincode aus der Kunden-Mail (ganzer Gesprächsfaden) oder der Anfrage gleich als Rabatt ins Angebot
+        $vText = (string)($d['note_customer'] ?? '') . "\n" . (string)($d['request'] ?? '');
+        if (!empty($item['mail_id'])) {
+            $mt = $db->prepare("SELECT subject, body_text FROM mail_msgs WHERE folder = 'in' AND (id = ? OR (thread <> '' AND thread = (SELECT thread FROM mail_msgs WHERE id = ?)))");
+            $mt->execute([(int)$item['mail_id'], (int)$item['mail_id']]);
+            foreach ($mt->fetchAll() as $mr) {
+                $vText .= "\n" . $mr['subject'] . "\n" . $mr['body_text'];
+            }
+        }
+        try { wf_voucher_apply($db, $oid, $vText, 'Angebot von Kalle'); } catch (Throwable $e) { error_log('voucher ki: ' . $e->getMessage()); }
         $st = $db->prepare('SELECT * FROM orders WHERE id = ?');
         $st->execute([$oid]);
         $ord = $st->fetch();

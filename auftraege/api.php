@@ -1642,6 +1642,8 @@ try {
                     log_order($db, $oid, ['name' => 'Webseite'], 'created');
                     wf_inq_attach_files($db, $q, $oid);
                     $db->prepare('INSERT INTO inquiry_orders (inquiry_id, order_id) VALUES (?,?)')->execute([$qid, $oid]);
+                    // Gutscheincode aus dem Shop-Feld oder irgendwo in der Nachricht
+                    try { wf_voucher_apply($db, $oid, trim((string)($q['voucher_code'] ?? '') . "\n" . (string)($q['message'] ?? '')), $shopLines ? 'Webshop' : 'Website-Anfrage'); } catch (Throwable $e) { error_log('voucher inquiry: ' . $e->getMessage()); }
                     $db->commit();
                     $made++;
                     $list[] = ['id' => $oid, 'nr' => $nr, 'title' => mb_substr($title, 0, 200), 'name' => (string)$q['name'], 'shop' => (bool)$shopLines];

@@ -136,6 +136,22 @@ if ($a === 'status') {
     wf_shop_json(['ok' => true, 'published' => wf_shop_published($mysqli)]);
 }
 
+// Gutscheincode prüfen (nur lesen – eingelöst wird er beim Übernehmen der Bestellung in die Auftrags-App)
+if ($a === 'voucher') {
+    $code = strtoupper(preg_replace('/[^A-Z0-9\-]/i', '', (string)($_GET['code'] ?? $_POST['code'] ?? '')));
+    if (!preg_match('/^WF-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/', $code) || !$mysqli) wf_shop_json(['ok' => false, 'error' => 'unknown']);
+    $v = null;
+    try {
+        $st = $mysqli->prepare("SELECT percent, min_order, status, (expires_at < NOW()) AS gone, DATE_FORMAT(expires_at, '%d.%m.%Y') AS bis FROM game_vouchers WHERE code = ? LIMIT 1");
+        $st->bind_param('s', $code); $st->execute();
+        $v = $st->get_result()->fetch_assoc(); $st->close();
+    } catch (Throwable $e) { $v = null; }
+    if (!$v) wf_shop_json(['ok' => false, 'error' => 'unknown']);
+    if ($v['status'] === 'redeemed') wf_shop_json(['ok' => false, 'error' => 'used']);
+    if ($v['status'] !== 'open' || (int)$v['gone'] === 1) wf_shop_json(['ok' => false, 'error' => 'expired']);
+    wf_shop_json(['ok' => true, 'code' => $code, 'percent' => (int)$v['percent'], 'min' => (int)$v['min_order'], 'until' => $v['bis']]);
+}
+
 if ($a === 'catalog') {
     // offline nur als Vorschau (Link aus der Auftrags-App); bestellen geht dann nicht
     if (!wf_shop_published($mysqli) && empty($_GET['vorschau'])) wf_shop_json(['ok' => false, 'error' => 'offline'], 403);
@@ -162,6 +178,16 @@ if ($a === 'order') {
     $delivery = ($_POST['delivery'] ?? '') === 'pickup' ? 'pickup' : 'ship';
     $msg = mb_substr(trim(str_replace("\r", '', (string)($_POST['message'] ?? ''))), 0, 3000);
     $wish = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($_POST['wish_date'] ?? '')) ? $_POST['wish_date'] : '';
+    $voucher = strtoupper(preg_replace('/[^A-Z0-9\-]/i', '', (string)($_POST['voucher'] ?? '')));
+    if (!preg_match('/^WF-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/', $voucher)) $voucher = '';
+    $vPct = 0;
+    if ($voucher !== '') {
+        try {
+            $st = $mysqli->prepare("SELECT percent FROM game_vouchers WHERE code = ? AND status = 'open' AND expires_at >= NOW() LIMIT 1");
+            $st->bind_param('s', $voucher); $st->execute();
+            $vPct = (int)($st->get_result()->fetch_row()[0] ?? 0); $st->close();
+        } catch (Throwable $e) { $vPct = 0; }
+    }
     if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || empty($_POST['terms'])) wf_shop_json(['ok' => false, 'error' => 'input']);
     if ($delivery === 'ship' && ($street === '' || $zip === '' || $city === '')) wf_shop_json(['ok' => false, 'error' => 'address']);
     // mindestens 4 Sekunden zwischen Laden und Absenden (Bots sind schneller)
@@ -231,9 +257,9 @@ if ($a === 'order') {
     $product = 'Webshop: ' . implode(', ', array_map(fn($l) => $l['_p']['name']['de'], $lines));
     $product = mb_substr($product, 0, 250);
     $address = trim($street . "\n" . trim($zip . ' ' . $city));
-    $st = $mysqli->prepare("INSERT INTO inquiries (created_at, name, email, phone, product, qty, wish_date, message, file_name, lang, status, upload_file, shop_items, company, vat_id, address, country, delivery)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?)");
-    $st->bind_param('sssssssssssssssss', $now, $name, $email, $phone, $product, $totalQty, $wish, $msg, $fileName, $lang, $upload, $itemsJson, $company, $vat, $address, $country, $delivery);
+    $st = $mysqli->prepare("INSERT INTO inquiries (created_at, name, email, phone, product, qty, wish_date, message, file_name, lang, status, upload_file, shop_items, company, vat_id, address, country, delivery, voucher_code)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?)");
+    $st->bind_param('ssssssssssssssssss', $now, $name, $email, $phone, $product, $totalQty, $wish, $msg, $fileName, $lang, $upload, $itemsJson, $company, $vat, $address, $country, $delivery, $voucher);
     $st->execute();
     $orderId = (int)$mysqli->insert_id;
     $st->close();
@@ -268,6 +294,12 @@ if ($a === 'order') {
         if ($l['note'] !== '') $txt .= '   ' . $T['note'] . ': ' . $l['note'] . "\n";
     }
     if ($sum > 0) $txt .= "\n" . $T['sum'] . ': ' . $fmt($sum) . (!empty($cat['moms']) ? ' (' . ($biz ? $T['excl'] : $T['incl']) . ')' : '') . "\n";
+    if ($voucher !== '') {
+        $vt = ['de' => 'Gutschein', 'da' => 'Gavekort', 'en' => 'Voucher'][$lang];
+        $txt .= $vPct > 0
+            ? $vt . ' ' . $voucher . ': −' . $vPct . ' %' . ($sum > 0 ? ' (−' . $fmt((int)round($sum * $vPct / 100)) . ' → ' . $fmt($sum - (int)round($sum * $vPct / 100)) . ')' : '') . "\n"
+            : $vt . ' ' . $voucher . ': ' . ['de' => 'wird geprüft', 'da' => 'kontrolleres', 'en' => 'will be checked'][$lang] . "\n";
+    }
     $txt .= ($delivery === 'pickup' ? $T['pickup'] : $T['ship'] . ': ' . str_replace("\n", ', ', $address)) . "\n";
     if ($fileName) $txt .= $T['file'] . ': ' . $fileName . "\n";
     $nr = str_pad((string)$orderId, 4, '0', STR_PAD_LEFT);
