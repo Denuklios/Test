@@ -97,45 +97,79 @@
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var c = document.createElement('canvas'); c.id = 'wfSnow'; c.setAttribute('aria-hidden', 'true');
     document.body.appendChild(c);
-    var x = c.getContext('2d'), W = 0, H = 0, dpr = 1, flakes = [];
+    var x = c.getContext('2d'), W = 0, H = 0, dpr = 1, flakes = [], wind = 0, windT = 0;
+
+    /* Kristalle einmal fein vorzeichnen (Sprites) – jedes Muster anders verzweigt */
+    function crystalSprite(seed) {
+      var S = 96, k = document.createElement('canvas'); k.width = k.height = S;
+      var g = k.getContext('2d'), R = S * 0.42, rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+      var br = [0.3 + rnd() * 0.1, 0.52 + rnd() * 0.1, 0.72 + rnd() * 0.08], bl = [0.26 + rnd() * 0.12, 0.2 + rnd() * 0.1, 0.12 + rnd() * 0.08];
+      var plate = rnd() < 0.5, fern = rnd() < 0.5;
+      g.translate(S / 2, S / 2);
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      g.shadowColor = 'rgba(190,225,255,.9)'; g.shadowBlur = 4;
+      for (var arm = 0; arm < 6; arm++) {
+        g.strokeStyle = 'rgba(255,255,255,.95)';
+        g.lineWidth = 2.2; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.stroke();
+        for (var j = 0; j < 3; j++) {
+          var y = -R * br[j], l = R * bl[j];
+          g.lineWidth = 1.6 - j * 0.3;
+          g.beginPath(); g.moveTo(0, y); g.lineTo(-l * 0.8, y - l); g.moveTo(0, y); g.lineTo(l * 0.8, y - l); g.stroke();
+          if (fern && j < 2) {   // feine Nebenäste
+            g.lineWidth = 0.8;
+            for (var q = 1; q <= 2; q++) { var t = q / 3, px = l * 0.8 * t, py = y - l * t;
+              g.beginPath(); g.moveTo(-px, py); g.lineTo(-px, py - l * 0.3); g.moveTo(px, py); g.lineTo(px, py - l * 0.3); g.stroke(); }
+          }
+        }
+        if (plate) { g.lineWidth = 1; g.beginPath(); for (var h = 0; h < 6; h++) { var an = h * Math.PI / 3; g.lineTo(Math.sin(an) * 4, -R + Math.cos(an) * 4); } g.closePath(); g.stroke(); }
+        else { g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -R, 1.6, 0, 6.3); g.fill(); }
+        g.rotate(Math.PI / 3);
+      }
+      // Sechseck in der Mitte mit leichtem Eis-Schimmer
+      g.shadowBlur = 0; g.fillStyle = 'rgba(225,240,255,.55)'; g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.2;
+      g.beginPath(); for (var m = 0; m < 6; m++) { var a2 = m * Math.PI / 3 + Math.PI / 6; g.lineTo(Math.cos(a2) * R * 0.16, Math.sin(a2) * R * 0.16); } g.closePath(); g.fill(); g.stroke();
+      return k;
+    }
+    function softSprite(blur) {
+      var S = 64, k = document.createElement('canvas'); k.width = k.height = S;
+      var g = k.getContext('2d'), gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(blur ? 0.15 : 0.35, 'rgba(255,255,255,.9)');
+      gr.addColorStop(blur ? 0.6 : 0.6, 'rgba(235,245,255,' + (blur ? .25 : .35) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, S, S); return k;
+    }
+    var CRY = [1, 7, 13, 29, 41, 57].map(crystalSprite), SOFT = softSprite(false), BOKEH = softSprite(true);
+
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = window.innerWidth; H = window.innerHeight;
       c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var want = Math.round(Math.min(160, Math.max(40, W * H / 9000)) * (reduce ? 0.3 : 1));
+      var want = Math.round(Math.min(150, Math.max(40, W * H / 9500)) * (reduce ? 0.3 : 1));
       while (flakes.length < want) flakes.push(mk(true));
       flakes.length = want;
     }
     function mk(any) {
-      var crystal = Math.random() < 0.16;
-      return { x: Math.random() * W, y: any ? Math.random() * H : -12, r: crystal ? 3.5 + Math.random() * 3.5 : 0.8 + Math.random() * 2.2,
-        vy: 0.35 + Math.random() * 0.9, sw: Math.random() * Math.PI * 2, sws: 0.004 + Math.random() * 0.012,
-        rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.01, o: 0.55 + Math.random() * 0.45, crystal: crystal };
-    }
-    function drawCrystal(f) {
-      x.save(); x.translate(f.x, f.y); x.rotate(f.rot);
-      x.strokeStyle = 'rgba(255,255,255,' + f.o + ')'; x.lineWidth = 1; x.lineCap = 'round';
-      for (var i = 0; i < 6; i++) {
-        x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -f.r);
-        x.moveTo(0, -f.r * 0.55); x.lineTo(-f.r * 0.28, -f.r * 0.8);
-        x.moveTo(0, -f.r * 0.55); x.lineTo(f.r * 0.28, -f.r * 0.8);
-        x.stroke(); x.rotate(Math.PI / 3);
-      }
-      x.restore();
+      var z = Math.random(), layer = z < 0.5 ? 0 : (z < 0.88 ? 1 : 2);        // 0 hinten, 1 Mitte, 2 vorne
+      var crystal = layer > 0 && Math.random() < (layer === 2 ? 0.45 : 0.3);
+      var size = crystal ? (layer === 2 ? 16 + Math.random() * 12 : 9 + Math.random() * 7) : [4 + Math.random() * 3, 7 + Math.random() * 4, 16 + Math.random() * 12][layer];
+      return { x: Math.random() * W, y: any ? Math.random() * H : -30, s: size, layer: layer, crystal: crystal, img: crystal ? CRY[Math.floor(Math.random() * CRY.length)] : (layer === 2 ? BOKEH : SOFT),
+        vy: [0.35, 0.7, 1.25][layer] + Math.random() * 0.35, sw: Math.random() * 6.28, sws: 0.006 + Math.random() * 0.012, amp: [0.25, 0.5, 0.8][layer],
+        rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.012, tilt: Math.random() * 6.28, vt: 0.008 + Math.random() * 0.018,
+        o: (crystal ? [0.6, 0.85, 0.8] : [0.7, 0.95, 0.45])[layer] * (0.8 + Math.random() * 0.2) };
     }
     function frame() {
       x.clearRect(0, 0, W, H);
+      windT += 0.003; wind = Math.sin(windT) * 0.35 + Math.sin(windT * 2.7) * 0.15;   // sanfte Windböen
       for (var i = 0; i < flakes.length; i++) {
-        var f = flakes[i];
-        f.sw += f.sws; f.y += f.vy * (reduce ? 0.4 : 1); f.x += Math.sin(f.sw) * 0.45; f.rot += f.vr;
-        if (f.y > H + 10 || f.x < -20 || f.x > W + 20) { flakes[i] = mk(false); continue; }
-        if (f.crystal) drawCrystal(f);
-        else {
-          var g = x.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 1.8);
-          g.addColorStop(0, 'rgba(255,255,255,' + f.o + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
-          x.fillStyle = g; x.beginPath(); x.arc(f.x, f.y, f.r * 1.8, 0, Math.PI * 2); x.fill();
-        }
+        var f = flakes[i], sp = reduce ? 0.4 : 1;
+        f.sw += f.sws; f.y += f.vy * sp; f.x += (Math.sin(f.sw) * f.amp + wind * (f.layer + 1) * 0.5) * sp; f.rot += f.vr * sp; f.tilt += f.vt * sp;
+        if (f.y > H + 30 || f.x < -40 || f.x > W + 40) { flakes[i] = mk(false); if (f.x > W + 40) flakes[i].x = -20; else if (f.x < -40) flakes[i].x = W + 20; continue; }
+        x.globalAlpha = f.o;
+        if (f.crystal) {
+          x.save(); x.translate(f.x, f.y); x.rotate(f.rot); x.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(f.tilt)));   // dreht und kippt beim Fallen
+          x.drawImage(f.img, -f.s / 2, -f.s / 2, f.s, f.s); x.restore();
+        } else x.drawImage(f.img, f.x - f.s / 2, f.y - f.s / 2, f.s, f.s);
       }
+      x.globalAlpha = 1;
       requestAnimationFrame(frame);
     }
     window.addEventListener('resize', resize);

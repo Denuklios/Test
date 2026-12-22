@@ -87,7 +87,7 @@
   #linaTip{position:fixed;right:calc(1.8rem + 74px);bottom:calc(1.8rem + 12px);z-index:210;background:#fff;color:#2c0f52;font:600 .85rem/1.3 system-ui,sans-serif;
     padding:.55rem .85rem;border-radius:14px 14px 4px 14px;box-shadow:0 6px 24px rgba(0,0,0,.25);opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap}
   #linaTip.show{opacity:1;transform:none}
-  .ig-btn{right:calc(1.8rem + 74px)!important}
+  .ig-btn{right:calc(1.8rem + 74px)!important;bottom:1.8rem!important;width:62px!important;height:62px!important}
   .wa-btn:not([hidden]){right:calc(1.8rem + 144px)!important}
   #linaBox{position:fixed;right:1.5rem;bottom:1.5rem;z-index:400;width:370px;max-width:calc(100vw - 2rem);height:560px;max-height:calc(100vh - 3rem);
     display:none;flex-direction:column;background:#1b1726;color:#F0EEF5;border:1px solid rgba(168,85,247,.35);border-radius:20px;overflow:hidden;
@@ -131,7 +131,8 @@
   @media (max-width:560px){
     #linaBtn{right:1rem;bottom:1rem;width:56px;height:56px}
     #linaTip{right:calc(1rem + 66px);bottom:calc(1rem + 10px)}
-    .ig-btn{right:calc(1rem + 66px)!important}
+    .ig-btn{right:calc(1rem + 66px)!important;bottom:1rem!important;width:56px!important;height:56px!important}
+    .ig-btn svg{width:28px;height:28px}
     .wa-btn:not([hidden]){right:calc(1rem + 132px)!important}
     #linaBox{right:0;bottom:0;width:100vw;max-width:100vw;height:85vh;max-height:85vh;border-radius:20px 20px 0 0}
   }`;
