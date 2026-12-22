@@ -24,10 +24,24 @@
     '.wf-tree-big .wf-la{animation:wfTwinkle 2.6s ease-in-out infinite}' +
     '.wf-tree-big .wf-lb{animation:wfTwinkle 2.6s ease-in-out -1.3s infinite}' +
     '@keyframes wfTwinkle{0%,100%{opacity:1}50%{opacity:.15}}' +
-    '.wf-tree-nav{display:inline-flex;align-items:flex-end;flex:0 0 auto;margin:-8px 0 -6px}' +
+    '.wf-tree-nav{display:inline-flex;align-items:flex-end;flex:0 0 auto;margin:-8px 0 -6px .1rem}' +
     '.wf-tree-nav .wf-tree{height:52px;width:auto}' +
     '.wf-tree-foot{display:flex;justify-content:center;margin:0 auto 1rem}' +
     '.wf-tree-foot .wf-tree{height:230px;filter:drop-shadow(0 10px 30px rgba(255,213,74,.10))}' +
+    '.wf-gift{position:absolute;z-index:5;width:40px;height:auto;cursor:pointer;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45));transition:transform .25s}' +
+    '.wf-gift:hover{transform:scale(1.18) rotate(0deg)!important}' +
+    '.wf-gift.open{animation:wfGiftOpen .6s ease forwards;pointer-events:none}' +
+    '@keyframes wfGiftOpen{0%{transform:scale(1)}40%{transform:scale(1.5) rotate(-8deg)}100%{transform:scale(0) rotate(25deg);opacity:0}}' +
+    '.wf-spark{position:absolute;z-index:6;width:8px;height:8px;border-radius:50%;pointer-events:none;animation:wfSpark .9s ease-out forwards}' +
+    '@keyframes wfSpark{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}' +
+    '.wf-toast{position:fixed;left:50%;bottom:1.6rem;transform:translate(-50%,30px);opacity:0;z-index:10000;background:#0f2a1e;color:#f5f1e8;border:1px solid rgba(242,193,78,.5);' +
+      'border-radius:999px;padding:.7rem 1.3rem;font-size:.95rem;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:all .35s;pointer-events:none;white-space:nowrap}' +
+    '.wf-toast.show{opacity:1;transform:translate(-50%,0)}' +
+    '.wf-elf{position:fixed;z-index:9997;width:96px;height:122px;transition:transform .7s cubic-bezier(.3,1.4,.5,1);cursor:pointer;transform-origin:0 0}' +
+    '.wf-elf img{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}' +
+    '.wf-elf .wf-bub{position:absolute;left:50%;top:-38px;transform:translateX(-50%);background:#fff;color:#b3262e;font-weight:700;font-size:.85rem;border-radius:12px;padding:.3rem .6rem;white-space:nowrap;opacity:0;transition:opacity .2s}' +
+    '.wf-elf.talk .wf-bub{opacity:1}' +
+    '@media (max-width:600px){.wf-elf{width:74px;height:94px}.wf-gift{width:32px}}' +
     '#wfSnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}' +
     '.wf-xmas-ov{position:fixed;inset:0;background:rgba(5,8,20,.72);backdrop-filter:blur(3px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1.2rem;opacity:0;transition:opacity .35s}' +
     '.wf-xmas-ov.open{opacity:1}' +
@@ -55,7 +69,7 @@
     if (logo && !logo.querySelector('.wf-tree-nav')) {
       var sp = document.createElement('span'); sp.className = 'wf-tree-nav'; sp.setAttribute('aria-hidden', 'true');
       sp.innerHTML = treeSVG({ mini: true });
-      logo.insertBefore(sp, logo.firstChild);
+      logo.insertBefore(sp, logo.querySelector('.jingle-tooltip'));   // rechts neben Logo und Schriftzug
     }
     var foot = document.querySelector('footer');
     if (foot && !foot.querySelector('.wf-tree-foot')) {
@@ -116,6 +130,93 @@
     resize(); requestAnimationFrame(frame);
   }
 
+  var TX = {
+    found: { de: '🎁 Du hast ein Geschenk gefunden! ({n} von {t})', da: '🎁 Du har fundet en gave! ({n} af {t})', en: '🎁 You found a present! ({n} of {t})' },
+    all:   { de: '🎄 Alle Geschenke gefunden – frohe Weihnachten!', da: '🎄 Alle gaver fundet – glædelig jul!', en: '🎄 All presents found – merry Christmas!' },
+    elf:   { de: ['Hohoho! 🎄', 'Psst… 🤫', 'Frohe Weihnachten!', 'Huch, entdeckt!'], da: ['Hohoho! 🎄', 'Psst… 🤫', 'Glædelig jul!', 'Ups, opdaget!'], en: ['Ho ho ho! 🎄', 'Psst… 🤫', 'Merry Christmas!', 'Oops, spotted!'] }
+  };
+  function toast(msg) {
+    var t = document.getElementById('wfToast');
+    if (!t) { t = document.createElement('div'); t.id = 'wfToast'; t.className = 'wf-toast'; document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 2800);
+  }
+  function sparks(host, x, y) {
+    var cols = ['#ffd54a', '#ff5a6a', '#7ec8ff', '#a855f7', '#ffffff'];
+    for (var i = 0; i < 14; i++) {
+      var sp = document.createElement('span'); sp.className = 'wf-spark';
+      var a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 40;
+      sp.style.cssText = 'left:' + x + 'px;top:' + y + 'px;background:' + cols[i % cols.length] + ';--dx:' + (Math.cos(a) * d).toFixed(0) + 'px;--dy:' + (Math.sin(a) * d).toFixed(0) + 'px';
+      host.appendChild(sp); setTimeout(function (e) { return function () { e.remove(); }; }(sp), 950);
+    }
+  }
+
+  /* ── Versteckte Geschenke: in Ecken der Abschnitte, zum Anklicken ── */
+  function hideGifts() {
+    var hosts = Array.prototype.slice.call(document.querySelectorAll('section, main, footer')).filter(function (el) {
+      return el.offsetHeight > 160 && !el.closest('.wf-xmas-ov');
+    }).slice(0, 8);
+    var spots = [['left', 'bottom'], ['right', 'top'], ['right', 'bottom'], ['left', 'top']];
+    var total = hosts.length, found = 0;
+    hosts.forEach(function (h, i) {
+      if (getComputedStyle(h).position === 'static') h.style.position = 'relative';
+      var g = document.createElement('img');
+      g.src = 'xmas-gift-' + (i % 4 + 1) + '.webp'; g.alt = ''; g.className = 'wf-gift'; g.decoding = 'async'; g.loading = 'lazy';
+      var sp = spots[i % spots.length], off1 = 10 + (i * 37) % 60, off2 = 8 + (i * 13) % 18;
+      g.style[sp[0]] = (sp[0] === 'left' ? 2 + (i * 7) % 6 : 2 + (i * 5) % 6) + '%';
+      g.style[sp[1]] = off2 + 'px';
+      g.style.transform = 'rotate(' + (((i * 29) % 25) - 12) + 'deg)';
+      g.title = '🎁';
+      g.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var r = h.getBoundingClientRect(), gr = g.getBoundingClientRect();
+        sparks(h, gr.left - r.left + gr.width / 2, gr.top - r.top + gr.height / 2);
+        g.classList.add('open'); setTimeout(function () { g.remove(); }, 650);
+        found++;
+        var l = curLang();
+        toast(found >= total ? TX.all[l] : TX.found[l].replace('{n}', found).replace('{t}', total));
+      });
+      h.appendChild(g);
+    });
+  }
+
+  /* ── Wichtel: guckt ab und zu vom Bildschirmrand herein und verschwindet wieder ── */
+  function startElves() {
+    var el = document.createElement('div'); el.className = 'wf-elf'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<span class="wf-bub"></span><img src="xmas-elf.webp" alt="" decoding="async">';
+    el.style.visibility = 'hidden';
+    document.body.appendChild(el);
+    var hideT = null, side = 'b';
+    function place(show) {
+      var w = el.offsetWidth, h = el.offsetHeight, peek = show ? h * 0.8 : 0;
+      if (side === 'b') el.style.transform = 'translateY(' + (h - peek + 4) + 'px)';
+      else if (side === 'l') el.style.transform = 'translate(' + (peek - 4) + 'px,0) rotate(90deg)';
+      else el.style.transform = 'translate(' + (-peek + 4) + 'px,' + w + 'px) rotate(-90deg)';
+    }
+    function appear() {
+      if (document.hidden || document.querySelector('.wf-xmas-ov') || (document.getElementById('offerPopup') || {}).classList && document.getElementById('offerPopup').classList.contains('open')) return schedule();
+      var r = Math.random();
+      side = r < 0.5 ? 'b' : (r < 0.75 ? 'l' : 'r');
+      el.style.transition = 'none'; el.classList.remove('talk');
+      el.style.left = el.style.top = el.style.bottom = '';
+      if (side === 'b') { el.style.left = (8 + Math.random() * 70) + 'vw'; el.style.bottom = '0'; el.style.top = 'auto'; }
+      else if (side === 'l') { el.style.left = '0'; el.style.top = (25 + Math.random() * 45) + 'vh'; }
+      else { el.style.left = '100vw'; el.style.top = (25 + Math.random() * 45) + 'vh'; }
+      place(false); el.style.visibility = 'visible';
+      void el.offsetWidth; el.style.transition = '';
+      place(true);
+      hideT = setTimeout(vanish, 4200);
+    }
+    function vanish() { clearTimeout(hideT); place(false); setTimeout(function () { el.style.visibility = 'hidden'; el.classList.remove('talk'); }, 750); schedule(); }
+    function schedule() { setTimeout(appear, 30000 + Math.random() * 45000); }
+    el.addEventListener('click', function () {
+      var l = curLang(), say = TX.elf[l];
+      el.querySelector('.wf-bub').textContent = say[Math.floor(Math.random() * say.length)];
+      el.classList.add('talk'); clearTimeout(hideT); hideT = setTimeout(vanish, 1300);
+    });
+    setTimeout(appear, 9000 + Math.random() * 8000);
+  }
+
   /* ── Weihnachtsgrüße-Popup ── */
   function curLang() {
     var cur = ''; try { cur = currentLang; } catch (e) { /* Seite ohne Sprachumschalter */ }
@@ -148,8 +249,10 @@
 
   function init(p) {
     if (!p) return;
-    if (p.snow || p.trees || p.popup) addCSS();
+    if (p.snow || p.trees || p.popup || p.gifts || p.elves) addCSS();
     if (p.trees) addTrees();
+    if (p.gifts) hideGifts();
+    if (p.elves) startElves();
     if (p.snow) startSnow();
     if (p.popup) setTimeout(function () {
       // nicht gleichzeitig mit dem Angebots-Popup öffnen

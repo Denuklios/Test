@@ -27,6 +27,8 @@ if ($action === 'get') {
         'snow'  => (bool)$row['snow'],
         'trees' => (bool)$row['trees'],
         'popup' => (bool)$row['popup'],
+        'gifts' => (bool)($row['gifts'] ?? 0),
+        'elves' => (bool)($row['elves'] ?? 0),
     ];
     if ($out['popup']) {
         $out['texte'] = [];
@@ -50,16 +52,18 @@ if ($action === 'save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $snow  = !empty($_POST['snow']) ? 1 : 0;
     $trees = !empty($_POST['trees']) ? 1 : 0;
     $popup = !empty($_POST['popup']) ? 1 : 0;
+    $gifts = !empty($_POST['gifts']) ? 1 : 0;
+    $elves = !empty($_POST['elves']) ? 1 : 0;
     $f = [];
     foreach (['de', 'da', 'en'] as $l) {
         $f['titel_' . $l] = mb_substr(trim($_POST['titel_' . $l] ?? ''), 0, 255);
         $f['text_' . $l]  = mb_substr(trim($_POST['text_' . $l] ?? ''), 0, 3000);
     }
-    $stmt = $mysqli->prepare("UPDATE xmas_settings SET snow=?, trees=?, popup=?, titel_de=?, text_de=?, titel_da=?, text_da=?, titel_en=?, text_en=? WHERE id = 1");
-    $stmt->bind_param('iiissssss', $snow, $trees, $popup, $f['titel_de'], $f['text_de'], $f['titel_da'], $f['text_da'], $f['titel_en'], $f['text_en']);
+    $stmt = $mysqli->prepare("UPDATE xmas_settings SET snow=?, trees=?, popup=?, gifts=?, elves=?, titel_de=?, text_de=?, titel_da=?, text_da=?, titel_en=?, text_en=? WHERE id = 1");
+    $stmt->bind_param('iiiiissssss', $snow, $trees, $popup, $gifts, $elves, $f['titel_de'], $f['text_de'], $f['titel_da'], $f['text_da'], $f['titel_en'], $f['text_en']);
     $ok = $stmt->execute();
     $stmt->close();
-    if ($ok) wf_admin_log($mysqli, 'xmas', 'Weihnachten: Schnee ' . ($snow ? 'an' : 'aus') . ', Bäume ' . ($trees ? 'an' : 'aus') . ', Grüße ' . ($popup ? 'an' : 'aus'));
+    if ($ok) wf_admin_log($mysqli, 'xmas', 'Weihnachten: Schnee ' . ($snow ? 'an' : 'aus') . ', Bäume ' . ($trees ? 'an' : 'aus') . ', Grüße ' . ($popup ? 'an' : 'aus') . ', Geschenke ' . ($gifts ? 'an' : 'aus') . ', Wichtel ' . ($elves ? 'an' : 'aus'));
     echo json_encode(['ok' => (bool)$ok]);
     exit;
 }

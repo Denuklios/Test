@@ -924,7 +924,7 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/geometries/RoundedBoxGeometry.js": "./vendor/three/RoundedBoxGeometry.js" } }</script>
 <script>window.WF_XMAS_NO_AUTO = 1;</script>
-<script src="xmas.js" defer></script>
+<script src="xmas.js?v=3" defer></script>
 </head>
 <body>
 
@@ -1546,13 +1546,17 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
     <div class="tab-content" id="tab-xmas">
       <div class="panel">
         <div class="panel-title">🎄 Weihnachten auf der Website</div>
-        <div class="xm-prev" aria-hidden="true"><div class="xm-mini" id="xmPrevMini"></div><div id="xmPrevBig"></div></div>
+        <div class="xm-prev" aria-hidden="true"><div class="xm-mini" id="xmPrevMini"></div><div id="xmPrevBig"></div><img src="xmas-gift-2.webp" alt="" style="height:44px"><img src="xmas-elf.webp" alt="" style="height:110px"></div>
         <div class="xm-row"><div><b>❄️ Schnee</b><small>Schneeflocken fallen über die ganze Website</small></div>
           <label class="xm-sw"><input type="checkbox" id="xmSnow" onchange="saveXmas()"><span></span></label></div>
         <div class="xm-row"><div><b>🎄 Tannenbäume</b><small>Kleiner Baum oben links neben dem Logo, großer Baum im Footer</small></div>
           <label class="xm-sw"><input type="checkbox" id="xmTrees" onchange="saveXmas()"><span></span></label></div>
         <div class="xm-row"><div><b>💌 Weihnachtsgrüße-Popup</b><small>Jeder Besucher sieht es einmal am Tag (nach einer Textänderung erneut)</small></div>
           <label class="xm-sw"><input type="checkbox" id="xmPopup" onchange="saveXmas()"><span></span></label></div>
+        <div class="xm-row"><div><b>🎁 Versteckte Geschenke</b><small>Kleine Geschenke in den Ecken der Website – Besucher können sie finden und anklicken</small></div>
+          <label class="xm-sw"><input type="checkbox" id="xmGifts" onchange="saveXmas()"><span></span></label></div>
+        <div class="xm-row"><div><b>🧝 Wichtel</b><small>Guckt ab und zu vom Bildschirmrand herein und verschwindet wieder (antippen: er sagt etwas)</small></div>
+          <label class="xm-sw"><input type="checkbox" id="xmElves" onchange="saveXmas()"><span></span></label></div>
         <div class="panel-title" style="margin-top:1.6rem; font-size:1rem;">💌 Text der Weihnachtsgrüße</div>
         <p style="color:var(--text-muted); font-size:0.85rem; margin:0;">Der Besucher sieht den Text in seiner Sprache. Fehlt eine Sprache, wird Deutsch gezeigt.</p>
         <div class="xm-langs" id="xmLangs">
@@ -4201,6 +4205,8 @@ function loadXmas() {
     document.getElementById('xmSnow').checked = !!(x.snow * 1);
     document.getElementById('xmTrees').checked = !!(x.trees * 1);
     document.getElementById('xmPopup').checked = !!(x.popup * 1);
+    document.getElementById('xmGifts').checked = !!(x.gifts * 1);
+    document.getElementById('xmElves').checked = !!(x.elves * 1);
     ['de', 'da', 'en'].forEach(l => {
       document.getElementById('xmTitel_' + l).value = x['titel_' + l] || '';
       document.getElementById('xmText_' + l).value = x['text_' + l] || '';
@@ -4213,6 +4219,8 @@ function saveXmas(textOnly) {
   fd.append('snow', document.getElementById('xmSnow').checked ? '1' : '');
   fd.append('trees', document.getElementById('xmTrees').checked ? '1' : '');
   fd.append('popup', document.getElementById('xmPopup').checked ? '1' : '');
+  fd.append('gifts', document.getElementById('xmGifts').checked ? '1' : '');
+  fd.append('elves', document.getElementById('xmElves').checked ? '1' : '');
   ['de', 'da', 'en'].forEach(l => {
     fd.append('titel_' + l, document.getElementById('xmTitel_' + l).value);
     fd.append('text_' + l, document.getElementById('xmText_' + l).value);

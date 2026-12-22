@@ -410,6 +410,8 @@ function wf_admin_current($mysqli) {
         return $cache[$id] = null;
     }
     $u['perms'] = $u['role'] === 'admin' ? array_keys(wf_admin_areas()) : (json_decode((string)$u['perms'], true) ?: []);
+    // Weihnachten gehört zum Popup: wer das Popup pflegt, darf auch die Weihnachts-Deko schalten
+    if (in_array('popup', $u['perms'], true) && !in_array('xmas', $u['perms'], true)) $u['perms'][] = 'xmas';
     $u['name'] = $u['display_name'] !== '' ? $u['display_name'] : $u['username'];
     return $cache[$id] = $u;
 }
@@ -1067,6 +1069,13 @@ function wf_ensure_xmas_settings_table($mysqli) {
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
+    // Erweiterung Dez. 2026: versteckte Geschenke + Wichtel. Beim ersten Mal werden auch
+    // die Weihnachtsgrüße eingeschaltet (vom Kunden so gewünscht).
+    $col = $mysqli->query("SHOW COLUMNS FROM xmas_settings LIKE 'gifts'");
+    if ($col && $col->num_rows === 0) {
+        $mysqli->query("ALTER TABLE xmas_settings ADD COLUMN gifts TINYINT(1) NOT NULL DEFAULT 1, ADD COLUMN elves TINYINT(1) NOT NULL DEFAULT 1");
+        $mysqli->query("UPDATE xmas_settings SET popup = 1 WHERE id = 1");
+    }
     $check = $mysqli->query("SELECT COUNT(*) AS c FROM xmas_settings");
     if ($check && (int)($check->fetch_assoc()['c'] ?? 0) === 0) {
         $stmt = $mysqli->prepare("INSERT INTO xmas_settings (id, snow, trees, popup, titel_de, text_de, titel_da, text_da, titel_en, text_en) VALUES (1, 1, 1, 0, ?, ?, ?, ?, ?, ?)");
