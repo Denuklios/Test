@@ -1901,6 +1901,84 @@
       for (const blk of extra) { const th = thinPairs(blk); columns.push(th.flatMap((r) => [{ ...r[0], c: false }, { ...r[1], c: false }])); }
     }
     if (opts.turns !== false && turnCuts.length) joinTurns();
+    // Schrägstriche (V, A, X, N, K-Arm) wie beim Handdigitalisieren mit waagerechten Stichen: jedes gerade
+    // Stück einer Säule, dessen Achse 12°–42° von der Senkrechten abweicht, wird waagerecht neu geschnitten
+    // Schreibschrift/Kursiv (alle Striche gleichsinnig schräg): dort bleibt es bei Stichen quer zum Strich
+    const italic = (() => {
+      let sw = 0, sl = 0, same = 0;
+      for (const col of columns) {
+        if (!col) continue;
+        for (let i = 4; i + 1 < col.length; i += 2) {
+          const m0 = G.lerp(col[i - 4], col[i - 3], 0.5), m1 = G.lerp(col[i], col[i + 1], 0.5), L = G.dist(m0, m1);
+          if (L < 1e-6) continue;
+          const lean = (Math.atan2(m1.x - m0.x, Math.abs(m1.y - m0.y) || 1e-9) * 180) / Math.PI * Math.sign(m1.y - m0.y || 1);
+          if (Math.abs(lean) > 45) continue;
+          sw += L; sl += lean * L; same += Math.sign(lean) * L;
+        }
+      }
+      if (!sw) return false;
+      const mean = sl / sw;
+      return Math.abs(mean) >= 7 && Math.abs(mean) <= 30 && Math.abs(same / sw) > 0.6;
+    })();
+    if (opts.flatDiagonals !== false && !italic) {
+      const mid = (r) => G.lerp(r[0], r[1], 0.5), wdt = (r) => G.dist(r[0], r[1]);
+      for (let ci = 0; ci < columns.length; ci++) {
+        const col = columns[ci]; if (!col || col.length < 8) continue;
+        let P = col._raw && col._raw.length >= 4 ? col._raw.map((r) => [r[0], r[1]]) : (() => { const o = []; for (let i = 0; i + 1 < col.length; i += 2) o.push([col[i], col[i + 1]]); return o; })();
+        // dicht machen
+        const D = [P[0]];
+        for (let k = 1; k < P.length; k++) { const m2 = Math.max(1, Math.ceil(G.dist(mid(P[k - 1]), mid(P[k])) / 0.1)); for (let j = 1; j <= m2; j++) D.push([G.lerp(P[k - 1][0], P[k][0], j / m2), G.lerp(P[k - 1][1], P[k][1], j / m2)]); }
+        const n = D.length, wMed = D.map(wdt).sort((x, y) => x - y)[n >> 1];
+        const K = Math.max(3, Math.round(0.6 * wMed / 0.1));
+        const ok = D.map((r, k) => {
+          const a = mid(D[Math.max(0, k - K)]), b2 = mid(D[Math.min(n - 1, k + K)]), L = G.dist(a, b2);
+          if (L < 0.5 * wMed) return false;
+          const ax = { x: (b2.x - a.x) / L, y: (b2.y - a.y) / L };
+          const fromV = (Math.acos(Math.min(1, Math.abs(ax.y))) * 180) / Math.PI;
+          if (fromV < 12 || fromV > 42) return false;
+          const ru = { x: (r[1].x - r[0].x) / (wdt(r) || 1), y: (r[1].y - r[0].y) / (wdt(r) || 1) };
+          return Math.abs(ru.x * ax.x + ru.y * ax.y) < 0.35; // Stich quer zum Strich, also echtes Strichstück
+        });
+        const runs = [];
+        for (let k = 0; k < n; ) { if (!ok[k]) { k++; continue; } let e = k; while (e + 1 < n && ok[e + 1]) e++; runs.push([k, e]); k = e + 1; }
+        let changed = false; const repl = [];
+        for (const [k0, k1] of runs) {
+          const R = D.slice(k0, k1 + 1);
+          let L = 0; for (let k = 1; k < R.length; k++) L += G.dist(mid(R[k - 1]), mid(R[k]));
+          if (L < 1.8 * wMed) continue;
+          // gerade?
+          const a0 = mid(R[0]), a1 = mid(R[R.length - 1]), Lc = G.dist(a0, a1), ax = { x: (a1.x - a0.x) / Lc, y: (a1.y - a0.y) / Lc };
+          if (R.some((r) => Math.abs((mid(r).x - a0.x) * ax.y - (mid(r).y - a0.y) * ax.x) > 0.12 * wMed)) continue;
+          // Stichrichtung im ganzen Stück gleich (im Bogen dreht sie sich)
+          const angR = (r) => Math.atan2(r[1].y - r[0].y, r[1].x - r[0].x);
+          const aMid = angR(R[R.length >> 1]);
+          if (R.some((r) => { let d = Math.abs(angR(r) - aMid) % Math.PI; d = Math.min(d, Math.PI - d); return d > (9 * Math.PI) / 180; })) continue;
+          const poly = R.map((r) => r[0]).concat(R.map((r) => r[1]).reverse());
+          let lo = Infinity, hi = -Infinity; for (const q of poly) { lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); }
+          const sl = [];
+          for (let y = lo + 0.03; y <= hi - 0.03; y += 0.08) {
+            const xs = [];
+            for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const p0 = poly[j], p1 = poly[i]; if ((p0.y > y) !== (p1.y > y)) xs.push(p0.x + ((y - p0.y) / (p1.y - p0.y)) * (p1.x - p0.x)); }
+            if (xs.length < 2) continue;
+            xs.sort((u, v) => u - v);
+            sl.push([{ x: xs[0], y }, { x: xs[xs.length - 1], y }]);
+          }
+          if (sl.length < 3) continue;
+          if (Math.max(...sl.map(wdt)) > Math.min(satinMax, 1.6 * wMed + 0.3)) continue;
+          if (a1.y < a0.y) sl.reverse();
+          const leftFirst = R[0][0].x <= R[0][1].x;
+          repl.push([k0, k1, sl.map((r) => (leftFirst ? r : [r[1], r[0]]))]);
+          changed = true;
+        }
+        if (!changed) continue;
+        let out = [], pos = 0;
+        for (const [k0, k1, sl] of repl) { out = out.concat(D.slice(pos, k0), sl); pos = k1 + 1; }
+        out = out.concat(D.slice(pos));
+        const th = thinPairs(out.map((r) => [r[0], r[1]]));
+        const c2 = th.flatMap((r) => [{ ...r[0], c: false }, { ...r[1], c: false }]); c2._g = col._g; c2._raw = out;
+        columns[ci] = c2;
+      }
+    }
     // Striche wie geschrieben durchziehen: jedes Säulenende läuft über offene Stoßstellen weiter
     // bis in den Nachbarstrich (Arm bis in den Stamm, Bein bis an den Arm) und überlappt ihn leicht
     const covOf = (cols) => {
