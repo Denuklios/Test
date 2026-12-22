@@ -93,10 +93,13 @@
       var ht = document.createElement('span'); ht.className = 'wf-tree-hero'; ht.setAttribute('aria-hidden', 'true');
       ht.innerHTML = treeSVG(); wrap.appendChild(ht);
       // ein paar Geschenke unten vor dem Logo verteilt (nur Deko, nicht Teil der Geschenke-Suche)
-      [[6, 1, 11, -8, .5], [19, 3, 8, 6, .6], [31, 2, 10, -4, .7], [46, 4, 8, 10, .8], [58, 1, 9, -10, .9]].forEach(function (g) {
+      // [links %, Bild, Breite %, Drehung, Höhe px, Ebene] – absichtlich unordentlich, teils gestapelt und gekippt
+      [[2, 2, 8, -17, '4px', 3], [13, 1, 11, 6, '2px', 4], [16, 3, 7, -14, 'calc(1px + 14%)', 5], [26, 4, 6, 38, '0px', 3], [37, 1, 9, -5, '9px', 2],
+       [47, 2, 7, 4, '1px', 4], [47.5, 3, 6, 17, 'calc(1px + 14%)', 5], [58, 3, 10, -9, '5px', 4], [69, 1, 6, -33, '0px', 5]].forEach(function (g, i) {
         var im = document.createElement('img'); im.className = 'wf-hero-gift'; im.alt = ''; im.decoding = 'async'; im.setAttribute('aria-hidden', 'true');
         im.src = 'xmas-gift-' + g[1] + '.webp';
-        im.style.cssText = 'left:' + g[0] + '%;bottom:' + (-10 - (g[0] % 3) * 2) + 'px;width:' + g[2] + '%;max-width:' + (g[2] * 4.4) + 'px;transform:rotate(' + g[3] + 'deg);animation-delay:' + g[4] + 's';
+        im.style.cssText = 'left:' + g[0] + '%;bottom:' + g[4] + ';width:' + g[2] + '%;max-width:' + (g[2] * 4.4) + 'px;z-index:' + g[5] +
+          ';rotate:' + g[3] + 'deg;animation-delay:' + (0.45 + i * 0.07).toFixed(2) + 's';
         wrap.appendChild(im);
       });
     }
