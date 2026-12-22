@@ -25,9 +25,10 @@
     '.wf-tree-big .wf-lb{animation:wfTwinkle 2.6s ease-in-out -1.3s infinite}' +
     '@keyframes wfTwinkle{0%,100%{opacity:1}50%{opacity:.15}}' +
     '.wf-hero-logo{position:relative;display:inline-block;line-height:0}' +
-    '.wf-tree-hero{position:absolute;right:-18px;bottom:-6px;z-index:2;pointer-events:none;animation:fadeUp .9s ease .4s both}' +
-    '.wf-tree-hero .wf-tree{height:190px;width:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}' +
-    '@media (max-width:600px){.wf-tree-hero{right:34px;bottom:-4px}.wf-tree-hero .wf-tree{height:130px}}' +
+    '.wf-tree-hero{position:absolute;right:-34px;bottom:-2px;z-index:2;pointer-events:none;animation:fadeUp .9s ease .4s both}' +
+    '.wf-tree-hero .wf-tree{height:270px;width:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}' +
+    '.wf-hero-gift{position:absolute;z-index:3;height:auto;pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.55));animation:fadeUp .9s ease both}' +
+    '@media (max-width:600px){.wf-hero-gift{margin-bottom:16px}.wf-tree-hero{right:14px;bottom:6px}.wf-tree-hero .wf-tree{height:200px}}' +
     '.wf-lights{position:absolute;left:0;right:0;pointer-events:none;z-index:4;line-height:0}' +
     '.wf-lights svg{display:block;width:100%;overflow:visible}' +
     '.wf-l-a{animation:wfBlink 2.2s ease-in-out infinite}.wf-l-b{animation:wfBlink 2.2s ease-in-out -.75s infinite}.wf-l-c{animation:wfBlink 2.2s ease-in-out -1.5s infinite}' +
@@ -91,6 +92,13 @@
       pic.parentNode.insertBefore(wrap, pic); wrap.appendChild(pic);
       var ht = document.createElement('span'); ht.className = 'wf-tree-hero'; ht.setAttribute('aria-hidden', 'true');
       ht.innerHTML = treeSVG(); wrap.appendChild(ht);
+      // ein paar Geschenke unten vor dem Logo verteilt (nur Deko, nicht Teil der Geschenke-Suche)
+      [[6, 1, 11, -8, .5], [19, 3, 8, 6, .6], [31, 2, 10, -4, .7], [46, 4, 8, 10, .8], [58, 1, 9, -10, .9]].forEach(function (g) {
+        var im = document.createElement('img'); im.className = 'wf-hero-gift'; im.alt = ''; im.decoding = 'async'; im.setAttribute('aria-hidden', 'true');
+        im.src = 'xmas-gift-' + g[1] + '.webp';
+        im.style.cssText = 'left:' + g[0] + '%;bottom:' + (-10 - (g[0] % 3) * 2) + 'px;width:' + g[2] + '%;max-width:' + (g[2] * 4.4) + 'px;transform:rotate(' + g[3] + 'deg);animation-delay:' + g[4] + 's';
+        wrap.appendChild(im);
+      });
     }
     var foot = document.querySelector('footer');
     if (foot && !foot.querySelector('.wf-tree-foot')) {
