@@ -311,6 +311,7 @@ function wf_ensure_tables($mysqli) {
     wf_ensure_legal_texts_table($mysqli);
     wf_ensure_site_texts_table($mysqli);
     wf_ensure_popup_settings_table($mysqli);
+    wf_ensure_xmas_settings_table($mysqli);
 }
 
 // ─── MITARBEITER / RECHTE ─────────────────────────────────────────
@@ -332,6 +333,7 @@ function wf_admin_areas() {
         'sitetexts'    => 'Website-Texte',
         'legal'        => 'Rechtstexte',
         'popup'        => 'Popup',
+        'xmas'         => 'Weihnachten',
         'spiele'       => 'Spiele & Gutscheine',
         'newsletter'   => 'Newsletter',
     ];
@@ -968,6 +970,41 @@ function wf_ensure_site_texts_table($mysqli) {
             $stmt->execute();
         }
         $stmt->close();
+    }
+}
+
+// ─── Weihnachten: Schnee, Tannenbäume, Weihnachtsgrüße-Popup ─────────
+// Ein Datensatz (id=1), im Admin-Bereich unter „Weihnachten“ gesteuert.
+function wf_ensure_xmas_settings_table($mysqli) {
+    $mysqli->query("
+        CREATE TABLE IF NOT EXISTS xmas_settings (
+            id INT PRIMARY KEY DEFAULT 1,
+            snow TINYINT(1) NOT NULL DEFAULT 0,
+            trees TINYINT(1) NOT NULL DEFAULT 0,
+            popup TINYINT(1) NOT NULL DEFAULT 0,
+            titel_de VARCHAR(255) DEFAULT '',
+            text_de TEXT,
+            titel_da VARCHAR(255) DEFAULT '',
+            text_da TEXT,
+            titel_en VARCHAR(255) DEFAULT '',
+            text_en TEXT,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ");
+    $check = $mysqli->query("SELECT COUNT(*) AS c FROM xmas_settings");
+    if ($check && (int)($check->fetch_assoc()['c'] ?? 0) === 0) {
+        $stmt = $mysqli->prepare("INSERT INTO xmas_settings (id, snow, trees, popup, titel_de, text_de, titel_da, text_da, titel_en, text_en) VALUES (1, 1, 1, 0, ?, ?, ?, ?, ?, ?)");
+        if ($stmt) {
+            $td = 'Frohe Weihnachten!';
+            $xd = "Danke für Dein Vertrauen in diesem Jahr!\nWir wünschen Dir und Deinen Liebsten frohe Weihnachten und einen guten Rutsch ins neue Jahr.\n\nDein Team von Wunsch-Fabrik.dk";
+            $ta = 'Glædelig jul!';
+            $xa = "Tak for din tillid i år!\nVi ønsker dig og dine kære en glædelig jul og et godt nytår.\n\nDit team hos Wunsch-Fabrik.dk";
+            $te = 'Merry Christmas!';
+            $xe = "Thank you for your trust this year!\nWe wish you and your loved ones a merry Christmas and a happy New Year.\n\nYour team at Wunsch-Fabrik.dk";
+            $stmt->bind_param('ssssss', $td, $xd, $ta, $xa, $te, $xe);
+            $stmt->execute();
+            $stmt->close();
+        }
     }
 }
 

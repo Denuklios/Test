@@ -653,5 +653,6 @@ async function init() {
 fetch('track.php?tz=' + encodeURIComponent((() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })()), { credentials: 'same-origin' }).catch(() => {});
 init();
 </script>
+<script src="xmas.js" defer></script>
 </body>
 </html>

@@ -766,7 +766,25 @@ body { background: radial-gradient(1200px 500px at 85% -10%, rgba(139,43,226,0.1
 input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]), select, textarea { background: #fff; color: var(--text-white); }
 input::placeholder, textarea::placeholder { color: var(--text-dim); }
 .modal-overlay { background: rgba(31,26,43,0.35); }
+  /* ─── WEIHNACHTEN ─── */
+  .xm-row { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:0.95rem 1.1rem; background:var(--bg-dark); border:1px solid var(--border); border-radius:12px; margin-bottom:0.7rem; }
+  .xm-row b { display:block; font-size:0.98rem; }
+  .xm-row small { color:var(--text-muted); font-size:0.8rem; }
+  .xm-sw { position:relative; width:52px; height:30px; flex:0 0 auto; }
+  .xm-sw input { opacity:0; width:0; height:0; position:absolute; }
+  .xm-sw span { position:absolute; inset:0; background:#3a3f55; border-radius:999px; cursor:pointer; transition:background .2s; }
+  .xm-sw span::after { content:''; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; transition:transform .2s; box-shadow:0 1px 4px rgba(0,0,0,.35); }
+  .xm-sw input:checked + span { background:#1f9d55; }
+  .xm-sw input:checked + span::after { transform:translateX(22px); }
+  .xm-langs { display:flex; gap:0.4rem; margin:1.2rem 0 0.8rem; }
+  .xm-langs button { background:var(--bg-dark); border:1px solid var(--border); color:var(--text-white); border-radius:999px; padding:0.35rem 0.9rem; cursor:pointer; font-size:0.85rem; }
+  .xm-langs button.on { background:var(--purple, #A855F7); border-color:transparent; color:#fff; }
+  .xm-lang { display:none; } .xm-lang.on { display:block; }
+  .xm-prev { display:flex; justify-content:center; gap:2rem; align-items:flex-end; padding:1rem; background:#0b0f1c; border-radius:12px; margin-bottom:1.2rem; }
+  .xm-prev .wf-tree { height:120px; width:auto; } .xm-prev .xm-mini .wf-tree { height:40px; }
 </style>
+<script>window.WF_XMAS_NO_AUTO = 1;</script>
+<script src="xmas.js" defer></script>
 </head>
 <body>
 
@@ -823,6 +841,7 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
         <button class="main-tab" data-tab="sitetexts" onclick="switchTab('sitetexts')"><span class="ic">📝</span>Website-Texte</button>
         <button class="main-tab" data-tab="legal" onclick="switchTab('legal')"><span class="ic">📄</span>Rechtstexte</button>
         <button class="main-tab" data-tab="popup" onclick="switchTab('popup')"><span class="ic">📢</span>Popup</button>
+        <button class="main-tab" data-tab="xmas" onclick="switchTab('xmas')"><span class="ic">🎄</span>Weihnachten</button>
         <button class="main-tab" data-tab="newsletter" onclick="switchTab('newsletter')"><span class="ic">📰</span>Newsletter</button>
       </div>
       <div class="sb-group">
@@ -1332,6 +1351,44 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
 
         <button class="login-btn" style="max-width:280px;" onclick="savePopupSettings()">Speichern</button>
         <p class="settings-msg" id="popupMsg"></p>
+      </div>
+    </div>
+
+    <!-- TAB: WEIHNACHTEN -->
+    <div class="tab-content" id="tab-xmas">
+      <div class="panel">
+        <div class="panel-title">🎄 Weihnachten auf der Website</div>
+        <div class="xm-prev" aria-hidden="true"><div class="xm-mini" id="xmPrevMini"></div><div id="xmPrevBig"></div></div>
+        <div class="xm-row"><div><b>❄️ Schnee</b><small>Schneeflocken fallen über die ganze Website</small></div>
+          <label class="xm-sw"><input type="checkbox" id="xmSnow" onchange="saveXmas()"><span></span></label></div>
+        <div class="xm-row"><div><b>🎄 Tannenbäume</b><small>Kleiner Baum oben links neben dem Logo, großer Baum im Footer</small></div>
+          <label class="xm-sw"><input type="checkbox" id="xmTrees" onchange="saveXmas()"><span></span></label></div>
+        <div class="xm-row"><div><b>💌 Weihnachtsgrüße-Popup</b><small>Jeder Besucher sieht es einmal am Tag (nach einer Textänderung erneut)</small></div>
+          <label class="xm-sw"><input type="checkbox" id="xmPopup" onchange="saveXmas()"><span></span></label></div>
+        <div class="panel-title" style="margin-top:1.6rem; font-size:1rem;">💌 Text der Weihnachtsgrüße</div>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin:0;">Der Besucher sieht den Text in seiner Sprache. Fehlt eine Sprache, wird Deutsch gezeigt.</p>
+        <div class="xm-langs" id="xmLangs">
+          <button type="button" class="on" data-l="de" onclick="xmLang('de')">🇩🇪 Deutsch</button>
+          <button type="button" data-l="da" onclick="xmLang('da')">🇩🇰 Dansk</button>
+          <button type="button" data-l="en" onclick="xmLang('en')">🇬🇧 English</button>
+        </div>
+          <div class="xm-lang on" data-l="de">
+            <div class="login-field"><label>Überschrift</label><input type="text" id="xmTitel_de" maxlength="255"></div>
+            <div class="login-field"><label>Text</label><textarea id="xmText_de" rows="5" style="width:100%; font-family:inherit; font-size:0.9rem; line-height:1.5; padding:0.7rem; background:var(--bg-dark); border:1px solid var(--border); border-radius:8px; color:var(--text-white); resize:vertical;"></textarea></div>
+          </div>
+          <div class="xm-lang" data-l="da">
+            <div class="login-field"><label>Überschrift</label><input type="text" id="xmTitel_da" maxlength="255"></div>
+            <div class="login-field"><label>Text</label><textarea id="xmText_da" rows="5" style="width:100%; font-family:inherit; font-size:0.9rem; line-height:1.5; padding:0.7rem; background:var(--bg-dark); border:1px solid var(--border); border-radius:8px; color:var(--text-white); resize:vertical;"></textarea></div>
+          </div>
+          <div class="xm-lang" data-l="en">
+            <div class="login-field"><label>Überschrift</label><input type="text" id="xmTitel_en" maxlength="255"></div>
+            <div class="login-field"><label>Text</label><textarea id="xmText_en" rows="5" style="width:100%; font-family:inherit; font-size:0.9rem; line-height:1.5; padding:0.7rem; background:var(--bg-dark); border:1px solid var(--border); border-radius:8px; color:var(--text-white); resize:vertical;"></textarea></div>
+          </div>
+        <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+          <button class="login-btn" style="max-width:220px;" onclick="saveXmas(true)">Text speichern</button>
+          <button class="login-btn" style="max-width:220px; background:var(--bg-dark); color:var(--text-white); border:1px solid var(--border);" onclick="previewXmas()">👀 Vorschau</button>
+        </div>
+        <p class="settings-msg" id="xmMsg"></p>
       </div>
     </div>
 
@@ -3420,7 +3477,7 @@ let AREAS = {};            // Bereich → Bezeichnung
 const TAB_TITLES = {
   overview: '📊 Übersicht', inquiries: '✉️ Anfragen', auftraege: '🧾 Aufträge & Rechnungen',
   reviews: '⭐ Bewertungen', impressionen: '📸 Impressionen', logos: '🏢 Kunden-Logos', workshop: '🔧 Werkstatt-Fotos',
-  shop: '🛒 Shop', sitetexts: '📝 Website-Texte', legal: '📄 Rechtstexte', popup: '📢 Popup', newsletter: '📰 Newsletter',
+  shop: '🛒 Shop', sitetexts: '📝 Website-Texte', legal: '📄 Rechtstexte', popup: '📢 Popup', xmas: '🎄 Weihnachten', newsletter: '📰 Newsletter',
   team: '👥 Mitarbeiter', settings: '⚙️ Einstellungen'
 };
 const TEAM_COLORS = ['#A855F7', '#EC4899', '#38BDF8', '#34D399', '#F59E0B', '#F87171', '#FB923C', '#818CF8', '#2DD4BF', '#E879F9'];
@@ -3512,6 +3569,7 @@ function switchTab(tabName) {
   if (tabName === 'legal') loadLegalTexts();
   if (tabName === 'sitetexts') loadSiteTexts();
   if (tabName === 'popup') loadPopupSettings();
+  if (tabName === 'xmas') loadXmas();
   if (tabName === 'newsletter') nlLoad();
   if (tabName === 'team') loadTeam();
   if (tabName === 'auftraege') ensureOrdersFrame();
@@ -3933,6 +3991,54 @@ function deleteTeamMember(id) {
   const u = TEAM.find(t => t.id === id);
   if (!confirm(`${u.display_name || u.username} wirklich löschen?\n\nTipp: „Sperren“ ist meist besser – dann bleibt der Name in der Übersicht. In Aufträgen und Rechnungen bleibt der Name in jedem Fall erhalten.`)) return;
   apiPost({ action: 'team_delete', id }).then(d => { if (d.ok) { toast('Gelöscht'); loadTeam(); } else toast(d.error || 'Fehler'); });
+}
+
+// ─── WEIHNACHTEN ─────────────────────────────────────────────────
+const XMAS_API = 'xmas_api.php';
+function xmLang(l) {
+  document.querySelectorAll('#xmLangs button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
+  document.querySelectorAll('.xm-lang').forEach(d => d.classList.toggle('on', d.dataset.l === l));
+}
+function loadXmas() {
+  if (window.wfXmasTree && !document.getElementById('xmPrevBig').innerHTML) {
+    document.getElementById('xmPrevMini').innerHTML = wfXmasTree({ mini: true });
+    document.getElementById('xmPrevBig').innerHTML = wfXmasTree();
+  }
+  fetch(XMAS_API + '?action=get_admin', { credentials: 'same-origin' }).then(r => r.json()).then(d => {
+    if (!d.ok || !d.xmas) return;
+    const x = d.xmas;
+    document.getElementById('xmSnow').checked = !!(x.snow * 1);
+    document.getElementById('xmTrees').checked = !!(x.trees * 1);
+    document.getElementById('xmPopup').checked = !!(x.popup * 1);
+    ['de', 'da', 'en'].forEach(l => {
+      document.getElementById('xmTitel_' + l).value = x['titel_' + l] || '';
+      document.getElementById('xmText_' + l).value = x['text_' + l] || '';
+    });
+  });
+}
+function saveXmas(textOnly) {
+  const fd = new FormData();
+  fd.append('action', 'save');
+  fd.append('snow', document.getElementById('xmSnow').checked ? '1' : '');
+  fd.append('trees', document.getElementById('xmTrees').checked ? '1' : '');
+  fd.append('popup', document.getElementById('xmPopup').checked ? '1' : '');
+  ['de', 'da', 'en'].forEach(l => {
+    fd.append('titel_' + l, document.getElementById('xmTitel_' + l).value);
+    fd.append('text_' + l, document.getElementById('xmText_' + l).value);
+  });
+  fetch(XMAS_API, { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json()).then(d => {
+    toast(d.ok ? (textOnly === true ? 'Text gespeichert ✓' : 'Gespeichert ✓ – gilt sofort auf der Website') : (d.error || 'Fehler beim Speichern'));
+  }).catch(() => toast('Fehler beim Speichern'));
+}
+function previewXmas() {
+  const l = document.querySelector('#xmLangs button.on').dataset.l;
+  localStorage.removeItem('wf_xmas_seen');
+  const texte = {};
+  ['de', 'da', 'en'].forEach(k => texte[k] = { titel: document.getElementById('xmTitel_' + k).value, text: document.getElementById('xmText_' + k).value });
+  const prev = localStorage.getItem('wf_lang');
+  localStorage.setItem('wf_lang', l);
+  window.wfXmasInit({ popup: true, texte, version: 'preview-' + Date.now(), delay: 0 });
+  setTimeout(() => { if (prev === null) localStorage.removeItem('wf_lang'); else localStorage.setItem('wf_lang', prev); localStorage.removeItem('wf_xmas_seen'); }, 600);
 }
 </script>
 </body>
