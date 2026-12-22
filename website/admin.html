@@ -1549,7 +1549,7 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
         <div class="xm-prev" aria-hidden="true"><div class="xm-mini" id="xmPrevMini"></div><div id="xmPrevBig"></div><img src="xmas-gift-2.webp" alt="" style="height:44px"><img src="xmas-elf.webp" alt="" style="height:110px"></div>
         <div class="xm-row"><div><b>❄️ Schnee</b><small>Schneeflocken fallen über die ganze Website</small></div>
           <label class="xm-sw"><input type="checkbox" id="xmSnow" onchange="saveXmas()"><span></span></label></div>
-        <div class="xm-row"><div><b>🎄 Tannenbäume</b><small>Kleiner Baum oben links neben dem Logo, großer Baum im Footer</small></div>
+        <div class="xm-row"><div><b>🎄 Tannenbäume</b><small>Kleiner Baum oben rechts neben dem Logo, großer Baum im Footer</small></div>
           <label class="xm-sw"><input type="checkbox" id="xmTrees" onchange="saveXmas()"><span></span></label></div>
         <div class="xm-row"><div><b>💌 Weihnachtsgrüße-Popup</b><small>Jeder Besucher sieht es einmal am Tag (nach einer Textänderung erneut)</small></div>
           <label class="xm-sw"><input type="checkbox" id="xmPopup" onchange="saveXmas()"><span></span></label></div>
@@ -4197,7 +4197,7 @@ function xmLang(l) {
 function loadXmas() {
   if (window.wfXmasTree && !document.getElementById('xmPrevBig').innerHTML) {
     document.getElementById('xmPrevMini').innerHTML = wfXmasTree({ mini: true });
-    document.getElementById('xmPrevBig').innerHTML = wfXmasTree();
+    document.getElementById('xmPrevBig').innerHTML = '<img src="xmas-tree.webp" alt="" style="height:230px;width:auto;display:block">';
   }
   fetch(XMAS_API + '?action=get_admin', { credentials: 'same-origin' }).then(r => r.json()).then(d => {
     if (!d.ok || !d.xmas) return;
