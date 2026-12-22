@@ -5,40 +5,29 @@
   'use strict';
   var API = 'xmas_api.php?action=get';
 
-  /* ── Tannenbaum als Pixel-Art (handgebaut): Schattierung, Schneeklumpen, Kugeln,
-        Girlande, blinkende Lichter, Stern und ein Haufen Geschenke ── */
-  var PX_PAL = {"A": "#ffbe28", "B": "#3c8cf0", "D": "#0a3a20", "E": "#28a05a", "G": "#155c32", "L": "#ffec78", "M": "#e6e6f0", "N": "#1e50aa", "P": "#a855f7", "Q": "#f2c14e", "R": "#dc2832", "T": "#7a4e2a", "V": "#7832be", "W": "#fafcff", "Y": "#ffd640", "a": "#fff0b4", "b": "#aad2ff", "e": "#196e3c", "g": "#228040", "h": "#82cd78", "k": "#781423", "l": "#46aa5a", "n": "#143778", "o": "#d68c14", "p": "#dcb4ff", "q": "#be8c1e", "r": "#ff8c8c", "t": "#503018", "v": "#501e8c", "w": "#c4dcf0", "y": "#fff4aa"};
-  var PX_BIG = ["................y................", "...............yYy...............", ".............yyYYYyy.............", "..............yYYYo..............", "...............YYo...............", "..............YY.Yo..............", "..............Y...o..............", "................g................", "...............GgD...............", "..............grRGD..............", ".............WwRRGDD.............", "............WwlgLGGDD............", "...........WWWwlggWWWw...........", "...........WW.G.G.W.DD...........", "..............GhlGD..............", ".............QQlggDD.............", "............GlqQQQbBD............", "...........gllgggqBBQD...........", "..........WwpPgglGGGqQD..........", ".........WwlPPglggGGGDLD.........", "........wlllWWWwgGgWWWwDD........", "........G.G.W.G.G.G.W.D.D........", "............gllglLGDD............", "...........QlhglggGDDD...........", "..........gqQQQggGgGrRD..........", ".........GllllqQQQGgRRDD.........", "........glllhaAglqQQQDDDD........", "......WwLlhlgAAlggGGqQQbBDD......", ".....WwlhllbBglggGgGGGgBBDDD.....", "....GWWWwllBWWWwgGGWWWwgDLWWW....", "....G.W.G.G.W.G.G.G.W.D.D.W.D....", "..........GlllgglGGGDDD..........", ".........QlllgglggGGGDDD.........", "........GqQQQglggGgGGDDDD........", ".......glhllqQQQgGGgGGaADD.......", "......GhlrRllggqQQQGgGAADDD......", "....GhlllRRlggglgpPQQQGGDDrRD....", "...WwLllhllggLlggPPGGqQQQDRRDD...", "..WwllhlllggglgggGGgLGGgqQQQLDD..", ".WwlhlWWWwgglWWWwGGGWWWQgQDWWWwD.", ".GG.GQWQG.G.G.W.G.G.W.D.Q.D.W.DD.", "......Q.......TTTTt...VVQVV......", "...RRRQRRR..M.TTTTt...VVQVv......", "...RRRQRRRNNMNNTTTt...QQQQQ.R.R..", "...QQQQQQQMMMMMTTTR...VVQVvEERe..", "...RRRQRRkNNMNn..AARa.VVQVvRRRR..", "...RRRQRkkNNMnn..AARa.VVQvvEERe.."];
-  var PX_MINI = ["........y........", ".......yYy.......", "......yYYYo......", ".......Y.o.......", "........g........", ".......GgD.......", "......WwRGD......", ".....WWWwGDD.....", ".....WW.G.DD.....", ".......GlD.......", "......GlggD......", ".....WwBgGDD.....", "....WwlggGGDD....", "...wllLWWWwDDD...", "...GG.G.W.D.DD...", "......GllGD......", ".....gllggDD.....", "....GlhggGgLD....", "...WwlgggPGDDD...", "..WwlAgglGGGRDD..", ".gWWWwglLWWWwDDD.", ".GW.G.G.G.W.D.DD.", "....Q..TTt.M.....", "...RQR.TTt.NM....", "...RQk.TTt.Nn...."];
+  /* ── Tannenbaum: fein gemaltes Bild (tausende Nadeln mit Raureif, Glanzkugeln, Stern,
+        Geschenke). Die Lichter liegen auf zwei eigenen Ebenen und funkeln abwechselnd. ── */
   function treeSVG(opts) {
-    var grid = opts && opts.mini ? PX_MINI : PX_BIG, H = grid.length, W = grid[0].length;
-    var s = '<svg class="wf-tree' + (opts && opts.mini ? ' wf-tree-mini' : '') + '" viewBox="0 0 ' + W + ' ' + H +
-      '" shape-rendering="crispEdges" role="img" aria-label="Weihnachtsbaum" xmlns="http://www.w3.org/2000/svg">';
-    for (var y = 0; y < H; y++) {
-      var row = grid[y], x = 0;
-      while (x < W) {
-        var ch = row.charAt(x);
-        if (ch === '.') { x++; continue; }
-        var x0 = x;
-        while (x < W && row.charAt(x) === ch && ch !== 'L') x++;
-        if (x === x0) x++;
-        var cls = ch === 'L' ? ' class="wf-light" style="animation-delay:' + ((x0 * 7 + y * 3) % 22 / 10) + 's"' : ('yYo'.indexOf(ch) >= 0 && y < 8 ? ' class="wf-star"' : '');
-        s += '<rect x="' + x0 + '" y="' + y + '" width="' + (x - x0) + '" height="1" fill="' + PX_PAL[ch] + '"' + cls + '/>';
-      }
+    if (opts && opts.mini) {
+      return '<img class="wf-tree wf-tree-mini" src="xmas-tree-mini.webp" width="33" height="52" alt="" decoding="async">';
     }
-    return s + '</svg>';
+    return '<span class="wf-tree wf-tree-big" role="img" aria-label="Weihnachtsbaum">' +
+      '<img src="xmas-tree.webp" alt="" decoding="async">' +
+      '<img class="wf-la" src="xmas-lights-a.webp" alt="" decoding="async">' +
+      '<img class="wf-lb" src="xmas-lights-b.webp" alt="" decoding="async"></span>';
   }
 
   var CSS = '' +
-    '.wf-tree{display:block;overflow:visible}' +
-    '.wf-tree .wf-light{animation:wfTwinkle 2.2s ease-in-out infinite}' +
-    '.wf-tree .wf-star{animation:wfStar 3s ease-in-out infinite}' +
-    '@keyframes wfTwinkle{0%,100%{opacity:1}50%{opacity:.2}}' +
-    '@keyframes wfStar{0%,100%{opacity:1}50%{opacity:.8}}' +
-    '.wf-tree-nav{display:inline-flex;align-items:flex-end;height:50px;flex:0 0 auto;margin:-6px 0}' +
-    '.wf-tree-nav .wf-tree{height:50px;width:34px}' +
-    '.wf-tree-foot{display:flex;justify-content:center;margin:0 auto .9rem}' +
-    '.wf-tree-foot .wf-tree{height:192px;width:132px;filter:drop-shadow(0 6px 22px rgba(255,213,74,.15))}' +
+    '.wf-tree{display:block}' +
+    '.wf-tree-big{position:relative;aspect-ratio:600/954}' +
+    '.wf-tree-big img{position:absolute;inset:0;width:100%;height:100%;display:block}' +
+    '.wf-tree-big .wf-la{animation:wfTwinkle 2.6s ease-in-out infinite}' +
+    '.wf-tree-big .wf-lb{animation:wfTwinkle 2.6s ease-in-out -1.3s infinite}' +
+    '@keyframes wfTwinkle{0%,100%{opacity:1}50%{opacity:.15}}' +
+    '.wf-tree-nav{display:inline-flex;align-items:flex-end;flex:0 0 auto;margin:-8px 0 -6px}' +
+    '.wf-tree-nav .wf-tree{height:52px;width:auto}' +
+    '.wf-tree-foot{display:flex;justify-content:center;margin:0 auto 1rem}' +
+    '.wf-tree-foot .wf-tree{height:230px;filter:drop-shadow(0 10px 30px rgba(255,213,74,.10))}' +
     '#wfSnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}' +
     '.wf-xmas-ov{position:fixed;inset:0;background:rgba(5,8,20,.72);backdrop-filter:blur(3px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1.2rem;opacity:0;transition:opacity .35s}' +
     '.wf-xmas-ov.open{opacity:1}' +
@@ -46,14 +35,14 @@
       'background:radial-gradient(120% 90% at 50% 0%,#1d4a33 0%,#0f2a1e 55%,#0a1a14 100%);border:1px solid rgba(242,193,78,.45);' +
       'box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 0 0 4px rgba(242,193,78,.08);transform:translateY(14px) scale(.97);transition:transform .35s}' +
     '.wf-xmas-ov.open .wf-xmas-box{transform:none}' +
-    '.wf-xmas-box .wf-tree{height:144px;width:99px;margin:-.2rem auto .6rem}' +
+    '.wf-xmas-box .wf-tree{height:190px;margin:-.6rem auto .5rem}' +
     '.wf-xmas-title{font-family:"Cormorant Garamond",Georgia,serif;font-size:2rem;font-weight:700;color:#f2c14e;line-height:1.15;margin-bottom:.7rem}' +
     '.wf-xmas-text{font-size:.98rem;line-height:1.65;white-space:pre-line;color:#efe9dc}' +
     '.wf-xmas-ok{margin-top:1.3rem;background:#b3262e;color:#fff;border:0;border-radius:999px;padding:.7rem 1.8rem;font-weight:600;font-size:.95rem;cursor:pointer;box-shadow:0 6px 18px rgba(179,38,46,.35)}' +
     '.wf-xmas-ok:hover{background:#cc2f38}' +
     '.wf-xmas-x{position:absolute;top:.7rem;right:.8rem;background:none;border:0;color:rgba(255,255,255,.6);font-size:1.3rem;cursor:pointer}' +
     '.wf-xmas-x:hover{color:#fff}' +
-    '@media (prefers-reduced-motion:reduce){.wf-tree .wf-light,.wf-tree .wf-star{animation:none}}';
+    '@media (prefers-reduced-motion:reduce){.wf-tree-big .wf-la,.wf-tree-big .wf-lb{animation:none}}';
 
   function addCSS() {
     if (document.getElementById('wfXmasCss')) return;
