@@ -24,11 +24,11 @@
     '.wf-tree-big .wf-la{animation:wfTwinkle 2.6s ease-in-out infinite}' +
     '.wf-tree-big .wf-lb{animation:wfTwinkle 2.6s ease-in-out -1.3s infinite}' +
     '@keyframes wfTwinkle{0%,100%{opacity:1}50%{opacity:.15}}' +
-    '.wf-hero-logo{position:relative;display:inline-block;line-height:0}' +
-    '.wf-tree-hero{position:absolute;right:-34px;bottom:-2px;z-index:2;pointer-events:none;animation:fadeUp .9s ease .4s both}' +
+    '.wf-hero-logo{position:relative;display:inline-block;line-height:0;--wfg:-2}' +
+    '.wf-tree-hero{position:absolute;right:-34px;bottom:calc(var(--wfg) * 1px);z-index:2;pointer-events:none;animation:fadeUp .9s ease .4s both}' +
     '.wf-tree-hero .wf-tree{height:270px;width:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}' +
     '.wf-hero-gift{position:absolute;z-index:3;height:auto;pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.55));animation:fadeUp .9s ease both}' +
-    '@media (max-width:600px){.wf-hero-gift{margin-bottom:16px}.wf-tree-hero{right:14px;bottom:6px}.wf-tree-hero .wf-tree{height:200px}}' +
+    '@media (max-width:600px){.wf-hero-logo{--wfg:12}.wf-tree-hero{right:14px}.wf-tree-hero .wf-tree{height:200px}}' +
     '.wf-lights{position:absolute;left:0;right:0;pointer-events:none;z-index:4;line-height:0}' +
     '.wf-lights svg{display:block;width:100%;overflow:visible}' +
     '.wf-l-a{animation:wfBlink 2.2s ease-in-out infinite}.wf-l-b{animation:wfBlink 2.2s ease-in-out -.75s infinite}.wf-l-c{animation:wfBlink 2.2s ease-in-out -1.5s infinite}' +
@@ -84,6 +84,43 @@
     document.head.appendChild(st);
   }
 
+  /* ── Geschenkestapel vor dem Logo: untere Reihe steht auf derselben Bodenlinie wie der Baum,
+        obere Geschenke liegen genau auf den unteren auf (aus den echten Bildgrößen berechnet) ── */
+  var GA = { 1: 100 / 120, 2: 120 / 100, 3: 100 / 120, 4: 120 / 100 };   // Höhe / Breite der Bilder
+  function pileGifts(wrap) {
+    var row1 = [[1, .105], [4, .075], [3, .12], [2, .085]],  // [Bild, Breite relativ zur Logobreite]
+        row2 = [[3, .08, 0], [1, .095, 2]],                   // [Bild, Breite, liegt mittig auf Nr. … der unteren Reihe]
+        top  = [4, .055, 1];                                 // liegt mittig auf dem rechten aus Reihe 2
+    var els = [];
+    function mk(img, z) {
+      var im = document.createElement('img'); im.className = 'wf-hero-gift'; im.alt = ''; im.decoding = 'async';
+      im.setAttribute('aria-hidden', 'true'); im.src = 'xmas-gift-' + img + '.webp'; im.style.zIndex = z;
+      im.style.animationDelay = (0.45 + els.length * 0.08).toFixed(2) + 's'; wrap.appendChild(im); els.push(im); return im;
+    }
+    var r1 = row1.map(function (g) { return { el: mk(g[0], 4), g: g }; }),
+        r2 = row2.map(function (g) { return { el: mk(g[0], 5), g: g }; }),
+        r3 = { el: mk(top[0], 6), g: top };
+    function layout() {
+      var W = wrap.clientWidth; if (!W) return;
+      var ground = parseFloat(getComputedStyle(wrap).getPropertyValue('--wfg')) || 0;
+      var x = W * 0.40;                                      // Stapel beginnt links vom Baum und reicht bis an den Stamm
+      r1.forEach(function (o, i) {
+        o.w = W * o.g[1]; o.h = o.w * GA[o.g[0]]; o.x = x - (i ? o.w * 0.12 : 0); o.y = ground;   // leicht ineinander geschoben
+        x = o.x + o.w;
+      });
+      function rest(o, a) {                                  // flach und mittig auf ein größeres Geschenk legen
+        o.w = W * o.g[1]; o.h = o.w * GA[o.g[0]];
+        o.x = a.x + (a.w - o.w) / 2; o.y = a.y + a.h * 0.97;   // minimal einsinken lassen, damit keine Lücke bleibt
+      }
+      r2.forEach(function (o) { rest(o, r1[o.g[2]]); });
+      rest(r3, r2[r3.g[2]]);
+      r1.concat(r2, [r3]).forEach(function (o) {
+        o.el.style.cssText += ';left:' + o.x.toFixed(1) + 'px;bottom:' + o.y.toFixed(1) + 'px;width:' + o.w.toFixed(1) + 'px;max-width:none';
+      });
+    }
+    layout(); addEventListener('resize', layout);
+  }
+
   function addTrees() {
     // Großer Baum rechts vor dem großen Logo im Startbereich (statt des kleinen Baums in der Leiste)
     var pic = document.querySelector('.hero > picture');
@@ -93,15 +130,7 @@
       var ht = document.createElement('span'); ht.className = 'wf-tree-hero'; ht.setAttribute('aria-hidden', 'true');
       ht.innerHTML = treeSVG(); wrap.appendChild(ht);
       // ein paar Geschenke unten vor dem Logo verteilt (nur Deko, nicht Teil der Geschenke-Suche)
-      // [links %, Bild, Breite %, Drehung, Höhe px, Ebene] – absichtlich unordentlich, teils gestapelt und gekippt
-      [[2, 2, 8, -17, '4px', 3], [13, 1, 11, 6, '2px', 4], [16, 3, 7, -14, 'calc(1px + 14%)', 5], [26, 4, 6, 38, '0px', 3], [37, 1, 9, -5, '9px', 2],
-       [47, 2, 7, 4, '1px', 4], [47.5, 3, 6, 17, 'calc(1px + 14%)', 5], [58, 3, 10, -9, '5px', 4], [69, 1, 6, -33, '0px', 5]].forEach(function (g, i) {
-        var im = document.createElement('img'); im.className = 'wf-hero-gift'; im.alt = ''; im.decoding = 'async'; im.setAttribute('aria-hidden', 'true');
-        im.src = 'xmas-gift-' + g[1] + '.webp';
-        im.style.cssText = 'left:' + g[0] + '%;bottom:' + g[4] + ';width:' + g[2] + '%;max-width:' + (g[2] * 4.4) + 'px;z-index:' + g[5] +
-          ';rotate:' + g[3] + 'deg;animation-delay:' + (0.45 + i * 0.07).toFixed(2) + 's';
-        wrap.appendChild(im);
-      });
+      pileGifts(wrap);
     }
     var foot = document.querySelector('footer');
     if (foot && !foot.querySelector('.wf-tree-foot')) {
