@@ -570,6 +570,7 @@
   }
   .modal-close:hover { color: var(--text-white); }
   .modal-icon { font-size: 2.2rem; margin-bottom: 0.8rem; display: block; }
+  .modal-icon img { width: 96px; height: 96px; border-radius: 20px; display: block; box-shadow: 0 6px 22px rgba(0,0,0,.45); }
   .modal-title {
     font-family: 'Cormorant Garamond', serif;
     font-size: 1.6rem; font-weight: 700;
@@ -3947,7 +3948,10 @@ const serviceData = {
 
 function openModal(key) {
   const data = serviceData[currentLang][key] || serviceData['de'][key];
-  document.getElementById('modalIcon').textContent = data.icon;
+  const mi = document.getElementById('modalIcon');
+  const svcImg = ['sticken', 'plotten', 'lasern', 'gravieren', 'siebdruck', 'dtf'];
+  if (svcImg.includes(key)) mi.innerHTML = '<img src="svc-' + key + '.webp?v=2" alt="">';   // gleiche Bilder wie auf den Knöpfen
+  else mi.textContent = data.icon;
   document.getElementById('modalTitle').textContent = data.title;
   document.getElementById('modalText').textContent = data.text;
   const ctaLabels = { de: 'Anfrage stellen →', da: 'Send en forespørgsel →', en: 'Get in touch →' };
