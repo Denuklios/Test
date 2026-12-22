@@ -25,9 +25,14 @@
     '.wf-tree-big .wf-lb{animation:wfTwinkle 2.6s ease-in-out -1.3s infinite}' +
     '@keyframes wfTwinkle{0%,100%{opacity:1}50%{opacity:.15}}' +
     '.wf-hero-logo{position:relative;display:inline-block;line-height:0}' +
-    '.wf-tree-hero{position:absolute;right:-70px;bottom:-6px;z-index:2;pointer-events:none;animation:fadeUp .9s ease .4s both}' +
+    '.wf-tree-hero{position:absolute;right:-18px;bottom:-6px;z-index:2;pointer-events:none;animation:fadeUp .9s ease .4s both}' +
     '.wf-tree-hero .wf-tree{height:190px;width:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}' +
-    '@media (max-width:600px){.wf-tree-hero{right:2px;bottom:-4px}.wf-tree-hero .wf-tree{height:130px}}' +
+    '@media (max-width:600px){.wf-tree-hero{right:34px;bottom:-4px}.wf-tree-hero .wf-tree{height:130px}}' +
+    '.wf-lights{position:absolute;left:0;right:0;pointer-events:none;z-index:4;line-height:0}' +
+    '.wf-lights svg{display:block;width:100%;overflow:visible}' +
+    '.wf-l-a{animation:wfBlink 2.2s ease-in-out infinite}.wf-l-b{animation:wfBlink 2.2s ease-in-out -.75s infinite}.wf-l-c{animation:wfBlink 2.2s ease-in-out -1.5s infinite}' +
+    '@keyframes wfBlink{0%,100%{opacity:1}50%{opacity:.3}}' +
+    '@media (prefers-reduced-motion:reduce){.wf-l-a,.wf-l-b,.wf-l-c{animation:none}}' +
     '.wf-tree-foot{display:flex;justify-content:center;margin:0 auto 1rem}' +
     '.wf-tree-foot .wf-tree{height:230px;filter:drop-shadow(0 10px 30px rgba(255,213,74,.10))}' +
     '.wf-gift{position:absolute;z-index:5;width:40px;height:auto;cursor:pointer;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45));transition:transform .25s}' +
@@ -477,10 +482,54 @@
     tick(); iv = setInterval(tick, 1000);
   }
 
+  /* ── Lichterketten: Kabel hängt in Bögen durch, bunte Birnchen mit Leuchtschein, drei Gruppen funkeln versetzt ── */
+  var LCOL = ['#ffd54a', '#ff4d5e', '#4ade80', '#60a5fa', '#c084fc', '#fff4d6'];
+  function lightSVG(W, seg, sag, per) {
+    var n = Math.max(1, Math.round(W / seg)), w = W / n, H = sag + 18, k = 0;
+    var defs = '<defs>' + LCOL.map(function (c, i) {
+      return '<radialGradient id="wfg' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".75"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
+    }).join('') + '</defs>';
+    var wire = 'M0,2', bulbs = ['', '', ''];
+    for (var i = 0; i < n; i++) {
+      var x0 = i * w, x1 = x0 + w, cx = x0 + w / 2, cy = 2 + sag * 2;
+      wire += ' Q' + cx.toFixed(1) + ',' + cy + ' ' + x1.toFixed(1) + ',2';
+      for (var j = 0; j < per; j++) {
+        var t = (j + 0.5) / per, u = 1 - t;
+        var bx = u * u * x0 + 2 * t * u * cx + t * t * x1, by = u * u * 2 + 2 * t * u * cy + t * t * 2;
+        var ci = k % LCOL.length, g = k % 3, rot = ((t - 0.5) * 50).toFixed(0); k++;
+        bulbs[g] += '<g transform="translate(' + bx.toFixed(1) + ',' + by.toFixed(1) + ') rotate(' + rot + ')">' +
+          '<circle cy="7" r="9" fill="url(#wfg' + ci + ')"/>' +
+          '<rect x="-1.6" y="0" width="3.2" height="3" rx=".6" fill="#2b2b2b"/>' +
+          '<ellipse cy="7" rx="2.6" ry="4" fill="' + LCOL[ci] + '"/>' +
+          '<ellipse cx="-.9" cy="5.6" rx=".7" ry="1.3" fill="#fff" opacity=".7"/></g>';
+      }
+    }
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" preserveAspectRatio="none" aria-hidden="true">' + defs +
+      '<path d="' + wire + '" fill="none" stroke="#1d3b1d" stroke-width="1.3"/>' +
+      '<g class="wf-l-a">' + bulbs[0] + '</g><g class="wf-l-b">' + bulbs[1] + '</g><g class="wf-l-c">' + bulbs[2] + '</g></svg>';
+  }
+  function hangLights(host, css, seg, sag, per) {
+    if (!host || host.querySelector(':scope > .wf-lights')) return;
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    var d = document.createElement('div'); d.className = 'wf-lights'; d.style.cssText = css; host.appendChild(d);
+    var lw = 0;
+    function draw() { var W = Math.round(host.clientWidth); if (W && W !== lw) { lw = W; d.innerHTML = lightSVG(W, seg, sag, per); } }
+    draw(); addEventListener('resize', draw);
+  }
+  function addLights() {
+    var mob = innerWidth < 600;
+    hangLights(document.querySelector('nav') || document.querySelector('.top-bar'), 'top:-3px', mob ? 70 : 90, 7, 4);
+    var logo = document.querySelector('.wf-hero-logo') || document.querySelector('.hero > picture');
+    hangLights(logo, 'top:-6px', 4000, mob ? 22 : 30, mob ? 9 : 11);
+    hangLights(document.querySelector('.hero-text-backdrop'), 'top:-2px', mob ? 110 : 160, 12, 5);
+    hangLights(document.querySelector('footer'), 'top:-2px', mob ? 90 : 130, 10, 5);
+  }
+
   function init(p) {
     if (!p) return;
     addCSS();
     if (p.trees) addTrees();
+    if (p.lights) addLights();
     if (p.gifts) { if (document.readyState === 'complete') hideGifts(); else addEventListener('load', hideGifts); }
     if (p.elves) startElves();
     if (p.snow) startSnow();
