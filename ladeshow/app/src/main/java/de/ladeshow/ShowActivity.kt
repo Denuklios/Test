@@ -12,6 +12,7 @@ import android.os.Looper
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.widget.FrameLayout
 import de.ladeshow.AnimView.Companion.MODE_CONNECT
 import de.ladeshow.AnimView.Companion.MODE_DISCONNECT
 import de.ladeshow.AnimView.Companion.MODE_FULL
@@ -42,9 +43,16 @@ class ShowActivity : Activity() {
         else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         view = AnimView(this)
+        val motif = ShaderView(this)
+        view.motif = motif
+        motif.errorListener = ShaderView.ErrorListener { android.widget.Toast.makeText(this, it, android.widget.Toast.LENGTH_LONG).show() }
         view.setOnClickListener { close() }
         view.onDone = { done() }
-        setContentView(view)
+        setContentView(FrameLayout(this).apply {
+            setBackgroundColor(0xFF040710.toInt())
+            addView(motif)
+            addView(view)
+        })
         if (Build.VERSION.SDK_INT >= 30) {
             window.setDecorFitsSystemWindows(false)
             window.insetsController?.let {

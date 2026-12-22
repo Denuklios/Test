@@ -65,24 +65,24 @@ object Styles {
         "Polarlicht", "Lagerfeuer", "Planeten", "Lavalampe")
     val icons = listOf("🔮", "⚡", "💫", "🎆", "🌌", "💓", "🌱", "🎲", "🐠", "🚀", "💻", "🌅", "🌀", "🎄", "🌠", "🔥", "🪐", "🫧")
     val descr = listOf(
-        "Leuchtende Energie-Kugel, um die Lichtpunkte kreisen",
-        "Gewitternacht mit Wetterleuchten",
-        "Neon-Ring – der Akkustand läuft als heller Bogen herum",
-        "Feuerwerk über der Stadt",
-        "Spiralgalaxie mit funkelnden Sternen",
-        "Gläsernes Herz, das schlägt",
-        "Pflanze mit Glühwürmchen",
+        "Glaskugel, die wächst und sich mit wirbelnder Flüssigkeit füllt",
+        "Gewitter – je voller, desto mehr Blitze",
+        "Neon-Ring, der wächst und sich im nassen Boden spiegelt",
+        "Feuerwerk über der Stadt, immer größer",
+        "Spiralgalaxie, die wächst und sich dreht",
+        "Glühendes Herz, das schlägt und größer wird",
+        "Pflanze, die wächst und am Ende blüht",
         "Jedes Mal ein anderer Stil",
-        "Korallenriff mit aufsteigenden Blasen",
-        "Raketenstart mit Glut und Feuerschein",
-        "Server-Halle mit Zeichenregen",
-        "Retro-Sonnenuntergang wie in den 80ern",
-        "Mit Lichtgeschwindigkeit durch den Tunnel",
-        "Verschneiter Tannenbaum, die Lichter funkeln mit dem Akkustand",
-        "Nordlichter über dem Fjord",
-        "Lagerfeuer im Wald mit fliegenden Funken",
-        "Sonne und Planeten",
-        "Lavalampe im Dunkeln"
+        "Aquarium, das sich füllt – mit Fischen",
+        "Rakete, die immer höher steigt",
+        "Zeichenregen mit wachsendem Energie-Kern",
+        "Sonne, die aufgeht, Straße wie in den 80ern",
+        "Warp-Tunnel, je voller desto schneller",
+        "Tannenbaum, der wächst, mit Lichtern und Stern",
+        "Polarlicht über Bergen und See",
+        "Lagerfeuer, das immer größer brennt",
+        "Sonne wächst, Planeten kreisen",
+        "Lavalampe, je voller desto mehr Lava"
     )
     val themes = listOf("Automatisch", "Lila-Pink", "Ozean", "Gold", "Feuer", "Regenbogen")
 
