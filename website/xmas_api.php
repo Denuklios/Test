@@ -29,7 +29,17 @@ if ($action === 'get') {
         'popup' => (bool)$row['popup'],
         'gifts' => (bool)($row['gifts'] ?? 0),
         'elves' => (bool)($row['elves'] ?? 0),
+        'ny_fireworks' => (bool)($row['ny_fireworks'] ?? 0),
+        'ny_countdown' => (bool)($row['ny_countdown'] ?? 0),
+        'ny_popup' => (bool)($row['ny_popup'] ?? 0),
     ];
+    if ($out['ny_popup']) {
+        $out['ny_texte'] = [];
+        foreach (['de', 'da', 'en'] as $l) {
+            $out['ny_texte'][$l] = ['titel' => (string)($row['ny_titel_' . $l] ?? ''), 'text' => (string)($row['ny_text_' . $l] ?? '')];
+        }
+        $out['version'] = $row['updated_at'];
+    }
     if ($out['popup']) {
         $out['texte'] = [];
         foreach (['de', 'da', 'en'] as $l) {
@@ -63,6 +73,20 @@ if ($action === 'save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt->bind_param('iiiiissssss', $snow, $trees, $popup, $gifts, $elves, $f['titel_de'], $f['text_de'], $f['titel_da'], $f['text_da'], $f['titel_en'], $f['text_en']);
     $ok = $stmt->execute();
     $stmt->close();
+    if ($ok) {
+        $nf = !empty($_POST['ny_fireworks']) ? 1 : 0;
+        $nc = !empty($_POST['ny_countdown']) ? 1 : 0;
+        $np = !empty($_POST['ny_popup']) ? 1 : 0;
+        $g = [];
+        foreach (['de', 'da', 'en'] as $l) {
+            $g['t' . $l] = mb_substr(trim($_POST['ny_titel_' . $l] ?? ''), 0, 255);
+            $g['x' . $l] = mb_substr(trim($_POST['ny_text_' . $l] ?? ''), 0, 3000);
+        }
+        $st = $mysqli->prepare("UPDATE xmas_settings SET ny_fireworks=?, ny_countdown=?, ny_popup=?, ny_titel_de=?, ny_text_de=?, ny_titel_da=?, ny_text_da=?, ny_titel_en=?, ny_text_en=? WHERE id = 1");
+        $st->bind_param('iiissssss', $nf, $nc, $np, $g['tde'], $g['xde'], $g['tda'], $g['xda'], $g['ten'], $g['xen']);
+        $ok = $st->execute();
+        $st->close();
+    }
     if ($ok) wf_admin_log($mysqli, 'xmas', 'Weihnachten: Schnee ' . ($snow ? 'an' : 'aus') . ', Bäume ' . ($trees ? 'an' : 'aus') . ', Grüße ' . ($popup ? 'an' : 'aus') . ', Geschenke ' . ($gifts ? 'an' : 'aus') . ', Wichtel ' . ($elves ? 'an' : 'aus'));
     echo json_encode(['ok' => (bool)$ok]);
     exit;

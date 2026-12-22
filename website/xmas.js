@@ -42,6 +42,14 @@
     '.wf-elf .wf-bub{position:absolute;left:50%;top:-38px;transform:translateX(-50%);background:#fff;color:#b3262e;font-weight:700;font-size:.85rem;border-radius:12px;padding:.3rem .6rem;white-space:nowrap;opacity:0;transition:opacity .2s}' +
     '.wf-elf.talk .wf-bub{opacity:1}' +
     '@media (max-width:600px){.wf-elf{width:74px;height:94px}.wf-gift{width:32px}}' +
+    '#wfFw{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}' +
+    '.wf-ny .wf-xmas-box{background:radial-gradient(120% 90% at 50% 0%,#1d2a5a 0%,#10173a 55%,#0a0e24 100%);border-color:rgba(242,193,78,.55)}' +
+    '.wf-ny-year{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:4.4rem;line-height:1;margin:.2rem 0 .6rem;' +
+      'background:linear-gradient(180deg,#fff6c8 0%,#f2c14e 45%,#b9820f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(242,193,78,.45))}' +
+    '.wf-ny .wf-xmas-ok{background:#c99a1e}.wf-ny .wf-xmas-ok:hover{background:#ddb03a}' +
+    '.wf-cd{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);z-index:9996;display:flex;align-items:center;gap:.5rem;background:rgba(16,23,58,.92);color:#fff6d8;' +
+      'border:1px solid rgba(242,193,78,.5);border-radius:999px;padding:.45rem .5rem .45rem 1rem;font-size:.9rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap;font-variant-numeric:tabular-nums}' +
+    '.wf-cd button{background:none;border:0;color:rgba(255,255,255,.55);cursor:pointer;font-size:.9rem;padding:0 .3rem}' +
     '#wfSnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}' +
     '.wf-xmas-ov{position:fixed;inset:0;background:rgba(5,8,20,.72);backdrop-filter:blur(3px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1.2rem;opacity:0;transition:opacity .35s}' +
     '.wf-xmas-ov.open{opacity:1}' +
@@ -224,14 +232,18 @@
     l = String(l).replace(/[^a-z]/gi, '').slice(0, 2).toLowerCase();
     return ['de', 'da', 'en'].indexOf(l) >= 0 ? l : 'de';
   }
-  function showGreeting(p) {
-    var key = 'wf_xmas_seen', today = new Date().toISOString().slice(0, 10);
+  function nyYear() { var d = new Date(); return d.getMonth() === 0 ? d.getFullYear() : d.getFullYear() + 1; }
+  function showGreeting(p, mode) {
+    var ny = mode === 'ny', key = ny ? 'wf_ny_seen' : 'wf_xmas_seen', today = new Date().toISOString().slice(0, 10);
     try { var seen = JSON.parse(localStorage.getItem(key) || 'null'); if (seen && seen.date === today && seen.v === p.version) return; } catch (e) { /* zeigen */ }
-    var l = curLang(), g = p.texte[l] || p.texte.de;
-    if (!g || (!g.titel && !g.text)) g = p.texte.de;
-    var ok = { de: 'Danke, Dir auch! 🎄', da: 'Tak, i lige måde! 🎄', en: 'Thanks, you too! 🎄' }[l];
-    var ov = document.createElement('div'); ov.className = 'wf-xmas-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
-    ov.innerHTML = '<div class="wf-xmas-box"><button class="wf-xmas-x" aria-label="Schließen">✕</button>' + treeSVG() +
+    var T = ny ? p.ny_texte : p.texte;
+    var l = curLang(), g = T[l] || T.de;
+    if (!g || (!g.titel && !g.text)) g = T.de;
+    var ok = ny ? { de: 'Danke, Dir auch! 🥂', da: 'Tak, i lige måde! 🥂', en: 'Thanks, you too! 🥂' }[l]
+                : { de: 'Danke, Dir auch! 🎄', da: 'Tak, i lige måde! 🎄', en: 'Thanks, you too! 🎄' }[l];
+    var ov = document.createElement('div'); ov.className = 'wf-xmas-ov' + (ny ? ' wf-ny' : ''); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = '<div class="wf-xmas-box"><button class="wf-xmas-x" aria-label="Schließen">✕</button>' +
+      (ny ? '<div class="wf-ny-year">' + nyYear() + '</div>' : treeSVG()) +
       '<div class="wf-xmas-title"></div><div class="wf-xmas-text"></div><button class="wf-xmas-ok"></button></div>';
     ov.querySelector('.wf-xmas-title').textContent = g.titel || '';
     ov.querySelector('.wf-xmas-text').textContent = g.text || '';
@@ -244,25 +256,102 @@
     document.addEventListener('keydown', esc);
     document.body.appendChild(ov);
     requestAnimationFrame(function () { ov.classList.add('open'); });
+    if (ny) startFireworks(true);
     localStorage.setItem(key, JSON.stringify({ date: today, v: p.version }));
+  }
+
+  /* ── Feuerwerk: Raketen steigen auf und zerplatzen in Funken (mit Schweif) ── */
+  var fwBoost = null;
+  function startFireworks(burst) {
+    var c = document.getElementById('wfFw');
+    if (c) { if (burst && fwBoost) fwBoost(); return; }
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    c = document.createElement('canvas'); c.id = 'wfFw'; c.setAttribute('aria-hidden', 'true'); document.body.appendChild(c);
+    var x = c.getContext('2d'), W, H, dpr, rockets = [], parts = [], next = 0, extra = burst ? 6 : 0;
+    var COLS = [[255, 213, 74], [255, 90, 106], [126, 200, 255], [168, 85, 247], [120, 255, 170], [255, 255, 255], [255, 150, 60]];
+    function resize() { dpr = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    function midnightRush() { var d = new Date(); return (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() === 23 && d.getMinutes() >= 50) || (d.getMonth() === 0 && d.getDate() === 1 && d.getHours() < 1); }
+    function launch() {
+      var col = COLS[Math.floor(Math.random() * COLS.length)];
+      rockets.push({ x: W * (0.12 + Math.random() * 0.76), y: H + 10, vx: (Math.random() - 0.5) * 1.2, vy: -(H * 0.011 + Math.random() * H * 0.004), col: col,
+        top: H * (0.12 + Math.random() * 0.33) });
+    }
+    function explode(r) {
+      var n = 70 + Math.floor(Math.random() * 50), sp = 2.2 + Math.random() * 2.2, two = Math.random() < 0.35 ? COLS[Math.floor(Math.random() * COLS.length)] : null;
+      for (var i = 0; i < n; i++) {
+        var a = Math.PI * 2 * i / n + Math.random() * 0.1, v = sp * (0.55 + Math.random() * 0.5);
+        parts.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, dec: 0.009 + Math.random() * 0.008, col: two && i % 2 ? two : r.col, tw: Math.random() < 0.3 });
+      }
+    }
+    fwBoost = function () { extra += 6; };
+    function frame(t) {
+      x.globalCompositeOperation = 'destination-out'; x.fillStyle = 'rgba(0,0,0,0.22)'; x.fillRect(0, 0, W, H);
+      x.globalCompositeOperation = 'lighter';
+      if (t > next) {
+        var rush = midnightRush();
+        launch(); if (extra > 0) { extra--; next = t + 250 + Math.random() * 350; }
+        else next = t + (rush ? 300 + Math.random() * 500 : (reduce ? 6000 : 2200 + Math.random() * 2600));
+      }
+      for (var i = rockets.length - 1; i >= 0; i--) {
+        var r = rockets[i]; r.x += r.vx; r.y += r.vy; r.vy *= 0.985;
+        x.fillStyle = 'rgba(255,220,160,.9)'; x.beginPath(); x.arc(r.x, r.y, 1.8, 0, Math.PI * 2); x.fill();
+        if (r.y <= r.top || r.vy > -1.2) { explode(r); rockets.splice(i, 1); }
+      }
+      for (var j = parts.length - 1; j >= 0; j--) {
+        var p = parts[j]; p.x += p.vx; p.y += p.vy; p.vx *= 0.975; p.vy = p.vy * 0.975 + 0.045; p.life -= p.dec;
+        if (p.life <= 0) { parts.splice(j, 1); continue; }
+        var al = p.life * (p.tw && Math.random() < 0.4 ? 0.2 : 1);
+        x.fillStyle = 'rgba(' + p.col[0] + ',' + p.col[1] + ',' + p.col[2] + ',' + al.toFixed(2) + ')';
+        x.beginPath(); x.arc(p.x, p.y, 1.6 + p.life * 0.9, 0, Math.PI * 2); x.fill();
+      }
+      requestAnimationFrame(frame);
+    }
+    addEventListener('resize', resize); resize(); requestAnimationFrame(frame);
+  }
+
+  /* ── Countdown bis Mitternacht / „Frohes neues Jahr“ ── */
+  function startCountdown() {
+    var el = document.createElement('div'); el.className = 'wf-cd'; el.innerHTML = '<span></span><button aria-label="Schließen">✕</button>';
+    el.querySelector('button').onclick = function () { el.remove(); clearInterval(iv); };
+    document.body.appendChild(el);
+    var sp = el.querySelector('span'), iv;
+    var W = { de: ['Noch', 'Tage', 'Tag', 'Std.', 'bis', 'Frohes neues Jahr'], da: ['Endnu', 'dage', 'dag', 't.', 'til', 'Godt nytår'], en: ['', 'days', 'day', 'h', 'until', 'Happy New Year'] };
+    function tick() {
+      var l = curLang(), w = W[l], now = new Date(), y = nyYear(), target = new Date(y, 0, 1, 0, 0, 0), ms = target - now;
+      if (now.getMonth() === 0) {                       // im Januar: Neujahrsgruß bis zum 6.
+        if (now.getDate() > 6) { el.remove(); clearInterval(iv); return; }
+        sp.textContent = '🥂 ' + w[5] + ' ' + now.getFullYear() + '!'; return;
+      }
+      var d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4), s = Math.floor(ms % 6e4 / 1e3);
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      var txt = d >= 1 ? d + ' ' + (d === 1 ? w[2] : w[1]) + ' ' + h + ' ' + w[3] : pad(h) + ':' + pad(m) + ':' + pad(s);
+      sp.textContent = '🎆 ' + (w[0] ? w[0] + ' ' : '') + txt + ' ' + w[4] + ' ' + y;
+    }
+    tick(); iv = setInterval(tick, 1000);
   }
 
   function init(p) {
     if (!p) return;
-    if (p.snow || p.trees || p.popup || p.gifts || p.elves) addCSS();
+    addCSS();
     if (p.trees) addTrees();
     if (p.gifts) hideGifts();
     if (p.elves) startElves();
     if (p.snow) startSnow();
-    if (p.popup) setTimeout(function () {
+    if (p.ny_fireworks) startFireworks(false);
+    if (p.ny_countdown) startCountdown();
+    // Welche Grüße? Sind beide an, gelten ab dem 27.12. (und im Januar) die Neujahrsgrüße
+    var d = new Date(), late = (d.getMonth() === 11 && d.getDate() >= 27) || d.getMonth() === 0;
+    var mode = p.popup && p.ny_popup ? (late ? 'ny' : 'xmas') : (p.ny_popup ? 'ny' : (p.popup ? 'xmas' : null));
+    if (mode) setTimeout(function () {
       // nicht gleichzeitig mit dem Angebots-Popup öffnen
       var offer = document.getElementById('offerPopup');
       if (offer && offer.classList.contains('open')) {
-        var iv = setInterval(function () { if (!offer.classList.contains('open')) { clearInterval(iv); setTimeout(function () { showGreeting(p); }, 600); } }, 800);
-      } else showGreeting(p);
+        var iv = setInterval(function () { if (!offer.classList.contains('open')) { clearInterval(iv); setTimeout(function () { showGreeting(p, mode); }, 600); } }, 800);
+      } else showGreeting(p, mode);
     }, p.delay != null ? p.delay : 1800);
   }
 
+  window.wfXmasPreviewNy = function (texte) { localStorage.removeItem('wf_ny_seen'); init({ ny_popup: true, ny_texte: texte, version: 'preview-' + Date.now(), delay: 0 }); setTimeout(function () { localStorage.removeItem('wf_ny_seen'); }, 600); };
   window.wfXmasTree = treeSVG;   // für die Vorschau im Admin
   window.wfXmasInit = init;
   if (window.WF_XMAS_NO_AUTO) return;

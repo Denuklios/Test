@@ -1076,6 +1076,28 @@ function wf_ensure_xmas_settings_table($mysqli) {
         $mysqli->query("ALTER TABLE xmas_settings ADD COLUMN gifts TINYINT(1) NOT NULL DEFAULT 1, ADD COLUMN elves TINYINT(1) NOT NULL DEFAULT 1");
         $mysqli->query("UPDATE xmas_settings SET popup = 1 WHERE id = 1");
     }
+    // Erweiterung: Silvester (Feuerwerk, Countdown, Neujahrsgrüße) – startet ausgeschaltet
+    $col = $mysqli->query("SHOW COLUMNS FROM xmas_settings LIKE 'ny_fireworks'");
+    if ($col && $col->num_rows === 0) {
+        $mysqli->query("ALTER TABLE xmas_settings
+            ADD COLUMN ny_fireworks TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN ny_countdown TINYINT(1) NOT NULL DEFAULT 0,
+            ADD COLUMN ny_popup TINYINT(1) NOT NULL DEFAULT 0,
+            ADD COLUMN ny_titel_de VARCHAR(255) DEFAULT '', ADD COLUMN ny_text_de TEXT,
+            ADD COLUMN ny_titel_da VARCHAR(255) DEFAULT '', ADD COLUMN ny_text_da TEXT,
+            ADD COLUMN ny_titel_en VARCHAR(255) DEFAULT '', ADD COLUMN ny_text_en TEXT");
+        $st = $mysqli->prepare("UPDATE xmas_settings SET ny_titel_de=?, ny_text_de=?, ny_titel_da=?, ny_text_da=?, ny_titel_en=?, ny_text_en=? WHERE id = 1");
+        if ($st) {
+            $a = 'Frohes neues Jahr!';
+            $b = "Danke für Dein Vertrauen im vergangenen Jahr!\nWir wünschen Dir ein gesundes, glückliches und kreatives neues Jahr – wir freuen uns auf viele neue Wünsche mit Dir.\n\nDein Team von Wunsch-Fabrik.dk";
+            $c = 'Godt nytår!';
+            $d = "Tak for din tillid i det forgangne år!\nVi ønsker dig et sundt, lykkeligt og kreativt nytår – vi glæder os til mange nye ønsker sammen med dig.\n\nDit team hos Wunsch-Fabrik.dk";
+            $e = 'Happy New Year!';
+            $f = "Thank you for your trust over the past year!\nWe wish you a healthy, happy and creative New Year – we look forward to many new wishes with you.\n\nYour team at Wunsch-Fabrik.dk";
+            $st->bind_param('ssssss', $a, $b, $c, $d, $e, $f);
+            $st->execute();
+            $st->close();
+        }
+    }
     $check = $mysqli->query("SELECT COUNT(*) AS c FROM xmas_settings");
     if ($check && (int)($check->fetch_assoc()['c'] ?? 0) === 0) {
         $stmt = $mysqli->prepare("INSERT INTO xmas_settings (id, snow, trees, popup, titel_de, text_de, titel_da, text_da, titel_en, text_en) VALUES (1, 1, 1, 0, ?, ?, ?, ?, ?, ?)");
