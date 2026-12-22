@@ -42,6 +42,7 @@
     '.wf-elf .wf-bub{position:absolute;left:50%;top:-38px;transform:translateX(-50%);background:#fff;color:#b3262e;font-weight:700;font-size:.85rem;border-radius:12px;padding:.3rem .6rem;white-space:nowrap;opacity:0;transition:opacity .2s}' +
     '.wf-elf.talk .wf-bub{opacity:1}.wf-elf.flip .wf-bub{transform:translateX(-50%) rotate(180deg)}' +
     '@media (max-width:600px){.wf-elf{width:74px;height:94px}.wf-gift{width:32px}}' +
+    '.wf-reward{margin:.2rem 0 1rem;padding:.7rem 1rem;border:1px dashed rgba(242,193,78,.7);border-radius:12px;background:rgba(242,193,78,.1);color:#ffe7a3;font-weight:700;white-space:pre-line}' +
     '#wfFw{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}' +
     '.wf-ny .wf-xmas-box{background:radial-gradient(120% 90% at 50% 0%,#1d2a5a 0%,#10173a 55%,#0a0e24 100%);border-color:rgba(242,193,78,.55)}' +
     '.wf-ny-year{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:4.4rem;line-height:1;margin:.2rem 0 .6rem;' +
@@ -159,22 +160,43 @@
     }
   }
 
-  /* ── Versteckte Geschenke: in Ecken der Abschnitte, zum Anklicken ── */
-  function hideGifts() {
-    var hosts = Array.prototype.slice.call(document.querySelectorAll('section, main, footer')).filter(function (el) {
-      return el.offsetHeight > 160 && !el.closest('.wf-xmas-ov');
-    }).slice(0, 8);
-    var spots = [['left', 'bottom'], ['right', 'top'], ['right', 'bottom'], ['left', 'top']];
-    var total = hosts.length, found = 0;
-    hosts.forEach(function (h, i) {
+  /* ── Versteckte Geschenke: jedes Mal zufällig über die ganze Seite verteilt ── */
+  var GIFTS = 8;
+  function giftHosts() {
+    return Array.prototype.slice.call(document.querySelectorAll('section, footer, .usp-card')).filter(function (el) {
+      if (el.closest('.wf-xmas-ov') || el.offsetParent === null || el.offsetHeight < 90 || el.offsetWidth < 200) return false;
+      var cs = getComputedStyle(el); if (cs.visibility === 'hidden') return false;
+      for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) {   // nicht in Fenstern/Overlays
+        var ps = getComputedStyle(p); if (ps.position === 'fixed' || ps.display === 'none') return false;
+      }
+      return true;
+    });
+  }
+  function hideGifts(reward) {
+    var all = giftHosts();
+    if (!all.length) return;
+    // Seite in 8 Höhen-Streifen teilen und pro Streifen eine zufällige Stelle wählen → gut verteilt, trotzdem zufällig
+    var top = all.reduce(function (m, e) { return Math.min(m, e.getBoundingClientRect().top + scrollY); }, 1e9);
+    var bot = all.reduce(function (m, e) { return Math.max(m, e.getBoundingClientRect().bottom + scrollY); }, 0);
+    var band = (bot - top) / GIFTS, placed = [], found = 0;
+    for (var i = 0; i < GIFTS; i++) {
+      var y = top + band * (i + 0.15 + Math.random() * 0.7);
+      var cand = all.filter(function (e) { var r = e.getBoundingClientRect(), t = r.top + scrollY; return y >= t + 20 && y <= t + r.height - 20; });
+      if (!cand.length) continue;
+      var h = cand[cand.length - 1];             // innerstes Element an dieser Stelle (z. B. eine Karte statt der ganzen Section)
+      placed.push({ h: h, y: y - (h.getBoundingClientRect().top + scrollY) });
+    }
+    var total = placed.length;
+    placed.forEach(function (pl, i) {
+      var h = pl.h;
       if (getComputedStyle(h).position === 'static') h.style.position = 'relative';
       var g = document.createElement('img');
-      g.src = 'xmas-gift-' + (i % 4 + 1) + '.webp'; g.alt = ''; g.className = 'wf-gift'; g.decoding = 'async'; g.loading = 'lazy';
-      var sp = spots[i % spots.length], off1 = 10 + (i * 37) % 60, off2 = 8 + (i * 13) % 18;
-      g.style[sp[0]] = (sp[0] === 'left' ? 2 + (i * 7) % 6 : 2 + (i * 5) % 6) + '%';
-      g.style[sp[1]] = off2 + 'px';
-      g.style.transform = 'rotate(' + (((i * 29) % 25) - 12) + 'deg)';
-      g.title = '🎁';
+      g.src = 'xmas-gift-' + (Math.floor(Math.random() * 4) + 1) + '.webp'; g.alt = ''; g.className = 'wf-gift'; g.decoding = 'async';
+      var gw = innerWidth <= 600 ? 32 : 40, maxX = Math.max(0, h.clientWidth - gw - 8);
+      g.style.left = Math.round(4 + Math.random() * maxX) + 'px';
+      g.style.top = Math.round(Math.min(Math.max(pl.y - gw / 2, 4), h.clientHeight - gw - 4)) + 'px';
+      g.style.transform = 'rotate(' + Math.round(Math.random() * 36 - 18) + 'deg)';
+      g.style.opacity = (0.82 + Math.random() * 0.18).toFixed(2);
       g.addEventListener('click', function (e) {
         e.preventDefault(); e.stopPropagation();
         var r = h.getBoundingClientRect(), gr = g.getBoundingClientRect();
@@ -182,10 +204,47 @@
         g.classList.add('open'); setTimeout(function () { g.remove(); }, 650);
         found++;
         var l = curLang();
-        toast(found >= total ? TX.all[l] : TX.found[l].replace('{n}', found).replace('{t}', total));
+        if (found >= total) setTimeout(function () { allFound(reward); }, 500);
+        else toast(TX.found[l].replace('{n}', found).replace('{t}', total));
       });
       h.appendChild(g);
     });
+  }
+
+  /* ── Alle gefunden: Glückwunsch mit Konfetti (+ Belohnung aus dem Admin) ── */
+  function allFound(reward) {
+    var tt = document.getElementById('wfToast'); if (tt) tt.classList.remove('show');
+    var l = curLang(), txt = (reward && (reward[l] || reward.de)) || '';
+    var T = { de: ['Geschafft! 🎉', 'Du hast alle Geschenke gefunden – Du bist ein echter Weihnachts-Detektiv!', 'Juhu! 🎄'],
+              da: ['Du klarede det! 🎉', 'Du har fundet alle gaverne – du er en ægte juledetektiv!', 'Hurra! 🎄'],
+              en: ['You did it! 🎉', 'You found all the presents – you are a true Christmas detective!', 'Yay! 🎄'] }[l];
+    var ov = document.createElement('div'); ov.className = 'wf-xmas-ov'; ov.setAttribute('role', 'dialog');
+    ov.innerHTML = '<div class="wf-xmas-box"><button class="wf-xmas-x" aria-label="Schließen">✕</button>' +
+      '<img src="xmas-elf.webp" alt="" style="width:110px;height:auto;display:block;margin:0 auto .4rem">' +
+      '<div class="wf-xmas-title"></div><div class="wf-xmas-text"></div><div class="wf-reward"></div><button class="wf-xmas-ok"></button></div>';
+    ov.querySelector('.wf-xmas-title').textContent = T[0];
+    ov.querySelector('.wf-xmas-text').textContent = T[1];
+    var rw = ov.querySelector('.wf-reward'); if (txt) rw.textContent = txt; else rw.remove();
+    ov.querySelector('.wf-xmas-ok').textContent = T[2];
+    function close() { ov.classList.remove('open'); setTimeout(function () { ov.remove(); }, 350); }
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+    ov.querySelector('.wf-xmas-x').onclick = close; ov.querySelector('.wf-xmas-ok').onclick = close;
+    document.body.appendChild(ov);
+    requestAnimationFrame(function () { ov.classList.add('open'); });
+    confetti();
+  }
+  function confetti() {
+    var c = document.createElement('canvas'); c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10001';
+    document.body.appendChild(c);
+    var x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight, P = [], cols = ['#ffd54a', '#ff5a6a', '#7ec8ff', '#a855f7', '#4ade80', '#ffffff'];
+    for (var i = 0; i < 160; i++) P.push({ x: W / 2 + (Math.random() - 0.5) * 120, y: H * 0.45, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 15 - 4, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.3, w: 6 + Math.random() * 6, c: cols[i % cols.length] });
+    var t0 = performance.now();
+    (function f(t) {
+      x.clearRect(0, 0, W, H);
+      P.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.vx *= 0.985; p.vy += 0.32; p.r += p.vr;
+        x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); x.restore(); });
+      if (t - t0 < 4200) requestAnimationFrame(f); else c.remove();
+    })(t0);
   }
 
   /* ── Wichtel: guckt ab und zu vom Bildschirmrand herein und verschwindet wieder ── */
@@ -335,7 +394,7 @@
     if (!p) return;
     addCSS();
     if (p.trees) addTrees();
-    if (p.gifts) hideGifts();
+    if (p.gifts) { if (document.readyState === 'complete') hideGifts(p.reward); else addEventListener('load', function () { hideGifts(p.reward); }); }
     if (p.elves) startElves();
     if (p.snow) startSnow();
     if (p.ny_fireworks) startFireworks(false);

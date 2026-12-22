@@ -1076,6 +1076,11 @@ function wf_ensure_xmas_settings_table($mysqli) {
         $mysqli->query("ALTER TABLE xmas_settings ADD COLUMN gifts TINYINT(1) NOT NULL DEFAULT 1, ADD COLUMN elves TINYINT(1) NOT NULL DEFAULT 1");
         $mysqli->query("UPDATE xmas_settings SET popup = 1 WHERE id = 1");
     }
+    // Erweiterung: Belohnungstext, wenn alle Geschenke gefunden sind (leer = nur Glückwunsch)
+    $col = $mysqli->query("SHOW COLUMNS FROM xmas_settings LIKE 'reward_de'");
+    if ($col && $col->num_rows === 0) {
+        $mysqli->query("ALTER TABLE xmas_settings ADD COLUMN reward_de TEXT, ADD COLUMN reward_da TEXT, ADD COLUMN reward_en TEXT");
+    }
     // Erweiterung: Silvester (Feuerwerk, Countdown, Neujahrsgrüße) – startet ausgeschaltet
     $col = $mysqli->query("SHOW COLUMNS FROM xmas_settings LIKE 'ny_fireworks'");
     if ($col && $col->num_rows === 0) {

@@ -47,6 +47,10 @@ if ($action === 'get') {
         }
         $out['version'] = $row['updated_at'];
     }
+    if ($out['gifts']) {
+        $out['reward'] = [];
+        foreach (['de', 'da', 'en'] as $l) $out['reward'][$l] = (string)($row['reward_' . $l] ?? '');
+    }
     echo json_encode(['ok' => true, 'xmas' => $out]);
     exit;
 }
@@ -74,6 +78,10 @@ if ($action === 'save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $ok = $stmt->execute();
     $stmt->close();
     if ($ok) {
+        $rw = [];
+        foreach (['de', 'da', 'en'] as $l) $rw[$l] = mb_substr(trim($_POST['reward_' . $l] ?? ''), 0, 1000);
+        $st = $mysqli->prepare("UPDATE xmas_settings SET reward_de=?, reward_da=?, reward_en=? WHERE id = 1");
+        if ($st) { $st->bind_param('sss', $rw['de'], $rw['da'], $rw['en']); $st->execute(); $st->close(); }
         $nf = !empty($_POST['ny_fireworks']) ? 1 : 0;
         $nc = !empty($_POST['ny_countdown']) ? 1 : 0;
         $np = !empty($_POST['ny_popup']) ? 1 : 0;

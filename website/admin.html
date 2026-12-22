@@ -929,7 +929,7 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/geometries/RoundedBoxGeometry.js": "./vendor/three/RoundedBoxGeometry.js" } }</script>
 <script>window.WF_XMAS_NO_AUTO = 1;</script>
-<script src="xmas.js?v=5" defer></script>
+<script src="xmas.js?v=6" defer></script>
 </head>
 <body>
 
@@ -1560,7 +1560,7 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
           <label class="xm-sw"><input type="checkbox" id="xmTrees" onchange="saveXmas()"><span></span></label></div>
         <div class="xm-row"><div><b>💌 Weihnachtsgrüße-Popup</b><small>Jeder Besucher sieht es einmal am Tag (nach einer Textänderung erneut)</small></div>
           <label class="xm-sw"><input type="checkbox" id="xmPopup" onchange="saveXmas()"><span></span></label></div>
-        <div class="xm-row"><div><b>🎁 Versteckte Geschenke</b><small>Kleine Geschenke in den Ecken der Website – Besucher können sie finden und anklicken</small></div>
+        <div class="xm-row"><div><b>🎁 Versteckte Geschenke</b><small>8 kleine Geschenke, jedes Mal zufällig auf der Seite verteilt – wer alle findet, bekommt einen Glückwunsch mit Konfetti (und Deine Belohnung, falls eingetragen)</small></div>
           <label class="xm-sw"><input type="checkbox" id="xmGifts" onchange="saveXmas()"><span></span></label></div>
         <div class="xm-row"><div><b>🧝 Wichtel</b><small>Guckt ab und zu vom Bildschirmrand herein und verschwindet wieder (antippen: er sagt etwas)</small></div>
           <label class="xm-sw"><input type="checkbox" id="xmElves" onchange="saveXmas()"><span></span></label></div>
@@ -1574,14 +1574,17 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
           <div class="xm-lang on" data-l="de">
             <div class="login-field"><label>Überschrift</label><input type="text" id="xmTitel_de" maxlength="255"></div>
             <div class="login-field"><label>Text</label><textarea id="xmText_de" rows="5" style="width:100%; font-family:inherit; font-size:0.9rem; line-height:1.5; padding:0.7rem; background:var(--bg-dark); border:1px solid var(--border); border-radius:8px; color:var(--text-white); resize:vertical;"></textarea></div>
+            <div class="login-field"><label>🎁 Belohnung, wenn alle Geschenke gefunden sind <small style="opacity:.7">(z. B. ein Rabattcode – leer lassen = nur Glückwunsch)</small></label><textarea id="xmReward_de" rows="2" style="width:100%; font-family:inherit; font-size:0.9rem; line-height:1.5; padding:0.7rem; background:var(--bg-dark); border:1px solid var(--border); border-radius:8px; color:var(--text-white); resize:vertical;"></textarea></div>
           </div>
           <div class="xm-lang" data-l="da">
             <div class="login-field"><label>Überschrift</label><input type="text" id="xmTitel_da" maxlength="255"></div>
             <div class="login-field"><label>Text</label><textarea id="xmText_da" rows="5" style="width:100%; font-family:inherit; font-size:0.9rem; line-height:1.5; padding:0.7rem; background:var(--bg-dark); border:1px solid var(--border); border-radius:8px; color:var(--text-white); resize:vertical;"></textarea></div>
+            <div class="login-field"><label>🎁 Belohnung, wenn alle Geschenke gefunden sind <small style="opacity:.7">(z. B. ein Rabattcode – leer lassen = nur Glückwunsch)</small></label><textarea id="xmReward_da" rows="2" style="width:100%; font-family:inherit; font-size:0.9rem; line-height:1.5; padding:0.7rem; background:var(--bg-dark); border:1px solid var(--border); border-radius:8px; color:var(--text-white); resize:vertical;"></textarea></div>
           </div>
           <div class="xm-lang" data-l="en">
             <div class="login-field"><label>Überschrift</label><input type="text" id="xmTitel_en" maxlength="255"></div>
             <div class="login-field"><label>Text</label><textarea id="xmText_en" rows="5" style="width:100%; font-family:inherit; font-size:0.9rem; line-height:1.5; padding:0.7rem; background:var(--bg-dark); border:1px solid var(--border); border-radius:8px; color:var(--text-white); resize:vertical;"></textarea></div>
+            <div class="login-field"><label>🎁 Belohnung, wenn alle Geschenke gefunden sind <small style="opacity:.7">(z. B. ein Rabattcode – leer lassen = nur Glückwunsch)</small></label><textarea id="xmReward_en" rows="2" style="width:100%; font-family:inherit; font-size:0.9rem; line-height:1.5; padding:0.7rem; background:var(--bg-dark); border:1px solid var(--border); border-radius:8px; color:var(--text-white); resize:vertical;"></textarea></div>
           </div>
         <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
           <button class="login-btn" style="max-width:220px;" onclick="saveXmas(true)">Text speichern</button>
@@ -4256,6 +4259,7 @@ function loadXmas() {
     ['de', 'da', 'en'].forEach(l => {
       document.getElementById('xmTitel_' + l).value = x['titel_' + l] || '';
       document.getElementById('xmText_' + l).value = x['text_' + l] || '';
+      document.getElementById('xmReward_' + l).value = x['reward_' + l] || '';
       document.getElementById('nyTitel_' + l).value = x['ny_titel_' + l] || '';
       document.getElementById('nyText_' + l).value = x['ny_text_' + l] || '';
     });
@@ -4275,6 +4279,7 @@ function saveXmas(textOnly) {
   ['de', 'da', 'en'].forEach(l => {
     fd.append('titel_' + l, document.getElementById('xmTitel_' + l).value);
     fd.append('text_' + l, document.getElementById('xmText_' + l).value);
+    fd.append('reward_' + l, document.getElementById('xmReward_' + l).value);
     fd.append('ny_titel_' + l, document.getElementById('nyTitel_' + l).value);
     fd.append('ny_text_' + l, document.getElementById('nyText_' + l).value);
   });
