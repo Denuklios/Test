@@ -24,8 +24,10 @@
     '.wf-tree-big .wf-la{animation:wfTwinkle 2.6s ease-in-out infinite}' +
     '.wf-tree-big .wf-lb{animation:wfTwinkle 2.6s ease-in-out -1.3s infinite}' +
     '@keyframes wfTwinkle{0%,100%{opacity:1}50%{opacity:.15}}' +
-    '.wf-tree-nav{display:inline-flex;align-items:flex-end;flex:0 0 auto;margin:-8px 0 -6px .1rem}' +
-    '.wf-tree-nav .wf-tree{height:52px;width:auto}' +
+    '.wf-hero-logo{position:relative;display:inline-block;line-height:0}' +
+    '.wf-tree-hero{position:absolute;right:-70px;bottom:-6px;z-index:2;pointer-events:none;animation:fadeUp .9s ease .4s both}' +
+    '.wf-tree-hero .wf-tree{height:190px;width:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}' +
+    '@media (max-width:600px){.wf-tree-hero{right:2px;bottom:-4px}.wf-tree-hero .wf-tree{height:130px}}' +
     '.wf-tree-foot{display:flex;justify-content:center;margin:0 auto 1rem}' +
     '.wf-tree-foot .wf-tree{height:230px;filter:drop-shadow(0 10px 30px rgba(255,213,74,.10))}' +
     '.wf-gift{position:absolute;z-index:5;width:40px;height:auto;cursor:pointer;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45));transition:transform .25s}' +
@@ -77,11 +79,13 @@
   }
 
   function addTrees() {
-    var logo = document.querySelector('.nav-logo');
-    if (logo && !logo.querySelector('.wf-tree-nav')) {
-      var sp = document.createElement('span'); sp.className = 'wf-tree-nav'; sp.setAttribute('aria-hidden', 'true');
-      sp.innerHTML = treeSVG({ mini: true });
-      logo.insertBefore(sp, logo.querySelector('.jingle-tooltip'));   // rechts neben Logo und Schriftzug
+    // Großer Baum rechts vor dem großen Logo im Startbereich (statt des kleinen Baums in der Leiste)
+    var pic = document.querySelector('.hero > picture');
+    if (pic && !document.querySelector('.wf-tree-hero')) {
+      var wrap = document.createElement('div'); wrap.className = 'wf-hero-logo';
+      pic.parentNode.insertBefore(wrap, pic); wrap.appendChild(pic);
+      var ht = document.createElement('span'); ht.className = 'wf-tree-hero'; ht.setAttribute('aria-hidden', 'true');
+      ht.innerHTML = treeSVG(); wrap.appendChild(ht);
     }
     var foot = document.querySelector('footer');
     if (foot && !foot.querySelector('.wf-tree-foot')) {
