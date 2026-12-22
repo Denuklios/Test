@@ -5,102 +5,40 @@
   'use strict';
   var API = 'xmas_api.php?action=get';
 
-  /* ── Tannenbaum als SVG: gezackte Astetagen mit Licht-/Schattenseite, Schnee auf den Ästen,
-        Girlande, funkelnde Lichter und ein leuchtender Stern ── */
-  var uid = 0;
-  function tier(cx, top, bottom, half, tips, droop) {
-    // Ast-Etage: Spitze oben, unten gezackte Zweigspitzen, die leicht nach unten hängen
-    var d = 'M' + cx + ' ' + top + ' L' + (cx - half) + ' ' + bottom;
-    var step = (half * 2) / tips;
-    for (var i = 0; i < tips; i++) {
-      var x0 = cx - half + i * step, x1 = x0 + step, xm = x0 + step / 2;
-      var edge = Math.abs(xm - cx) / half;          // außen hängen die Zweige tiefer
-      var up = bottom - droop * (1.1 - edge * 0.5);
-      d += ' Q' + (x0 + step * 0.25).toFixed(1) + ' ' + (up + droop * 0.15).toFixed(1) + ' ' + xm.toFixed(1) + ' ' + up.toFixed(1);
-      d += ' Q' + (x1 - step * 0.25).toFixed(1) + ' ' + (up + droop * 0.15).toFixed(1) + ' ' + x1.toFixed(1) + ' ' + bottom.toFixed(1);
-    }
-    return d + ' Z';
-  }
-  function snowCap(cx, top, bottom, half) {
-    // Schneekante entlang der linken und rechten Astflanke (nur oberes Drittel, wellig)
-    var y = top + (bottom - top) * 0.42, w = half * 0.42;
-    return 'M' + cx + ' ' + top + ' L' + (cx - w).toFixed(1) + ' ' + y.toFixed(1) +
-      ' Q' + (cx - w * 0.6).toFixed(1) + ' ' + (y - 2.2).toFixed(1) + ' ' + (cx - w * 0.3).toFixed(1) + ' ' + (y + 0.8).toFixed(1) +
-      ' Q' + cx + ' ' + (y - 3).toFixed(1) + ' ' + (cx + w * 0.3).toFixed(1) + ' ' + (y + 0.8).toFixed(1) +
-      ' Q' + (cx + w * 0.6).toFixed(1) + ' ' + (y - 2.2).toFixed(1) + ' ' + (cx + w).toFixed(1) + ' ' + y.toFixed(1) + ' Z';
-  }
-  function star(cx, cy, r) {
-    var p = [];
-    for (var i = 0; i < 10; i++) {
-      var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r;
-      p.push((cx + Math.cos(a) * rr).toFixed(2) + ' ' + (cy + Math.sin(a) * rr).toFixed(2));
-    }
-    return 'M' + p.join(' L') + ' Z';
-  }
+  /* ── Tannenbaum als Pixel-Art (handgebaut): Schattierung, Schneeklumpen, Kugeln,
+        Girlande, blinkende Lichter, Stern und ein Haufen Geschenke ── */
+  var PX_PAL = {"A": "#ffbe28", "B": "#3c8cf0", "D": "#0a3a20", "E": "#28a05a", "G": "#155c32", "L": "#ffec78", "M": "#e6e6f0", "N": "#1e50aa", "P": "#a855f7", "Q": "#f2c14e", "R": "#dc2832", "T": "#7a4e2a", "V": "#7832be", "W": "#fafcff", "Y": "#ffd640", "a": "#fff0b4", "b": "#aad2ff", "e": "#196e3c", "g": "#228040", "h": "#82cd78", "k": "#781423", "l": "#46aa5a", "n": "#143778", "o": "#d68c14", "p": "#dcb4ff", "q": "#be8c1e", "r": "#ff8c8c", "t": "#503018", "v": "#501e8c", "w": "#c4dcf0", "y": "#fff4aa"};
+  var PX_BIG = ["................y................", "...............yYy...............", ".............yyYYYyy.............", "..............yYYYo..............", "...............YYo...............", "..............YY.Yo..............", "..............Y...o..............", "................g................", "...............GgD...............", "..............grRGD..............", ".............WwRRGDD.............", "............WwlgLGGDD............", "...........WWWwlggWWWw...........", "...........WW.G.G.W.DD...........", "..............GhlGD..............", ".............QQlggDD.............", "............GlqQQQbBD............", "...........gllgggqBBQD...........", "..........WwpPgglGGGqQD..........", ".........WwlPPglggGGGDLD.........", "........wlllWWWwgGgWWWwDD........", "........G.G.W.G.G.G.W.D.D........", "............gllglLGDD............", "...........QlhglggGDDD...........", "..........gqQQQggGgGrRD..........", ".........GllllqQQQGgRRDD.........", "........glllhaAglqQQQDDDD........", "......WwLlhlgAAlggGGqQQbBDD......", ".....WwlhllbBglggGgGGGgBBDDD.....", "....GWWWwllBWWWwgGGWWWwgDLWWW....", "....G.W.G.G.W.G.G.G.W.D.D.W.D....", "..........GlllgglGGGDDD..........", ".........QlllgglggGGGDDD.........", "........GqQQQglggGgGGDDDD........", ".......glhllqQQQgGGgGGaADD.......", "......GhlrRllggqQQQGgGAADDD......", "....GhlllRRlggglgpPQQQGGDDrRD....", "...WwLllhllggLlggPPGGqQQQDRRDD...", "..WwllhlllggglgggGGgLGGgqQQQLDD..", ".WwlhlWWWwgglWWWwGGGWWWQgQDWWWwD.", ".GG.GQWQG.G.G.W.G.G.W.D.Q.D.W.DD.", "......Q.......TTTTt...VVQVV......", "...RRRQRRR..M.TTTTt...VVQVv......", "...RRRQRRRNNMNNTTTt...QQQQQ.R.R..", "...QQQQQQQMMMMMTTTR...VVQVvEERe..", "...RRRQRRkNNMNn..AARa.VVQVvRRRR..", "...RRRQRkkNNMnn..AARa.VVQvvEERe.."];
+  var PX_MINI = ["........y........", ".......yYy.......", "......yYYYo......", ".......Y.o.......", "........g........", ".......GgD.......", "......WwRGD......", ".....WWWwGDD.....", ".....WW.G.DD.....", ".......GlD.......", "......GlggD......", ".....WwBgGDD.....", "....WwlggGGDD....", "...wllLWWWwDDD...", "...GG.G.W.D.DD...", "......GllGD......", ".....gllggDD.....", "....GlhggGgLD....", "...WwlgggPGDDD...", "..WwlAgglGGGRDD..", ".gWWWwglLWWWwDDD.", ".GW.G.G.G.W.D.DD.", "....Q..TTt.M.....", "...RQR.TTt.NM....", "...RQk.TTt.Nn...."];
   function treeSVG(opts) {
-    opts = opts || {};
-    var id = 'wft' + (++uid), mini = !!opts.mini;
-    var tiers = mini
-      ? [[14, 44, 20, 5, 5], [28, 62, 28, 6, 6], [44, 84, 36, 7, 7]]
-      : [[12, 40, 18, 5, 4], [24, 56, 26, 6, 5], [38, 74, 34, 7, 6], [52, 94, 42, 8, 7]];
-    var cx = 50, s = '';
-    s += '<svg class="wf-tree' + (mini ? ' wf-tree-mini' : '') + '" viewBox="0 0 100 112" role="img" aria-label="Weihnachtsbaum" xmlns="http://www.w3.org/2000/svg">';
-    s += '<defs>' +
-      '<linearGradient id="' + id + 'g" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#2f9e57"/><stop offset=".5" stop-color="#1f7a43"/><stop offset="1" stop-color="#0f4d2a"/></linearGradient>' +
-      '<linearGradient id="' + id + 'd" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>' +
-      '<linearGradient id="' + id + 't" x1="0" x2="1"><stop offset="0" stop-color="#8a5a33"/><stop offset="1" stop-color="#4e3019"/></linearGradient>' +
-      '<radialGradient id="' + id + 's"><stop offset="0" stop-color="#fff7c2"/><stop offset=".55" stop-color="#ffd54a"/><stop offset="1" stop-color="#e8a317"/></radialGradient>' +
-      '<filter id="' + id + 'f" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
-      '</defs>';
-    // Stamm
-    var last = tiers[tiers.length - 1];
-    s += '<path d="M44 ' + (last[1] - 4) + ' L43 ' + (last[1] + 12) + ' Q50 ' + (last[1] + 14) + ' 57 ' + (last[1] + 12) + ' L56 ' + (last[1] - 4) + ' Z" fill="url(#' + id + 't)"/>';
-    // Etagen von unten nach oben, damit die oberen über den unteren liegen
-    for (var i = tiers.length - 1; i >= 0; i--) {
-      var t = tiers[i], d = tier(cx, t[0], t[1], t[2], t[4], t[3]);
-      s += '<path d="' + d + '" fill="url(#' + id + 'g)"/>';
-      s += '<path d="' + d + '" fill="url(#' + id + 'd)"/>';
-      // Mittelrippe / Schattenseite rechts
-      s += '<path d="M' + cx + ' ' + t[0] + ' L' + cx + ' ' + (t[1] - t[3] * 0.6) + ' L' + (cx + t[2] * 0.95) + ' ' + (t[1] - 0.5) + ' Z" fill="#06331a" opacity=".22"/>';
-      // Licht von links: helle Kante an der linken Astflanke
-      s += '<path d="M' + cx + ' ' + t[0] + ' L' + (cx - t[2] * 0.98) + ' ' + (t[1] - 0.5) + '" stroke="#7fd39b" stroke-width="1" opacity=".55" fill="none"/>';
-      if (i === 0) s += '<path d="' + snowCap(cx, t[0], t[1], t[2]) + '" fill="#f4f8ff" opacity=".95"/>';
+    var grid = opts && opts.mini ? PX_MINI : PX_BIG, H = grid.length, W = grid[0].length;
+    var s = '<svg class="wf-tree' + (opts && opts.mini ? ' wf-tree-mini' : '') + '" viewBox="0 0 ' + W + ' ' + H +
+      '" shape-rendering="crispEdges" role="img" aria-label="Weihnachtsbaum" xmlns="http://www.w3.org/2000/svg">';
+    for (var y = 0; y < H; y++) {
+      var row = grid[y], x = 0;
+      while (x < W) {
+        var ch = row.charAt(x);
+        if (ch === '.') { x++; continue; }
+        var x0 = x;
+        while (x < W && row.charAt(x) === ch && ch !== 'L') x++;
+        if (x === x0) x++;
+        var cls = ch === 'L' ? ' class="wf-light" style="animation-delay:' + ((x0 * 7 + y * 3) % 22 / 10) + 's"' : ('yYo'.indexOf(ch) >= 0 && y < 8 ? ' class="wf-star"' : '');
+        s += '<rect x="' + x0 + '" y="' + y + '" width="' + (x - x0) + '" height="1" fill="' + PX_PAL[ch] + '"' + cls + '/>';
+      }
     }
-    if (!mini) {
-      // Goldene Girlanden
-      s += '<path d="M33 49 Q50 58 66 47" fill="none" stroke="#f2c14e" stroke-width="1.3" stroke-linecap="round" opacity=".9"/>';
-      s += '<path d="M28 67 Q50 78 72 64" fill="none" stroke="#f2c14e" stroke-width="1.3" stroke-linecap="round" opacity=".9"/>';
-      s += '<path d="M24 86 Q50 97 78 83" fill="none" stroke="#f2c14e" stroke-width="1.3" stroke-linecap="round" opacity=".9"/>';
-      // Funkelnde Lichter entlang der Girlanden
-      var lights = [[38, 52, '#ff5a5a'], [50, 53.5, '#ffe27a'], [61, 50.5, '#7ec8ff'],
-                    [33, 70.5, '#ffe27a'], [44, 73.5, '#ff5a5a'], [56, 73, '#7ec8ff'], [67, 68, '#ffe27a'],
-                    [30, 89.5, '#7ec8ff'], [42, 92.5, '#ffe27a'], [55, 92.5, '#ff5a5a'], [70, 87.5, '#7ec8ff']];
-      lights.forEach(function (l, k) {
-        var dl = 'animation-delay:' + (k * 0.37 % 2.2).toFixed(2) + 's';
-        s += '<circle class="wf-light" style="' + dl + '" cx="' + l[0] + '" cy="' + l[1] + '" r="4" fill="' + l[2] + '" opacity=".25"/>';
-        s += '<circle class="wf-light" style="' + dl + '" cx="' + l[0] + '" cy="' + l[1] + '" r="1.7" fill="' + l[2] + '"/>';
-      });
-    } else {
-      s += '<path d="M36 50 Q50 57 63 48" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round"/>';
-      s += '<path d="M28 70 Q50 79 72 67" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round"/>';
-    }
-    // Stern
-    var sy = tiers[0][0] - 1, sr = mini ? 11 : 9;
-    s += '<path class="wf-star" d="' + star(cx, sy, sr) + '" fill="url(#' + id + 's)" stroke="#c98a0c" stroke-width=".6" filter="url(#' + id + 'f)"/>';
-    s += '</svg>';
-    return s;
+    return s + '</svg>';
   }
 
   var CSS = '' +
     '.wf-tree{display:block;overflow:visible}' +
     '.wf-tree .wf-light{animation:wfTwinkle 2.2s ease-in-out infinite}' +
-    '.wf-tree .wf-star{transform-origin:50% 10%;animation:wfStar 3s ease-in-out infinite}' +
-    '@keyframes wfTwinkle{0%,100%{opacity:1}50%{opacity:.25}}' +
+    '.wf-tree .wf-star{animation:wfStar 3s ease-in-out infinite}' +
+    '@keyframes wfTwinkle{0%,100%{opacity:1}50%{opacity:.2}}' +
     '@keyframes wfStar{0%,100%{opacity:1}50%{opacity:.8}}' +
-    '.wf-tree-nav{display:inline-flex;align-items:flex-end;height:40px;width:36px;margin-right:-.15rem;flex:0 0 auto}' +
-    '.wf-tree-nav .wf-tree{height:40px;width:auto}' +
+    '.wf-tree-nav{display:inline-flex;align-items:flex-end;height:50px;flex:0 0 auto;margin:-6px 0}' +
+    '.wf-tree-nav .wf-tree{height:50px;width:34px}' +
     '.wf-tree-foot{display:flex;justify-content:center;margin:0 auto .9rem}' +
-    '.wf-tree-foot .wf-tree{height:130px;width:auto;filter:drop-shadow(0 6px 18px rgba(255,213,74,.12))}' +
+    '.wf-tree-foot .wf-tree{height:192px;width:132px;filter:drop-shadow(0 6px 22px rgba(255,213,74,.15))}' +
     '#wfSnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}' +
     '.wf-xmas-ov{position:fixed;inset:0;background:rgba(5,8,20,.72);backdrop-filter:blur(3px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1.2rem;opacity:0;transition:opacity .35s}' +
     '.wf-xmas-ov.open{opacity:1}' +
@@ -108,7 +46,7 @@
       'background:radial-gradient(120% 90% at 50% 0%,#1d4a33 0%,#0f2a1e 55%,#0a1a14 100%);border:1px solid rgba(242,193,78,.45);' +
       'box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 0 0 4px rgba(242,193,78,.08);transform:translateY(14px) scale(.97);transition:transform .35s}' +
     '.wf-xmas-ov.open .wf-xmas-box{transform:none}' +
-    '.wf-xmas-box .wf-tree{height:120px;width:auto;margin:-.2rem auto .6rem}' +
+    '.wf-xmas-box .wf-tree{height:144px;width:99px;margin:-.2rem auto .6rem}' +
     '.wf-xmas-title{font-family:"Cormorant Garamond",Georgia,serif;font-size:2rem;font-weight:700;color:#f2c14e;line-height:1.15;margin-bottom:.7rem}' +
     '.wf-xmas-text{font-size:.98rem;line-height:1.65;white-space:pre-line;color:#efe9dc}' +
     '.wf-xmas-ok{margin-top:1.3rem;background:#b3262e;color:#fff;border:0;border-radius:999px;padding:.7rem 1.8rem;font-weight:600;font-size:.95rem;cursor:pointer;box-shadow:0 6px 18px rgba(179,38,46,.35)}' +
