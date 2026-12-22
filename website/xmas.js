@@ -37,10 +37,10 @@
     '.wf-toast{position:fixed;left:50%;bottom:1.6rem;transform:translate(-50%,30px);opacity:0;z-index:10000;background:#0f2a1e;color:#f5f1e8;border:1px solid rgba(242,193,78,.5);' +
       'border-radius:999px;padding:.7rem 1.3rem;font-size:.95rem;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:all .35s;pointer-events:none;white-space:nowrap}' +
     '.wf-toast.show{opacity:1;transform:translate(-50%,0)}' +
-    '.wf-elf{position:fixed;z-index:9997;width:96px;height:122px;transition:transform .7s cubic-bezier(.3,1.4,.5,1);cursor:pointer;transform-origin:0 0}' +
+    '.wf-elf{position:fixed;z-index:9997;width:96px;height:122px;transition:transform .7s cubic-bezier(.3,1.4,.5,1);cursor:pointer;transform-origin:50% 50%}' +
     '.wf-elf img{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}' +
     '.wf-elf .wf-bub{position:absolute;left:50%;top:-38px;transform:translateX(-50%);background:#fff;color:#b3262e;font-weight:700;font-size:.85rem;border-radius:12px;padding:.3rem .6rem;white-space:nowrap;opacity:0;transition:opacity .2s}' +
-    '.wf-elf.talk .wf-bub{opacity:1}' +
+    '.wf-elf.talk .wf-bub{opacity:1}.wf-elf.flip .wf-bub{transform:translateX(-50%) rotate(180deg)}' +
     '@media (max-width:600px){.wf-elf{width:74px;height:94px}.wf-gift{width:32px}}' +
     '#wfFw{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}' +
     '.wf-ny .wf-xmas-box{background:radial-gradient(120% 90% at 50% 0%,#1d2a5a 0%,#10173a 55%,#0a0e24 100%);border-color:rgba(242,193,78,.55)}' +
@@ -194,35 +194,36 @@
     el.innerHTML = '<span class="wf-bub"></span><img src="xmas-elf.webp" alt="" decoding="async">';
     el.style.visibility = 'hidden';
     document.body.appendChild(el);
-    var hideT = null, side = 'b';
+    var hideT = null, side = 'b', lastSide = '';
+    // Wichtel guckt rein: von unten, oben, links oder rechts – Seite, Stelle und Zeitpunkt immer zufällig
+    var ROT = { b: 0, l: 90, t: 180, r: -90 }, SHIFT = { b: [0, -1], l: [1, 0], t: [0, 1], r: [-1, 0] };
     function place(show) {
-      var w = el.offsetWidth, h = el.offsetHeight, peek = show ? h * 0.8 : 0;
-      if (side === 'b') el.style.transform = 'translateY(' + (h - peek + 4) + 'px)';
-      else if (side === 'l') el.style.transform = 'translate(' + (peek - 4) + 'px,0) rotate(90deg)';
-      else el.style.transform = 'translate(' + (-peek + 4) + 'px,' + w + 'px) rotate(-90deg)';
+      var h = el.offsetHeight, d = show ? h * 0.8 + 10 : 0, v = SHIFT[side];
+      el.style.transform = 'translate(' + (v[0] * d) + 'px,' + (v[1] * d) + 'px) rotate(' + ROT[side] + 'deg)';
     }
     function appear() {
       if (document.hidden || document.querySelector('.wf-xmas-ov') || (document.getElementById('offerPopup') || {}).classList && document.getElementById('offerPopup').classList.contains('open')) return schedule();
-      var r = Math.random();
-      side = r < 0.5 ? 'b' : (r < 0.75 ? 'l' : 'r');
+      var sides = ['b', 't', 'l', 'r'].filter(function (x) { return x !== lastSide; });
+      side = lastSide = sides[Math.floor(Math.random() * sides.length)];
+      var w = el.offsetWidth, h = el.offsetHeight, W = innerWidth, H = innerHeight, cx, cy;
+      if (side === 'b' || side === 't') { cx = W * (0.1 + Math.random() * 0.8); cy = side === 'b' ? H + h / 2 + 10 : -h / 2 - 10; }
+      else { cy = H * (0.2 + Math.random() * 0.6); cx = side === 'r' ? W + h / 2 + 10 : -h / 2 - 10; }
       el.style.transition = 'none'; el.classList.remove('talk');
-      el.style.left = el.style.top = el.style.bottom = '';
-      if (side === 'b') { el.style.left = (8 + Math.random() * 70) + 'vw'; el.style.bottom = '0'; el.style.top = 'auto'; }
-      else if (side === 'l') { el.style.left = '0'; el.style.top = (25 + Math.random() * 45) + 'vh'; }
-      else { el.style.left = '100vw'; el.style.top = (25 + Math.random() * 45) + 'vh'; }
+      el.style.left = (cx - w / 2) + 'px'; el.style.top = (cy - h / 2) + 'px';
+      el.classList.toggle('flip', side === 't');
       place(false); el.style.visibility = 'visible';
       void el.offsetWidth; el.style.transition = '';
       place(true);
-      hideT = setTimeout(vanish, 4200);
+      hideT = setTimeout(vanish, 3500 + Math.random() * 2500);
     }
     function vanish() { clearTimeout(hideT); place(false); setTimeout(function () { el.style.visibility = 'hidden'; el.classList.remove('talk'); }, 750); schedule(); }
-    function schedule() { setTimeout(appear, 30000 + Math.random() * 45000); }
+    function schedule() { setTimeout(appear, 15000 + Math.random() * 35000); }
     el.addEventListener('click', function () {
       var l = curLang(), say = TX.elf[l];
       el.querySelector('.wf-bub').textContent = say[Math.floor(Math.random() * say.length)];
       el.classList.add('talk'); clearTimeout(hideT); hideT = setTimeout(vanish, 1300);
     });
-    setTimeout(appear, 9000 + Math.random() * 8000);
+    setTimeout(appear, 5000 + Math.random() * 8000);
   }
 
   /* ── Weihnachtsgrüße-Popup ── */
