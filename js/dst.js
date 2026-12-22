@@ -34,6 +34,20 @@
       out.push({ x: t.x, y: t.y, cmd: 'stitch', obj: objId }, { x: p.x, y: p.y, cmd: 'stitch', obj: objId });
     };
     let needTie = true, floatJump = false;
+    // Liegt eine Verbindung sichtbar über freiem Stoff (nicht unter Stichen derselben Farbe)? Dann schneiden –
+    // gestickt wie im fertigen Abzeichen: keine freiliegenden Fäden zwischen Buchstaben und Serifen
+    const openLen = (a, b, color) => {
+      if (opts.trimOpen === false || !(HW.route && HW.route.coverOf)) return 0;
+      const L = G.dist(a, b), n = Math.max(2, Math.ceil(L / 0.2));
+      const covers = [];
+      for (const o of objects) { if (o.hidden || o.color !== color) continue; const c = HW.route.coverOf(o); if (c) covers.push(c); }
+      let open = 0;
+      for (let k = 1; k < n; k++) {
+        const q = G.lerp(a, b, k / n);
+        if (!covers.some((c) => q.x >= c.bb.x0 && q.x <= c.bb.x1 && q.y >= c.bb.y0 && q.y <= c.bb.y1 && G.pointInRings(q, c.rings))) open += L / n;
+      }
+      return open;
+    };
     // Sprung ohne Schnitt höchstens so lang, dass die Maschine ihn nicht als Schnitt deutet
     // (DST: ein Sprungbefehl <= 12,1 mm; ab "trimJumps" Sprüngen in Folge schneidet die Maschine)
     const maxFloat = Math.max(0, ((opts.trimJumps ?? 3) - 1) * 12.1);
@@ -61,11 +75,13 @@
             if (mode === 'trim') kind = 'trim';
             else if (mode === 'jump') kind = d <= maxFloat ? 'jump' : 'trim';
             else if (mode === 'stitch') kind = 'stitch';
-            else if (d < trimDist) kind = 'stitch';
+            else if (d < trimDist) kind = openLen(cur, p, obj.color) > 0.6 ? 'trim' : 'stitch';
             else {
               // versteckter Laufweg unter später gestickten Objekten statt Schnitt
               path = first && opts.connect ? opts.connect(cur, p, objects, oi) : null;
-              kind = path ? 'travel' : d <= jumpMax ? 'jump' : 'trim';
+              // Laufweg, der doch über eine Lücke führt (grobes Raster), ist sichtbar -> nicht verwenden
+              if (path) { let op = 0, prev = cur; for (const q of path) { op += openLen(prev, q, obj.color); prev = q; } if (op > 0.6) path = null; }
+              kind = path ? 'travel' : d <= jumpMax && openLen(cur, p, obj.color) <= 0.6 ? 'jump' : 'trim';
             }
           }
           if (kind === 'travel') {
