@@ -70,7 +70,7 @@ object Styles {
         "Neon-Ring, der wächst und sich im nassen Boden spiegelt",
         "Feuerwerk über der Stadt, immer größer",
         "Spiralgalaxie, die wächst und sich dreht",
-        "Glühendes Herz, das schlägt und größer wird",
+        "Schlagendes Herz, das sich mit dem Akku füllt",
         "Pflanze, die wächst und am Ende blüht",
         "Jedes Mal ein anderer Stil",
         "Aquarium, das sich füllt – mit Fischen",
