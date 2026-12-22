@@ -43,6 +43,9 @@
     '.wf-elf.talk .wf-bub{opacity:1}.wf-elf.flip .wf-bub{transform:translateX(-50%) rotate(180deg)}' +
     '@media (max-width:600px){.wf-elf{width:74px;height:94px}.wf-gift{width:32px}}' +
     '.wf-reward{margin:.2rem 0 1rem;padding:.7rem 1rem;border:1px dashed rgba(242,193,78,.7);border-radius:12px;background:rgba(242,193,78,.1);color:#ffe7a3;font-weight:700;white-space:pre-line}' +
+    '.wf-vf input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;margin:0 0 .5rem;padding:.7rem .9rem;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff;font:inherit}' +
+    '.wf-vc{display:flex;gap:.5rem;align-items:flex-start;text-align:left;font-size:.75rem;opacity:.85;margin:.2rem 0 .6rem}.wf-vc input{margin-top:.15rem;accent-color:#c99a1e}' +
+    '.wf-vmsg{min-height:1.1em;font-size:.85rem;color:#ffd0d0;margin-bottom:.5rem}' +
     '#wfFw{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}' +
     '.wf-ny .wf-xmas-box{background:radial-gradient(120% 90% at 50% 0%,#1d2a5a 0%,#10173a 55%,#0a0e24 100%);border-color:rgba(242,193,78,.55)}' +
     '.wf-ny-year{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:4.4rem;line-height:1;margin:.2rem 0 .6rem;' +
@@ -172,9 +175,10 @@
       return true;
     });
   }
-  function hideGifts(reward) {
+  function hideGifts() {
     var all = giftHosts();
     if (!all.length) return;
+    startPlay();
     // Seite in 8 Höhen-Streifen teilen und pro Streifen eine zufällige Stelle wählen → gut verteilt, trotzdem zufällig
     var top = all.reduce(function (m, e) { return Math.min(m, e.getBoundingClientRect().top + scrollY); }, 1e9);
     var bot = all.reduce(function (m, e) { return Math.max(m, e.getBoundingClientRect().bottom + scrollY); }, 0);
@@ -204,31 +208,63 @@
         g.classList.add('open'); setTimeout(function () { g.remove(); }, 650);
         found++;
         var l = curLang();
-        if (found >= total) setTimeout(function () { allFound(reward); }, 500);
+        if (found >= total) setTimeout(allFound, 500);
         else toast(TX.found[l].replace('{n}', found).replace('{t}', total));
       });
       h.appendChild(g);
     });
   }
 
-  /* ── Alle gefunden: Glückwunsch mit Konfetti (+ Belohnung aus dem Admin) ── */
-  function allFound(reward) {
+  /* ── Alle gefunden: Glückwunsch mit Konfetti + 5-%-Gutschein über das Gutschein-System der Spiele ── */
+  var VAPI = 'spiele/gutschein_api.php', playTicket = '';
+  function startPlay() {
+    var b = new URLSearchParams(); b.set('action', 'play_start'); b.set('game', 'xmas');
+    fetch(VAPI, { method: 'POST', body: b }).then(function (r) { return r.json(); }).then(function (d) { if (d.ok) playTicket = d.play; }).catch(function () {});
+  }
+  var VT = {
+    de: { t: 'Geschafft! 🎉', s: 'Du hast alle Geschenke gefunden – Du bist ein echter Weihnachts-Detektiv!',
+          g: 'Als Dankeschön bekommst Du einen 5-%-Gutschein (ab 300 kr Bestellwert, 30 Tage gültig).',
+          n: 'Dein Name', m: 'Deine E-Mail', c: 'Ich möchte den Gutschein per E-Mail erhalten. Name und Adresse werden nur dafür gespeichert – nicht für Werbung.',
+          b: 'Gutschein schicken 🎁', ok: 'Der Gutschein ist unterwegs zu {m} – schau auch im Spam-Ordner nach.', x: 'Schließen',
+          e: { name_missing: 'Bitte gib Deinen Namen ein.', bad_email: 'Bitte prüfe Deine E-Mail-Adresse.', no_consent: 'Bitte setze das Häkchen.', play_time: 'Du warst ein bisschen zu schnell – lade die Seite neu und such noch einmal.', no_play: 'Bitte lade die Seite neu und such noch einmal.', play_used: 'Für diese Suche wurde schon ein Gutschein angefordert.' }, err: 'Das hat leider nicht geklappt. Schreib uns gern an hej@wunsch-fabrik.dk.' },
+    da: { t: 'Du klarede det! 🎉', s: 'Du har fundet alle gaverne – du er en ægte juledetektiv!',
+          g: 'Som tak får du et gavekort på 5 % (ved køb over 300 kr, gyldigt i 30 dage).',
+          n: 'Dit navn', m: 'Din e-mail', c: 'Jeg vil gerne modtage gavekortet pr. e-mail. Navn og adresse gemmes kun til det – ikke til reklame.',
+          b: 'Send gavekort 🎁', ok: 'Gavekortet er på vej til {m} – kig også i spam-mappen.', x: 'Luk',
+          e: { name_missing: 'Skriv venligst dit navn.', bad_email: 'Tjek venligst din e-mailadresse.', no_consent: 'Sæt venligst flueben.', play_time: 'Du var lidt for hurtig – genindlæs siden og søg igen.', no_play: 'Genindlæs siden og søg igen.', play_used: 'Der er allerede bestilt et gavekort for denne søgning.' }, err: 'Det lykkedes desværre ikke. Skriv til hej@wunsch-fabrik.dk.' },
+    en: { t: 'You did it! 🎉', s: 'You found all the presents – you are a true Christmas detective!',
+          g: 'As a thank-you you get a 5 % voucher (orders from 300 kr, valid for 30 days).',
+          n: 'Your name', m: 'Your email', c: 'I want to receive the voucher by email. Name and address are only stored for this – not for advertising.',
+          b: 'Send voucher 🎁', ok: 'The voucher is on its way to {m} – also check your spam folder.', x: 'Close',
+          e: { name_missing: 'Please enter your name.', bad_email: 'Please check your email address.', no_consent: 'Please tick the box.', play_time: 'You were a bit too fast – reload the page and search again.', no_play: 'Please reload the page and search again.', play_used: 'A voucher was already requested for this search.' }, err: 'Sorry, that did not work. Write to us at hej@wunsch-fabrik.dk.' }
+  };
+  function allFound() {
     var tt = document.getElementById('wfToast'); if (tt) tt.classList.remove('show');
-    var l = curLang(), txt = (reward && (reward[l] || reward.de)) || '';
-    var T = { de: ['Geschafft! 🎉', 'Du hast alle Geschenke gefunden – Du bist ein echter Weihnachts-Detektiv!', 'Juhu! 🎄'],
-              da: ['Du klarede det! 🎉', 'Du har fundet alle gaverne – du er en ægte juledetektiv!', 'Hurra! 🎄'],
-              en: ['You did it! 🎉', 'You found all the presents – you are a true Christmas detective!', 'Yay! 🎄'] }[l];
+    var l = curLang(), T = VT[l];
     var ov = document.createElement('div'); ov.className = 'wf-xmas-ov'; ov.setAttribute('role', 'dialog');
-    ov.innerHTML = '<div class="wf-xmas-box"><button class="wf-xmas-x" aria-label="Schließen">✕</button>' +
-      '<img src="xmas-elf.webp" alt="" style="width:110px;height:auto;display:block;margin:0 auto .4rem">' +
-      '<div class="wf-xmas-title"></div><div class="wf-xmas-text"></div><div class="wf-reward"></div><button class="wf-xmas-ok"></button></div>';
-    ov.querySelector('.wf-xmas-title').textContent = T[0];
-    ov.querySelector('.wf-xmas-text').textContent = T[1];
-    var rw = ov.querySelector('.wf-reward'); if (txt) rw.textContent = txt; else rw.remove();
-    ov.querySelector('.wf-xmas-ok').textContent = T[2];
+    ov.innerHTML = '<div class="wf-xmas-box"><button class="wf-xmas-x" aria-label="' + T.x + '">✕</button>' +
+      '<img src="xmas-elf.webp" alt="" style="width:96px;height:auto;display:block;margin:0 auto .3rem">' +
+      '<div class="wf-xmas-title"></div><div class="wf-xmas-text"></div>' +
+      '<form class="wf-vf"><div class="wf-reward"></div><input name="n" autocomplete="name"><input name="m" type="email" autocomplete="email">' +
+      '<label class="wf-vc"><input type="checkbox" name="c"><span></span></label><div class="wf-vmsg"></div><button class="wf-xmas-ok" type="submit"></button></form></div>';
+    var q = function (s) { return ov.querySelector(s); };
+    q('.wf-xmas-title').textContent = T.t; q('.wf-xmas-text').textContent = T.s; q('.wf-reward').textContent = T.g;
+    q('[name=n]').placeholder = T.n; q('[name=m]').placeholder = T.m; q('.wf-vc span').textContent = T.c; q('.wf-xmas-ok').textContent = T.b;
     function close() { ov.classList.remove('open'); setTimeout(function () { ov.remove(); }, 350); }
-    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
-    ov.querySelector('.wf-xmas-x').onclick = close; ov.querySelector('.wf-xmas-ok').onclick = close;
+    q('.wf-xmas-x').onclick = close;
+    q('.wf-vf').onsubmit = function (e) {
+      e.preventDefault();
+      var msg = q('.wf-vmsg'), btn = q('.wf-xmas-ok'), b = new URLSearchParams();
+      b.set('action', 'claim'); b.set('reward', 'xmas_geschenke'); b.set('play', playTicket); b.set('lang', l);
+      b.set('name', q('[name=n]').value.trim()); b.set('email', q('[name=m]').value.trim()); if (q('[name=c]').checked) b.set('consent', '1');
+      btn.disabled = true; msg.textContent = '…';
+      fetch(VAPI, { method: 'POST', body: b }).then(function (r) { return r.json(); }).then(function (d) {
+        btn.disabled = false;
+        if (d.ok) { q('.wf-vf').innerHTML = '<div class="wf-reward"></div><button type="button" class="wf-xmas-ok"></button>';
+          q('.wf-reward').textContent = T.ok.replace('{m}', b.get('email')); q('.wf-xmas-ok').textContent = T.x; q('.wf-xmas-ok').onclick = close; return; }
+        msg.textContent = T.e[d.error] || d.message || T.err;
+      }).catch(function () { btn.disabled = false; msg.textContent = T.err; });
+    };
     document.body.appendChild(ov);
     requestAnimationFrame(function () { ov.classList.add('open'); });
     confetti();
@@ -394,7 +430,7 @@
     if (!p) return;
     addCSS();
     if (p.trees) addTrees();
-    if (p.gifts) { if (document.readyState === 'complete') hideGifts(p.reward); else addEventListener('load', function () { hideGifts(p.reward); }); }
+    if (p.gifts) { if (document.readyState === 'complete') hideGifts(); else addEventListener('load', hideGifts); }
     if (p.elves) startElves();
     if (p.snow) startSnow();
     if (p.ny_fireworks) startFireworks(false);

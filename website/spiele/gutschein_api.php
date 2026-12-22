@@ -55,6 +55,8 @@ $WF_REWARDS = [
                        'text' => 'alle 24 Fadenbilder bei Fadenlauf, davon 16 mit Bestlösung', 'text_da' => 'alle 24 trådbilleder i Trådløbet, heraf 16 med bedste løsning', 'text_en' => 'all 24 pictures in Thread Run, 16 with the best solution'],
     'faden_ziehung'=> ['pct' => 10, 'game' => 'faden', 'need' => 0, 'faden_best' => 24, 'min_sec' => 20, 'draws_per_day' => 1,
                        'text' => 'die Ziehung bei Fadenlauf (alle 24 mit Bestlösung)', 'text_da' => 'lodtrækningen i Trådløbet (alle 24 med bedste løsning)', 'text_en' => 'the draw in Thread Run (all 24 with the best solution)'],
+    'xmas_geschenke' => ['pct' => 5, 'game' => 'xmas', 'need' => 0, 'min_sec' => 20,
+                       'text' => 'alle versteckten Weihnachtsgeschenke auf der Website gefunden', 'text_da' => 'alle skjulte julegaver på hjemmesiden fundet', 'text_en' => 'all hidden Christmas presents found on the website'],
     'tycoon_mrd'   => ['pct' => 5,  'game' => 'tycoon', 'need' => 1e9, 'min_sec' => 60,
                        'text' => '1 Mrd. kr Umsatz im Veredelungs-Tycoon', 'text_da' => '1 mia. kr omsætning i Forædlings-tycoon', 'text_en' => '1 billion kr revenue in Finishing Tycoon'],
 ];
@@ -390,6 +392,11 @@ if ($action === 'claim') {
     if (!$ok_dsgvo)                                   { echo json_encode(['ok'=>false,'error'=>'no_consent']);     exit; }
 
     $reward = $WF_REWARDS[$key];
+    if ($reward['game'] === 'xmas') {
+        $xr = $mysqli->query("SELECT gifts FROM xmas_settings WHERE id = 1");
+        $xg = $xr ? $xr->fetch_assoc() : null;
+        if (!$xg || (int)$xg['gifts'] !== 1) { echo json_encode(['ok'=>false,'error'=>'not_active','message'=>'Die Geschenke-Suche ist gerade nicht aktiv.']); exit; }
+    }
     $ip = trim(explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '')[0]);
 
     /* Belohnungen mit Ziehung brauchen ein gewonnenes, noch nicht benutztes Los */

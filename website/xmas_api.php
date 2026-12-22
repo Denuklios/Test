@@ -47,10 +47,6 @@ if ($action === 'get') {
         }
         $out['version'] = $row['updated_at'];
     }
-    if ($out['gifts']) {
-        $out['reward'] = [];
-        foreach (['de', 'da', 'en'] as $l) $out['reward'][$l] = (string)($row['reward_' . $l] ?? '');
-    }
     echo json_encode(['ok' => true, 'xmas' => $out]);
     exit;
 }
