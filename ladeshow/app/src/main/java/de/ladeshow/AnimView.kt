@@ -95,6 +95,12 @@ class AnimView(ctx: Context) : View(ctx) {
         /** Platz 7 heißt „Zufall“ – bleibt so, damit gespeicherte Einstellungen stimmen */
         const val RANDOM = 7
         const val STYLES = 18
+        /** Platz 1 (früher „Blitz“) ist entfallen, die Nummern der anderen bleiben gleich */
+        const val REMOVED = 1
+        val SHOWN = (0 until STYLES).filter { it != REMOVED }
+        const val TREE = 13
+        /** So lange dauert das Hochlaufen beim Anstecken; die Lichter am Baum gehen langsam an */
+        fun rise(style: Int) = if (style == TREE) 4.5f else 2.4f
         val THEMES = arrayOf(
             intArrayOf(0, 0),
             intArrayOf(0xFFB44CFF.toInt(), 0xFFFF4FD8.toInt()),
@@ -171,7 +177,7 @@ class AnimView(ctx: Context) : View(ctx) {
     }
 
     private fun shownLevel(t: Float, delay: Float): Int =
-        if (connected) (level * easeOut((t - delay) / 2.4f)).toInt() else level
+        if (connected) (level * (if (style == TREE) clamp((t - delay) / rise(style)) else easeOut((t - delay) / rise(style)))).toInt() else level
 
     private fun drawPercent(c: Canvas, cx: Float, cy: Float, size: Float, value: Int) {
         big.textSize = size

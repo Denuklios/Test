@@ -78,7 +78,7 @@ class ShowActivity : Activity() {
         nightWanted = mode == MODE_CONNECT && (i.getBooleanExtra("night", false) || (p.night && Styles.isNight()))
         setBrightness(-1f)
         var style = i.getIntExtra("style", p.style)
-        if (style == AnimView.RANDOM || style !in 0 until AnimView.STYLES) style = (0 until AnimView.STYLES).filter { it != AnimView.RANDOM }.random()
+        if (style == AnimView.RANDOM || style !in AnimView.SHOWN) style = AnimView.SHOWN.filter { it != AnimView.RANDOM }.random()
         // Passt der Auftrag überhaupt zum echten Zustand? Sonst nichts zeigen.
         if (!preview && ((mode == MODE_CONNECT && !charging()) || (mode == MODE_DISCONNECT && charging()))) { close(); return }
         val b = Battery.read(this)

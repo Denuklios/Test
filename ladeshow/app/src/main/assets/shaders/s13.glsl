@@ -1,4 +1,4 @@
-// Tannenbaum: waechst mit dem Akku, Lichter funkeln, ab 80 % leuchtet der Stern
+// Tannenbaum: immer gleich gross, die Lichter gehen mit dem Akku von unten nach oben an, bei voll der Stern
 vec3 scene(vec2 p){
   float base=0.78;
   vec3 col=mix(vec3(0.10,0.17,0.34),vec3(0.008,0.012,0.045),smoothstep(0.7,A*0.85,p.y));
@@ -14,9 +14,9 @@ vec3 scene(vec2 p){
     float d=abs(p.x-(i+0.5)/n)-w;
     if(y<1.0) col=mix(col, mix(vec3(0.045,0.085,0.18),vec3(0.018,0.038,0.09),fl), max(fill(d), step(y,0.0)));
   }
-  float S=0.30+0.70*lvl; float H=A*0.40*S; float W=0.37*S;
+  float S=1.0; float H=A*0.40; float W=0.37;
   float power=lvl*(1.0-off);
-  col+=vec3(1.0,0.66,0.25)*exp(-length((p-vec2(0.0,base+H*0.4))*vec2(1.6,1.0))*3.4)*0.32*power;
+  col+=vec3(1.0,0.66,0.25)*exp(-length((p-vec2(0.0,base+H*(0.08+0.36*lvl)))*vec2(1.6,1.0))*3.4)*0.34*power;
   // Schnee am Boden
   float gl=base+0.02+sin(p.x*5.0+1.0)*0.022;
   if(p.y<gl){
@@ -53,34 +53,43 @@ vec3 scene(vec2 p){
   // Lichterketten
   vec3 pal[4];
   pal[0]=vec3(1.0,0.25,0.22); pal[1]=vec3(1.0,0.78,0.25); pal[2]=vec3(0.3,0.65,1.0); pal[3]=vec3(1.0,0.4,0.85);
-  float num=0.0;
-  for(int i=0;i<5;i++){
-    float k=float(i); float hh=0.11+k*0.17;
-    float wd=W*(0.84-k*0.155);
-    float tilt=(mod(k,2.0)<0.5?1.0:-1.0)*0.035;
+  // fill: bis zu dieser Hoehe (0..0.9 der Baumhoehe) brennen die Lichter
+  float fill_=0.04+0.90*lvl;
+  for(int i=0;i<8;i++){
+    float k=float(i); float hh=0.07+k*0.11;
+    float wd=W*(0.90-k*0.104);
+    float tilt=(mod(k,2.0)<0.5?1.0:-1.0)*0.025;
     float x=p.x/wd;
-    float ly=base+0.045*S+H*(hh+x*tilt+x*x*0.05);
-    if(abs(x)<1.0) col+=vec3(0.75,0.6,0.25)*smoothstep(0.0028,0.0,abs(p.y-ly))*0.45;
-    float n=max(3.0,9.0-k*1.4);
+    float ly=base+0.045+H*(hh+x*tilt+x*x*0.035);
+    float lineOn=smoothstep(-0.01,0.01,fill_-hh-0.02);
+    if(abs(x)<1.0) col+=vec3(0.75,0.6,0.25)*smoothstep(0.0028,0.0,abs(p.y-ly))*(0.16+0.36*lineOn);
+    float n=max(2.0,10.0-k);
     float cell=floor((x*0.5+0.5)*n);
     for(int j=-1;j<=1;j++){
       float cc=cell+float(j); if(cc<0.0||cc>n-1.0) continue;
       float lx=((cc+0.5)/n-0.5)*2.0;
-      vec2 lp=vec2(lx*wd, base+0.045*S+H*(hh+lx*tilt+lx*lx*0.05)-0.006);
+      float lh=hh+lx*tilt+lx*lx*0.035;
+      vec2 lp=vec2(lx*wd, base+0.045+H*lh-0.007);
       float d=length(p-lp);
+      if(d>0.11) continue;
+      float on=smoothstep(-0.008,0.008,fill_-lh)*step(0.001,lvl)*(1.0-off);
       int ci=int(mod(cc+k,4.0));
       vec3 lc=ci==0?pal[0]:ci==1?pal[1]:ci==2?pal[2]:pal[3];
-      float tw=0.62+0.38*sin(t*4.0+cc*2.1+k*1.3);
-      col+=lc*(0.000075/(d*d+0.00009))*tw*(1.0-off)*0.75;
-      col=mix(col,mix(lc,vec3(1.0),0.55*tw),fill(d-0.0075)*(1.0-off*0.7));
+      float tw=0.80+0.20*sin(t*4.0+cc*2.1+k*1.3);
+      col+=lc*(0.00017/(d*d+0.00013))*tw*on*0.8*smoothstep(0.11,0.03,d);
+      col=mix(col,mix(lc*0.16,mix(lc,vec3(1.0),0.6*tw),on),fill(d-0.009));
     }
     // Christbaumkugeln zwischen den Ketten
-    for(int j=0;j<3;j++){
-      float fj=float(j); if(fj>2.0-floor(k*0.5)) break;
-      float bx=(fj-(2.0-floor(k*0.5))*0.5)*0.55+(hash(vec2(k,fj))-0.5)*0.22;
-      vec2 bp=vec2(bx*wd, base+0.045*S+H*(hh+0.085));
-      vec3 bc=mod(k+fj,3.0)<0.5?vec3(0.85,0.05,0.08):mod(k+fj,3.0)<1.5?vec3(0.95,0.68,0.12):vec3(0.75,0.82,0.95);
-      col=over(col, ball(p,bp,0.020*(0.6+0.4*S),bc,vec3(-0.4,0.55,0.7)));
+    if(mod(k,2.0)<0.5){
+      float m=floor(k*0.5);
+      for(int j=0;j<3;j++){
+        float fj=float(j); if(fj>2.0-floor(m*0.5)) break;
+        float bx=(fj-(2.0-floor(m*0.5))*0.5)*0.55+(hash(vec2(m,fj))-0.5)*0.22;
+        vec2 bp=vec2(bx*wd, base+0.045+H*(hh+0.06));
+        vec3 bc=mod(m+fj,3.0)<0.5?vec3(0.85,0.05,0.08):mod(m+fj,3.0)<1.5?vec3(0.95,0.68,0.12):vec3(0.75,0.82,0.95);
+        float lit=smoothstep(-0.03,0.03,fill_-hh-0.06)*(1.0-off);
+        col=over(col, ball(p,bp,0.019,bc*(0.35+0.65*lit),vec3(-0.4,0.55,0.7)));
+      }
     }
   }
   // Stern
@@ -88,7 +97,7 @@ vec3 scene(vec2 p){
   vec2 s=rot(sin(t*0.8)*0.08)*(p-sp); float sa=atan(s.x,s.y); float sr=length(s);
   float m=abs(mod(sa+0.6283,1.2566)-0.6283);
   float star=sr*cos(m)-0.048*S*0.5/(0.5*cos(m)+0.69*sin(m)+0.0001)*0.62;
-  float bright=smoothstep(0.74,0.82,lvl)*(1.0-off);
+  float bright=smoothstep(0.95,0.99,lvl)*(1.0-off);
   col+=vec3(1.0,0.85,0.4)*(0.0016/(sr*sr+0.006))*bright*(0.8+0.2*sin(t*5.0));
   col+=vec3(1.0,0.9,0.55)*(0.0006/(abs(s.x)+0.002))*exp(-abs(s.y)*16.0)*bright*0.6;
   col+=vec3(1.0,0.9,0.55)*(0.0006/(abs(s.y)+0.002))*exp(-abs(s.x)*16.0)*bright*0.6;

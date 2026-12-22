@@ -144,7 +144,7 @@ public class ShaderView extends TextureView implements TextureView.SurfaceTextur
 
         float time = (now - startAt) / 1000f;
         // Das Motiv wächst beim Anstecken sichtbar von klein auf den echten Akkustand
-        float goal = connected ? target * Math.min(1f, Math.max(0f, (time - 0.2f) / 2.6f)) : target;
+        float goal = connected ? target * Math.min(1f, Math.max(0f, (time - 0.2f) / AnimView.Companion.rise(style))) : target;
         shownLevel += (goal - shownLevel) * 0.25f;
         float off = connected ? 0f : Math.min(1f, Math.max(0f, (time - 0.2f) / 1.8f));
 

@@ -132,7 +132,7 @@ class MainActivity : Activity() {
         }
         section("Stil – antippen zeigt eine Vorschau") {
             // „Zufall“ steht am Ende
-            for (row in Styles.names.indices.sortedBy { it == AnimView.RANDOM }.chunked(2)) addView(hbox().apply {
+            for (row in AnimView.SHOWN.sortedBy { it == AnimView.RANDOM }.chunked(2)) addView(hbox().apply {
                 for ((k, i) in row.withIndex()) {
                     val sel = p.style == i
                     addView(button("${Styles.icons[i]}  ${Styles.names[i]}", primary = sel) {

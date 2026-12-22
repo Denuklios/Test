@@ -55,7 +55,7 @@ class Prefs(ctx: Context) {
     var notchH: Int get() = sp.getInt("notchH", 0); set(v) = sp.edit().putInt("notchH", v).apply()
     var notchX: Int get() = sp.getInt("notchX", 0); set(v) = sp.edit().putInt("notchX", v).apply()
     var notchY: Int get() = sp.getInt("notchY", 0); set(v) = sp.edit().putInt("notchY", v).apply()
-    var style: Int get() = sp.getInt("style", 0); set(v) = sp.edit().putInt("style", v).apply()
+    var style: Int get() = sp.getInt("style", 0).let { if (it == AnimView.REMOVED) 0 else it }; set(v) = sp.edit().putInt("style", v).apply()
 }
 
 /** Die Animations-Stile */
@@ -78,7 +78,7 @@ object Styles {
         "Zeichenregen mit wachsendem Energie-Kern",
         "Sonne, die aufgeht, Straße wie in den 80ern",
         "Warp-Tunnel, je voller desto schneller",
-        "Tannenbaum, der wächst, mit Lichtern und Stern",
+        "Tannenbaum – die Lichter gehen mit dem Akku von unten nach oben an",
         "Polarlicht über Bergen und See",
         "Lagerfeuer, das immer größer brennt",
         "Sonne wächst, Planeten kreisen",

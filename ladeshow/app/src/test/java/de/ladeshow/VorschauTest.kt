@@ -40,12 +40,12 @@ class VorschauTest {
     @Test
     fun bilder() {
         val times = listOf(300L, 1200L, 2200L, 4000L)
-        for (style in (0 until AnimView.STYLES).filter { it != AnimView.RANDOM }) {
+        for (style in AnimView.SHOWN.filter { it != AnimView.RANDOM }) {
             run("stil${style}_an", { it.play(style, AnimView.MODE_CONNECT, 85, "Wird geladen · Netzteil", "Voll in 48 Min", 10); it.setLine3("⚡ 18 W · Schnellladen") }, times)
             run("stil${style}_ab", { it.play(style, AnimView.MODE_DISCONNECT, 73, "Kabel getrennt", "", 10) }, times)
         }
         run("voll", { it.play(0, AnimView.MODE_FULL, 100, "Voll geladen ✓", "Kabel kann ab – das schont den Akku", 10) }, times)
-        run("leer", { it.play(1, AnimView.MODE_LOW, 14, "Akku fast leer – 14 %", "Häng mich ans Kabel!", 10) }, times)
+        run("leer", { it.play(0, AnimView.MODE_LOW, 14, "Akku fast leer – 14 %", "Häng mich ans Kabel!", 10) }, times)
         run("kabellos", { it.play(2, AnimView.MODE_CONNECT, 60, "Wird geladen · kabellos", "", 10, wireless = true, theme = 1) }, times)
         run("regenbogen", { it.play(5, AnimView.MODE_CONNECT, 60, "Wird geladen", "", 10, theme = 5) }, times)
         run("nacht", { it.play(0, AnimView.MODE_CONNECT, 64, "", "", 4); it.setLine3("⚡ 9,5 W · normal"); it.enterNight() }, listOf(500L))
