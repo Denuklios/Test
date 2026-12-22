@@ -25,7 +25,7 @@
     '.wf-tree-big .wf-lb{animation:wfTwinkle 2.6s ease-in-out -1.3s infinite}' +
     '@keyframes wfTwinkle{0%,100%{opacity:1}50%{opacity:.15}}' +
     '.wf-hero-logo{position:relative;display:inline-block;line-height:0;--wfg:-2}' +
-    '.wf-tree-hero{position:absolute;right:-34px;bottom:calc(var(--wfg) * 1px);z-index:2;pointer-events:none;animation:fadeUp .9s ease .4s both}' +
+    '.wf-tree-hero{position:absolute;right:-34px;bottom:calc(var(--wfg) * 1px);z-index:3;pointer-events:none;animation:fadeUp .9s ease .4s both}' +
     '.wf-tree-hero .wf-tree{height:270px;width:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}' +
     '.wf-hero-gift{position:absolute;z-index:3;height:auto;pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.55));animation:fadeUp .9s ease both}' +
     '@media (max-width:600px){.wf-hero-logo{--wfg:12}.wf-tree-hero{right:14px}.wf-tree-hero .wf-tree{height:200px}}' +
@@ -556,11 +556,77 @@
     function draw() { var W = Math.round(host.clientWidth); if (W && W !== lw) { lw = W; d.innerHTML = lightSVG(W, seg, sag, per); } }
     draw(); addEventListener('resize', draw);
   }
+  /* ── Lichterkette um die Buchstaben des großen Logos gewickelt: das Kabel läuft spiralförmig um jeden Strich,
+        der Teil hinter dem Buchstaben liegt unter dem Logo-Bild, der vordere darüber (Koordinaten im 728×401-Logo) ── */
+  var STROKES = [
+    { p: [[82, 44], [160, 195], [238, 330]], hw: 36, ph: 0 },          // V links
+    { p: [[252, 44], [290, 150], [322, 246]], hw: 31, ph: 1.2 },       // V rechts
+    { p: [[418, 128], [468, 80], [580, 70], [695, 50]], hw: 30, ph: .4 },   // F oben
+    { p: [[378, 224], [440, 205], [600, 205]], hw: 27, ph: 2 },        // F Mitte
+    { p: [[368, 250], [410, 300], [460, 350]], hw: 32, ph: .9 }        // F unten (Schräge)
+  ];
+  function wrapLogo(wrap) {
+    if (!wrap || wrap.querySelector('.wf-wrap-lights')) return;
+    var pic = wrap.querySelector('picture'); if (pic) { pic.style.position = 'relative'; pic.style.zIndex = 1; }
+    var back = '', front = '', bulbs = ['', '', ''], k = 0, PITCH = 44;
+    STROKES.forEach(function (st) {
+      // Mittellinie fein abtasten (Catmull-Rom)
+      var P = st.p, pts = [];
+      for (var i = 0; i < P.length - 1; i++) {
+        var p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+        for (var t = 0; t < 1; t += 0.02) {
+          var t2 = t * t, t3 = t2 * t;
+          pts.push([0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+                    0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]);
+        }
+      }
+      pts.push(P[P.length - 1]);
+      var len = 0, cur = null, curFront = null, lastBulb = -99;
+      function flush() { if (cur) { if (curFront) front += '<path d="' + cur + '"/>'; else back += '<path d="' + cur + '"/>'; } cur = null; }
+      for (var j = 0; j < pts.length; j++) {
+        var a = pts[Math.max(0, j - 1)], b = pts[Math.min(pts.length - 1, j + 1)];
+        var tx = b[0] - a[0], ty = b[1] - a[1], tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+        if (j) len += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
+        var th = len / PITCH * 2 * Math.PI + st.ph, off = Math.sin(th) * st.hw * 1.1, isF = Math.cos(th) > 0;
+        var x = pts[j][0] - ty * off, y = pts[j][1] + tx * off + Math.abs(Math.cos(th)) * 2;
+        var pt = x.toFixed(1) + ',' + y.toFixed(1);
+        if (cur === null || isF !== curFront) { var keep = cur ? ' L' + pt : ''; if (cur) { cur += keep; } flush(); cur = 'M' + pt; curFront = isF; }
+        else cur += ' L' + pt;
+        // Birnchen: zwei pro Windung, auf der Vorderseite
+        var phase = ((th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        if (isF && len - lastBulb > PITCH * 0.27 && (Math.abs(phase - 1.05) < 0.2 || Math.abs(phase - 5.23) < 0.2 || phase < 0.15 || phase > 6.13)) {
+          lastBulb = len;
+          var ci = k % LCOL.length, g = k % 3, rot = (Math.atan2(ty, tx) * 180 / Math.PI + 90 + (k % 2 ? 25 : -25)).toFixed(0); k++;
+          bulbs[g] += '<g transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ') rotate(' + rot + ') scale(2.4)">' +
+            '<circle cy="6" r="8" fill="url(#wfw' + ci + ')"/><rect x="-1.6" y="-1" width="3.2" height="3" rx=".6" fill="#222"/>' +
+            '<ellipse cy="6" rx="2.6" ry="4" fill="' + LCOL[ci] + '"/><ellipse cx="-.9" cy="4.6" rx=".7" ry="1.3" fill="#fff" opacity=".7"/></g>';
+        }
+      }
+      flush();
+    });
+    var defs = '<defs>' + LCOL.map(function (c, i) {
+      return '<radialGradient id="wfw' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".8"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
+    }).join('') + '</defs>';
+    var css = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;';
+    var sb = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    sb.setAttribute('viewBox', '0 0 728 401'); sb.setAttribute('preserveAspectRatio', 'none'); sb.setAttribute('class', 'wf-wrap-lights');
+    sb.setAttribute('aria-hidden', 'true'); sb.style.cssText = css + 'z-index:0';
+    sb.innerHTML = '<g fill="none" stroke="#0e220e" stroke-width="3" stroke-linecap="round" opacity=".85">' + back + '</g>';
+    var sf = sb.cloneNode(false); sf.style.cssText = css + 'z-index:2';
+    sf.innerHTML = defs + '<g fill="none" stroke="#173a17" stroke-width="4" stroke-linecap="round" style="filter:drop-shadow(0 2px 1.5px rgba(0,0,0,.6))">' + front + '</g>' +
+      '<g fill="none" stroke="#4f8a4f" stroke-width="1.2" stroke-linecap="round" opacity=".7" transform="translate(-.6,-.8)">' + front + '</g>' +
+      '<g class="wf-l-a">' + bulbs[0] + '</g><g class="wf-l-b">' + bulbs[1] + '</g><g class="wf-l-c">' + bulbs[2] + '</g>';
+    wrap.insertBefore(sb, wrap.firstChild); wrap.appendChild(sf);
+  }
+
   function addLights() {
     var mob = innerWidth < 600;
     hangLights(document.querySelector('nav') || document.querySelector('.top-bar'), 'top:-3px', mob ? 70 : 90, 7, 4);
-    var logo = document.querySelector('.wf-hero-logo') || document.querySelector('.hero > picture');
-    hangLights(logo, 'top:-6px', 4000, mob ? 22 : 30, mob ? 9 : 11);
+    var pic = document.querySelector('.hero > picture');
+    if (pic && !pic.parentNode.classList.contains('wf-hero-logo')) {   // ohne Bäume trotzdem einen Rahmen ums Logo
+      var w = document.createElement('div'); w.className = 'wf-hero-logo'; pic.parentNode.insertBefore(w, pic); w.appendChild(pic);
+    }
+    wrapLogo(document.querySelector('.wf-hero-logo'));
     hangLights(document.querySelector('.hero-text-backdrop'), 'top:-2px', mob ? 110 : 160, 12, 5);
     hangLights(document.querySelector('footer'), 'top:-2px', mob ? 90 : 130, 10, 5);
   }
