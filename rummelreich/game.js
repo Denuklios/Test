@@ -153,9 +153,12 @@ setInterval(()=>{if(crowd)crowd.gain.setTargetAtTime(sound&&speed&&!document.hid
 addEventListener('pointerdown',()=>{audio();ac.resume()});
 let tt;function toast(s){const e=$('toast');e.textContent=s;e.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>e.style.opacity=0,2500)}
 const btn=(p,h,f,on)=>{const e=document.createElement('button');e.innerHTML=h;if(on)e.className='on';e.onclick=()=>{audio();f()};p.append(e);return e};
-function ui(){const c=$('cats'),it=$('items');c.innerHTML='';it.innerHTML='';for(const[k,n]of[['f','🎢 Fahrten'],['b','🍔 Buden'],['d','🌳 Deko'],['w','🛤️ Wege'],['p','👷 Personal'],['x','🚜 Abriss']])btn(c,n,()=>{cat=k;tool=k=='x'?'raze':k=='w'?'path':null;ui()},cat==k);
- for(const[k,b]of Object.entries(B))if(b.cat==cat&&k!='raze')btn(it,`${b.i} ${b.n}<small>${b.c} €</small>`,()=>{if(k=='cleaner'){if(money<b.c)return toast('Nicht genug Geld');money-=b.c;cleaners.push(cleanerNew());toast(`${cleaners.length} Reinigungskraft/-kräfte (60 €/Tag)`);return}tool=k;ui()},tool==k);
- if(tool)btn(it,'✖ Fertig',()=>{tool=null;ui()});ghost.visible=false}
+let open=null;
+function ui(){const c=$('cats'),it=$('items');c.innerHTML='';it.innerHTML='';it.className='';
+ for(const[k,n]of[['f','🎢 Fahrten'],['b','🍔 Buden'],['d','🌳 Deko'],['w','🛤️ Wege'],['p','👷 Personal'],['x','🚜 Abriss']])btn(c,n,()=>{if(k=='x'){open=null;tool=tool=='raze'?null:'raze'}else{open=open==k?null:k;tool=null}ui()},open==k||(k=='x'&&tool=='raze'));
+ if(open){it.className='pop';for(const[k,b]of Object.entries(B))if(b.cat==open)btn(it,`<b>${b.i}</b>${b.n}<small>${b.c} €</small>`,()=>{if(k=='cleaner'){if(money<b.c)return toast('Nicht genug Geld');money-=b.c;cleaners.push(cleanerNew());toast(`${cleaners.length} Reinigungskraft/-kräfte (60 €/Tag)`);open=null;return ui()}tool=k;open=null;ui()});btn(it,'✖',()=>{open=null;ui()}).className='x'}
+ else if(tool){const b=B[tool];btn(it,`${b.i} ${b.n} · ✖ Fertig`,()=>{tool=null;ui()},true)}
+ ghost.visible=false}
 function top_(){$('stats').innerHTML=`<span>💰 ${Math.round(money).toLocaleString('de')} €</span><span>👥 ${guests.length}</span><span>😊 ${happiness()} %</span><span>📅 ${day}</span>`;const g=GOALS[goal];$('goal').textContent=g?`🎯 ${g[0]} Besucher und ${g[1]} % Zufriedenheit`:'🏆 Alle Ziele erreicht';$('fee').textContent=`Eintritt ${fee} €`}
 const ghost=new T.Mesh(new T.BoxGeometry(1,.4,1),new T.MeshBasicMaterial({transparent:true,opacity:.45,depthTest:false}));ghost.visible=false;sc.add(ghost);
 const ray=new T.Raycaster(),plane=new T.Plane(V(0,1,0),0);
@@ -168,13 +171,13 @@ const setZoom=z=>{zoom=Math.min(40,Math.max(6,z));view()},turn=d=>angT+=d*PI/4;
 $('rl').onclick=()=>turn(-1);$('rr').onclick=()=>turn(1);$('zi').onclick=()=>setZoom(zoom/1.25);$('zo').onclick=()=>setZoom(zoom*1.25);
 $('lbl').onclick=()=>{names=!names;for(const o of objs)if(o.label)o.label.visible=names;$('lbl').classList.toggle('on',names)};
 let twist=null;const P=new Map;let moved=0,pinch=0;const cv=rn.domElement;
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pinch=0;twist=null};
+cv.onpointerdown=e=>{if(open){open=null;ui()}cv.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pinch=0;twist=null};
 cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o){hover(e.clientX,e.clientY);return}const n=[e.clientX,e.clientY];
  if(P.size==2){const q=[...P].find(([k])=>k!=e.pointerId)[1],d=Math.hypot(n[0]-q[0],n[1]-q[1]);if(pinch)zoom=Math.min(40,Math.max(8,zoom*pinch/d));pinch=d;const a=Math.atan2(e.pointerId<[...P.keys()].find(k=>k!=e.pointerId)?q[1]-n[1]:n[1]-q[1],e.pointerId<[...P.keys()].find(k=>k!=e.pointerId)?q[0]-n[0]:n[0]-q[0]);if(twist!=null){const da=Math.atan2(Math.sin(a-twist),Math.cos(a-twist));ang=angT=ang+da}twist=a;moved=99;view()}
  else{moved+=Math.abs(n[0]-o[0])+Math.abs(n[1]-o[1]);if(e.buttons==2){ang=angT=ang-(n[0]-o[0])*.008;view()}else if((tool=='path'||tool=='raze')&&e.pointerType=='mouse'&&e.buttons==1){hover(...n);act(n[0],n[1],true)}else if(moved>8){const a=ground_(...o),b=ground_(...n);look.sub(b.sub(a));look.x=Math.max(-28,Math.min(28,look.x));look.z=Math.max(-28,Math.min(28,look.z));view()}}P.set(e.pointerId,n)};
 cv.onpointerup=e=>{P.delete(e.pointerId);if(e.button==2)return;if(moved<=8&&!pinch&&tool){act(e.clientX,e.clientY);hover(e.clientX,e.clientY)}};cv.onpointercancel=e=>P.delete(e.pointerId);cv.oncontextmenu=e=>e.preventDefault();
 cv.onwheel=e=>setZoom(zoom*(e.deltaY>0?1.1:.9));
-onkeydown=e=>{if(e.key=='Escape'){tool=null;ui()}const k=e.key.toLowerCase();if(k=='q')turn(-1);if(k=='e')turn(1);if(k=='+')setZoom(zoom/1.2);if(k=='-')setZoom(zoom*1.2)};onresize=view;
+onkeydown=e=>{if(e.key=='Escape'){tool=null;open=null;ui()}const k=e.key.toLowerCase();if(k=='q')turn(-1);if(k=='e')turn(1);if(k=='+')setZoom(zoom/1.2);if(k=='-')setZoom(zoom*1.2)};onresize=view;
 for(const[id,f]of[['minus',()=>fee=Math.max(0,fee-1)],['plus',()=>fee=Math.min(40,fee+1)],['spd',()=>{speed=speed==1?3:speed==3?0:1;$('spd').textContent=speed==0?'⏸':speed+'×'}],['snd',()=>{sound=!sound;$('snd').textContent=sound?'🔊':'🔇'}],['new',()=>{if(confirm('Neuen Park beginnen?')){localStorage.removeItem('rummel');init(true)}}]])$(id).onclick=()=>{audio();f();top_()};
 init();view();ui();top_();
 let last=0,ut=0;rn.setAnimationLoop(ms=>{const dt=Math.min(.05,(ms-last)/1000||0);last=ms;for(let n=0;n<speed;n++)step(dt);now+=dt*speed;
