@@ -6,7 +6,8 @@ import {forest} from './trees.js';
 import {extras,grain} from './scenery2.js';
 const snd=sound();
 import {gfx} from './gfx.js';
-import {human,skeleton,wolf,slime,golem,sword,cape as makeCape} from './models.js';
+import {slime,sword,cape as makeCape} from './models.js';
+import {figur} from './figuren.js';
 import {combatFx} from './fx.js';
 import {controls} from './controls.js';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
@@ -62,10 +63,10 @@ mesh(new T.CircleGeometry(14,30).rotateX(-Math.PI/2),0xff5a1a,30,.06,-100,scene,
 // ---------- Daten ----------
 const KINDS={
  schleim:{n:'Nebelschleim',lv:1,hp:45,dmg:5,f:()=>slime(),z:1,c:9},
- wolf:{n:'Dornwolf',lv:3,hp:90,dmg:10,f:()=>wolf(),z:2,c:11,s:1},
- knochen:{n:'Knochenwächter',lv:5,hp:160,dmg:16,f:()=>skeleton(),z:3,c:10},
- glut:{n:'Glutling',lv:7,hp:240,dmg:23,f:()=>golem(0x7a2a1a),z:4,c:8},
- boss:{n:'Vharok, der Aschenfürst',lv:10,hp:1500,dmg:38,f:()=>golem(0x3a1c1c,true),z:4,c:1,s:2.8}};
+ wolf:{n:'Dornwolf',lv:3,hp:90,dmg:10,f:()=>figur('wolf'),z:2,c:11,s:1},
+ knochen:{n:'Knochenwächter',lv:5,hp:160,dmg:16,f:()=>figur('skelett'),z:3,c:10},
+ glut:{n:'Glutling',lv:7,hp:240,dmg:23,f:()=>figur('glut'),z:4,c:8},
+ boss:{n:'Vharok, der Aschenfürst',lv:10,hp:1500,dmg:38,f:()=>figur('boss'),z:4,c:1,s:2.8}};
 const QUESTS=[
  {n:'Glibber im Gras',t:'Die Schleime fressen unsere Ernte. Vertreibe sie auf den Nebelwiesen (Osten).',k:'schleim',c:6,xp:150,g:20},
  {n:'Heulen im Wald',t:'Wölfe aus dem Dornwald reißen Schafe.',k:'wolf',c:6,xp:380,g:45},
@@ -88,12 +89,12 @@ const maxHp=()=>100+(P.lv-1)*28+(P.eq['Rüstung']?.v||0)*4;
 const power=()=>12+(P.lv-1)*3+(P.eq['Waffe']?.v||0);
 const need=()=>P.lv*120+P.lv*P.lv*15;
 let hp=maxHp(),mana=100,dead=false;
-const me=human(0x2f5f9e,{plate:0xb8c4d4,glove:0x5a3a20});me.arms[1].add(sword());const cape=makeCape(0xa02828);cape.position.set(0,1.86,-.31);me.add(cape);{const sh=mesh(cyl(.45,.45,.09,28).rotateZ(Math.PI/2),0x2a4a8a,-.2,-.55,0,me.arms[0]);mesh(new T.TorusGeometry(.44,.045,8,32).rotateY(Math.PI/2),0xd8ac3c,0,0,0,sh);mesh(ball(.14,2),0xd8ac3c,-.07,0,0,sh);mesh(box(.04,.62,.09),0xd8ac3c,-.055,0,0,sh);mesh(box(.04,.09,.62),0xd8ac3c,-.055,0,0,sh)}scene.add(me);me.position.set(P.x,H(P.x,P.z),P.z);
+const me=figur('held');me.arms[1].add(sword());const cape=makeCape(0xa02828);cape.position.set(0,1.86,-.31);me.add(cape);{const sh=mesh(cyl(.45,.45,.09,28).rotateZ(Math.PI/2),0x2a4a8a,-.2,-.55,0,me.arms[0]);mesh(new T.TorusGeometry(.44,.045,8,32).rotateY(Math.PI/2),0xd8ac3c,0,0,0,sh);mesh(ball(.14,2),0xd8ac3c,-.07,0,0,sh);mesh(box(.04,.62,.09),0xd8ac3c,-.055,0,0,sh);mesh(box(.04,.09,.62),0xd8ac3c,-.055,0,0,sh)}scene.add(me);me.position.set(P.x,H(P.x,P.z),P.z);
 const save=()=>{if(!P)return;P.x=me.position.x;P.z=me.position.z;try{localStorage.setItem(SAVE,JSON.stringify(P))}catch{}};
 
 // ---------- NPCs & Gegner ----------
 const npcs=[{n:'Älteste Runhild',role:'quest',x:-4,z:1,o:{robe:true,hood:0x5a2a6a,hair:0xd8d8d8,plate:0x7a4a9a},c:0x7a3a8a},{n:'Händler Bosko',role:'shop',x:6,z:0,o:{apron:0xd8c8a0,hat:0x6a3a1a,beard:0x7a4a20},c:0x8a6a2a}];
-for(const n of npcs){n.m=human(n.c,n.o);if(n.role=='quest'){const st=mesh(cyl(.05,.05,2.3,8),0x6a4a2a,.02,-.45,.12,n.m.arms[1]);mesh(ball(.16,2),0x70e0ff,0,1.25,0,st,{emissive:0x2080c0})}n.m.position.set(n.x,H(n.x,n.z),n.z);scene.add(n.m);solid(n.x,n.z,.6)}
+for(const n of npcs){n.m=figur(n.role=='quest'?'runhild':'bosko');if(n.role=='quest'){const st=mesh(cyl(.05,.05,2.3,8),0x6a4a2a,.02,-.45,.12,n.m.arms[1]);mesh(ball(.16,2),0x70e0ff,0,1.25,0,st,{emissive:0x2080c0})}n.m.position.set(n.x,H(n.x,n.z),n.z);scene.add(n.m);solid(n.x,n.z,.6)}
 const marker=mesh(cone(.3,.8,4),0xffd21a,-4,3.6,1,scene,{emissive:0x996600});marker.rotation.x=Math.PI;
 const mobs=[];
 for(const[k,K]of Object.entries(KINDS)){const Z=ZONES[K.z];for(let i=0;i<K.c;i++){
