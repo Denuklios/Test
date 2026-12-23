@@ -215,6 +215,83 @@ def human(body,skin=0xe8b592,hair=0x5a3418,leg=0x4a3d32,plate=None,robe=False,ho
         l.knee=k; g.legs.append(l)
     return g
 
+# ---------- Held (eigener Entwurf, heroische Proportionen) ----------
+def held():
+    g=Node(); skin=0xdca07a; hair=0x17141c; pants=0x2b3552; sash=0xc8862a; leather=0x4a2c1a; steel=0x8d9bb0; bronze=0xb98a48; boot=0x39404e
+    E=lambda x,y,z,r,s=(1,1,1): ball((x,y,z),r,s)
+    lines=lambda v,c: mul(c,.8) if v.z>.1 and ((abs(v.x)<.011 and v.y<1.72) or (v.y<1.53 and min(abs(v.y-h) for h in (1.21,1.31,1.41,1.515))<.008 and abs(v.x)<.15)) else c
+    T=[cap((0,1.72,-.02),.2,(0,1.25,0),.165,(1.15,1,.72)),cap((0,1.3,0),.17,(0,1.04,0),.2,(1.08,1,.76)),cap((-.24,1.76,-.02),.14,(.24,1.76,-.02),.14,(1,1,.8))]
+    for x in (-1,1):
+        T+=[E(x*.135,1.655,.085,.135,(1.15,.8,.62)),cap((x*.05,1.93,-.05),.07,(x*.3,1.8,-.04),.075),cap((x*.25,1.66,-.05),.1,(x*.13,1.28,-.02),.06),E(x*.11,1.6,-.1,.12,(1,1.2,.55))]
+        for i,y in enumerate((1.465,1.36,1.262)): T.append(E(x*.064,y,.12-i*.003,.058,(1.05,.82,.55)))
+        T.append(cap((x*.2,1.4,.02),.055,(x*.11,1.12,.09),.035))
+    g.soft('torso',skin,*T,voxel=.0105,smooth=2,tris=7000,shade=lines)
+    g.soft('neck',skin,cap((0,1.85,-.02),.125,(0,2.07,.0),.092),cap((-.07,1.86,.06),.03,(-.075,2.06,.03),.028),cap((.07,1.86,.06),.03,(.075,2.06,.03),.028),voxel=.012,tris=900)
+    # Kopf
+    H=2.21
+    g.soft('head',skin,E(0,H+.025,-.01,.172,(.95,1.05,1.02)),cap((0,H-.05,.03),.118,(0,H-.115,.075),.06,(1.05,.9,1)),cap((-.092,H-.085,.05),.042,(0,H-.145,.14),.035),cap((.092,H-.085,.05),.042,(0,H-.145,.14),.035),
+        E(-.085,H-.02,.095,.055),E(.085,H-.02,.095,.055),cap((0,H+.045,.16),.015,(0,H-.028,.188),.019),E(-.017,H-.033,.174,.013),E(.017,H-.033,.174,.013),cap((-.11,H+.063,.125),.03,(.11,H+.063,.125),.03,(1,.7,.8)),
+        E(-.17,H,-.015,.045,(.45,1.15,.8)),E(.17,H,-.015,.045,(.45,1.15,.8)),voxel=.0085,smooth=2,tris=4200,shade=lambda v,c: mul(c,.72) if v.y<H-.055 and v.z>.02 and abs(v.y-(H-.082))>.02 else c)
+    for x in (-1,1):
+        g.hard(0xf2eee8,E(x*.062,H+.02,.14,.029,(1.25,.62,.7))); g.hard(0x4a7a48,E(x*.061,H+.02,.159,.014,(1,1,.45))); g.hard(0x07070a,E(x*.061,H+.02,.165,.007,(1,1,.4)))
+        g.hard(skin,cap((x*.028,H+.036,.158),.008,(x*.098,H+.042,.152),.007))
+        g.hard(hair,cap((x*.022,H+.064,.175),.0115,(x*.075,H+.078,.166),.011),cap((x*.075,H+.078,.166),.011,(x*.118,H+.066,.135),.005))
+    g.hard(0x9c5c52,cap((-.037,H-.072,.162),.008,(0,H-.069,.176),.012),cap((0,H-.069,.176),.012,(.037,H-.072,.162),.008),cap((-.026,H-.093,.162),.009,(.026,H-.093,.162),.009))
+    L=[]
+    for i in range(120):
+        x=(random.random()-.5)*2; z=.13-random.random()*.19
+        top=(x*.12,H+.19-abs(x)*.05,z); L.append(cap(top,.032,(x*.16+random.random()*.02,H+.14-abs(x)*.09+(.07 if z>.06 else 0),z-.13-random.random()*.06),.006))
+    for i in range(70):
+        a=math.pi*(.55+random.random()*.9); y=H+.09-random.random()*.05
+        L.append(cap((math.sin(a)*.155,y,math.cos(a)*.155),.032,(math.sin(a)*.165,y-.12-random.random()*.09,math.cos(a)*.165-.01),.006))
+    g.soft('hair',hair,*L,voxel=.0095,smooth=1,tris=5000,shade=lambda v,c: mul(c,1+.7*max(0,noise.noise(Vector((v.x*55,v.y*14,v.z*14))))))
+    g.hard(0xd8d8e4,cap((.06,H+.19,.08),.016,(.03,H+.13,-.14),.004))
+    # Gurtzeug, Schärpe, Gürtel
+    g.hard(leather,box((-.01,1.55,.215),(.07,.74,.028),(-.1,0,-.62)),box((-.01,1.55,-.19),(.07,.74,.028),(.04,0,.62)))
+    g.hard(bronze,ring((.05,1.62,.228),.04,.012,1,1,20,6),E(.05,1.62,.228,.03,(1,1,.5)))
+    fold=lambda v,c: mul(c,1+.2*math.sin(math.atan2(v.z,v.x)*17+v.y*9))
+    g.soft('sash',sash,cap((0,1.11,0),.215,(0,1.01,0),.232,(1.09,.45,.8)),voxel=.012,tris=1500,shade=fold)
+    g.hard(leather,ring((0,1.045,0),.235,.03,1.11,.83)); g.hard(bronze,box((0,1.045,.215),(.17,.12,.04),(0,0,0),.035)); g.glow(0x40e0d0,E(0,1.045,.245,.028,(1,1,.5)))
+    for i in range(18):
+        a=i/18*math.tau; g.hard(bronze,E(math.sin(a)*.292,1.045,math.cos(a)*.22,.012))
+    g.soft('hips',pants,cap((0,1.0,0),.22,(0,.9,0),.2,(1.1,.8,.8)),voxel=.016,tris=1200,shade=fold)
+    g.soft('flap',sash,box((.05,.78,.19),(.17,.42,.035),(-.08,0,.05),.012),voxel=.009,smooth=1,tris=700,shade=fold); g.hard(bronze,box((.04,.585,.21),(.175,.03,.03),(-.08,0,.05)))
+    # Arme (links bloß mit Binden, rechts gepanzert)
+    g.arms=[]
+    for s in (-1,1):
+        a=g.child((s*.51,1.76,0))
+        a.soft('up',skin,E(-s*.04,.0,0,.135,(1.05,1.05,1)),cap((-s*.02,-.04,0),.1,(s*.02,-.36,0),.07),E(s*.005,-.19,.035,.085,(.95,1.45,.95)),E(s*.015,-.17,-.04,.075,(.95,1.5,.9)),voxel=.0095,smooth=2,tris=2200)
+        a.soft('fore',skin,E(s*.02,-.38,0,.068),cap((s*.02,-.39,0),.07,(0,-.73,.012),.045),E(s*.03,-.47,.012,.082,(.95,1.35,.95)),voxel=.009,smooth=2,tris=1500)
+        a.soft('bracer',boot,cap((s*.012,-.5,.006),.09,(0,-.71,.012),.058),voxel=.008,smooth=1,tris=900)
+        for y,r,x in ((-.51,.089,.012),(-.6,.076,.007),(-.705,.06,.0)): a.hard(bronze,ring((s*x,y,.009),r,.009,1,1,28,6))
+        a.glow(0x40e0d0,E(s*.09,-.585,.012,.016))
+        if s<0:
+            for i in range(4): a.hard(0xd8ccb0,ring((s*.012,-.16-i*.055,.0),.098-i*.006,.011,1,1.02,28,6))
+        else:
+            for i in range(3):
+                a.soft('pauldron',steel,E(.01+i*.038,.085-i*.082,0,.18-i*.022,(1.05,.52,1.08)),voxel=.01,smooth=2,tris=800)
+                a.hard(bronze,ring((.01+i*.038,.06-i*.082,0),.16-i*.02,.01,1.05,1.08,32,6))
+            a.hard(steel,cap((.04,.15,0),.035,(.12,.3,0),.003),cap((-.03,.16,-.08),.028,(-.02,.28,-.14),.003))
+        M=[cap((0,-.73,.012),.047,(0,-.82,.02),.056,(1.1,1,.68)),cap((-s*.045,-.765,.035),.024,(-s*.085,-.845,.065),.015)]
+        for i in range(4):
+            x=(i-1.5)*.028; M+=[cap((x,-.845,.022),.0155,(x,-.9,.04),.014),cap((x,-.9,.04),.014,(x,-.925,.076),.0115)]
+        a.soft('hand',skin,*M,voxel=.006,smooth=2,tris=1600)
+        a.soft('glove',leather,cap((0,-.725,.012),.051,(0,-.81,.018),.06,(1.12,1,.72)),voxel=.008,smooth=1,tris=600)
+        g.arms.append(a)
+    # Beine: weite Hose, Knieschutz, hohe Stiefel
+    g.legs=[]
+    for s in (-1,1):
+        l=g.child((s*.17,.94,0))
+        l.soft('thigh',pants,cap((0,.0,0),.135,(s*.01,-.2,0),.158),cap((s*.01,-.2,0),.158,(s*.015,-.43,0),.105),voxel=.014,smooth=2,tris=1500,shade=fold)
+        k=l.child((s*.015,-.42,0))
+        k.soft('top',leather,cap((0,.03,0),.112,(0,-.12,0),.108),voxel=.01,smooth=1,tris=600)
+        k.soft('boot',boot,cap((0,-.1,-.008),.095,(0,-.22,-.02),.108),cap((0,-.22,-.02),.108,(0,-.44,0),.072),cap((0,-.45,0),.078,(0,-.475,.18),.058),E(0,-.47,.02,.092),voxel=.01,smooth=2,tris=2200)
+        for y,r,z in ((-.11,.108,-.008),(-.31,.096,-.012),(-.41,.084,-.004)): k.hard(steel,ring((0,y,z),r,.011,1,1,28,6))
+        k.soft('knee',bronze,cap((0,.03,.105),.06,(0,-.09,.098),.032,(1.15,1,.55)),voxel=.008,smooth=2,tris=500)
+        k.hard(0x20242c,box((0,-.54,.085),(.17,.035,.34),(0,0,0),.016))
+        l.knee=k; g.legs.append(l)
+    return g
+
 # ---------- Skelett ----------
 def skeleton():
     g=Node(); b=0xe2dabc; d=0x8a8268; rust=0x76503c
@@ -329,7 +406,7 @@ def golem(col=0x7a2a1a,boss=False):
         l.knee=k; g.legs.append(l)
     return g
 
-ALL={'held':lambda:human(0x2f5f9e,helm=0xaab6c8,plate=0xb8c4d4,glove=0x5a3a20),
+ALL={'held':held,
      'runhild':lambda:human(0x6a3a8a,robe=True,hood=0x4a2260,hair=0xd8d8d8,plate=0x7a4a9a),
      'bosko':lambda:human(0x8a6a2a,apron=0xd8c8a0,hat=0x6a3a1a,beard=0x7a4a20,hair=0x6a3a18),
      'skelett':skeleton,'wolf':wolf,'glut':lambda:golem(0x6a2c20),'boss':lambda:golem(0x3a1e1e,True)}

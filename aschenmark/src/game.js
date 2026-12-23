@@ -89,7 +89,7 @@ const maxHp=()=>100+(P.lv-1)*28+(P.eq['Rüstung']?.v||0)*4;
 const power=()=>12+(P.lv-1)*3+(P.eq['Waffe']?.v||0);
 const need=()=>P.lv*120+P.lv*P.lv*15;
 let hp=maxHp(),mana=100,dead=false;
-const me=figur('held');me.arms[1].add(sword());const cape=makeCape(0xa02828);cape.position.set(0,1.86,-.31);me.add(cape);{const sh=mesh(cyl(.45,.45,.09,28).rotateZ(Math.PI/2),0x2a4a8a,-.2,-.55,0,me.arms[0]);mesh(new T.TorusGeometry(.44,.045,8,32).rotateY(Math.PI/2),0xd8ac3c,0,0,0,sh);mesh(ball(.14,2),0xd8ac3c,-.07,0,0,sh);mesh(box(.04,.62,.09),0xd8ac3c,-.055,0,0,sh);mesh(box(.04,.09,.62),0xd8ac3c,-.055,0,0,sh)}scene.add(me);me.position.set(P.x,H(P.x,P.z),P.z);
+const me=figur('held');me.arms[1].add(sword());const cape=makeCape(0x1d5c66);cape.scale.set(.92,.9,1);cape.position.set(0,1.86,-.31);me.add(cape);{const sh=mesh(cyl(.45,.45,.09,28).rotateZ(Math.PI/2),0x2a4a8a,-.2,-.55,0,me.arms[0]);mesh(new T.TorusGeometry(.44,.045,8,32).rotateY(Math.PI/2),0xd8ac3c,0,0,0,sh);mesh(ball(.14,2),0xd8ac3c,-.07,0,0,sh);mesh(box(.04,.62,.09),0xd8ac3c,-.055,0,0,sh);mesh(box(.04,.09,.62),0xd8ac3c,-.055,0,0,sh)}scene.add(me);me.position.set(P.x,H(P.x,P.z),P.z);
 const save=()=>{if(!P)return;P.x=me.position.x;P.z=me.position.z;try{localStorage.setItem(SAVE,JSON.stringify(P))}catch{}};
 
 // ---------- NPCs & Gegner ----------
