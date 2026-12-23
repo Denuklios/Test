@@ -1,0 +1,16 @@
+// baut index.html als eine Datei (node build.js)
+const fs=require('fs'),js=require('esbuild').buildSync({entryPoints:[__dirname+'/game.js'],bundle:true,minify:true,format:'iife',write:false,nodePaths:process.env.NODE_PATH?[process.env.NODE_PATH]:[]}).outputFiles[0].text;
+fs.writeFileSync(__dirname+'/index.html',`<!doctype html><html lang=de><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Kernwacht</title><style>
+body{margin:0;overflow:hidden;background:#000;color:#dff;font:bold 18px system-ui,sans-serif;user-select:none;-webkit-user-select:none}canvas{display:block;touch-action:none}
+div,button{box-sizing:border-box}#cross{position:fixed;left:50%;top:50%;width:18px;height:18px;margin:-9px;border:2px solid #fffc;border-radius:50%;pointer-events:none}#cross.hit{border-color:#ff4040;transform:scale(1.6)}
+.h{position:fixed;background:#0a0f18b0;border:1px solid #6cf8;border-radius:8px;padding:6px 12px;pointer-events:none}#hp{left:10px;top:10px;font-size:24px}#left{left:10px;top:56px}#name{left:50%;transform:translateX(-50%);top:10px;font-size:13px;white-space:nowrap}
+#map{position:fixed;right:8px;top:8px;width:120px;height:120px;background:#0a0f18b0;border:1px solid #6cf8;border-radius:8px}@media(max-width:600px){#name{top:100px}#map{width:100px;height:100px}}
+#hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 40px #f00;opacity:0}
+#toast{position:fixed;top:28%;width:100%;text-align:center;text-shadow:0 2px 8px #000;opacity:0;transition:.3s;pointer-events:none}
+#fire,#weap{position:fixed;right:18px;border-radius:50%;border:2px solid #fff8;background:#ff503055;color:#fff;font:inherit;touch-action:none}#fire{bottom:34px;width:96px;height:96px;font-size:30px}#weap{bottom:146px;right:18px;width:auto;border-radius:12px;background:#0a0f18b0;padding:10px 14px;font-size:15px}
+@media(pointer:fine){#fire{display:none}#weap{bottom:20px}}
+#stick{display:none;position:fixed;width:110px;height:110px;border-radius:50%;border:2px solid #fff6;pointer-events:none}#knob{position:absolute;left:31px;top:31px;width:44px;height:44px;border-radius:50%;background:#fff8}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#05080ecc;text-align:center;padding:20px;z-index:5}#title{font-size:44px;letter-spacing:6px;color:#6cf;text-shadow:0 0 20px #6cf}#start{font:inherit;font-size:22px;padding:14px 34px;border-radius:12px;border:2px solid #6cf;background:#123;color:#fff;cursor:pointer}#help{opacity:.75;font-weight:normal;font-size:14px;max-width:420px}
+</style></head><body><div id=hurt></div><div id=cross></div><div class=h id=hp></div><div class=h id=left></div><div class=h id=name></div><canvas id=map width=120 height=120></canvas><div id=toast></div><div id=stick><div id=knob></div></div><button id=fire>◎</button><button id=weap></button>
+<div id=menu><div id=title>KERNWACHT</div><div id=info>Die Roboter der Station sind durchgedreht. Schalte sie ab.</div><button id=start>Spiel starten</button><div id=help>Handy: links ziehen = laufen · rechts ziehen = umsehen · ◎ = schießen<br>PC: WASD + Maus · Klick schießt · 1–3 Waffen · Shift rennt</div></div>
+<script>${js.replace(/<\/script/g,'<\\/script')}</script></body></html>`);
