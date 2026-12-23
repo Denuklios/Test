@@ -1,11 +1,12 @@
 // lädt die in Blender gebauten Modelle (siehe blender/) – gepackt in daten.gen.js
 import * as T from 'three';
 import {BIN,TEX} from './daten.gen.js';
+import {MeshoptSimplifier as MS} from 'meshoptimizer';
 const geo={};export const mat={};let tl=null;
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function unpack(s){return new Uint8Array(await new Response(new Blob([b64(s)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
 const load=(n,srgb,rep)=>new Promise((ok,no)=>{const s=TEX[n];if(!s)return ok(null);const im=new Image();im.onload=()=>{const t=new T.Texture(im);t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.needsUpdate=true;ok(t)};im.onerror=()=>no(new Error('Bild '+n));im.src=s});
-export async function ladeAlles(env,fortschritt){const bins=Object.keys(BIN),kach=['wand1','wand2','boden','decke'];let k=0;const all=[...bins,...kach];
+export async function ladeAlles(env,fortschritt){await MS.ready;const bins=Object.keys(BIN),kach=['f_ziegel','f_beton','f_glas','f_putz','asphalt','gehweg','holz','fliesen','innenwand','dach'];let k=0;const all=[...bins,...kach];
  await Promise.all(all.map(async n=>{const rep=kach.includes(n),[c,o,r,e]=await Promise.all([load(n+'_col',1,rep),load(n+'_orm',0,rep),load(n+'_nrm',0,rep),load(n+'_emi',1,rep)]);
   mat[n]=new T.MeshStandardMaterial({map:c,aoMap:o,roughnessMap:o,metalnessMap:o,normalMap:r,roughness:1,metalness:1,envMap:env,envMapIntensity:rep?.35:n[0]=='b'?.5:.75,...(e?{emissiveMap:e,emissive:'#ffffff',emissiveIntensity:n=='requisiten'?1.1:2.2}:{})});
   if(n[0]=='w'&&!rep)mat[n].color.setScalar(.55);
@@ -15,6 +16,8 @@ export async function ladeAlles(env,fortschritt){const bins=Object.keys(BIN),kac
     g.setAttribute('position',new T.BufferAttribute(f,3));g.setAttribute('normal',new T.BufferAttribute(nf,3));g.setAttribute('uv',new T.BufferAttribute(U,2,true));g.setIndex(new T.BufferAttribute(I,1));return{...s,g}})}
   fortschritt?.(++k/all.length)}))}
 export const teile=n=>geo[n],teil=(n,s)=>geo[n].find(q=>q.n==s).g;
+// vereinfachte Fassung für die Ferne (gleiche Punkte, weniger Dreiecke)
+const grob={};export function fern(n,s,q=.2){return grob[n+s]??=(()=>{const g=teil(n,s),ix=new Uint32Array(g.index.array),ziel=Math.max(36,Math.floor(ix.length*q/3)*3);let[i]=MS.simplify(ix,g.attributes.position.array,3,ziel,.03,['Permissive']);if(i.length>ziel*1.4&&n.startsWith('auto'))[i]=MS.simplifySloppy(ix,g.attributes.position.array,3,null,ziel,.05);if(i.length<12)i=ix;const h=new T.BufferGeometry();for(const a in g.attributes)h.setAttribute(a,g.attributes[a]);h.setIndex(new T.BufferAttribute(new Uint32Array(i),1));return h})()}
 // starre Baugruppe: ein Netz je Teil (Waffen)
 export function gruppe(n){const by={},r=new T.Group();for(const s of geo[n]){const m=new T.Mesh(s.g,mat[n]);m.position.set(...s.p);m.name=s.n;m.frustumCulled=false;by[s.n]=m;(by[s.par]||r).add(m)}r.userData.by=by;return r}
 // Roboter: ein einziges Netz mit Knochen, damit jeder nur einen Zeichenaufruf kostet
