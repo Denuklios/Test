@@ -1,16 +1,19 @@
 import * as T from 'three';
 import {details} from './details.js';
+import {gfx} from './gfx.js';
+import {controls} from './controls.js';
+const TOUCH=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
 const $=s=>document.querySelector(s), R=Math.random, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const SAVE='aschenmark1';
 
 // ---------- Welt ----------
 const scene=new T.Scene(); scene.background=new T.Color(0x93b7d6); scene.fog=new T.Fog(0x93b7d6,60,190);
 const cam=new T.PerspectiveCamera(60,innerWidth/innerHeight,.1,500);
-const ren=new T.WebGLRenderer({antialias:true}); ren.setSize(innerWidth,innerHeight); ren.setPixelRatio(Math.min(devicePixelRatio,1.5));
+const ren=new T.WebGLRenderer({antialias:true}); ren.setSize(innerWidth,innerHeight); ren.setPixelRatio(Math.min(devicePixelRatio,TOUCH?1.25:1.5));
 ren.shadowMap.enabled=true; document.body.prepend(ren.domElement);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
 const hemi=new T.HemisphereLight(0xcfe4ff,0x4a5a30,1.6);scene.add(hemi);
-const sun=new T.DirectionalLight(0xfff0d0,1.8); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+const sun=new T.DirectionalLight(0xfff0d0,1.8); sun.castShadow=true; sun.shadow.mapSize.set(TOUCH?1024:2048,TOUCH?1024:2048);
 Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,far:160}); scene.add(sun,sun.target);
 
 const ZONES=[{n:'Lindenfurt',x:0,z:0,r:22},{n:'Nebelwiesen',x:55,z:10,r:28},{n:'Dornwald',x:-20,z:75,r:32},{n:'Knochenfeld',x:-85,z:-15,r:30},{n:'Glutkrater',x:30,z:-100,r:30}];
@@ -102,7 +105,7 @@ const power=()=>12+(P.lv-1)*3+(P.eq['Waffe']?.v||0);
 const need=()=>P.lv*120+P.lv*P.lv*15;
 let hp=maxHp(),mana=100,dead=false;
 const me=human(0x2f5f9e);me.arms[1].add(sword());const cape=mesh(box(.8,1.25,.06).translate(0,-.62,0),0x9a2a2a,0,1.85,-.31,me);{const sh=mesh(cyl(.45,.45,.1,8).rotateZ(Math.PI/2),0x8a6a30,-.17,-.6,0,me.arms[0]);mesh(ball(.13),0xd8d8e0,-.08,0,0,sh)}scene.add(me);me.position.set(P.x,H(P.x,P.z),P.z);
-const save=()=>{if(!P)return;P.x=me.position.x;P.z=me.position.z;localStorage.setItem(SAVE,JSON.stringify(P))};
+const save=()=>{if(!P)return;P.x=me.position.x;P.z=me.position.z;try{localStorage.setItem(SAVE,JSON.stringify(P))}catch{}};
 
 // ---------- NPCs & Gegner ----------
 const npcs=[{n:'Älteste Runhild',role:'quest',x:-4,z:1,c:0x7a3a8a},{n:'Händler Bosko',role:'shop',x:6,z:0,c:0x8a6a2a}];
@@ -115,6 +118,7 @@ for(const[k,K]of Object.entries(KINDS)){const Z=ZONES[K.z];for(let i=0;i<K.c;i++
  const o={k,K,m,hx:x,hz:z,hp:K.hp,cd:0,aggro:false,dead:0,wx:x,wz:z};m.traverse(c=>c.userData.mob=o);mobs.push(o)}}
 const ring=mesh(new T.TorusGeometry(1,.07,4,30).rotateX(Math.PI/2),0xff3030,0,-99,0,scene,{emissive:0x880000});
 
+const fx=gfx({scene,ren,cam,H,mesh,box,cone,cyl,ball,low:TOUCH});
 const scenery=details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid});
 // Lebensbalken über Gegnern
 for(const o of mobs){const sp=c=>{const m=new T.Sprite(new T.SpriteMaterial({color:c,depthTest:false}));o.m.add(m);m.position.y=o.k=='schleim'?1.9:o.k=='wolf'?2.4:3.2;m.renderOrder=c==0x200000?1:2;return m};o.bg=sp(0x200000);o.fg=sp(0xdd3030);o.bg.scale.set(1.2,.12,1)}
@@ -176,24 +180,14 @@ function tab(){const l=mobs.filter(o=>!o.dead&&dist(o.m.position,me.position)<30
 function interact(){const n=npcs.find(n=>dist(n,me.position)<4);if(n)n.role=='quest'?questWin():shop();else log('Niemand in der Nähe')}
 
 // ---------- Steuerung ----------
-const keys={};let yaw=Math.PI,pitch=.45,zoom=11,drag=null,vy=0,jy=0;
-addEventListener('keydown',e=>{keys[e.code]=1;if(e.repeat)return;
- if(/^Digit[1-6]$/.test(e.code))cast(+e.code[5]-1);
- if(e.code=='Tab'){e.preventDefault();tab()}
- if(e.code=='KeyF')interact();if(e.code=='KeyI')win.hidden?bag():win.hidden=true;
- if(e.code=='Escape'){win.hidden?(target=null,auto=false):win.hidden=true}
- if(e.code=='Space'&&jy==0)vy=8});
-addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
-const cv=ren.domElement;
-cv.oncontextmenu=e=>e.preventDefault();
-cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture(e.pointerId)};
-cv.onpointermove=e=>{if(!drag)return;yaw-=e.movementX*.006;pitch=Math.max(.05,Math.min(1.3,pitch+e.movementY*.005));drag.m+=Math.abs(e.movementX)+Math.abs(e.movementY)};
-cv.onpointerup=e=>{if(drag&&drag.m<6){const r=new T.Raycaster();r.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
-  const hit=r.intersectObjects([...mobs.filter(o=>!o.dead).map(o=>o.m),...npcs.map(n=>n.m)],true)[0];
-  if(hit){const o=hit.object.userData.mob;if(o){target=o;if(e.button==2)auto=true}else interact()}}drag=null};
-cv.onwheel=e=>zoom=Math.max(4,Math.min(22,zoom+e.deltaY*.01));
-SKILLS.forEach((s,i)=>{const d=document.createElement('div');d.className='box sk';d.title=`${s.n} (${s.cost} Mana)`;d.innerHTML=`<b>${i+1}</b>${s.i}<i></i>`;d.onclick=()=>cast(i);$('#skills').append(d)});
-
+const C=controls({el:ren.domElement,touch:TOUCH,skills:SKILLS,cast,tab,interact,
+ bag:()=>win.hidden?bag():win.hidden=true,
+ esc:()=>{win.hidden?(target=null,auto=false):win.hidden=true},
+ jump:()=>{if(jy==0)vy=8},
+ pick:(x,y,right)=>{const r=new T.Raycaster();r.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),cam);
+  const hit=r.intersectObjects([...mobs.filter(o=>!o.dead).map(o=>o.m),...npcs.map(n=>n.m)],true).find(h=>!h.object.isSprite);
+  if(hit){const o=hit.object.userData.mob;if(o){target=o;if(right||TOUCH)auto=true}else interact()}}});
+let vy=0,jy=0;
 function move(obj,dx,dz){let x=obj.position.x+dx,z=obj.position.z+dz;
  for(const s of solids){const a=x-s.x,b=z-s.z,d=Math.hypot(a,b),m=s.r+.4;if(d<m&&d>0){x=s.x+a/d*m;z=s.z+b/d*m}}
  const l=Math.hypot(x,z);if(l>145){x*=145/l;z*=145/l}obj.position.x=x;obj.position.z=z}
@@ -205,14 +199,14 @@ const mc=$('#map').getContext('2d');
 function update(dt){t+=dt;
  for(let i=sparks.length;i--;){const p=sparks[i];p.v.y-=14*dt;p.m.position.addScaledVector(p.v,dt);if((p.t-=dt)<0){scene.remove(p.m);p.m.material.dispose();sparks.splice(i,1)}}
  for(const o of mobs){const f=Math.max(0,o.hp/o.K.hp);o.bg.visible=o.fg.visible=o.aggro||o==target||f<1;o.fg.scale.set(1.2*f,.1,1);o.fg.center.set(.5/(f||1),.5)}
- cape.rotation.x=(keys.KeyW||keys.ArrowUp)?.55+Math.sin(t*9)*.12:.08+Math.sin(t*2)*.03;
+ cape.rotation.x=C.moving?.55+Math.sin(t*9)*.12:.08+Math.sin(t*2)*.03;
 gcd-=dt;swing-=dt;for(let i=0;i<cds.length;i++)cds[i]-=dt;
  const fighting=mobs.some(o=>o.aggro);
  if(!dead){mana=Math.min(100,mana+dt*(fighting?5:15));if(!fighting)hp=Math.min(maxHp(),hp+dt*maxHp()*.06);
-  const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
-  yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*dt*2.4;
-  if(f||s){const dx=Math.sin(yaw)*f-Math.cos(yaw)*s,dz=Math.cos(yaw)*f+Math.sin(yaw)*s,l=Math.hypot(dx,dz),v=(keys.ShiftLeft?12:8)*dt;
-   move(me,dx/l*v,dz/l*v);me.rotation.y=Math.atan2(dx,dz)}
+  const{f,s}=C.read(dt);
+  if(f||s){const y=C.yaw,dx=Math.sin(y)*f-Math.cos(y)*s,dz=Math.cos(y)*f+Math.sin(y)*s,l=Math.hypot(dx,dz),v=9*Math.min(1,l)*(f<0?.7:1)*dt;
+   move(me,dx/l*v,dz/l*v);me.rotation.y=f<0?Math.atan2(-dx,-dz):Math.atan2(dx,dz);if(!C.dragging)C.follow(dt,f,s)}
+  else if(C.steer)me.rotation.y=C.yaw;
   walk(me,t,f||s);vy-=22*dt;jy=Math.max(0,jy+vy*dt);if(jy==0)vy=0;
   me.position.y=H(me.position.x,me.position.z)+jy;
   me.arms[1].rotation.x=swing>0?-2.4*Math.sin(swing*9):0;
@@ -240,13 +234,13 @@ gcd-=dt;swing-=dt;for(let i=0;i<cds.length;i++)cds[i]-=dt;
 function revive(){dead=false;hp=maxHp();mana=100;me.rotation.x=0;me.position.set(0,0,-4);win.hidden=true}
 
 function draw(dt){
- const c=me.position.clone().add(V(0,2,0)),pos=c.clone().add(V(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(zoom));
+ const c=me.position.clone().add(V(0,2,0)),pos=c.clone().add(V(-Math.sin(C.yaw)*Math.cos(C.pitch),Math.sin(C.pitch),-Math.cos(C.yaw)*Math.cos(C.pitch)).multiplyScalar(C.zoom));
  pos.y=Math.max(pos.y,H(pos.x,pos.z)+.6);cam.position.copy(pos);cam.lookAt(c);
  sun.position.copy(me.position).add(V(30,50,20));sun.target.position.copy(me.position);
  const q=QUESTS[P.q];marker.visible=!!q&&(P.qs==0||P.qn>=q.c);marker.position.y=H(-4,1)+3.5+Math.sin(t*3)*.2;marker.rotation.y=t*2;
  if(target){ring.position.copy(target.m.position).y=H(target.m.position.x,target.m.position.z)+.15;ring.scale.setScalar(target.K.s||1)}else ring.position.y=-99;
  const tod=scenery(t,me.position);
- ren.render(scene,cam);
+ fx(t,me.position,sun);
  for(let i=pops.length;i--;){const p=pops[i];p.t+=dt;const v=p.p.clone().add(V(0,p.t*1.5,0)).project(cam);
   p.d.style.left=(v.x+1)*innerWidth/2+'px';p.d.style.top=(1-v.y)*innerHeight/2+'px';p.d.hidden=v.z>1;if(p.t>1){p.d.remove();pops.splice(i,1)}}
  if((uiT+=dt)<.1)return;uiT=0;
@@ -257,9 +251,9 @@ function draw(dt){
  const z=ZONES.find((z,i)=>dist(z,me.position)<z.r)?.n||'Wildnis';
  if(z!=zoneName){zoneName=z;log('— '+z+' —','#9cf')}
  $('#quest').innerHTML=`<b>${z}</b><br>`+(!q?'Alle Aufträge erfüllt 🏆':P.qs==0?'Sprich mit <b>Runhild</b> (F)':`${q.n}<br>${KINDS[q.k].n}: ${P.qn}/${q.c}${P.qn>=q.c?'<br>➜ Zurück zu Runhild':''}`)
-  +'<p style="font-size:11px;opacity:.7;margin:6px 0 0">WASD laufen · Maus ziehen/Rad Kamera · Klick/Tab Ziel · 1–6 Fähigkeiten · F reden · I Inventar · Shift sprinten · Leertaste springen</p>';
+  +'<p style="font-size:11px;opacity:.7;margin:6px 0 0">'+(TOUCH?'Links Daumen: laufen · rechts wischen: Kamera · Gegner antippen: angreifen':'W/S laufen · A/D drehen · Q/E seitwärts · Maus ziehen: Kamera · rechte Maus: lenken · beide Tasten: laufen · Tab Ziel · 1–6 · F reden · I Tasche')+'</p>';
  // Karte: dreht mit der Blickrichtung
- mc.clearRect(0,0,160,160);mc.save();mc.translate(80,80);mc.rotate(yaw-Math.PI);mc.scale(.9,.9);mc.translate(-me.position.x,-me.position.z);
+ mc.clearRect(0,0,160,160);mc.save();mc.translate(80,80);mc.rotate(C.yaw-Math.PI);mc.scale(.9,.9);mc.translate(-me.position.x,-me.position.z);
  const dot=(x,z,r,col)=>{mc.fillStyle=col;mc.beginPath();mc.arc(x,z,r,0,7);mc.fill()};
  ZONES.forEach((z,i)=>dot(z.x,z.z,z.r,['#a98','#6a4','#253','#776','#732'][i]));
  mobs.forEach(o=>o.dead||dot(o.m.position.x,o.m.position.z,o.k=='boss'?6:2,q&&P.qs&&o.k==q.k?'#fa0':'#e33'));
@@ -267,8 +261,8 @@ function draw(dt){
  // Richtungspfeil zum Auftragsziel
  if(q){const g=P.qs&&P.qn<q.c?ZONES[KINDS[q.k].z]:npcs[0],a=Math.atan2(g.z-me.position.z,g.x-me.position.x);if(dist(g,me.position)>75)dot(me.position.x+Math.cos(a)*75,me.position.z+Math.sin(a)*75,6,'#fd2')}
  mc.restore();dot(80,80,4,'#fff');}
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw(dt);requestAnimationFrame(frame)}
+function frame(now){requestAnimationFrame(frame);const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;update(dt);draw(dt)}
 requestAnimationFrame(frame);
 addEventListener('beforeunload',save);
-show('<h2>Aschenmark</h2>Der Aschenfürst erwacht. Sprich mit der <b>Ältesten Runhild</b> (gelber Pfeil, Taste F), erfülle ihre Aufträge, werde stärker und besiege ihn.<p>Dein Fortschritt wird automatisch gespeichert.',[['Neues Abenteuer (Spielstand löschen)',()=>{removeEventListener('beforeunload',save);localStorage.removeItem(SAVE);P=null;location.reload()}]]);
-window.DBG={scene,setT:v=>t=v,get P(){return P},mobs,me,cast,tab,gain,questWin,update};
+show('<h2>Aschenmark</h2>Der Aschenfürst erwacht. Sprich mit der <b>Ältesten Runhild</b> (gelber Pfeil, Taste F), erfülle ihre Aufträge, werde stärker und besiege ihn.<p>Dein Fortschritt wird automatisch gespeichert.',[['Neues Abenteuer (Spielstand löschen)',()=>{removeEventListener('beforeunload',save);try{localStorage.removeItem(SAVE)}catch{}P=null;location.reload()}]]);
+window.DBG={C,scene,setT:v=>t=v,get P(){return P},mobs,me,cast,tab,gain,questWin,update};

@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><meta charset="utf-8"><title>Aschenmark</title>
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Aschenmark</title>
 <style>
 *{box-sizing:border-box;user-select:none}body{margin:0;overflow:hidden;font:13px system-ui,sans-serif;color:#eee;background:#000}
 canvas{display:block}#ui>div,.pop{position:fixed}
@@ -17,6 +17,17 @@ canvas{display:block}#ui>div,.pop{position:fixed}
 button{background:#5a3f1c;color:#fe9;border:1px solid #b89550;border-radius:5px;padding:5px 10px;cursor:pointer;margin:3px}
 .pop{font-weight:bold;font-size:18px;text-shadow:0 0 4px #000;pointer-events:none}
 #help{left:50%;top:10px;transform:translateX(-50%);font-size:11px;opacity:.8;text-align:center}
+button.sk{margin:0;color:#fff}button{touch-action:manipulation}
+#act{right:10px;bottom:90px;display:flex;flex-direction:column;gap:6px}
+.act{width:62px;height:54px;font-size:22px;margin:0;padding:0}.act small{display:block;font-size:9px}
+#joy{position:fixed;left:24px;top:calc(100% - 215px);width:130px;height:130px;border-radius:50%;border:2px solid #fff6;background:#0004;pointer-events:none}
+#joy div{position:absolute;left:35px;top:35px;width:60px;height:60px;border-radius:50%;background:#fff9}
+@media (pointer:coarse),(max-width:800px){
+#me,#tg{width:150px;font-size:11px}#tg{left:168px}#map{width:100px;height:100px}
+#quest{top:118px;width:150px;font-size:11px}#quest p{display:none}#log{bottom:auto;top:90px;width:45%;font-size:11px}
+#skills{left:auto;right:6px;transform:none;bottom:20px;gap:4px}.sk{width:46px;height:46px;line-height:40px;font-size:22px}
+#act{bottom:74px;flex-direction:row;right:6px}.act{width:52px;height:46px}#win{width:92vw}}
+@media (max-width:600px) and (orientation:portrait){#skills{width:150px;flex-wrap:wrap}#act{bottom:126px}#joy{left:12px}}
 </style>
 <div id="ui">
 <div id="me" class="box"></div><div id="tg" class="box" hidden></div>
