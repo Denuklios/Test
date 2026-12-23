@@ -1,5 +1,6 @@
 // Unbewegliche Objekte je Gebiet zu wenigen großen verschmelzen – viel weniger Rechenlast
 import * as T from 'three';
+import {grain} from './scenery2.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 export function mergeStatic(scene){
  scene.updateMatrixWorld(true);const cells=new Map(),gone=[];
@@ -10,5 +11,5 @@ export function mergeStatic(scene){
   const p=new T.Vector3().setFromMatrixPosition(m.matrixWorld),k=Math.floor(p.x/60)+','+Math.floor(p.z/60)+','+m.castShadow;
   (cells.get(k)||cells.set(k,{s:m.castShadow,g:[]}).get(k)).g.push(g);gone.push(m)}
  gone.forEach(m=>m.removeFromParent());
- const mat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true});
+ const mat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true});grain(mat,.3);
  for(const{s,g}of cells.values()){const m=new T.Mesh(mergeGeometries(g),mat);m.castShadow=s;m.receiveShadow=true;scene.add(m)}}

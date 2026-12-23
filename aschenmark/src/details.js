@@ -1,5 +1,6 @@
 // Ausschmückung der Welt: Himmel, Tageszeit, Gras, Wasser, Dorf, Gebiete, Tiere, Partikel
 import * as T from 'three';
+import {grain} from './scenery2.js';
 const R=Math.random;
 export function details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid}){
  const basic=(c,o={})=>new T.MeshBasicMaterial({color:c,fog:false,...o});
@@ -18,7 +19,7 @@ export function details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid}){
  // Gras, Büsche, Farne (instanziert, daher schnell)
  function field(n,geo,colors,pick,sMin=.6,sMax=1.4){const im=new T.InstancedMesh(geo,new T.MeshLambertMaterial({flatShading:true,side:T.DoubleSide}),n),d=new T.Object3D(),c=new T.Color();let k=0;
   for(let i=0;i<n*3&&k<n;i++){const p=pick();if(!p)continue;const[x,z]=p;d.position.set(x,H(x,z),z);d.rotation.y=R()*7;d.scale.setScalar(sMin+R()*(sMax-sMin));d.updateMatrix();im.setMatrixAt(k,d.matrix);im.setColorAt(k++,c.set(colors[R()*colors.length|0]))}
-  im.count=k;im.receiveShadow=true;scene.add(im);return im}
+  im.count=k;im.receiveShadow=true;grain(im.material,.25,true);scene.add(im);return im}
  const anywhere=()=>{const[x,z]=spot({x:0,z:0},135);return Math.hypot(x,z)>15&&Math.hypot(x-30,z+100)>34&&Math.hypot(x+85,z+15)>22?[x,z]:null};
  const blade=new T.ConeGeometry(.07,.55,3).translate(0,.26,0),tuft=new T.BufferGeometry();
  {const pos=[];for(let i=0;i<5;i++){const g=blade.clone().rotateZ((R()-.5)*.8).rotateY(R()*7).translate((R()-.5)*.4,0,(R()-.5)*.4).toNonIndexed();pos.push(...g.attributes.position.array)}tuft.setAttribute('position',new T.Float32BufferAttribute(pos,3));tuft.computeVertexNormals()}
