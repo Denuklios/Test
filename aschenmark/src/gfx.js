@@ -20,10 +20,13 @@ export function gfx({scene,ren,cam,H,mesh,cone,cyl,ball,low}){
   const y=H(x,z),c=[0xd07a22,0xb8452a,0xd8b02a,0x6aa23a][R()*4|0];mesh(cyl(.18,.3,2.4),0xd8d2c4,x,y+1.2,z);
   for(const[dx,dy,s]of[[0,3.2,1.4],[.8,2.7,.9],[-.7,2.9,1],[0,4.2,.9]])mesh(ball(s,1),c,x+dx,y+dy,z)}
  let comp=null;
- if(!low){comp=new EffectComposer(ren,new T.WebGLRenderTarget(innerWidth,innerHeight,{type:T.HalfFloatType,samples:4}));comp.addPass(new RenderPass(scene,cam));
+ if(!low){comp=new EffectComposer(ren,new T.WebGLRenderTarget(innerWidth,innerHeight,{type:T.HalfFloatType,samples:2}));comp.addPass(new RenderPass(scene,cam));
   comp.addPass(new UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.45,.5,.85));comp.addPass(new OutputPass());
   addEventListener('resize',()=>comp.setSize(innerWidth,innerHeight))}
  const blue=new T.Color(0x2f6fd0),black=new T.Color(0x02040c);
- return(t,pos,sunLight)=>{const c=scene.background,day=Math.max(0,Math.min(1,(sunLight.intensity-.35)/1.5));
+ // Automatisch flüssig bleiben: bei langsamen Rechnern Effekte abschalten
+ let n=0,sum=0,level=0;
+ return(t,pos,sunLight,dt)=>{sum+=dt;if(++n==60){if(sum/n>.031&&level<3){level++;if(level==1)comp=null;if(level==2){ren.setPixelRatio(1);ren.setSize(innerWidth,innerHeight)}if(level==3)sunLight.castShadow=false}n=0;sum=0}
+  const c=scene.background,day=Math.max(0,Math.min(1,(sunLight.intensity-.35)/1.5));
   u.hor.value.copy(c);u.top.value.copy(black).lerp(blue,day);u.sun.value.set(Math.cos(t/480*6.283+.8)*300,Math.sin(t/480*6.283+.8)*200,-90).normalize();
   dome.position.copy(pos);comp?comp.render():ren.render(scene,cam)}}

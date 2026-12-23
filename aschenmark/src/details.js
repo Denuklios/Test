@@ -36,7 +36,7 @@ export function details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid}){
  for(let i=0;i<60;i++){const a=i/60*6.28;if(Math.abs(Math.sin(a))<.22||Math.abs(Math.cos(a))<.15)continue;const x=Math.cos(a)*22,z=Math.sin(a)*22,y=H(x,z);
   small(box(.2,1.2,.2),0x6a4a2a,x,y+.6,z);const rail=small(box(2.2,.12,.08),0x7a5a35,x,y+.9,z);rail.rotation.y=-a+Math.PI/2;solid(x,z,.6)}
  const lamps=[];for(const[x,z]of[[-6,-6],[6,-6],[-7,9],[8,9]]){const y=H(x,z);mesh(cyl(.08,.12,3),0x2a2a2a,x,y+1.5,z);small(cone(.35,.3,4),0x222222,x,y+3.45,z);
-  lamps.push(glow(box(.35,.4,.35),0xffc860,x,y+3.1,z));const l=new T.PointLight(0xffb050,0,14,1.5);l.position.set(x,y+3,z);scene.add(l);lamps.push(l);solid(x,z,.2)}
+  lamps.push(glow(box(.35,.4,.35),0xffc860,x,y+3.1,z));solid(x,z,.2)}
  for(const x of[7.5,10.5])for(const z of[-1,1.5])mesh(box(.15,2.4,.15),0x6a4a2a,x,1.2,z);
  for(let i=0;i<6;i++)mesh(box(.55,.12,3),i%2?0xf0e8d8:0xb83028,7.6+i*.55,2.5,.25);
  mesh(box(1,.9,2.6),0x8a6a40,8.6,.45,.25);solid(9,.3,1.5);
@@ -45,6 +45,7 @@ export function details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid}){
  for(const[x,y,z]of[[9,.4,7],[9.9,.4,7.2],[9.4,1.2,7.1]])mesh(box(.8,.8,.8),0xa8844c,x,y,z);solid(9.4,7.1,.9);
  for(let r=0;r<3;r++)for(let i=0;i<5-r;i++)mesh(cyl(.22,.22,1.8,7).rotateX(Math.PI/2),0x8a5a30,-9+i*.46+r*.23,.22+r*.4,12);solid(-8,12,1.2);
  for(const s of[-1.7,1.7])mesh(box(.2,2.6,.2),0x5a3a1e,s,1.7,6);mesh(cone(2.6,1,4),0x8a3a28,0,3.4,6).rotation.y=.785;
+ {const l=new T.PointLight(0xffb050,0,26,1.3);l.position.set(0,4,0);scene.add(l);lamps.push(l)}
  // Rauch & Funken
  function emitter(n,x,y,z,c,size,spread,rise,life,opacity=.6){const a=new Float32Array(n*3),g=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(a,3));
   const p=new T.Points(g,new T.PointsMaterial({color:c,size,transparent:true,opacity,depthWrite:false}));p.frustumCulled=false;scene.add(p);

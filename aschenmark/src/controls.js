@@ -17,7 +17,7 @@ export function controls({el,touch,skills,cast,tab,interact,bag,esc,jump,pick}){
  el.oncontextmenu=e=>e.preventDefault();
  const base=document.createElement('div'),nub=document.createElement('div');base.id='joy';base.append(nub);document.body.append(base);base.hidden=!touch;
  const rest=()=>{joy=null;jx=jy=0;nub.style.transform='';base.style.left='';base.style.top=''};
- el.addEventListener('pointerdown',e=>{e.preventDefault();window.focus();try{el.setPointerCapture(e.pointerId)}catch{}
+ el.addEventListener('pointerdown',e=>{if(e.pointerType!='mouse')e.preventDefault();window.focus();try{el.setPointerCapture(e.pointerId)}catch{}
   if(e.pointerType!='mouse'&&joy===null&&e.clientX<innerWidth*.45){joy={id:e.pointerId,x:e.clientX,y:e.clientY};base.hidden=false;base.style.left=e.clientX-65+'px';base.style.top=e.clientY-65+'px';return}
   ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,m:0,buttons:e.buttons,button:e.button});pinch=0});
  el.addEventListener('pointermove',e=>{

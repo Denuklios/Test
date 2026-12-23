@@ -1,8 +1,11 @@
 import * as T from 'three';
 import {details} from './details.js';
+import {mergeStatic} from './merge.js';
 import {gfx} from './gfx.js';
+import {human,skeleton,wolf,slime,golem,sword,bake} from './models.js';
+import {combatFx} from './fx.js';
 import {controls} from './controls.js';
-const TOUCH=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
+const TOUCH=matchMedia('(pointer:coarse)').matches;
 const $=s=>document.querySelector(s), R=Math.random, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const SAVE='aschenmark1';
 
@@ -44,7 +47,7 @@ scatter(90,{x:0,z:0},135,(x,z,y)=>{const s=.4+R()*1.3;mesh(ball(s),0x80807a,x,y+
 scatter(45,ZONES[3],28,(x,z,y)=>{const m=mesh(box(.8,1.4,.25),0x9a9a92,x,y+.6,z);m.rotation.set((R()-.5)*.4,R()*.5,(R()-.5)*.4);solid(x,z,.5)});
 scatter(30,ZONES[4],30,(x,z,y)=>mesh(cone(.6+R(),2+R()*5,5),0x2a1a18,x,y+1,z));
 scatter(350,{x:0,z:0},120,(x,z,y)=>mesh(ball(.12),[0xffe45c,0xffffff,0xd86bd8,0xe85a4a][R()*4|0],x,y+.15,z).castShadow=false);
-function house(x,z,rot,roof){const g=new T.Group();g.position.set(x,H(x,z),z);g.rotation.y=rot;scene.add(g);
+function house(x,z,rot,roof){const g=new T.Group();g.userData.static=true;g.position.set(x,H(x,z),z);g.rotation.y=rot;scene.add(g);
  mesh(box(6,3.4,5),0xd8c49a,0,1.7,0,g);mesh(cone(4.8,2.8,4),roof,0,4.8,0,g).rotation.y=Math.PI/4;
  mesh(box(1.1,2,.2),0x5a3a1e,0,1,2.55,g);for(const s of[-2,2]){mesh(box(1.1,1.1,.1),0x5a3a1e,s,2,2.52,g);mesh(box(.9,.9,.12),0xffe0a0,s,2,2.55,g,{emissive:0x554010});mesh(box(.07,.9,.14),0x5a3a1e,s,2,2.56,g);mesh(box(.9,.07,.14),0x5a3a1e,s,2,2.56,g);mesh(box(1.1,.2,.3),0x6a4a2a,s,1.38,2.62,g);for(let i=-2;i<3;i++)mesh(ball(.11),i%2?0xe85a4a:0xd86bd8,s+i*.2,1.55,2.65,g)}
  for(const x of[-3,3])for(const z of[-2.5,2.5])mesh(box(.25,3.4,.25),0x6a4528,x,1.7,z,g);mesh(box(6.2,.25,5.2),0x6a4528,0,3.35,0,g);mesh(box(6.3,.5,5.3),0x807a70,0,.25,0,g);mesh(ball(.07),0xd8b040,.35,1,2.68,g);solid(x,z,3.4)}
@@ -52,36 +55,13 @@ house(-13,-9,.7,0x9c3b2e);house(12,-13,-.6,0x2e5c9c);house(-14,11,2.2,0x9c6b2e);
 mesh(cyl(2,2.3,.9,10),0x999890,0,.45,6);mesh(cyl(1.6,1.6,.1,10),0x3a7ac0,0,.92,6);solid(0,6,2.3);
 mesh(new T.CircleGeometry(14,30).rotateX(-Math.PI/2),0xff5a1a,30,.06,-100,scene,{emissive:0x992200,transparent:true,opacity:.55}).castShadow=false;
 
-// ---------- Figuren ----------
-function human(body,skin=0xe0b08a){const g=new T.Group(),limb=(x,y,w,c,end)=>{const p=new T.Group();p.position.set(x,y,0);g.add(p);mesh(box(w,.5,w),c,0,-.25,0,p);mesh(box(w*.88,.4,w*.88),c,0,-.66,0,p);mesh(box(w*1.12,.2,w*1.3),end,0,-.9,.03,p);return p};
- const dark=new T.Color(body).multiplyScalar(.6).getHex();
- mesh(box(.85,.95,.5),body,0,1.35,0,g);mesh(box(.9,.14,.55),0x4a3018,0,.98,0,g);mesh(box(.18,.18,.06),0xd8b040,0,.98,.29,g);mesh(box(.3,.6,.04),dark,0,1.45,.26,g);
- mesh(box(.18,.12,.18),skin,0,1.86,0,g);mesh(box(.5,.5,.5),skin,0,2.14,0,g);mesh(box(.56,.16,.56),0x4a2d16,0,2.43,0,g);mesh(box(.56,.4,.12),0x4a2d16,0,2.22,-.26,g);
- for(const x of[-.12,.12]){mesh(box(.08,.07,.03),0x1a1a2a,x,2.18,.26,g);mesh(box(.13,.035,.03),0x4a2d16,x,2.27,.26,g)}
- mesh(box(.07,.12,.07),skin,0,2.09,.27,g);mesh(box(.18,.035,.02),0x8a4a40,0,1.99,.26,g);
- for(const x of[-.55,.55]){mesh(ball(.23),dark,x,1.8,0,g)}
- g.legs=[limb(-.22,.95,.3,0x39332c,0x2a1c10),limb(.22,.95,.3,0x39332c,0x2a1c10)];g.arms=[limb(-.6,1.8,.23,body,skin),limb(.6,1.8,.23,body,skin)];return g}
-function beast(c){const g=new T.Group(),d=new T.Color(c).multiplyScalar(.65).getHex();mesh(box(.8,.75,1.2),c,0,.95,-.15,g);mesh(box(.95,.95,.65),c,0,1.05,.55,g);mesh(box(.6,.55,.55),c,0,1.45,1.05,g);
- mesh(box(.32,.25,.45),d,0,1.35,1.5,g);mesh(box(.14,.1,.08),0x111111,0,1.44,1.74,g);for(const s of[-.1,.1])mesh(cone(.04,.14,4),0xffffff,s,1.19,1.65,g).rotation.x=Math.PI;
- for(const s of[-.2,.2]){mesh(cone(.13,.38,4),d,s,1.9,.98,g);mesh(ball(.07),0xffcc00,s,1.55,1.33,g,{emissive:0xaa7700})}
- for(let i=0;i<5;i++)mesh(cone(.1,.35,4),d,0,1.45-(i>1?.1:0),.7-i*.34,g).rotation.x=-.5;mesh(cone(.18,1,5),d,0,1.05,-1.15,g).rotation.x=-2;
- g.legs=[[-.3,.55],[.3,.55],[.3,-.55],[-.3,-.55]].map(([x,z])=>{const p=new T.Group();p.position.set(x,.65,z);g.add(p);mesh(box(.24,.4,.28),c,0,-.18,0,p);mesh(box(.18,.3,.2),d,0,-.46,0,p);mesh(box(.26,.12,.36),d,0,-.6,.06,p);return p});return g}
-function slime(c){const g=new T.Group();mesh(ball(.9,2),c,0,.7,0,g,{transparent:true,opacity:.7}).scale.y=.75;mesh(ball(.35,1),0x2f7a20,0,.6,-.1,g);
- for(const s of[-.27,.27]){mesh(ball(.17,1),0xffffff,s,.92,.72,g);mesh(ball(.08),0x102000,s,.92,.87,g)}mesh(box(.3,.06,.05),0x102000,0,.62,.87,g);
- for(let i=0;i<5;i++)mesh(ball(.09+R()*.08,1),0xd8ffc0,(R()-.5),.6+R()*.6,(R()-.5),g);mesh(ball(1.05,1),c,0,0,0,g,{transparent:true,opacity:.5}).scale.y=.12;return g}
-function golem(c){const g=human(c,c),lava={emissive:0xff5500};for(const s of[-.3,.3])mesh(cone(.16,.7,5),0x1a1a1a,s,2.75,0,g).rotation.z=-s;
- for(const s of[-.12,.12])mesh(ball(.07),0xffdd00,s,2.18,.29,g,lava);mesh(ball(.2),0xffaa00,0,1.5,.27,g,lava);
- for(const s of[-.65,.65]){mesh(ball(.36),c,s,1.9,0,g);mesh(cone(.1,.45,4),0x1a1a1a,s,2.3,0,g)}
- for(let i=0;i<6;i++)mesh(box(.05,.3,.02),0xff6a00,(R()-.5)*.7,1.1+R()*.6,.27,g,lava).rotation.z=R()*3;return g}
-function sword(){const s=new T.Group();mesh(box(.1,.1,1.3),0xd7dde8,0,0,.75,s);mesh(box(.45,.1,.1),0xb89550,0,0,.1,s);s.position.y=-.8;return s}
-
 // ---------- Daten ----------
 const KINDS={
- schleim:{n:'Nebelschleim',lv:1,hp:45,dmg:5,f:()=>slime(0x7fd65a),z:1,c:9},
- wolf:{n:'Dornwolf',lv:3,hp:90,dmg:10,f:()=>beast(0x6a6a72),z:2,c:11,s:1},
- knochen:{n:'Knochenwächter',lv:5,hp:160,dmg:16,f:()=>human(0xcfc8b0,0xe8e2cc),z:3,c:10},
+ schleim:{n:'Nebelschleim',lv:1,hp:45,dmg:5,f:()=>slime(),z:1,c:9},
+ wolf:{n:'Dornwolf',lv:3,hp:90,dmg:10,f:()=>wolf(),z:2,c:11,s:1},
+ knochen:{n:'Knochenwächter',lv:5,hp:160,dmg:16,f:()=>skeleton(),z:3,c:10},
  glut:{n:'Glutling',lv:7,hp:240,dmg:23,f:()=>golem(0x7a2a1a),z:4,c:8},
- boss:{n:'Vharok, der Aschenfürst',lv:10,hp:1500,dmg:38,f:()=>golem(0x2a1010),z:4,c:1,s:2.8}};
+ boss:{n:'Vharok, der Aschenfürst',lv:10,hp:1500,dmg:38,f:()=>golem(0x3a1c1c,true),z:4,c:1,s:2.8}};
 const QUESTS=[
  {n:'Glibber im Gras',t:'Die Schleime fressen unsere Ernte. Vertreibe sie auf den Nebelwiesen (Osten).',k:'schleim',c:6,xp:150,g:20},
  {n:'Heulen im Wald',t:'Wölfe aus dem Dornwald reißen Schafe.',k:'wolf',c:6,xp:380,g:45},
@@ -90,10 +70,10 @@ const QUESTS=[
  {n:'Der Aschenfürst',t:'Vharok ist erwacht. Rette Aschenmark!',k:'boss',c:1,xp:3000,g:500}];
 const SKILLS=[
  {i:'⚔️',n:'Hieb',lv:1,cost:0,cd:1.2,rng:3.2,m:1},
- {i:'💥',n:'Wuchtschlag',lv:2,cost:25,cd:5,rng:3.2,m:2.4},
- {i:'🔥',n:'Feuerlanze',lv:3,cost:30,cd:4,rng:18,m:1.9,bolt:0xff7a20},
- {i:'💚',n:'Heilen',lv:4,cost:40,cd:10,heal:.4},
- {i:'🌪️',n:'Wirbelsturm',lv:6,cost:45,cd:9,rng:5,m:1.8,aoe:1},
+ {i:'💥',n:'Wuchtschlag',lv:1,cost:25,cd:5,rng:3.2,m:2.4},
+ {i:'🔥',n:'Feuerlanze',lv:1,cost:30,cd:4,rng:18,m:1.9,bolt:0xff7a20},
+ {i:'💚',n:'Heilen',lv:1,cost:40,cd:10,heal:.4},
+ {i:'🌪️',n:'Wirbelsturm',lv:1,cost:45,cd:9,rng:5,m:1.8,aoe:1},
  {i:'🧪',n:'Heiltrank',lv:1,cost:0,cd:2,potion:1}];
 const SLOTS=['Waffe','Rüstung'], RAR=[['Gewöhnlich','#ddd',1],['Selten','#4af',1.6],['Episch','#c6f',2.5]];
 
@@ -104,22 +84,24 @@ const maxHp=()=>100+(P.lv-1)*28+(P.eq['Rüstung']?.v||0)*4;
 const power=()=>12+(P.lv-1)*3+(P.eq['Waffe']?.v||0);
 const need=()=>P.lv*120+P.lv*P.lv*15;
 let hp=maxHp(),mana=100,dead=false;
-const me=human(0x2f5f9e);me.arms[1].add(sword());const cape=mesh(box(.8,1.25,.06).translate(0,-.62,0),0x9a2a2a,0,1.85,-.31,me);{const sh=mesh(cyl(.45,.45,.1,8).rotateZ(Math.PI/2),0x8a6a30,-.17,-.6,0,me.arms[0]);mesh(ball(.13),0xd8d8e0,-.08,0,0,sh)}scene.add(me);me.position.set(P.x,H(P.x,P.z),P.z);
+const me=human(0x2f5f9e,{plate:0xb8c4d4,glove:0x5a3a20});me.arms[1].add(sword());const cape=mesh(box(.8,1.25,.06).translate(0,-.62,0),0x9a2a2a,0,1.85,-.31,me);{const sh=mesh(cyl(.45,.45,.09,28).rotateZ(Math.PI/2),0x2a4a8a,-.2,-.55,0,me.arms[0]);mesh(new T.TorusGeometry(.44,.045,8,32).rotateY(Math.PI/2),0xd8ac3c,0,0,0,sh);mesh(ball(.14,2),0xd8ac3c,-.07,0,0,sh);mesh(box(.04,.62,.09),0xd8ac3c,-.055,0,0,sh);mesh(box(.04,.09,.62),0xd8ac3c,-.055,0,0,sh)}scene.add(me);me.position.set(P.x,H(P.x,P.z),P.z);
 const save=()=>{if(!P)return;P.x=me.position.x;P.z=me.position.z;try{localStorage.setItem(SAVE,JSON.stringify(P))}catch{}};
 
 // ---------- NPCs & Gegner ----------
-const npcs=[{n:'Älteste Runhild',role:'quest',x:-4,z:1,c:0x7a3a8a},{n:'Händler Bosko',role:'shop',x:6,z:0,c:0x8a6a2a}];
-for(const n of npcs){n.m=human(n.c);n.m.position.set(n.x,H(n.x,n.z),n.z);scene.add(n.m);solid(n.x,n.z,.6)}
+const npcs=[{n:'Älteste Runhild',role:'quest',x:-4,z:1,o:{robe:true,hood:0x5a2a6a,hair:0xd8d8d8,plate:0x7a4a9a},c:0x7a3a8a},{n:'Händler Bosko',role:'shop',x:6,z:0,o:{apron:0xd8c8a0,hat:0x6a3a1a,beard:0x7a4a20},c:0x8a6a2a}];
+for(const n of npcs){n.m=human(n.c,n.o);if(n.role=='quest'){const st=mesh(cyl(.05,.05,2.3,8),0x6a4a2a,.02,-.45,.12,n.m.arms[1]);mesh(ball(.16,2),0x70e0ff,0,1.25,0,st,{emissive:0x2080c0})}n.m.position.set(n.x,H(n.x,n.z),n.z);scene.add(n.m);solid(n.x,n.z,.6)}
 const marker=mesh(cone(.3,.8,4),0xffd21a,-4,3.6,1,scene,{emissive:0x996600});marker.rotation.x=Math.PI;
 const mobs=[];
 for(const[k,K]of Object.entries(KINDS)){const Z=ZONES[K.z];for(let i=0;i<K.c;i++){
- const a=i/K.c*6.28+R(),d=k=='boss'?0:6+R()*(Z.r-8),x=Z.x+Math.cos(a)*d,z=Z.z+Math.sin(a)*d;
+ const a=i/K.c*6.28+R(),d=k=='boss'?0:6+R()*(Z.r-8),x=k=='schleim'&&i<3?25+i*2:Z.x+Math.cos(a)*d,z=k=='schleim'&&i<3?i*4-3:Z.z+Math.sin(a)*d;
  const m=K.f();m.scale.setScalar(K.s||1);m.position.set(x,H(x,z),z);scene.add(m);
  const o={k,K,m,hx:x,hz:z,hp:K.hp,cd:0,aggro:false,dead:0,wx:x,wz:z};m.traverse(c=>c.userData.mob=o);mobs.push(o)}}
+const fx=combatFx({scene});
 const ring=mesh(new T.TorusGeometry(1,.07,4,30).rotateX(Math.PI/2),0xff3030,0,-99,0,scene,{emissive:0x880000});
 
-const fx=gfx({scene,ren,cam,H,mesh,box,cone,cyl,ball,low:TOUCH});
+const draw3d=gfx({scene,ren,cam,H,mesh,box,cone,cyl,ball,low:TOUCH});
 const scenery=details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid});
+mergeStatic(scene);
 // Lebensbalken über Gegnern
 for(const o of mobs){const sp=c=>{const m=new T.Sprite(new T.SpriteMaterial({color:c,depthTest:false}));o.m.add(m);m.position.y=o.k=='schleim'?1.9:o.k=='wolf'?2.4:3.2;m.renderOrder=c==0x200000?1:2;return m};o.bg=sp(0x200000);o.fg=sp(0xdd3030);o.bg.scale.set(1.2,.12,1)}
 // Funken bei Treffern
@@ -154,62 +136,64 @@ function loot(o){const boss=o.k=='boss',g=2+R()*o.K.lv*3|0;P.gold+=g;log(`+${g} 
   if(P.bag.length<12){P.bag.push(it);log(`Beute: ${it.n} (I = Inventar)`,RAR[r][1])}else{P.gold+=v*3}}}
 
 // ---------- Kampf ----------
-let target=null,gcd=0,swing=0,auto=false;const cds=SKILLS.map(()=>0);
+let target=null,gcd=0,swing=0,auto=false,chase=-1;const cds=SKILLS.map(()=>0);
 function hurt(o,d){if(o.dead)return;const crit=R()<.12;d=Math.round(d*(.85+R()*.3)*(crit?1.8:1));o.hp-=d;o.aggro=true;burst(o.m.position,crit?0xffee40:0xffffff);if(o.hp<=0)burst(o.m.position,0xaa66ff,30);pop(o.m.position,d+(crit?'!':''),crit?'#ff4':'#fff');
  if(o.hp<=0){o.dead=o.k=='boss'?180:25;o.m.visible=false;o.aggro=false;if(target==o){target=null;auto=false}
   const x=Math.max(5,Math.round(o.K.lv*18*(P.lv>o.K.lv+3?.3:1)));log(`${o.K.n} besiegt (+${x} EP)`,'#c9f');gain(x);loot(o);
   const q=QUESTS[P.q];if(q&&P.qs&&q.k==o.k&&P.qn<q.c){P.qn++;if(P.qn==q.c)log('Auftrag erfüllt – zurück zu Runhild!','#fd4')}
   if(o.k=='boss')show('<h2>🏆 Sieg!</h2>Vharok ist gefallen. Kehre zu Runhild zurück.');save()}}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-function cast(i){const s=SKILLS[i];if(dead||cds[i]>0||(gcd>0&&!s.potion))return;
- if(P.lv<s.lv)return log(`${s.n} ab Stufe ${s.lv}`,'#f88');
- if(mana<s.cost)return log('Nicht genug Mana','#f88');
- if(s.potion){if(!P.pot)return log('Keine Tränke','#f88');if(hp>=maxHp())return;P.pot--;hp=Math.min(maxHp(),hp+maxHp()*.5);pop(me.position,'+Trank','#6f6')}
- else if(s.heal){hp=Math.min(maxHp(),hp+maxHp()*s.heal);pop(me.position,'+'+Math.round(maxHp()*s.heal),'#6f6');beep(520,.3,'sine')}
- else{const list=s.aoe?mobs.filter(o=>!o.dead&&dist(o.m.position,me.position)<s.rng):null;
-  if(!list){if(!target)tab();if(!target)return log('Kein Ziel','#f88');
-   if(dist(target.m.position,me.position)>s.rng+(target.K.s||1)-1)return i?log('Zu weit weg','#f88'):void(auto=true);
-   me.rotation.y=Math.atan2(target.m.position.x-me.position.x,target.m.position.z-me.position.z)}
-  swing=.35;auto=true;beep(s.bolt?300:140,.1,s.bolt?'sawtooth':'square');
-  if(list)list.forEach(o=>hurt(o,power()*s.m));
-  else if(s.bolt){const b=mesh(ball(.3),s.bolt,0,0,0,scene,{emissive:s.bolt});b.position.copy(me.position).y+=1.5;bolts.push({b,o:target,d:power()*s.m})}
-  else hurt(target,power()*s.m)}
- mana-=s.cost;cds[i]=s.cd;if(!s.potion)gcd=1;}
-function tab(){const l=mobs.filter(o=>!o.dead&&dist(o.m.position,me.position)<30).sort((a,b)=>dist(a.m.position,me.position)-dist(b.m.position,me.position));
- target=l[(l.indexOf(target)+1)%l.length]||null}
+const reachOf=(sk,o)=>sk.rng+(o.K.s||1)-1;
+const face=o=>me.rotation.y=Math.atan2(o.m.position.x-me.position.x,o.m.position.z-me.position.z);
+function nearest(max){return mobs.filter(o=>!o.dead&&dist(o.m.position,me.position)<max).sort((a,b)=>dist(a.m.position,me.position)-dist(b.m.position,me.position))}
+function cast(i){const s=SKILLS[i];if(dead)return;
+ if(cds[i]>0||(gcd>0&&!s.potion))return;
+ if(mana<s.cost)return fx.msg('Nicht genug Mana');
+ if(s.potion){if(!P.pot)return fx.msg('Keine Tränke');if(hp>=maxHp())return fx.msg('Leben ist schon voll');P.pot--;hp=Math.min(maxHp(),hp+maxHp()*.5);fx.heal(me.position)}
+ else if(s.heal){hp=Math.min(maxHp(),hp+maxHp()*s.heal);pop(me.position,'+'+Math.round(maxHp()*s.heal),'#6f6');fx.heal(me.position);swing=.35;beep(520,.3,'sine')}
+ else if(s.aoe){swing=.35;fx.whirl(me.position);beep(200,.3,'sawtooth');nearest(s.rng).forEach(o=>hurt(o,power()*s.m))}
+ else{if(!target)target=nearest(45)[0]||null;
+  if(!target){swing=.35;fx.slash(me,s.bolt?0xff8020:0xffffff);return fx.msg('Keine Gegner in der Nähe – gehe zu den roten Punkten auf der Karte')}
+  if(dist(target.m.position,me.position)>reachOf(s,target)){chase=i;return}
+  face(target);chase=-1;swing=.35;auto=true;beep(s.bolt?300:140,.1,s.bolt?'sawtooth':'square');
+  if(s.bolt){const b=fx.fireball();b.position.copy(me.position).y+=1.5;bolts.push({b,o:target,d:power()*s.m})}
+  else{fx.slash(me,i?0xffb030:0xffffff);if(i)fx.boom(target.m.position,0xffb030);hurt(target,power()*s.m)}}
+ mana-=s.cost;cds[i]=s.cd;if(!s.potion)gcd=.8;}
+function tab(){const l=nearest(45);target=l[(l.indexOf(target)+1)%l.length]||null;if(!target)fx.msg('Keine Gegner in der Nähe')}
 function interact(){const n=npcs.find(n=>dist(n,me.position)<4);if(n)n.role=='quest'?questWin():shop();else log('Niemand in der Nähe')}
 
 // ---------- Steuerung ----------
 const C=controls({el:ren.domElement,touch:TOUCH,skills:SKILLS,cast,tab,interact,
  bag:()=>win.hidden?bag():win.hidden=true,
- esc:()=>{win.hidden?(target=null,auto=false):win.hidden=true},
+ esc:()=>{win.hidden?(target=null,auto=false,chase=-1):win.hidden=true},
  jump:()=>{if(jy==0)vy=8},
  pick:(x,y,right)=>{const r=new T.Raycaster();r.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),cam);
   const hit=r.intersectObjects([...mobs.filter(o=>!o.dead).map(o=>o.m),...npcs.map(n=>n.m)],true).find(h=>!h.object.isSprite);
-  if(hit){const o=hit.object.userData.mob;if(o){target=o;if(right||TOUCH)auto=true}else interact()}}});
+  if(hit){const o=hit.object.userData.mob;if(o){target=o;auto=true;chase=0}else interact()}}});
 let vy=0,jy=0;
 function move(obj,dx,dz){let x=obj.position.x+dx,z=obj.position.z+dz;
  for(const s of solids){const a=x-s.x,b=z-s.z,d=Math.hypot(a,b),m=s.r+.4;if(d<m&&d>0){x=s.x+a/d*m;z=s.z+b/d*m}}
  const l=Math.hypot(x,z);if(l>145){x*=145/l;z*=145/l}obj.position.x=x;obj.position.z=z}
-const walk=(g,t,on)=>g.legs?.forEach((l,i)=>l.rotation.x=on?Math.sin(t*10+(i%2)*Math.PI)*.7:0);
+const walk=(g,t,on)=>g.legs?.forEach((l,i)=>{const a=t*10+(i%2)*Math.PI;l.rotation.x=on?Math.sin(a)*.65:0;if(l.knee)l.knee.rotation.x=on?Math.max(0,Math.cos(a))*.9:0});
 
 // ---------- Schleife ----------
 let last=performance.now(),t=0,uiT=0,saveT=0,zoneName='';
 const mc=$('#map').getContext('2d');
-function update(dt){t+=dt;
+function update(dt){t+=dt;fx.update(dt);
  for(let i=sparks.length;i--;){const p=sparks[i];p.v.y-=14*dt;p.m.position.addScaledVector(p.v,dt);if((p.t-=dt)<0){scene.remove(p.m);p.m.material.dispose();sparks.splice(i,1)}}
  for(const o of mobs){const f=Math.max(0,o.hp/o.K.hp);o.bg.visible=o.fg.visible=o.aggro||o==target||f<1;o.fg.scale.set(1.2*f,.1,1);o.fg.center.set(.5/(f||1),.5)}
  cape.rotation.x=C.moving?.55+Math.sin(t*9)*.12:.08+Math.sin(t*2)*.03;
 gcd-=dt;swing-=dt;for(let i=0;i<cds.length;i++)cds[i]-=dt;
  const fighting=mobs.some(o=>o.aggro);
  if(!dead){mana=Math.min(100,mana+dt*(fighting?5:15));if(!fighting)hp=Math.min(maxHp(),hp+dt*maxHp()*.06);
-  const{f,s}=C.read(dt);
+  let{f,s}=C.read(dt),run=false;
+  if(f||s)chase=-1;else if(chase>=0){if(!target)chase=-1;else if(dist(target.m.position,me.position)>reachOf(SKILLS[chase],target)-.3){face(target);const y=me.rotation.y;move(me,Math.sin(y)*9*dt,Math.cos(y)*9*dt);run=true}else cast(chase)}
   if(f||s){const y=C.yaw,dx=Math.sin(y)*f-Math.cos(y)*s,dz=Math.cos(y)*f+Math.sin(y)*s,l=Math.hypot(dx,dz),v=9*Math.min(1,l)*(f<0?.7:1)*dt;
    move(me,dx/l*v,dz/l*v);me.rotation.y=f<0?Math.atan2(-dx,-dz):Math.atan2(dx,dz);if(!C.dragging)C.follow(dt,f,s)}
   else if(C.steer)me.rotation.y=C.yaw;
-  walk(me,t,f||s);vy-=22*dt;jy=Math.max(0,jy+vy*dt);if(jy==0)vy=0;
+  walk(me,t,f||s||run);vy-=22*dt;jy=Math.max(0,jy+vy*dt);if(jy==0)vy=0;
   me.position.y=H(me.position.x,me.position.z)+jy;
-  me.arms[1].rotation.x=swing>0?-2.4*Math.sin(swing*9):0;
+  me.arms[1].rotation.x=swing>0?-2.6*Math.sin(swing*9):(f||s||run?Math.sin(t*10)*.6:Math.sin(t*2)*.05);me.arms[0].rotation.x=f||s||run?-Math.sin(t*10)*.6:0;
   if(auto&&target&&gcd<=0&&cds[0]<=0&&dist(target.m.position,me.position)<=3.2+(target.K.s||1)-1)cast(0);}
  for(const o of mobs){const m=o.m,K=o.K;
   if(o.dead){if((o.dead-=dt)<=0){o.dead=0;o.hp=K.hp;m.visible=true;m.position.set(o.hx,H(o.hx,o.hz),o.hz)}continue}
@@ -223,10 +207,10 @@ gcd-=dt;swing-=dt;for(let i=0;i<cds.length;i++)cds[i]-=dt;
   else if(R()<dt*.2){o.wx=o.hx+(R()-.5)*8;o.wz=o.hz+(R()-.5)*8}
   const ex=gx-m.position.x,ez=gz-m.position.z,el=Math.hypot(ex,ez),go=el>reach;
   if(go)move(m,ex/el*sp*dt,ez/el*sp*dt);
-  if(el>.1)m.rotation.y=Math.atan2(ex,ez);walk(m,t,go);
+  if(el>.1)m.rotation.y=Math.atan2(ex,ez);walk(m,t,go);if(o.k!='wolf'&&m.arms){const sw=o.cd>1.3?-2.2*Math.sin((1.8-o.cd)*6.3):go?Math.sin(t*9)*.5:0;m.arms[1].rotation.x=sw;m.arms[0].rotation.x=go?-Math.sin(t*9)*.5:0}
   m.position.y=H(m.position.x,m.position.z)+(o.k=='schleim'&&go?Math.abs(Math.sin(t*5+o.hx))*.5:0);}
  for(let i=bolts.length;i--;){const b=bolts[i],to=b.o.m.position.clone();to.y+=1;const v=to.sub(b.b.position),l=v.length();
-  if(l<1||b.o.dead){hurt(b.o,b.d);scene.remove(b.b);bolts.splice(i,1)}else b.b.position.add(v.multiplyScalar(Math.min(1,dt*28/l)))}
+  fx.trail(b.b.position);if(l<1||b.o.dead){fx.boom(b.o.m.position,0xff7010);hurt(b.o,b.d);scene.remove(b.b);bolts.splice(i,1)}else b.b.position.add(v.multiplyScalar(Math.min(1,dt*28/l)))}
  if(hp<=0&&!dead){dead=true;auto=false;target=null;me.rotation.x=-1.5;log('Du bist gefallen.','#f55');
   show('<h2>Du bist gefallen</h2>',[['In Lindenfurt wiederbeleben',revive]])}
  if(dead&&win.hidden)revive();
@@ -240,7 +224,7 @@ function draw(dt){
  const q=QUESTS[P.q];marker.visible=!!q&&(P.qs==0||P.qn>=q.c);marker.position.y=H(-4,1)+3.5+Math.sin(t*3)*.2;marker.rotation.y=t*2;
  if(target){ring.position.copy(target.m.position).y=H(target.m.position.x,target.m.position.z)+.15;ring.scale.setScalar(target.K.s||1)}else ring.position.y=-99;
  const tod=scenery(t,me.position);
- fx(t,me.position,sun);
+ draw3d(t,me.position,sun,dt);
  for(let i=pops.length;i--;){const p=pops[i];p.t+=dt;const v=p.p.clone().add(V(0,p.t*1.5,0)).project(cam);
   p.d.style.left=(v.x+1)*innerWidth/2+'px';p.d.style.top=(1-v.y)*innerHeight/2+'px';p.d.hidden=v.z>1;if(p.t>1){p.d.remove();pops.splice(i,1)}}
  if((uiT+=dt)<.1)return;uiT=0;
@@ -265,4 +249,4 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.max(0,Math.min(.0
 requestAnimationFrame(frame);
 addEventListener('beforeunload',save);
 show('<h2>Aschenmark</h2>Der Aschenfürst erwacht. Sprich mit der <b>Ältesten Runhild</b> (gelber Pfeil, Taste F), erfülle ihre Aufträge, werde stärker und besiege ihn.<p>Dein Fortschritt wird automatisch gespeichert.',[['Neues Abenteuer (Spielstand löschen)',()=>{removeEventListener('beforeunload',save);try{localStorage.removeItem(SAVE)}catch{}P=null;location.reload()}]]);
-window.DBG={C,scene,setT:v=>t=v,get P(){return P},mobs,me,cast,tab,gain,questWin,update};
+window.DBG={ren,get target(){return target},C,scene,setT:v=>t=v,get P(){return P},mobs,me,cast,tab,gain,questWin,update};
