@@ -1,0 +1,12 @@
+// Comic-Look: harte Licht-Stufen und schwarze Umrisse
+import * as T from 'three';
+const steps=new T.DataTexture(new Uint8Array([120,175,230,255]),4,1,T.RedFormat);steps.needsUpdate=true;
+const cache=new Map();
+export function toon(m){if(!(m.isMeshLambertMaterial||m.isMeshStandardMaterial))return m;let t=cache.get(m);if(t)return t;
+ t=new T.MeshToonMaterial({color:m.color,map:m.map,vertexColors:m.vertexColors,transparent:m.transparent,opacity:m.opacity,side:m.side,emissive:m.emissive,emissiveIntensity:m.emissiveIntensity,gradientMap:steps});
+ if(Object.hasOwn(m,'onBeforeCompile')){t.onBeforeCompile=m.onBeforeCompile;t.customProgramCacheKey=m.customProgramCacheKey}cache.set(m,t);return t}
+export const toonAll=root=>root.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material))o.material=toon(o.material)});
+const line=new T.MeshBasicMaterial({color:0x1a1020,side:T.BackSide});
+line.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normal*.017;')};
+export function outline(root){const list=[];root.traverse(o=>o.isSkinnedMesh&&list.push(o));
+ for(const o of list){const c=new T.SkinnedMesh(o.geometry,line);c.position.copy(o.position);c.quaternion.copy(o.quaternion);c.scale.copy(o.scale);c.frustumCulled=false;c.visible=o.visible;o.parent.add(c);c.bind(o.skeleton,o.bindMatrix)}}

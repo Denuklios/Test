@@ -4,15 +4,21 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {toCreasedNormals} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import data from './figuren.json';
-import held from '../modelle/held.glb';
-import runhild from '../modelle/runhild.glb';
-import bosko from '../modelle/bosko.glb';
+import ritter from '../modelle/ritter.glb';
+import magier from '../modelle/magier.glb';
+import jaeger from '../modelle/jaeger.glb';
+import hexer from '../modelle/hexer.glb';
+import haendler from '../modelle/haendler.glb';
 import skelett from '../modelle/skelett.glb';
+import welt from '../modelle/welt.glb';
+import {toon,outline} from './toon.js';
 const lib={},live=[];
-export const laden=()=>Promise.all(Object.entries({held,runhild,bosko,skelett}).map(([n,b])=>new Promise((ok,no)=>
+export const laden=()=>Promise.all(Object.entries({ritter,magier,jaeger,hexer,haendler,skelett,welt}).map(([n,b])=>new Promise((ok,no)=>
  new GLTFLoader().parse(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'',g=>{lib[n]=g;ok()},no))));
-function animiert(name){const g=new T.Group(),m=clone(lib[name].scene);m.scale.setScalar(1.15);g.add(m);
- m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}});
+function animiert(name,o={}){const g=new T.Group(),m=clone(lib[name].scene);m.scale.setScalar(1.15);g.add(m);
+ m.traverse(x=>{if(!x.isMesh)return;x.castShadow=x.receiveShadow=true;x.frustumCulled=false;if(o.hide?.some(h=>x.name.startsWith(h)))x.visible=false;
+  x.material=toon(x.material);if(o.weiss&&!/Head/.test(x.name)){x.material=x.material.clone();x.material.map=null;x.material.color.set(/Leg/.test(x.name)?0xc9a040:/Cape/.test(x.name)?0xe8c050:/Staff|Wand/.test(x.name)?0xffe080:0xf4efe0)}
+  if(o.tint){x.material=x.material.clone();if(!/Head/.test(x.name))x.material.color.setRGB(...o.tint)}});outline(m);
  const mixer=new T.AnimationMixer(m),acts={};for(const c of lib[name].animations)acts[c.name]=mixer.clipAction(c);
  let cur,busy=0;const fade=(a,once)=>{if(!a)return;a.reset();a.setLoop(once?T.LoopOnce:T.LoopRepeat);a.clampWhenFinished=once;a.play();if(cur&&cur!==a)cur.crossFadeTo(a,.15,false);cur=a};
  g.anim={loop(n){if(busy>0)return;const a=acts[n]||acts.Idle;if(a!==cur)fade(a)},
@@ -31,5 +37,7 @@ function node(d){const g=new T.Group();g.position.fromArray(d.p);
  if(d.m){const m=new T.Mesh(geo(d.m,true),mat);m.castShadow=m.receiveShadow=true;g.add(m)}
  if(d.g)g.add(new T.Mesh(geo(d.g),glow));
  g.userData.kids=d.k.map(k=>{const c=node(k);g.add(c);return c});return g}
-export function figur(name){if(lib[name])return animiert(name);const d=data[name],g=node(d),k=g.userData.kids;
+// Gebäude und Gegenstände
+export function prop(name){const n=lib.welt.scene.getObjectByName(name).clone(true);n.traverse(x=>{if(x.isMesh){x.material=toon(x.material);x.castShadow=x.receiveShadow=true}});return n}
+export function figur(name,o){if(lib[name])return animiert(name,o);const d=data[name],g=node(d),k=g.userData.kids;
  g.arms=d.arms.map(i=>k[i]);g.legs=d.legs.map((i,n)=>{const l=k[i];l.knee=l.userData.kids[d.knees[n]];return l});return g}

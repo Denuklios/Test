@@ -11,8 +11,10 @@ export function combatFx({scene}){
   msg(t){box.textContent=t;clearTimeout(until);until=setTimeout(()=>box.textContent='',2200)},
   slash(who,c){const g=new T.Group(),m=new T.Mesh(arc,add(c,.85));m.rotation.x=-Math.PI/2;g.add(m);g.position.copy(who.position).y+=1.3;const y=who.rotation.y;g.rotation.set(0,y,.25);
    put(g,.25,(g,dt,k)=>{g.rotation.y=y-1.3+(1-k)*2.6-.3;m.material.opacity=k})},
+  bolt(c,arrow){const g=new T.Group();if(arrow){const s=new T.Mesh(new T.CylinderGeometry(.04,.04,1.1,6).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:0x8a5a30}));const t=new T.Mesh(new T.ConeGeometry(.11,.3,6).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:c}));t.position.z=.65;g.add(s,t)}
+   else{g.add(new T.Mesh(ball,new T.MeshBasicMaterial({color:0xffffff})));const h=new T.Mesh(ball,add(c,.75));h.scale.setScalar(1.8);g.add(h)}scene.add(g);return g},
   fireball(){const g=new T.Group();g.add(new T.Mesh(ball,new T.MeshBasicMaterial({color:0xffe080})));const h=new T.Mesh(ball,add(0xff5a00,.6));h.scale.setScalar(1.9);g.add(h);scene.add(g);return g},
-  trail(p){spark(p,0xff7a10,3,2,.4,-3)},
+  trail(p,c){spark(p,c||0xff7a10,3,2,.4,-3)},
   boom(p,c){spark(up(p,1.1),c,35,11,.7);const m=new T.Mesh(ball,add(c,.8));m.position.copy(up(p,1.1));put(m,.35,(m,dt,k)=>{m.scale.setScalar(1+(1-k)*5);m.material.opacity=k*.8})},
   heal(p){const m=new T.Mesh(beam,add(0x40ff80,.35));m.position.copy(up(p,1.7));put(m,.8,(m,dt,k)=>{m.material.opacity=k*.35;m.rotation.y+=dt*4});
    for(let i=0;i<30;i++){const s=new T.Mesh(dot,add(0x80ffa0));s.position.set(p.x+(R()-.5)*2,p.y+R(),p.z+(R()-.5)*2);put(s,.6+R()*.6,(s,dt)=>s.position.y+=dt*2.5)}},

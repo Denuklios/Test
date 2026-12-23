@@ -369,6 +369,33 @@ def wolf(col=0x6e6a74):
         l.knee=k; g.legs.append(l)
     return g
 
+# ---------- Comic-Wolf ----------
+def wolf(col=0x6a7896):
+    g=Node(); light=0xe8ecf4; dark=0x3c4664
+    E=lambda x,y,z,r,s=(1,1,1): ball((x,y,z),r,s)
+    belly=lambda v,c: rgb(light) if v.y<.95-max(0,-v.z)*.1 or (v.z>.45 and v.y<1.2) else c
+    g.soft('body',col,E(0,1.05,.28,.52),cap((0,1.05,.2),.45,(0,1.0,-.55),.38),*[cap((x*.3,1.2,.55),.14,(x*.6,.98,.45),.02) for x in (-1,1)],voxel=.03,smooth=3,tris=3000,shade=belly)
+    face=lambda v,c: rgb(light) if (v.y<1.58 and v.z>1.0) else c
+    g.soft('head',col,E(0,1.72,.9,.48,(1.05,.95,.95)),cap((0,1.6,1.15),.22,(0,1.56,1.5),.13),*[cap((x*.3,1.6,.9),.2,(x*.66,1.45,.8),.02) for x in (-1,1)],
+        *[cap((x*.25,2.03,.82),.18,(x*.45,2.52,.72),.01,(1,1,.55)) for x in (-1,1)],cap((0,2.1,.92),.1,(0,2.33,1.02),.01),voxel=.022,smooth=2,tris=4000,shade=face)
+    g.hard(0x14101c,E(0,1.65,1.63,.1,(1.2,.8,.8)),cap((-.14,1.42,1.45),.022,(0,1.45,1.6),.022),cap((0,1.45,1.6),.022,(.14,1.42,1.45),.022))
+    for x in (-1,1):
+        g.hard(0xf0a0b0,cap((x*.27,2.1,.9),.08,(x*.41,2.4,.8),.005,(1,1,.3)))
+        g.hard(0xffffff,E(x*.19,1.8,1.3,.135,(1,1.15,.6))); g.hard(0xffb000,E(x*.18,1.79,1.37,.085,(1,1.15,.5))); g.hard(0x100808,E(x*.17,1.785,1.405,.048,(.8,1.3,.5))); g.hard(0xffffff,E(x*.15,1.83,1.425,.022))
+        g.hard(dark,cap((x*.05,1.9,1.38),.04,(x*.33,2.04,1.25),.025))
+        g.hard(0xffffff,cap((x*.09,1.45,1.46),.035,(x*.09,1.3,1.48),.003))
+    t=g
+    for i in range(4):
+        t=t.child((0,.02 if i else 1.2,-.3 if i else -.85))
+        t.soft('tail',light if i==3 else col,cap((0,0,.05),.17+[0,.08,.07,0][i],(0,.05,-.3),[.25,.26,.17,.01][i]),voxel=.025,tris=600)
+    g.legs=[]
+    for s,z in ((-1,.45),(1,.45),(1,-.55),(-1,-.55)):
+        l=g.child((s*.33,.88,z)); l.soft('up',col,cap((0,.05,0),.22,(0,-.42,0),.14),voxel=.025,tris=600)
+        k=l.child((0,-.45,0)); k.soft('low',col,cap((0,.02,0),.14,(0,-.25,.02),.13),voxel=.02,tris=400)
+        k.soft('paw',light,E(0,-.33,.08,.19,(1.05,.65,1.25)),*[E((i-1)*.1,-.36,.27,.07) for i in range(3)],voxel=.016,tris=700)
+        l.knee=k; g.legs.append(l)
+    return g
+
 # ---------- Steingolem ----------
 def golem(col=0x7a2a1a,boss=False):
     g=Node(); c=rgb(col); obs=0x16100f; lava=0xff7a10

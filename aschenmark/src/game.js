@@ -7,12 +7,15 @@ import {extras,grain} from './scenery2.js';
 const snd=sound();
 import {gfx} from './gfx.js';
 import {slime} from './models.js';
-import {figur} from './figuren.js';
+import {figur,prop} from './figuren.js';
+import {toonAll} from './toon.js';
+import {KLASSEN,klasse,SLOT,waehle} from './klassen.js';
+const KL=KLASSEN[klasse];
 import {combatFx} from './fx.js';
 import {controls} from './controls.js';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 const $=s=>document.querySelector(s), R=Math.random, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
-const SAVE='aschenmark1';
+
 
 // ---------- Welt ----------
 const scene=new T.Scene(); scene.background=new T.Color(0x93b7d6); scene.fog=new T.Fog(0x93b7d6,60,190);
@@ -52,15 +55,17 @@ scatter(90,{x:0,z:0},135,(x,z,y)=>{const s=.4+R()*1.3;mesh(ball(s),0x80807a,x,y+
 scatter(45,ZONES[3],28,(x,z,y)=>{const m=mesh(box(.8,1.4,.25),0x9a9a92,x,y+.6,z);m.rotation.set((R()-.5)*.4,R()*.5,(R()-.5)*.4);solid(x,z,.5)});
 scatter(30,ZONES[4],30,(x,z,y)=>mesh(cone(.6+R(),2+R()*5,5),0x2a1a18,x,y+1,z));
 scatter(350,{x:0,z:0},120,(x,z,y)=>mesh(ball(.12),[0xffe45c,0xffffff,0xd86bd8,0xe85a4a][R()*4|0],x,y+.15,z).castShadow=false);
-function house(x,z,rot,roof){const g=new T.Group();g.userData.static=true;g.position.set(x,H(x,z),z);g.rotation.y=rot;scene.add(g);
- mesh(box(6,3.4,5),0xd8c49a,0,1.7,0,g);mesh(cone(4.8,2.8,4),roof,0,4.8,0,g).rotation.y=Math.PI/4;
- mesh(box(1.1,2,.2),0x5a3a1e,0,1,2.55,g);for(const s of[-2,2]){mesh(box(1.1,1.1,.1),0x5a3a1e,s,2,2.52,g);mesh(box(.9,.9,.12),0xffe0a0,s,2,2.55,g,{emissive:0x554010});mesh(box(.07,.9,.14),0x5a3a1e,s,2,2.56,g);mesh(box(.9,.07,.14),0x5a3a1e,s,2,2.56,g);mesh(box(1.1,.2,.3),0x6a4a2a,s,1.38,2.62,g);for(let i=-2;i<3;i++)mesh(ball(.11),i%2?0xe85a4a:0xd86bd8,s+i*.2,1.55,2.65,g)}
- for(const x of[-3,3])for(const z of[-2.5,2.5])mesh(box(.25,3.4,.25),0x6a4528,x,1.7,z,g);mesh(box(6.2,.25,5.2),0x6a4528,0,3.35,0,g);mesh(box(6.3,.5,5.3),0x807a70,0,.25,0,g);mesh(ball(.07),0xd8b040,.35,1,2.68,g);solid(x,z,3.4)}
-house(-13,-9,.7,0x9c3b2e);house(12,-13,-.6,0x2e5c9c);house(-14,11,2.2,0x9c6b2e);house(2,-18,0,0x6b3a6b);
-mesh(cyl(2,2.3,.9,10),0x999890,0,.45,6);mesh(cyl(1.6,1.6,.1,10),0x3a7ac0,0,.92,6);solid(0,6,2.3);
+function stell(name,x,z,rot,s,r){const o=prop(name);o.position.set(x,H(x,z),z);o.rotation.y=rot;o.scale.setScalar(s);scene.add(o);if(r)solid(x,z,r);return o}
+stell('haus1',-13,-9,.7,7,3.4);stell('haus2',12,-13,-.6,7,3.4);stell('haus3',-14,11,2.2,7,3.4);stell('taverne',2,-21,0,5.5,3.6);
+stell('schmiede',16,12,-2.3,6.5,3.6);stell('kirche',-20,-3,1.6,6.5,3.6);stell('markt',11,1,-1.57,5,2.6);stell('brunnen',0,6,0,6,2.2);
+stell('tent',-15,-17,.6,9,2.4);stell('weaponrack',13,8,-1,8,.9);stell('barrel',-9,-5,0,8,.5);stell('barrel',9,-9,0,8,.5);stell('sack',8,-2,0,8,.5);stell('crate_A_big',9,7,.4,8,.9);
+for(let i=0;i<14;i++){const x=-85+Math.cos(i*.45)*(8+i%3*5),z=-15+Math.sin(i*.45)*(8+i%3*5);stell(['gravestone','grave_A','grave_B'][i%3],x,z,i,1.3,.7)}
+stell('crypt',-98,-20,1.57,1.6,4);for(let i=0;i<8;i++){stell(i%2?'tree_dead_large':'tree_dead_medium',-85+Math.cos(i*.8)*24,-15+Math.sin(i*.8)*24,i,1.2,.6);stell('pumpkin_orange',-70+i*.9-4,-2+Math.sin(i)*3,i,1.2)}
+
 mesh(new T.CircleGeometry(14,30).rotateX(-Math.PI/2),0xff5a1a,30,.06,-100,scene,{emissive:0x992200,transparent:true,opacity:.55}).castShadow=false;
 
 // ---------- Daten ----------
+const SAVE=SLOT;
 const KINDS={
  schleim:{n:'Nebelschleim',lv:1,hp:45,dmg:5,f:()=>slime(),z:1,c:9},
  wolf:{n:'Dornwolf',lv:3,hp:90,dmg:10,f:()=>figur('wolf'),z:2,c:11,s:1},
@@ -73,28 +78,22 @@ const QUESTS=[
  {n:'Die Ruhelosen',t:'Die Toten auf dem Knochenfeld (Westen) finden keinen Frieden.',k:'knochen',c:6,xp:700,g:80},
  {n:'Funken der Asche',t:'Im Glutkrater regt sich etwas. Zerschlage die Glutlinge.',k:'glut',c:5,xp:1100,g:120},
  {n:'Der Aschenfürst',t:'Vharok ist erwacht. Rette Aschenmark!',k:'boss',c:1,xp:3000,g:500}];
-const SKILLS=[
- {i:'⚔️',n:'Hieb',lv:1,cost:0,cd:1.2,rng:3.2,m:1},
- {i:'💥',n:'Wuchtschlag',lv:1,cost:25,cd:5,rng:3.2,m:2.4},
- {i:'🔥',n:'Feuerlanze',lv:1,cost:30,cd:4,rng:18,m:1.9,bolt:0xff7a20},
- {i:'💚',n:'Heilen',lv:1,cost:40,cd:10,heal:.4},
- {i:'🌪️',n:'Wirbelsturm',lv:1,cost:45,cd:9,rng:5,m:1.8,aoe:1},
- {i:'🧪',n:'Heiltrank',lv:1,cost:0,cd:2,potion:1}];
+const SKILLS=KL.skills;
 const SLOTS=['Waffe','Rüstung'], RAR=[['Gewöhnlich','#ddd',1],['Selten','#4af',1.6],['Episch','#c6f',2.5]];
 
 // ---------- Spieler ----------
 let P={x:0,z:-4,lv:1,xp:0,gold:10,pot:3,q:0,qn:0,qs:0,eq:{},bag:[]};
 try{Object.assign(P,JSON.parse(localStorage.getItem(SAVE)))}catch{}
-const maxHp=()=>100+(P.lv-1)*28+(P.eq['Rüstung']?.v||0)*4;
-const power=()=>12+(P.lv-1)*3+(P.eq['Waffe']?.v||0);
+const maxHp=()=>Math.round((100+(P.lv-1)*28+(P.eq['Rüstung']?.v||0)*4)*KL.hp);
+const power=()=>(12+(P.lv-1)*3+(P.eq['Waffe']?.v||0))*KL.dmg;
 const need=()=>P.lv*120+P.lv*P.lv*15;
 let hp=maxHp(),mana=100,dead=false;
-const me=figur('held');scene.add(me);me.position.set(P.x,H(P.x,P.z),P.z);
+const me=figur(KL.fig,KL);scene.add(me);me.position.set(P.x,H(P.x,P.z),P.z);
 const save=()=>{if(!P)return;P.x=me.position.x;P.z=me.position.z;try{localStorage.setItem(SAVE,JSON.stringify(P))}catch{}};
 
 // ---------- NPCs & Gegner ----------
 const npcs=[{n:'Älteste Runhild',role:'quest',x:-4,z:1,o:{robe:true,hood:0x5a2a6a,hair:0xd8d8d8,plate:0x7a4a9a},c:0x7a3a8a},{n:'Händler Bosko',role:'shop',x:6,z:0,o:{apron:0xd8c8a0,hat:0x6a3a1a,beard:0x7a4a20},c:0x8a6a2a}];
-for(const n of npcs){n.m=figur(n.role=='quest'?'runhild':'bosko');n.m.position.set(n.x,H(n.x,n.z),n.z);scene.add(n.m);solid(n.x,n.z,.6)}
+for(const n of npcs){n.m=n.role=='quest'?figur('magier',{tint:[.6,1.2,.8]}):figur('haendler',{hide:['Barbarian_Hat','Barbarian_Cape']});n.m.position.set(n.x,H(n.x,n.z),n.z);scene.add(n.m);solid(n.x,n.z,.6)}
 const marker=mesh(cone(.3,.8,4),0xffd21a,-4,3.6,1,scene,{emissive:0x996600});marker.rotation.x=Math.PI;
 const mobs=[];
 for(const[k,K]of Object.entries(KINDS)){const Z=ZONES[K.z];for(let i=0;i<K.c;i++){
@@ -108,7 +107,7 @@ const draw3d=gfx({scene,ren,cam,H,mesh,box,cone,cyl,ball,low:TOUCH,plant:woods.p
 woods.build();
 const scenery=details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid});
 const extra=extras({scene,H,mesh,box,cone,cyl,ball,solid});
-mergeStatic(scene);
+mergeStatic(scene);toonAll(scene);
 // Lebensbalken über Gegnern
 for(const o of mobs){const sp=c=>{const m=new T.Sprite(new T.SpriteMaterial({color:c,depthTest:false}));o.m.add(m);m.position.y=o.k=='schleim'?1.9:o.k=='wolf'?2.4:3.2;m.renderOrder=c==0x200000?1:2;return m};o.bg=sp(0x200000);o.fg=sp(0xdd3030);o.bg.scale.set(1.2,.12,1)}
 // Funken bei Treffern
@@ -142,6 +141,7 @@ function loot(o){const boss=o.k=='boss',g=2+R()*o.K.lv*3|0;P.gold+=g;log(`+${g} 
   if(P.bag.length<12){P.bag.push(it);log(`Beute: ${it.n} (I = Inventar)`,RAR[r][1])}else{P.gold+=v*3}}}
 
 // ---------- Kampf ----------
+let shieldT=0;
 let target=null,gcd=0,swing=0,auto=false,chase=-1;const cds=SKILLS.map(()=>0);
 function hurt(o,d){if(o.dead)return;const crit=R()<.12;d=Math.round(d*(.85+R()*.3)*(crit?1.8:1));o.hp-=d;o.aggro=true;snd.hit();if(o.hp<=0){snd.die(o.k);snd.coin()}burst(o.m.position,crit?0xffee40:0xffffff);if(o.hp<=0)burst(o.m.position,0xaa66ff,30);pop(o.m.position,d+(crit?'!':''),crit?'#ff4':'#fff');
  if(o.hp<=0){o.dead=o.k=='boss'?180:25;o.m.visible=false;o.aggro=false;if(target==o){target=null;auto=false}
@@ -152,18 +152,25 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const reachOf=(sk,o)=>sk.rng+(o.K.s||1)-1;
 const face=o=>me.rotation.y=Math.atan2(o.m.position.x-me.position.x,o.m.position.z-me.position.z);
 function nearest(max){return mobs.filter(o=>!o.dead&&dist(o.m.position,me.position)<max).sort((a,b)=>dist(a.m.position,me.position)-dist(b.m.position,me.position))}
+let shield=0;
+function treffer(o,s){if(o.dead)return;hurt(o,power()*s.m);if(s.stun)o.stun=s.stun;if(s.dot){o.dot=4;o.dotT=1;o.dotD=power()*s.dot}
+ if(s.drain){const h=Math.round(power()*s.m*s.drain);hp=Math.min(maxHp(),hp+h);pop(me.position,'+'+h,'#6f6')}}
+function einschlag(o,s){if(s.at){fx.boom(o.m.position,s.bolt);nearestTo(o.m.position,s.at).forEach(x=>{fx.boom(x.m.position,s.bolt);treffer(x,s)})}else{fx.boom(o.m.position,s.bolt);treffer(o,s)}snd.boom()}
+const nearestTo=(p,r)=>mobs.filter(o=>!o.dead&&dist(o.m.position,p)<r);
 function cast(i){const s=SKILLS[i];if(dead)return;
  if(cds[i]>0||(gcd>0&&!s.potion))return;
  if(mana<s.cost)return fx.msg('Nicht genug Mana');
- if(s.potion){if(!P.pot)return fx.msg('Keine Tränke');if(hp>=maxHp())return fx.msg('Leben ist schon voll');P.pot--;hp=Math.min(maxHp(),hp+maxHp()*.5);fx.heal(me.position);snd.heal();me.anim.once('Spellcast_Raise')}
- else if(s.heal){hp=Math.min(maxHp(),hp+maxHp()*s.heal);pop(me.position,'+'+Math.round(maxHp()*s.heal),'#6f6');fx.heal(me.position);swing=.35;snd.heal();me.anim.once('Spellcast_Raise')}
- else if(s.aoe){swing=.35;fx.whirl(me.position);me.anim.once('2H_Melee_Attack_Spinning',.7);nearest(s.rng).forEach(o=>hurt(o,power()*s.m));snd.whirl()}
+ if(s.potion){if(!P.pot)return fx.msg('Keine Tränke');if(hp>=maxHp())return fx.msg('Leben ist schon voll');P.pot--;hp=Math.min(maxHp(),hp+maxHp()*.5);fx.heal(me.position)}
+ else if(s.shield){shield=maxHp()*s.shield;shieldT=10;me.anim.once('Spellcast_Raise');fx.whirl(me.position);snd.heal();fx.msg('Schild aktiv')}
+ else if(s.aoe){swing=.35;me.anim.once(KL.fig=='ritter'?'2H_Melee_Attack_Spinning':'Spellcast_Raise',.7);fx.whirl(me.position);snd.whirl();
+  nearest(s.aoe).forEach(o=>{fx.boom(o.m.position,0xfff0a0);treffer(o,s)});if(s.heal){hp=Math.min(maxHp(),hp+maxHp()*s.heal);fx.heal(me.position)}}
+ else if(s.heal){hp=Math.min(maxHp(),hp+maxHp()*s.heal);pop(me.position,'+'+Math.round(maxHp()*s.heal),'#6f6');fx.heal(me.position);snd.heal();me.anim.once('Spellcast_Raise')}
  else{if(!target)target=nearest(45)[0]||null;
-  if(!target){swing=.35;fx.slash(me,s.bolt?0xff8020:0xffffff);return fx.msg('Keine Gegner in der Nähe – gehe zu den roten Punkten auf der Karte')}
+  if(!target){me.anim.once(KL.anim);return fx.msg('Keine Gegner in der Nähe – gehe zu den roten Punkten auf der Karte')}
   if(dist(target.m.position,me.position)>reachOf(s,target)){chase=i;return}
-  face(target);chase=-1;swing=.35;auto=true;s.bolt?snd.cast():i?snd.heavy():snd.swing();me.anim.once(s.bolt?'Spellcast_Shoot':i?'1H_Melee_Attack_Chop':'1H_Melee_Attack_Slice_Diagonal');
-  if(s.bolt){const b=fx.fireball();b.position.copy(me.position).y+=1.5;bolts.push({b,o:target,d:power()*s.m})}
-  else{fx.slash(me,i?0xffb030:0xffffff);if(i)fx.boom(target.m.position,0xffb030);hurt(target,power()*s.m)}}
+  face(target);chase=-1;swing=.35;auto=true;me.anim.once(!s.bolt&&i?'1H_Melee_Attack_Chop':KL.anim);
+  if(s.bolt){snd.cast();const b=fx.bolt(s.bolt,klasse=='jaeger');b.position.copy(me.position).y+=1.4;bolts.push({b,o:target,s})}
+  else{i?snd.heavy():snd.swing();fx.slash(me,i?0xffb030:0xffffff);if(i)fx.boom(target.m.position,0xffb030);treffer(target,s)}}
  mana-=s.cost;cds[i]=s.cd;if(!s.potion)gcd=.8;}
 function tab(){const l=nearest(45);target=l[(l.indexOf(target)+1)%l.length]||null;if(!target)fx.msg('Keine Gegner in der Nähe')}
 function interact(){const n=npcs.find(n=>dist(n,me.position)<4);if(n)snd.talk();if(n)n.role=='quest'?questWin():shop();else log('Niemand in der Nähe')}
@@ -186,7 +193,7 @@ const walk=(g,t,on)=>g.legs?.forEach((l,i)=>{const a=t*10+(i%2)*Math.PI;l.rotati
 // ---------- Schleife ----------
 let last=performance.now(),t=0,uiT=0,saveT=0,zoneName='';
 const mc=$('#map').getContext('2d');
-function update(dt){t+=dt;fx.update(dt);
+function update(dt){t+=dt;if((shieldT-=dt)<=0)shield=0;fx.update(dt);
  for(let i=sparks.length;i--;){const p=sparks[i];p.v.y-=14*dt;p.m.position.addScaledVector(p.v,dt);if((p.t-=dt)<0){scene.remove(p.m);p.m.material.dispose();sparks.splice(i,1)}}
  for(const o of mobs){const f=Math.max(0,o.hp/o.K.hp);o.bg.visible=o.fg.visible=o.aggro||o==target||f<1;o.fg.scale.set(1.2*f,.1,1);o.fg.center.set(.5/(f||1),.5)}
  
@@ -207,15 +214,17 @@ const air=jy>0||vy>0;if(air){vy-=(vy>0?22:30)*dt;jy=Math.max(0,jy+vy*dt)}
  else me.anim.loop('Death_A');
  for(const x of[me,...npcs.map(n=>n.m)])x.anim.tick(dt);
  {
-  if(auto&&target&&gcd<=0&&cds[0]<=0&&dist(target.m.position,me.position)<=3.2+(target.K.s||1)-1)cast(0);}
+  if(auto&&target&&gcd<=0&&cds[0]<=0&&dist(target.m.position,me.position)<=reachOf(SKILLS[0],target))cast(0);}
  for(const o of mobs){const m=o.m,K=o.K;
   if(o.dead){if((o.dead-=dt)<=0){o.dead=0;o.hp=K.hp;m.visible=true;m.position.set(o.hx,H(o.hx,o.hz),o.hz)}continue}
   const d=dist(m.position,me.position),home=Math.hypot(m.position.x-o.hx,m.position.z-o.hz);
   if(!dead&&d<(o.k=='boss'?14:8)&&P.lv<K.lv+5)o.aggro=true;
   if(dead||home>35){o.aggro=false;o.hp=K.hp}
+  if(o.dot>0&&(o.dotT-=dt)<=0){o.dot--;o.dotT=1;hurt(o,o.dotD);if(o.dead)continue}
+  if(o.stun>0){o.stun-=dt;m.anim?.tick(dt*.05);continue}
   let gx=o.wx,gz=o.wz,sp=1.2,reach=.5;o.cd-=dt;
   if(o.aggro){gx=me.position.x;gz=me.position.z;sp=o.k=='wolf'?6.5:4.5;reach=1.7+(K.s||1)*.6;
-   if(d<=reach+.3&&o.cd<=0){o.cd=1.8;const dmg=Math.round(K.dmg*(.8+R()*.4)*100/(100+(P.eq['Rüstung']?.v||0)*2));hp-=dmg;pop(me.position,'-'+dmg,'#f55');snd.hurt();o.m.anim?.once('1H_Melee_Attack_Slice_Diagonal');
+   if(d<=reach+.3&&o.cd<=0){o.cd=1.8;const dmg=Math.round(K.dmg*(.8+R()*.4)*100/(100+(P.eq['Rüstung']?.v||0)*2));const ab=Math.min(shield,dmg);shield-=ab;hp-=dmg-ab;pop(me.position,ab<dmg?'-'+Math.round(dmg-ab):'abgewehrt',ab<dmg?'#f55':'#8cf');snd.hurt();o.m.anim?.once('1H_Melee_Attack_Slice_Diagonal');
     if(o.k=='boss'&&R()<.25){hp-=dmg;log('Vharok entfesselt eine Aschenwelle!','#f84')}}}
   else if(R()<dt*.2){o.wx=o.hx+(R()-.5)*8;o.wz=o.hz+(R()-.5)*8}
   const ex=gx-m.position.x,ez=gz-m.position.z,el=Math.hypot(ex,ez),go=el>reach;
@@ -223,7 +232,7 @@ const air=jy>0||vy>0;if(air){vy-=(vy>0?22:30)*dt;jy=Math.max(0,jy+vy*dt)}
   if(el>.1)m.rotation.y=Math.atan2(ex,ez);walk(m,t,go);if(m.anim&&d<70){m.anim.loop(go?(o.aggro?'Running_A':'Walking_D_Skeletons'):'Idle');m.anim.tick(dt)}if(o.k!='wolf'&&m.arms){const sw=o.cd>1.3?-2.2*Math.sin((1.8-o.cd)*6.3):go?Math.sin(t*9)*.5:0;m.arms[1].rotation.x=sw;m.arms[0].rotation.x=go?-Math.sin(t*9)*.5:0}
   m.position.y=H(m.position.x,m.position.z)+(o.k=='schleim'&&go?Math.abs(Math.sin(t*5+o.hx))*.5:0);}
  for(let i=bolts.length;i--;){const b=bolts[i],to=b.o.m.position.clone();to.y+=1;const v=to.sub(b.b.position),l=v.length();
-  fx.trail(b.b.position);if(l<1||b.o.dead){fx.boom(b.o.m.position,0xff7010);snd.boom();hurt(b.o,b.d);scene.remove(b.b);bolts.splice(i,1)}else b.b.position.add(v.multiplyScalar(Math.min(1,dt*28/l)))}
+  b.b.lookAt(b.o.m.position.x,b.b.position.y,b.o.m.position.z);if(klasse!='jaeger')fx.trail(b.b.position,b.s.bolt);if(l<1||b.o.dead){if(!b.o.dead)einschlag(b.o,b.s);scene.remove(b.b);bolts.splice(i,1)}else b.b.position.add(v.multiplyScalar(Math.min(1,dt*28/l)))}
  if(hp<=0&&!dead){dead=true;auto=false;target=null;log('Du bist gefallen.','#f55');
   show('<h2>Du bist gefallen</h2>',[['In Lindenfurt wiederbeleben',revive]])}
  if(dead&&win.hidden)revive();
@@ -244,7 +253,7 @@ function draw(dt){
  for(let i=pops.length;i--;){const p=pops[i];p.t+=dt;const v=p.p.clone().add(V(0,p.t*1.5,0)).project(cam);
   p.d.style.left=(v.x+1)*innerWidth/2+'px';p.d.style.top=(1-v.y)*innerHeight/2+'px';p.d.hidden=v.z>1;if(p.t>1){p.d.remove();pops.splice(i,1)}}
  if((uiT+=dt)<.1)return;uiT=0;
- $('#me').innerHTML=`${tod} <b>Held · Stufe ${P.lv}</b> · ${P.gold} 🪙${bar(hp,maxHp(),'#2a2')}${bar(mana,100,'#26c')}`;
+ $('#me').innerHTML=`${tod} <b>${KL.i} ${KL.n} · ${P.lv}</b> · ${P.gold} 🪙${bar(hp,maxHp(),'#2a2')}${shield>0?bar(shield,Math.round(maxHp()*.5),'#6ad'):''}${bar(mana,100,'#26c')}`;
  $('#tg').hidden=!target;if(target)$('#tg').innerHTML=`<b>${target.K.n}</b> · Stufe ${target.K.lv}${bar(target.hp,target.K.hp,'#b22')}`;
  $('#xp i').style.width=P.xp/need()*100+'%';$('#xp span').textContent='';
  [...$('#skills').children].forEach((d,i)=>{const s=SKILLS[i];d.style.opacity=P.lv<s.lv||mana<s.cost?.4:1;d.lastChild.style.height=Math.max(0,cds[i]/s.cd*100)+'%'});
@@ -269,11 +278,13 @@ function wipe(){removeEventListener('beforeunload',save);try{localStorage.remove
 function backup(){save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(P)]));a.download='aschenmark-spielstand.json';a.click()}
 function restore(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(!(d.lv>0&&d.eq&&d.bag))throw 0;Object.assign(P,d);me.position.set(+d.x||0,0,+d.z||-4);hp=maxHp();save();menu()}catch{show('Diese Datei ist kein Spielstand.')}};i.click()}
 let storage=true;try{localStorage.setItem('aschenmark-test','1')}catch{storage=false}
+function auswahl(){show('<h2>Wähle deinen Helden</h2>'+Object.values(KLASSEN).map(k=>`<p><b>${k.i} ${k.n}</b> – ${k.t}</p>`).join('')+'<small>Jede Klasse hat ihren eigenen Spielstand.</small>',
+ Object.entries(KLASSEN).map(([k,v])=>[v.i+' '+v.n,()=>{if(k==klasse)return menu();save();try{localStorage.setItem('aschenmark-gewaehlt','1')}catch{}removeEventListener('beforeunload',save);waehle(k)}]))}
 function menu(){show((started||P.lv>1?`<h2>Willkommen zurück!</h2>Stufe ${P.lv} · ${P.gold} 🪙 · dein Fortschritt ist geladen.`:'<h2>Aschenmark</h2>Der Aschenfürst erwacht. Sprich mit der <b>Ältesten Runhild</b> (Taste F) und erfülle ihre Aufträge.')
  +(storage?'':'<p style="color:#f88"><b>Achtung:</b> Hier kann nicht gespeichert werden. Öffne die Datei in Chrome oder Edge.</p>')+'<p>M = Ton an/aus · Esc = Menü schließen</p>',
- [['▶ Spielen',()=>win.hidden=true],['Spielstand sichern',backup],['Spielstand laden',restore],
+ [['▶ Spielen',()=>win.hidden=true],['👥 Held wählen',auswahl],['Spielstand sichern',backup],['Spielstand laden',restore],
   ['Neu beginnen…',()=>show('<h3>Wirklich alles löschen?</h3>Stufe, Ausrüstung und Aufträge gehen verloren.',[['Ja, endgültig löschen',wipe],['Nein, zurück',menu]])]])}
-menu();
+(()=>{let w=location.hash;try{w=w||localStorage.getItem('aschenmark-gewaehlt')}catch{}w?menu():auswahl()})();
 {const bt=(txt,title,fn,right)=>{const b=document.createElement('button');b.textContent=txt;b.title=title;b.style.cssText=`position:fixed;right:${right}px;top:10px;font-size:18px;z-index:2`;b.onclick=()=>{fn(b);b.blur()};document.body.append(b)};
  bt(snd.off?'🔇':'🔊','Ton (M)',b=>b.textContent=snd.toggle()?'🔇':'🔊',180);bt('☰','Menü',menu,226);
  addEventListener('keydown',e=>{if(e.code=='KeyM')document.querySelector('[title="Ton (M)"]').click()})}
