@@ -79,7 +79,7 @@ if (hero) {
   const gl = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
   if (gl) {
     heroApi = initHero({
-      root: hero, canvas: $('.hero-gl'), reduced,
+      root: $('.bed-stage', hero), canvas: $('.hero-gl'), reduced,
       pathsUrl: `${B}media/hero-${WF.lang}.json`, woodUrl: `${B}media/wood.jpg`,
       hud: (p, h) => {
         hudP.textContent = String(Math.round(p * 100)).padStart(3, '0') + '%';
@@ -89,9 +89,11 @@ if (hero) {
     });
   }
   if (!heroApi) hero.classList.add('no-gl', 'done');
-  // Hero-Text erscheint nach dem Laden
-  gsap.from('.hero-bottom > *', { y: 30, opacity: 0, duration: 1, stagger: .1, delay: seen || reduced ? .1 : 1.3, ease: 'power3.out' });
-  gsap.to('.hero-ui', { yPercent: -12, opacity: 0, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
+  // Hero-Text und Laserfenster erscheinen nach dem Laden
+  if (!reduced) {
+    gsap.from('.hero-copy > *', { y: 24, opacity: 0, duration: .9, stagger: .07, delay: .05, ease: 'power3.out', clearProps: 'transform,opacity' });
+    gsap.from('.bed', { y: 30, opacity: 0, duration: 1.1, delay: .2, ease: 'power3.out', clearProps: 'transform,opacity' });
+  }
 }
 
 /* ---------- Kapitel mit Szenen ---------- */
@@ -185,7 +187,7 @@ $$('.split').forEach((h) => {
   gsap.from($$('.w > span', h), { yPercent: 110, rotate: 4, duration: 1, ease: 'power4.out', stagger: .06, scrollTrigger: { trigger: h, start: 'top 85%' } });
 });
 if (!reduced) {
-  $$('.cgrid li, .track li, .spec, .faq details, .proof-head > *, .reel-row, .sec-head .sub, .final p, .final .cta').forEach((el) => {
+  $$('.ov, .cgrid li, .track li, .spec, .faq details, .proof-head > *, .reel-row, .sec-head .sub, .final p, .final .cta').forEach((el) => {
     gsap.from(el, { y: 40, opacity: 0, duration: .9, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%' } });
   });
   $$('.plate-p').forEach((el, i) => gsap.from(el, { y: 70, opacity: 0, duration: 1, ease: 'power3.out', delay: matchMedia('(min-width: 901px)').matches ? i * .12 : 0, clearProps: 'transform,opacity', scrollTrigger: { trigger: el, start: 'top 88%' } }));

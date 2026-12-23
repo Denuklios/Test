@@ -70,13 +70,28 @@ def page(T):
         return f'<a href="{href}" hreflang="{l}" lang="{l}"' + (' aria-current="page"' if here else '') + f'>{l.upper()}</a>'
     langs = ''.join(lang_link(l, p) for l, p in LANGS)
 
-    nav_ids = ['stickstudio', 'fraesstudio', 'laserstudio', idp, idf]
+    nav_ids = ['stickstudio', 'fraesstudio', 'laserstudio', idp, T['id_overview'], idf]
     nav = ''.join(f'<a href="#{i}">{e(t)}</a>' for i, t in zip(nav_ids, T['nav']))
 
     # ---------- Hero ----------
     trust = ''.join(f'<li><b>{e(a)}</b>' + (f' <span>{e(b)}</span>' if b else '') + '</li>' for a, b in T['trust'])
     fallback_words = ''.join(f'<span>{e(w.upper())}</span>' for w in T['hero_lines'])
-    ticker_items = ''.join(f'<span>{e(t)}</span><i>✕</i>' for t in T['ticker'])
+    band = ''.join(f'<span>{e(t)}</span>' for t in T['band'])
+    DOC = {'stick': 'StickStudio', 'fraes': 'FraesStudio', 'laser': 'LaserStudio'}
+
+    def manual(k):
+        return f"{P}handbuch/{DOC[k]}-{T['manual_word']}.pdf"
+
+    mini = ''.join(f'<li class="m-{p["key"]}"><a href="#{p["id"]}"><b>{e(p["name"])}</b><span>{e(T["short"][p["key"]])}</span><em>{price_html(p["key"])}</em></a></li>' for p in prods)
+    facts = ''.join(f'<li><b>{e(a)}</b><span>{e(b)}</span></li>' for a, b in T['facts'])
+    overview = ''.join(f"""
+      <article class="ov ov-{p['key']}">
+        <div class="ov-top mono"><span class="num">0{i + 1} · {e(p['kicker'])}</span><a class="man" href="{manual(p['key'])}" target="_blank" rel="noopener">{e(T['manual_word'])}</a></div>
+        <h3><a href="#{p['id']}">{e(p['name'][:-6])}<em>Studio</em></a></h3>
+        <p>{e(p['tag'])}</p>
+        <ul>{''.join(f'<li>{e(x)}</li>' for x in T['points'][p['key']])}</ul>
+        <div class="ov-buy"><div class="from"><strong>{price_html(p['key'])}</strong><span>{e(T['once'])} · {e(T['incl'])}</span></div><a class="go" href="#{idp}" data-download="{p['key']}">{e(T['try_free'])} →</a></div>
+      </article>""" for i, p in enumerate(prods))
 
     # ---------- Kapitel ----------
     def feats_html(p):
@@ -172,6 +187,7 @@ def page(T):
         <ul>{lis}</ul>
         <a class="btn solid" href="#" data-buy="{k}">{e(T['buy'].format(p['name']))}</a>
         <a class="btn line" href="#" data-download="{k}">{e(T['try_free'])}</a>
+        <a class="manual mono" href="{manual(k)}" target="_blank" rel="noopener">{e(T['manual_label'])}</a>
         <p class="renew mono">{e(T['renew']).replace('{}', pr(k, 'renew', ren))}</p>
       </article>""")
 
@@ -182,7 +198,11 @@ def page(T):
         + ''.join(f'<dt>{e(a)}</dt><dd>{e(b)}</dd>' for a, b in T['specs'][p['key']]) + '</dl></div>'
         for p in prods)
 
-    faq = ''.join(f'<details><summary><span>{e(q)}</span><i aria-hidden="true"></i></summary><p>{e(a)}</p></details>' for q, a in T['faq'])
+    faq_items = [(e(q), e(a)) for q, a in T['faq']]
+    mq, ma = T['faq_manual']
+    mlinks = ' · '.join(f'<a href="{manual(p["key"])}" target="_blank" rel="noopener">{e(p["name"])}</a>' for p in prods)
+    faq_items.insert(6, (e(mq), ma.format(links=mlinks)))
+    faq = ''.join(f'<details><summary><span>{q}</span><i aria-hidden="true"></i></summary><p>{a}</p></details>' for q, a in faq_items)
     finals = ''.join(f'<a class="btn solid" href="#" data-download="{p["key"]}">{e(T["final_try"].format(p["name"]))}</a>' for p in prods)
     legal = ''.join(f'<a href="{slug}.html">{e(t)}</a>' for t, slug in T['legal'])
     foot_prog = ''.join(f'<a href="#{p["id"]}">{e(p["name"])}</a>' for p in prods) + f'<a href="#{idp}">{e(T["nav"][3])}</a>'
@@ -195,7 +215,7 @@ def page(T):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(T['title'])}</title>
 <meta name="description" content="{e(T['desc'])}">
-<meta name="theme-color" content="#0b0c0d">
+<meta name="theme-color" content="#f2ede4">
 <link rel="canonical" href="{T['url']}">
 {alt}
 <link rel="alternate" hreflang="x-default" href="{BASE}">
@@ -216,9 +236,6 @@ def page(T):
 </head>
 <body>
 <a class="skip" href="#main">{e(T['skip'])}</a>
-<div class="loader" aria-hidden="true"><div class="ld-in mono"><p>G21 G90 ; mm</p><p>$H ; Referenzfahrt</p><p class="ok">X0 Y0 Z0 ✓</p></div><div class="ld-line"></div></div>
-<div class="cursor" aria-hidden="true"><i></i><span class="mono">X 000.0  Y 000.0</span></div>
-<div class="grain" aria-hidden="true"></div>
 
 <header class="top" id="top">
   <div class="bar">
@@ -234,27 +251,36 @@ def page(T):
 
 <main id="main">
   <section class="hero" aria-labelledby="h-hero">
-    <canvas class="hero-gl" aria-hidden="true"></canvas>
-    <div class="hero-fallback" aria-hidden="true">{fallback_words}</div>
-    <div class="hero-ui">
-      <div class="hero-top">
-        <p class="eyebrow mono"><span class="dot"></span>{e(T['hero_eyebrow'])}</p>
-        <div class="hud mono" aria-hidden="true"><span class="hud-s">{e(T['hud_run'])}</span><b class="hud-p">000%</b><span>X <b class="hud-x">000.0</b></span><span>Y <b class="hud-y">000.0</b></span><span>{e(T['hud_power'])} <b>40 W</b></span></div>
-      </div>
-      <h1 id="h-hero" class="sr">{e(' '.join(T['hero_lines']))}</h1>
-      <div class="hero-bottom">
-        <p class="lead">{e(T['hero_lead'])}</p>
+    <div class="wrap hero-in">
+      <div class="hero-copy">
+        <p class="eyebrow mono"><span class="tri" aria-hidden="true"><i class="d1"></i><i class="d2"></i><i class="d3"></i></span>{e(T['hero_eyebrow'])}</p>
+        <h1 id="h-hero"><span>{e(T['hero_h1'][0])}</span> <span class="o">{e(T['hero_h1'][1])}</span></h1>
+        <p class="lead">{e(T['hero_lead2'])}</p>
+        <ul class="mini">{mini}</ul>
         <div class="cta">
-          <a class="btn solid lg" href="#{idp}" data-download="all">{e(T['hero_cta1'])}</a>
-          <a class="btn line lg" href="#stickstudio">{e(T['hero_cta2'])} <span aria-hidden="true">↓</span></a>
+          <a class="btn solid lg" href="#{idp}" data-download="all">{e(T['hero_cta1'])} <span aria-hidden="true">→</span></a>
+          <a class="btn line lg" href="#{T['id_overview']}">{e(T['hero_cta2'])}</a>
         </div>
-        <ul class="trust mono">{trust}</ul>
+        <ul class="facts">{facts}</ul>
       </div>
-      <p class="hint mono" aria-hidden="true"><span class="ring"></span>{e(T['hero_hint'])}</p>
+      <div class="bed">
+        <div class="bed-bar mono"><span><i></i>{e(T['bed_title'])}</span><span class="mat">{e(T['bed_mat'])}</span></div>
+        <div class="bed-stage">
+          <canvas class="hero-gl" aria-hidden="true"></canvas>
+          <div class="hero-fallback" aria-hidden="true">{fallback_words}</div>
+          <div class="hud mono" aria-hidden="true"><span class="hud-s">{e(T['hud_run'])}</span><b class="hud-p">000%</b><span>X <b class="hud-x">000.0</b></span><span>Y <b class="hud-y">000.0</b></span><span>{e(T['hud_power'])} <b>40 W</b></span></div>
+        </div>
+        <div class="bed-foot mono"><span class="hint"><span class="ring"></span>{e(T['hero_hint'])}</span><a href="#laserstudio">{e(T['bed_more'])} ↓</a></div>
+      </div>
     </div>
   </section>
 
-  <div class="ticker mono" aria-hidden="true"><div class="tk">{ticker_items}{ticker_items}</div></div>
+  <div class="band mono" aria-hidden="true">{band}</div>
+
+  <section class="overview" id="{T['id_overview']}" aria-label="{e(' · '.join(p['name'] for p in prods))}">
+    <div class="wrap ov-grid">{overview}
+    </div>
+  </section>
 {chapters}
 
   <section class="proof" aria-labelledby="h-proof">
@@ -357,7 +383,7 @@ def legal_page(T, slug):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)} – Wunsch-Fabrik</title>
 <meta name="robots" content="noindex, follow">
-<meta name="theme-color" content="#0b0c0d">
+<meta name="theme-color" content="#f2ede4">
 <link rel="icon" href="{P}img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{P}style.css">
 </head>

@@ -143,12 +143,12 @@ export function initHero({ root, canvas, pathsUrl, woodUrl, reduced, hud }) {
     cam.aspect = vw / vh;
     // Platte füllt die Breite (Desktop) bzw. die Höhe (hochkant)
     const portrait = vw / vh < 1.1;
-    fitW = portrait ? 2.1 : 2.6;
+    fitW = portrait ? 2.1 : 2.3;          // Platte im Laserfenster möglichst groß
     const fov = cam.fov * Math.PI / 180;
     const distW = (fitW / 2) / Math.tan(fov / 2) / cam.aspect;
     const distH = (portrait ? 1.25 : 1.4) / 2 / Math.tan(fov / 2);
     camDist = portrait ? distW : Math.max(distW, distH);
-    const shift = portrait ? vh * .14 : vh * .085;
+    const shift = portrait ? vh * .06 : vh * .02;
     cam.setViewOffset(vw, vh, 0, shift, vw, vh);
     cam.updateProjectionMatrix();
     needs = 2;

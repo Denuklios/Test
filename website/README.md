@@ -9,7 +9,7 @@ Schriften liegen in `fonts/`, kein Tracking, also auch kein Cookie-Banner nötig
 index.html      Deutsch (Startseite, https://www.wunsch-fabrik.dk/software/)
 en/index.html   English (https://www.wunsch-fabrik.dk/software/en/)
 da/index.html   Dansk   (https://www.wunsch-fabrik.dk/software/da/)
-style.css       Design „Werkbank“ (Graphit + Kupfer) wie in den Programmen
+style.css       Design „Werkstatt hell“ (Papier, Tinte, Logo-Farben grün/blau/orange); Laserfenster dunkel
 site.js         Bewegung: Videos im Maschinenbett, Fadenkreuz mit Koordinaten, Einblenden beim Scrollen
 links.js        Kauf-/Download-Links (für alle drei Sprachen) + Jahreszahl, Sprachwahl merken
 media/          Videos aus den Programmen (MP4) + Standbilder, og.jpg (Vorschaubild für soziale Netze)

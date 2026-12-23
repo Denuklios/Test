@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wunsch-Fabrik – software til broderi, CNC-fræsning og laser</title>
 <meta name="description" content="StickStudio, FräsStudio og LaserStudio: professionel software til broderimaskiner, CNC-fræsere og lasergravører. Køb én gang, og brug det for altid – gratis prøveperiode i 14 dage.">
-<meta name="theme-color" content="#0b0c0d">
+<meta name="theme-color" content="#f2ede4">
 <link rel="canonical" href="https://www.wunsch-fabrik.dk/software/da/">
 <link rel="alternate" hreflang="de" href="https://www.wunsch-fabrik.dk/software/">
 <link rel="alternate" hreflang="en" href="https://www.wunsch-fabrik.dk/software/en/">
@@ -29,9 +29,6 @@
 </head>
 <body>
 <a class="skip" href="#main">Gå til indhold</a>
-<div class="loader" aria-hidden="true"><div class="ld-in mono"><p>G21 G90 ; mm</p><p>$H ; Referenzfahrt</p><p class="ok">X0 Y0 Z0 ✓</p></div><div class="ld-line"></div></div>
-<div class="cursor" aria-hidden="true"><i></i><span class="mono">X 000.0  Y 000.0</span></div>
-<div class="grain" aria-hidden="true"></div>
 
 <header class="top" id="top">
   <div class="bar">
@@ -39,7 +36,7 @@
       <span class="dots" aria-hidden="true"><i class="d1"></i><i class="d2"></i><i class="d3"></i></span>
       <span>Wunsch-Fabrik</span>
     </a>
-    <nav class="nav" aria-label="Menu"><a href="#stickstudio">StickStudio</a><a href="#fraesstudio">FräsStudio</a><a href="#laserstudio">LaserStudio</a><a href="#priser">Priser</a><a href="#spoergsmaal">Spørgsmål</a></nav>
+    <nav class="nav" aria-label="Menu"><a href="#stickstudio">StickStudio</a><a href="#fraesstudio">FräsStudio</a><a href="#laserstudio">LaserStudio</a><a href="#priser">Priser</a><a href="#programmer">Vejledninger</a><a href="#spoergsmaal">Spørgsmål</a></nav>
     <div class="lang" aria-label="Vælg sprog"><a href="../" hreflang="de" lang="de">DE</a><a href="../en/" hreflang="en" lang="en">EN</a><a href="./" hreflang="da" lang="da" aria-current="page">DA</a></div>
     <a class="btn solid sm" href="#priser" data-download="all"><span class="long">Prøv gratis</span><span class="short">Prøv</span></a>
   </div>
@@ -47,27 +44,57 @@
 
 <main id="main">
   <section class="hero" aria-labelledby="h-hero">
-    <canvas class="hero-gl" aria-hidden="true"></canvas>
-    <div class="hero-fallback" aria-hidden="true"><span>BRODÉR.</span><span>FRÆS.</span><span>LASÉR.</span></div>
-    <div class="hero-ui">
-      <div class="hero-top">
-        <p class="eyebrow mono"><span class="dot"></span>Software til værksted, broderi og makers</p>
-        <div class="hud mono" aria-hidden="true"><span class="hud-s">Graverer</span><b class="hud-p">000%</b><span>X <b class="hud-x">000.0</b></span><span>Y <b class="hud-y">000.0</b></span><span>Effekt <b>40 W</b></span></div>
-      </div>
-      <h1 id="h-hero" class="sr">Brodér. Fræs. Lasér.</h1>
-      <div class="hero-bottom">
-        <p class="lead">Tre programmer til dine maskiner: design, se forhåndsvisningen og start direkte. Køb én gang, og brug det for altid – uden abonnement og uden tvungen cloud.</p>
+    <div class="wrap hero-in">
+      <div class="hero-copy">
+        <p class="eyebrow mono"><span class="tri" aria-hidden="true"><i class="d1"></i><i class="d2"></i><i class="d3"></i></span>Software til broderi, værksted &amp; makers</p>
+        <h1 id="h-hero"><span>Tre programmer.</span> <span class="o">Køb én gang.</span></h1>
+        <p class="lead">Design, se forhåndsvisningen, send direkte til maskinen – uden abonnement, uden cloud-tvang.</p>
+        <ul class="mini"><li class="m-stick"><a href="#stickstudio"><b>StickStudio</b><span>Digitalisér broderifiler</span><em><span data-price="stick" data-kind="buy">299 €</span></em></a></li><li class="m-fraes"><a href="#fraesstudio"><b>FräsStudio</b><span>CAD, CAM og styring</span><em><span data-price="fraes" data-kind="buy">199 €</span></em></a></li><li class="m-laser"><a href="#laserstudio"><b>LaserStudio</b><span>Gravering med kamera</span><em><span data-price="laser" data-kind="buy">79 €</span></em></a></li></ul>
         <div class="cta">
-          <a class="btn solid lg" href="#priser" data-download="all">Gratis prøveperiode i 14 dage</a>
-          <a class="btn line lg" href="#stickstudio">Se programmerne <span aria-hidden="true">↓</span></a>
+          <a class="btn solid lg" href="#priser" data-download="all">Gratis prøveperiode i 14 dage <span aria-hidden="true">→</span></a>
+          <a class="btn line lg" href="#programmer">Se programmerne</a>
         </div>
-        <ul class="trust mono"><li><b>Køb frem for abonnement</b> <span>det er dit</span></li><li><b>1 års opdateringer</b> <span>inkluderet</span></li><li><b>Windows · Mac · Linux</b></li><li><b>Deutsch · English · Dansk</b></li></ul>
+        <ul class="facts"><li><b>Intet abonnement</b><span>betal én gang</span></li><li><b>1 år</b><span>opdateringer inkluderet</span></li><li><b>Offline</b><span>dine data bliver hos dig</span></li><li><b>DE · EN · DA</b><span>med vejledning</span></li></ul>
       </div>
-      <p class="hint mono" aria-hidden="true"><span class="ring"></span>Før musen eller fingeren hen over pladen – laseren følger dig.</p>
+      <div class="bed">
+        <div class="bed-bar mono"><span><i></i>LaserStudio · live-visning</span><span class="mat">Birk 4 mm · 400 × 300 mm</span></div>
+        <div class="bed-stage">
+          <canvas class="hero-gl" aria-hidden="true"></canvas>
+          <div class="hero-fallback" aria-hidden="true"><span>BRODÉR.</span><span>FRÆS.</span><span>LASÉR.</span></div>
+          <div class="hud mono" aria-hidden="true"><span class="hud-s">Graverer</span><b class="hud-p">000%</b><span>X <b class="hud-x">000.0</b></span><span>Y <b class="hud-y">000.0</b></span><span>Effekt <b>40 W</b></span></div>
+        </div>
+        <div class="bed-foot mono"><span class="hint"><span class="ring"></span>Før musen eller fingeren hen over pladen – laseren følger dig.</span><a href="#laserstudio">Sådan ser det ud i programmet ↓</a></div>
+      </div>
     </div>
   </section>
 
-  <div class="ticker mono" aria-hidden="true"><div class="tk"><span>DST</span><i>✕</i><span>PES</span><i>✕</i><span>JEF</span><i>✕</i><span>EXP</span><i>✕</i><span>GRBL</span><i>✕</i><span>Texi 1501</span><i>✕</i><span>Twotrees TTC450</span><i>✕</i><span>Mecpow X5</span><i>✕</i><span>USB</span><i>✕</i><span>Wi-fi</span><i>✕</i><span>G-kode</span><i>✕</i><span>SVG</span><i>✕</i><span>DXF</span><i>✕</i><span>STL</span><i>✕</i><span>Intet abonnement</span><i>✕</i><span>Offline</span><i>✕</i><span>Prøv i 14 dage</span><i>✕</i><span>DST</span><i>✕</i><span>PES</span><i>✕</i><span>JEF</span><i>✕</i><span>EXP</span><i>✕</i><span>GRBL</span><i>✕</i><span>Texi 1501</span><i>✕</i><span>Twotrees TTC450</span><i>✕</i><span>Mecpow X5</span><i>✕</i><span>USB</span><i>✕</i><span>Wi-fi</span><i>✕</i><span>G-kode</span><i>✕</i><span>SVG</span><i>✕</i><span>DXF</span><i>✕</i><span>STL</span><i>✕</i><span>Intet abonnement</span><i>✕</i><span>Offline</span><i>✕</i><span>Prøv i 14 dage</span><i>✕</i></div></div>
+  <div class="band mono" aria-hidden="true"><span>DST · PES · JEF · EXP</span><span>GRBL · G-kode</span><span>SVG · DXF · STL</span><span>USB &amp; WLAN</span><span>Windows · Mac · Linux</span></div>
+
+  <section class="overview" id="programmer" aria-label="StickStudio · FräsStudio · LaserStudio">
+    <div class="wrap ov-grid">
+      <article class="ov ov-stick">
+        <div class="ov-top mono"><span class="num">01 · Broderiprogram</span><a class="man" href="../handbuch/StickStudio-Vejledning.pdf" target="_blank" rel="noopener">Vejledning</a></div>
+        <h3><a href="#stickstudio">Stick<em>Studio</em></a></h3>
+        <p>Fra logo til færdig broderifil – digitaliseret hurtigt og rent.</p>
+        <ul><li>Automatisk digitalisering af logoer og billeder</li><li>28 broderiskrifter, også i bue</li><li>Tøj-forhåndsvisning til kunden</li></ul>
+        <div class="ov-buy"><div class="from"><strong><span data-price="stick" data-kind="buy">299 €</span></strong><span>engangsbeløb · inkl. 1 års opdateringer</span></div><a class="go" href="#priser" data-download="stick">Prøv gratis →</a></div>
+      </article>
+      <article class="ov ov-fraes">
+        <div class="ov-top mono"><span class="num">02 · CAD + CAM + maskinstyring</span><a class="man" href="../handbuch/FraesStudio-Vejledning.pdf" target="_blank" rel="noopener">Vejledning</a></div>
+        <h3><a href="#fraesstudio">Fräs<em>Studio</em></a></h3>
+        <p>Tegn, beregn fræsebaner, tjek dem i 3D, og fræs direkte – i ét program.</p>
+        <ul><li>Kontur, lomme, boring, V-carving</li><li>3D-relieffer fra fotos og STL</li><li>Styr maskinen via USB eller WLAN</li></ul>
+        <div class="ov-buy"><div class="from"><strong><span data-price="fraes" data-kind="buy">199 €</span></strong><span>engangsbeløb · inkl. 1 års opdateringer</span></div><a class="go" href="#priser" data-download="fraes">Prøv gratis →</a></div>
+      </article>
+      <article class="ov ov-laser">
+        <div class="ov-top mono"><span class="num">03 · Laserprogram med kamera</span><a class="man" href="../handbuch/LaserStudio-Vejledning.pdf" target="_blank" rel="noopener">Vejledning</a></div>
+        <h3><a href="#laserstudio">Laser<em>Studio</em></a></h3>
+        <p>Gravér og skær som med de store programmer – bare enklere.</p>
+        <ul><li>Gravér fotos med 9 rastertilstande</li><li>Kamerajustering med højdekompensation</li><li>Materialetest og materialebibliotek</li></ul>
+        <div class="ov-buy"><div class="from"><strong><span data-price="laser" data-kind="buy">79 €</span></strong><span>engangsbeløb · inkl. 1 års opdateringer</span></div><a class="go" href="#priser" data-download="laser">Prøv gratis →</a></div>
+      </article>
+    </div>
+  </section>
 
   <section class="chapter c-stick" id="stickstudio" aria-labelledby="h-stick" data-scene="stick">
     <div class="pin">

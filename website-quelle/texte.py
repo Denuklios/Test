@@ -337,4 +337,51 @@ DA.update(
     scroll_on='scroll videre',
 )
 
+# ---------- Version 4 „Werkstatt hell“: Kopf, Überblick, Handbücher ----------
+DE.update(
+    nav=['StickStudio', 'FräsStudio', 'LaserStudio', 'Preise', 'Handbücher', 'Fragen'], id_overview='programme',
+    hero_h1=['Drei Programme.', 'Einmal kaufen.'],
+    hero_lead2='Entwerfen, Vorschau ansehen, direkt an die Maschine schicken – ohne Abo, ohne Cloud-Zwang.',
+    hero_eyebrow='Software für Stickerei, Werkstatt & Maker',
+    short={'stick': 'Stickdateien digitalisieren', 'fraes': 'CAD, CAM und Steuerung', 'laser': 'Gravieren mit Kamera'},
+    facts=[('Kein Abo', 'einmal zahlen'), ('1 Jahr', 'Updates inklusive'), ('Offline', 'Daten bleiben bei dir'), ('DE · EN · DA', 'mit Handbuch')],
+    bed_title='LaserStudio · Live-Vorschau', bed_mat='Birke 4 mm · 400 × 300 mm', bed_more='So sieht es im Programm aus',
+    band=['DST · PES · JEF · EXP', 'GRBL · G-Code', 'SVG · DXF · STL', 'USB & WLAN', 'Windows · Mac · Linux'],
+    points={'stick': ['Auto-Digitalisieren aus Logos und Bildern', '28 Stickschriften, auch im Bogen', 'Kleidungs-Vorschau für den Kunden'],
+            'fraes': ['Kontur, Tasche, Bohren, V-Carving', '3D-Reliefs aus Fotos und STL', 'Maschine direkt per USB oder WLAN'],
+            'laser': ['Fotos gravieren mit 9 Rastermodi', 'Kamera-Ausrichtung mit Höhenausgleich', 'Materialtest und Materialbibliothek']},
+    manual_word='Handbuch', manual_label='Handbuch (PDF)', more='Mehr erfahren',
+    faq_manual=('Gibt es eine Anleitung?', 'Ja. Zu jedem Programm gibt es ein ausführliches Handbuch mit Bildern, das Schritt für Schritt erklärt, wie es geht – auf Deutsch, Englisch und Dänisch. Im Programm öffnest du es über <b>Hilfe → Handbuch (PDF)</b>. Vorab ansehen: {links}'),
+)
+EN.update(
+    nav=['StickStudio', 'FräsStudio', 'LaserStudio', 'Pricing', 'Manuals', 'FAQ'], id_overview='programs',
+    hero_h1=['Three programs.', 'Buy once.'],
+    hero_lead2='Design, check the preview, send it straight to the machine – no subscription, no forced cloud.',
+    hero_eyebrow='Software for embroidery, workshops & makers',
+    short={'stick': 'Digitize embroidery files', 'fraes': 'CAD, CAM and machine control', 'laser': 'Engraving with a camera'},
+    facts=[('No subscription', 'pay once'), ('1 year', 'updates included'), ('Offline', 'your data stays with you'), ('DE · EN · DA', 'with manual')],
+    bed_title='LaserStudio · live preview', bed_mat='Birch 4 mm · 400 × 300 mm', bed_more='See it in the program',
+    band=['DST · PES · JEF · EXP', 'GRBL · G-code', 'SVG · DXF · STL', 'USB & Wi-Fi', 'Windows · Mac · Linux'],
+    points={'stick': ['Auto-digitizing from logos and images', '28 embroidery fonts, also on an arc', 'Garment preview for your customer'],
+            'fraes': ['Profile, pocket, drilling, V-carving', '3D reliefs from photos and STL', 'Control the machine via USB or Wi-Fi'],
+            'laser': ['Engrave photos with 9 raster modes', 'Camera alignment with height compensation', 'Material test and material library']},
+    manual_word='Manual', manual_label='Manual (PDF)', more='Learn more',
+    faq_manual=('Is there a manual?', 'Yes. Every program comes with a detailed illustrated manual that explains everything step by step – in English, German and Danish. In the program you open it via <b>Help → Manual (PDF)</b>. Take a look before you buy: {links}'),
+)
+DA.update(
+    nav=['StickStudio', 'FräsStudio', 'LaserStudio', 'Priser', 'Vejledninger', 'Spørgsmål'], id_overview='programmer',
+    hero_h1=['Tre programmer.', 'Køb én gang.'],
+    hero_lead2='Design, se forhåndsvisningen, send direkte til maskinen – uden abonnement, uden cloud-tvang.',
+    hero_eyebrow='Software til broderi, værksted & makers',
+    short={'stick': 'Digitalisér broderifiler', 'fraes': 'CAD, CAM og styring', 'laser': 'Gravering med kamera'},
+    facts=[('Intet abonnement', 'betal én gang'), ('1 år', 'opdateringer inkluderet'), ('Offline', 'dine data bliver hos dig'), ('DE · EN · DA', 'med vejledning')],
+    bed_title='LaserStudio · live-visning', bed_mat='Birk 4 mm · 400 × 300 mm', bed_more='Sådan ser det ud i programmet',
+    band=['DST · PES · JEF · EXP', 'GRBL · G-kode', 'SVG · DXF · STL', 'USB & WLAN', 'Windows · Mac · Linux'],
+    points={'stick': ['Automatisk digitalisering af logoer og billeder', '28 broderiskrifter, også i bue', 'Tøj-forhåndsvisning til kunden'],
+            'fraes': ['Kontur, lomme, boring, V-carving', '3D-relieffer fra fotos og STL', 'Styr maskinen via USB eller WLAN'],
+            'laser': ['Gravér fotos med 9 rastertilstande', 'Kamerajustering med højdekompensation', 'Materialetest og materialebibliotek']},
+    manual_word='Vejledning', manual_label='Vejledning (PDF)', more='Læs mere',
+    faq_manual=('Findes der en vejledning?', 'Ja. Til hvert program hører en udførlig vejledning med billeder, der forklarer alt trin for trin – på dansk, engelsk og tysk. I programmet åbner du den via <b>Hjælp → Vejledning (PDF)</b>. Se den på forhånd: {links}'),
+)
+
 SPRACHEN = [DE, EN, DA]
