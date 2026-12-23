@@ -1,5 +1,5 @@
 // baut index.html als eine Datei (node build.js)
-const fs=require('fs'),js=require('esbuild').buildSync({entryPoints:[__dirname+'/game.js'],bundle:true,minify:true,format:'iife',write:false,nodePaths:process.env.NODE_PATH?[process.env.NODE_PATH]:[]}).outputFiles[0].text;
+const fs=require('fs'),js=require('esbuild').buildSync({entryPoints:[__dirname+'/game.js'],bundle:true,minify:true,format:'iife',write:false,loader:{'.mp3':'dataurl'},nodePaths:process.env.NODE_PATH?[process.env.NODE_PATH]:[]}).outputFiles[0].text;
 fs.writeFileSync(__dirname+'/index.html',`<!doctype html><html lang=de><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Kernwacht</title><style>
 body{margin:0;overflow:hidden;background:#000;color:#dff;font:bold 18px system-ui,sans-serif;user-select:none;-webkit-user-select:none}canvas{display:block;touch-action:none}
 div,button{box-sizing:border-box}#cross{position:fixed;left:50%;top:50%;width:18px;height:18px;margin:-9px;border:2px solid #fffc;border-radius:50%;pointer-events:none}#cross.hit{border-color:#ff4040;transform:scale(1.6)}
