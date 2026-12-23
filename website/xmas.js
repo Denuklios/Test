@@ -32,7 +32,7 @@
     '.wf-lights{position:absolute;left:0;right:0;pointer-events:none;z-index:4;line-height:0}' +
     '.wf-lights svg{display:block;width:100%;overflow:visible}' +
     '.wf-l-a{animation:wfBlink 2.2s ease-in-out infinite}.wf-l-b{animation:wfBlink 2.2s ease-in-out -.75s infinite}.wf-l-c{animation:wfBlink 2.2s ease-in-out -1.5s infinite}' +
-    '@keyframes wfBlink{0%,100%{opacity:1}50%{opacity:.3}}' +
+    '@keyframes wfBlink{0%,100%{opacity:1}50%{opacity:.2}}' +
     '@media (prefers-reduced-motion:reduce){.wf-l-a,.wf-l-b,.wf-l-c{animation:none}}' +
     '.wf-tree-foot{display:flex;justify-content:center;margin:0 auto 1rem}' +
     '.wf-tree-foot .wf-tree{height:230px;filter:drop-shadow(0 10px 30px rgba(255,213,74,.10))}' +
@@ -538,7 +538,7 @@
         var bx = u * u * x0 + 2 * t * u * cx + t * t * x1, by = u * u * 2 + 2 * t * u * cy + t * t * 2;
         var ci = k % LCOL.length, g = k % 3, rot = ((t - 0.5) * 50).toFixed(0); k++;
         bulbs[g] += '<g transform="translate(' + bx.toFixed(1) + ',' + by.toFixed(1) + ') rotate(' + rot + ')">' +
-          '<circle cy="7" r="9" fill="url(#wfg' + ci + ')"/>' +
+          '<circle class="wf-l-' + 'abc'[g] + '" cy="7" r="10" fill="url(#wfg' + ci + ')"/>' +
           '<rect x="-1.6" y="0" width="3.2" height="3" rx=".6" fill="#2b2b2b"/>' +
           '<ellipse cy="7" rx="2.6" ry="4" fill="' + LCOL[ci] + '"/>' +
           '<ellipse cx="-.9" cy="5.6" rx=".7" ry="1.3" fill="#fff" opacity=".7"/></g>';
@@ -546,7 +546,7 @@
     }
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" preserveAspectRatio="none" aria-hidden="true">' + defs +
       '<path d="' + wire + '" fill="none" stroke="#1d3b1d" stroke-width="1.3"/>' +
-      '<g class="wf-l-a">' + bulbs[0] + '</g><g class="wf-l-b">' + bulbs[1] + '</g><g class="wf-l-c">' + bulbs[2] + '</g></svg>';
+      bulbs[0] + bulbs[1] + bulbs[2] + '</svg>';
   }
   function hangLights(host, css, seg, sag, per) {
     if (!host || host.querySelector(':scope > .wf-lights')) return;
@@ -567,7 +567,7 @@
     var back = '<path d="' + WRAP.b + '"/>', front = '<path d="' + WRAP.f + '"/>', bulbs = ['', '', ''];
     WRAP.l.forEach(function (q, i) {
       bulbs[i % 3] += '<g transform="translate(' + q[0] + ',' + q[1] + ') rotate(' + q[2] + ') scale(2.4)">' +
-        '<circle cy="6" r="8" fill="url(#wfw' + q[3] + ')"/><rect x="-1.6" y="-1" width="3.2" height="3" rx=".6" fill="#222"/>' +
+        '<circle class="wf-l-' + 'abc'[i % 3] + '" cy="6" r="9" fill="url(#wfw' + q[3] + ')"/><rect x="-1.6" y="-1" width="3.2" height="3" rx=".6" fill="#222"/>' +
         '<ellipse cy="6" rx="2.6" ry="4" fill="' + LCOL[q[3]] + '"/><ellipse cx="-.9" cy="4.6" rx=".7" ry="1.3" fill="#fff" opacity=".7"/></g>';
     });
     var defs = '<defs>' + LCOL.map(function (c, i) {
@@ -581,7 +581,7 @@
     var sf = sb.cloneNode(false); sf.style.cssText = css + 'z-index:2';
     sf.innerHTML = defs + '<g fill="none" stroke="#173a17" stroke-width="4" stroke-linecap="round" style="filter:drop-shadow(0 2px 1.5px rgba(0,0,0,.6))">' + front + '</g>' +
       '<g fill="none" stroke="#4f8a4f" stroke-width="1.2" stroke-linecap="round" opacity=".7" transform="translate(-.6,-.8)">' + front + '</g>' +
-      '<g class="wf-l-a">' + bulbs[0] + '</g><g class="wf-l-b">' + bulbs[1] + '</g><g class="wf-l-c">' + bulbs[2] + '</g>';
+      bulbs[0] + bulbs[1] + bulbs[2];
     wrap.insertBefore(sb, wrap.firstChild); wrap.appendChild(sf);
   }
 
