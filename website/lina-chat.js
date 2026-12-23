@@ -135,6 +135,10 @@
     .ig-btn svg{width:28px;height:28px}
     .wa-btn:not([hidden]){right:calc(1rem + 132px)!important}
     #linaBox{right:0;bottom:0;width:100vw;max-width:100vw;height:85vh;max-height:85vh;border-radius:20px 20px 0 0}
+    #linaBox.kb{border-radius:0}
+    #linaBox.kb .lc-note{display:none}
+    #linaBox.kb .lc-chips{display:none}
+    html.lc-lock,html.lc-lock body{overflow:hidden;overscroll-behavior:none}
   }`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -246,11 +250,26 @@
     sendBtn.disabled = busy;
     voiceUi();
   }
+  // Handy: Fenster immer genau in den sichtbaren Bereich über der Tastatur legen (Kopf bleibt oben sichtbar)
+  const vv = window.visualViewport;
+  const mobile = () => window.innerWidth <= 560;
+  function fit() {
+    if (!vv || !box.classList.contains('open') || !mobile()) { box.style.top = box.style.height = box.style.maxHeight = ''; box.classList.remove('kb'); return; }
+    const kb = vv.height < window.innerHeight * 0.75;            // Tastatur offen
+    box.classList.toggle('kb', kb);
+    if (!kb) { box.style.top = box.style.height = box.style.maxHeight = box.style.bottom = ''; return; }
+    box.style.maxHeight = 'none'; box.style.height = vv.height + 'px';
+    box.style.top = Math.max(0, vv.offsetTop) + 'px'; box.style.bottom = 'auto';
+    list.scrollTop = list.scrollHeight;
+  }
+  if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
   function open(on) {
     S.open = on; save();
     box.classList.toggle('open', on); btn.classList.toggle('hide', on); tip.classList.remove('show');
     if (on) btn.classList.remove('new');
-    if (on) { texts(); draw(); checkVoice(); setTimeout(() => ta.focus(), 50); }
+    if (on) { texts(); draw(); checkVoice(); if (!mobile()) setTimeout(() => ta.focus(), 50); }   // Handy: Tastatur erst beim Antippen
+    document.documentElement.classList.toggle('lc-lock', on && mobile());
+    fit();
     if (!on) { talking = false; if (rec) rec.abort(); stopVoice(); }
   }
   async function send(text) {
