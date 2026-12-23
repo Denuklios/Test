@@ -25,6 +25,7 @@ export function sound(){
   coin(){tone(1318,.1,'square',.04);tone(1760,.25,'square',.04,{at:.08})},
   level(){[392,523,659,784,1047].forEach((f,i)=>tone(f,.5,'triangle',.12,{at:i*.11}))},
   talk(){tone(330,.08,'triangle',.08);tone(440,.12,'triangle',.08,{at:.09})},
+  land(){hiss(.12,280,.3,{type:'lowpass'});tone(85,.12,'sine',.18,{to:40})},
   jump(){tone(220,.15,'sine',.07,{to:440})},
   toggle(){off=!off;try{localStorage.setItem('aschenmark-stumm',off?'1':'0')}catch{}if(out)out.gain.value=off?0:1;return off},
   get off(){return off},

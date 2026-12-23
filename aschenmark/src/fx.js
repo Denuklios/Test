@@ -17,4 +17,5 @@ export function combatFx({scene}){
   heal(p){const m=new T.Mesh(beam,add(0x40ff80,.35));m.position.copy(up(p,1.7));put(m,.8,(m,dt,k)=>{m.material.opacity=k*.35;m.rotation.y+=dt*4});
    for(let i=0;i<30;i++){const s=new T.Mesh(dot,add(0x80ffa0));s.position.set(p.x+(R()-.5)*2,p.y+R(),p.z+(R()-.5)*2);put(s,.6+R()*.6,(s,dt)=>s.position.y+=dt*2.5)}},
   whirl(p){for(let i=0;i<3;i++){const m=new T.Mesh(ringG,add(0x9ad8ff,.9));m.rotation.x=-Math.PI/2;m.position.copy(up(p,.4+i*.7));put(m,.5,(m,dt,k)=>{m.scale.setScalar(1+(1-k)*4.5);m.material.opacity=k})}spark(up(p,1),0xcfeaff,30,12,.6)},
+  puff(p,n){for(let i=0;i<n;i++){const m=new T.Mesh(dot,new T.MeshBasicMaterial({color:0xc8b890,transparent:true,opacity:.7,depthWrite:false}));const a=R()*6.283,v=1.5+R()*2;m.position.copy(up(p,.15));put(m,.45,(m,dt,k)=>{m.position.x+=Math.cos(a)*v*dt;m.position.z+=Math.sin(a)*v*dt;m.position.y+=dt*.6;m.scale.setScalar(1+(1-k)*1.8);m.material.opacity=k*.7})}},
   update(dt){for(let i=live.length;i--;){const e=live[i];e.life-=dt;if(e.life<=0){scene.remove(e.m);e.m.traverse?.(o=>o.material?.dispose());live.splice(i,1)}else e.step(e.m,dt,e.life/e.max)}}}}

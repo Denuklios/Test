@@ -2,10 +2,11 @@ import * as T from 'three';
 import {details} from './details.js';
 import {mergeStatic} from './merge.js';
 import {sound} from './sound.js';
+import {forest} from './trees.js';
 import {extras,grain} from './scenery2.js';
 const snd=sound();
 import {gfx} from './gfx.js';
-import {human,skeleton,wolf,slime,golem,sword,bake} from './models.js';
+import {human,skeleton,wolf,slime,golem,sword,cape as makeCape} from './models.js';
 import {combatFx} from './fx.js';
 import {controls} from './controls.js';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
@@ -42,8 +43,8 @@ const mesh=(geo,c,x=0,y=0,z=0,par=scene,o)=>{const m=new T.Mesh(geo,mat(c,o));m.
 const box=(w,h,d)=>new T.BoxGeometry(w,h,d), cone=(r,h,s=7)=>new T.ConeGeometry(r,h,s), cyl=(a,b,h,s=7)=>new T.CylinderGeometry(a,b,h,s), ball=(r,d=0)=>new T.IcosahedronGeometry(r,d);
 const solids=[]; const solid=(x,z,r)=>solids.push({x,z,r});
 function scatter(n,Z,r,fn){for(let i=0;i<n;i++){const a=R()*7,d=Math.sqrt(R())*r,x=Z.x+Math.cos(a)*d,z=Z.z+Math.sin(a)*d;if(Math.hypot(x,z)>24)fn(x,z,H(x,z))}}
-const tree=(x,z,y,dark)=>{const s=.8+R();mesh(cyl(.25*s,.35*s,2*s),0x5b3d24,x,y+s,z);
- for(let k=0;k<3;k++)mesh(cone((1.8-k*.4)*s,1.7*s),dark?0x1f4524:0x3f7a33,x,y+(2.3+k*.9)*s,z);solid(x,z,.45*s)};
+const woods=forest(scene);
+const tree=(x,z,y,dark)=>{const q=R(),s=.75+R()*.6;woods.plant(dark?(q<.85?'dunkel':'tanne'):q<.62?'tanne':q<.82?'eiche':q<.92?'birke':'herbst',x,y,z,s);solid(x,z,.5*s)};
 scatter(230,{x:0,z:0},135,(x,z,y)=>{if(flat(x,z,ZONES[4],25)>0&&flat(x,z,ZONES[1],20)>0)tree(x,z,y)});
 scatter(170,ZONES[2],34,(x,z,y)=>tree(x,z,y,1));
 scatter(90,{x:0,z:0},135,(x,z,y)=>{const s=.4+R()*1.3;mesh(ball(s),0x80807a,x,y+s*.3,z).rotation.set(R(),R(),R());if(s>.8)solid(x,z,s*.8)});
@@ -87,7 +88,7 @@ const maxHp=()=>100+(P.lv-1)*28+(P.eq['Rüstung']?.v||0)*4;
 const power=()=>12+(P.lv-1)*3+(P.eq['Waffe']?.v||0);
 const need=()=>P.lv*120+P.lv*P.lv*15;
 let hp=maxHp(),mana=100,dead=false;
-const me=human(0x2f5f9e,{plate:0xb8c4d4,glove:0x5a3a20});me.arms[1].add(sword());const cape=mesh(box(.8,1.25,.06).translate(0,-.62,0),0x9a2a2a,0,1.85,-.31,me);{const sh=mesh(cyl(.45,.45,.09,28).rotateZ(Math.PI/2),0x2a4a8a,-.2,-.55,0,me.arms[0]);mesh(new T.TorusGeometry(.44,.045,8,32).rotateY(Math.PI/2),0xd8ac3c,0,0,0,sh);mesh(ball(.14,2),0xd8ac3c,-.07,0,0,sh);mesh(box(.04,.62,.09),0xd8ac3c,-.055,0,0,sh);mesh(box(.04,.09,.62),0xd8ac3c,-.055,0,0,sh)}scene.add(me);me.position.set(P.x,H(P.x,P.z),P.z);
+const me=human(0x2f5f9e,{plate:0xb8c4d4,glove:0x5a3a20});me.arms[1].add(sword());const cape=makeCape(0xa02828);cape.position.set(0,1.86,-.31);me.add(cape);{const sh=mesh(cyl(.45,.45,.09,28).rotateZ(Math.PI/2),0x2a4a8a,-.2,-.55,0,me.arms[0]);mesh(new T.TorusGeometry(.44,.045,8,32).rotateY(Math.PI/2),0xd8ac3c,0,0,0,sh);mesh(ball(.14,2),0xd8ac3c,-.07,0,0,sh);mesh(box(.04,.62,.09),0xd8ac3c,-.055,0,0,sh);mesh(box(.04,.09,.62),0xd8ac3c,-.055,0,0,sh)}scene.add(me);me.position.set(P.x,H(P.x,P.z),P.z);
 const save=()=>{if(!P)return;P.x=me.position.x;P.z=me.position.z;try{localStorage.setItem(SAVE,JSON.stringify(P))}catch{}};
 
 // ---------- NPCs & Gegner ----------
@@ -102,7 +103,8 @@ for(const[k,K]of Object.entries(KINDS)){const Z=ZONES[K.z];for(let i=0;i<K.c;i++
 const fx=combatFx({scene});
 const ring=mesh(new T.TorusGeometry(1,.07,4,30).rotateX(Math.PI/2),0xff3030,0,-99,0,scene,{emissive:0x880000});
 
-const draw3d=gfx({scene,ren,cam,H,mesh,box,cone,cyl,ball,low:TOUCH});
+const draw3d=gfx({scene,ren,cam,H,mesh,box,cone,cyl,ball,low:TOUCH,plant:woods.plant});
+woods.build();
 const scenery=details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid});
 const extra=extras({scene,H,mesh,box,cone,cyl,ball,solid});
 mergeStatic(scene);
@@ -169,11 +171,12 @@ function interact(){const n=npcs.find(n=>dist(n,me.position)<4);if(n)snd.talk();
 const C=controls({el:ren.domElement,touch:TOUCH,skills:SKILLS,cast,tab,interact,
  bag:()=>win.hidden?bag():win.hidden=true,
  esc:()=>{win.hidden?(target=null,auto=false,chase=-1):win.hidden=true},
- jump:()=>{if(jy==0){vy=8;snd.jump()}},
+ jump:()=>{if(dead||jumps>=2)return;vy=jumps?8.5:9.5;if(jumps){flip=.001;fx.puff(me.position,8)}else fx.puff(me.position,6);jumps++;snd.jump()},
  pick:(x,y,right)=>{const r=new T.Raycaster();r.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),cam);
   const hit=r.intersectObjects([...mobs.filter(o=>!o.dead).map(o=>o.m),...npcs.map(n=>n.m)],true).find(h=>!h.object.isSprite);
   if(hit){const o=hit.object.userData.mob;if(o){target=o;auto=true;chase=0}else interact()}}});
-let vy=0,jy=0;
+let vy=0,jy=0,jumps=0,flip=0,squash=0;
+const body=new T.Group();body.position.y=1.2;for(const c of[...me.children]){c.position.y-=1.2;body.add(c)}me.add(body);
 function move(obj,dx,dz){let x=obj.position.x+dx,z=obj.position.z+dz;
  for(const s of solids){const a=x-s.x,b=z-s.z,d=Math.hypot(a,b),m=s.r+.4;if(d<m&&d>0){x=s.x+a/d*m;z=s.z+b/d*m}}
  const l=Math.hypot(x,z);if(l>145){x*=145/l;z*=145/l}obj.position.x=x;obj.position.z=z}
@@ -185,7 +188,7 @@ const mc=$('#map').getContext('2d');
 function update(dt){t+=dt;fx.update(dt);
  for(let i=sparks.length;i--;){const p=sparks[i];p.v.y-=14*dt;p.m.position.addScaledVector(p.v,dt);if((p.t-=dt)<0){scene.remove(p.m);p.m.material.dispose();sparks.splice(i,1)}}
  for(const o of mobs){const f=Math.max(0,o.hp/o.K.hp);o.bg.visible=o.fg.visible=o.aggro||o==target||f<1;o.fg.scale.set(1.2*f,.1,1);o.fg.center.set(.5/(f||1),.5)}
- cape.rotation.x=C.moving?.55+Math.sin(t*9)*.12:.08+Math.sin(t*2)*.03;
+ cape.rotation.x=jy>0?(vy>0?.3:1.3):C.moving?.55+Math.sin(t*9)*.12:.08+Math.sin(t*2)*.03;
 gcd-=dt;swing-=dt;for(let i=0;i<cds.length;i++)cds[i]-=dt;
  const fighting=mobs.some(o=>o.aggro);
  if(!dead){mana=Math.min(100,mana+dt*(fighting?5:15));if(!fighting)hp=Math.min(maxHp(),hp+dt*maxHp()*.06);
@@ -194,9 +197,15 @@ gcd-=dt;swing-=dt;for(let i=0;i<cds.length;i++)cds[i]-=dt;
   if(f||s){const y=C.yaw,dx=Math.sin(y)*f-Math.cos(y)*s,dz=Math.cos(y)*f+Math.sin(y)*s,l=Math.hypot(dx,dz),v=9*Math.min(1,l)*(f<0?.7:1)*dt;
    move(me,dx/l*v,dz/l*v);me.rotation.y=f<0?Math.atan2(-dx,-dz):Math.atan2(dx,dz);if(!C.dragging)C.follow(dt,f,s)}
   else if(C.steer)me.rotation.y=C.yaw;
-  walk(me,t,f||s||run);vy-=22*dt;jy=Math.max(0,jy+vy*dt);if(jy==0)vy=0;
+  walk(me,t,(f||s||run)&&jy==0);const air=jy>0||vy>0;if(air){vy-=(vy>0?22:30)*dt;jy=Math.max(0,jy+vy*dt)}
+  if(air&&jy==0){squash=.22;vy=0;jumps=0;flip=0;fx.puff(me.position,14);snd.land()}
   me.position.y=H(me.position.x,me.position.z)+jy;
+  if(flip>0){flip+=dt*13;if(flip>=6.283)flip=0}body.rotation.x=flip;
+  squash=Math.max(0,squash-dt);const sq=squash>0?Math.sin(squash/.22*3.14)*.18:jy>0?-Math.min(.1,Math.abs(vy)*.012):0;me.scale.set(1+sq*.7,1-sq,1+sq*.7);
+  if(jy>0){const up=vy>0;me.legs.forEach((l,i)=>{l.rotation.x=up?(i?-1.1:.35):(i?-.45:-.2);l.knee.rotation.x=up?(i?1.6:.9):.5})}
+  else if(!(f||s||run))me.legs.forEach(l=>{l.rotation.x=0;l.knee.rotation.x=0});
   me.arms[1].rotation.x=swing>0?-2.6*Math.sin(swing*9):(f||s||run?Math.sin(t*10)*.6:Math.sin(t*2)*.05);me.arms[0].rotation.x=f||s||run?-Math.sin(t*10)*.6:0;
+  if(jy>0&&swing<=0){me.arms[0].rotation.x=me.arms[1].rotation.x=vy>0?-1.7:-.7}me.arms[0].rotation.z=jy>0?-.4:0;me.arms[1].rotation.z=jy>0?.4:0;
   if(auto&&target&&gcd<=0&&cds[0]<=0&&dist(target.m.position,me.position)<=3.2+(target.K.s||1)-1)cast(0);}
  for(const o of mobs){const m=o.m,K=o.K;
   if(o.dead){if((o.dead-=dt)<=0){o.dead=0;o.hp=K.hp;m.visible=true;m.position.set(o.hx,H(o.hx,o.hz),o.hz)}continue}

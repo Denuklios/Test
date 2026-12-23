@@ -2,19 +2,20 @@
 import * as T from 'three';
 const R=Math.random;
 export function grain(mat,strength=.28,wind){
+ const amp=wind===true?.18:wind;
  mat.onBeforeCompile=s=>{s.uniforms.uT=grain.time;
   s.vertexShader='uniform float uT;varying vec3 vW;\n'+s.vertexShader.replace('#include <project_vertex>',`vec4 wp=vec4(transformed,1.);
    #ifdef USE_INSTANCING
    wp=instanceMatrix*wp;
    #endif
-   wp=modelMatrix*wp;${wind?'float sw=max(position.y,0.);wp.x+=sin(uT*1.8+wp.x*.4+wp.z*.3)*sw*.18;wp.z+=cos(uT*1.3+wp.z*.5)*sw*.12;':''}
+   wp=modelMatrix*wp;${wind?`float sw=max(position.y,0.);wp.x+=sin(uT*1.8+wp.x*.4+wp.z*.3)*sw*${(+amp).toFixed(3)};wp.z+=cos(uT*1.3+wp.z*.5)*sw*${(amp*.66).toFixed(3)};`:''}
    vW=wp.xyz;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`);
   s.fragmentShader=`varying vec3 vW;
    float h3(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.55);}
    float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
   `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    diffuseColor.rgb*=1.+(vn(vW*.35)*.6+vn(vW*2.3)*.55+vn(vW*9.)*.35-.75)*${strength.toFixed(2)};`)};
- mat.customProgramCacheKey=()=>'grain'+strength+!!wind;mat.needsUpdate=true}
+ mat.customProgramCacheKey=()=>'grain'+strength+amp;mat.needsUpdate=true}
 grain.time={value:0};
 export function extras({scene,H,mesh,box,cone,cyl,ball,solid}){
  const anim=[];
