@@ -8,6 +8,7 @@ export function details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid}){
  const glow=(geo,c,x,y,z,par=scene)=>small(geo,c,x,y,z,par,{emissive:c});
  const spot=(Z,r)=>{const a=R()*7,d=Math.sqrt(R())*r;return[Z.x+Math.cos(a)*d,Z.z+Math.sin(a)*d]};
  const anim=[];
+ const dot=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),r=g.createRadialGradient(16,16,4,16,16,16);r.addColorStop(0,'#fff');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32);return new T.CanvasTexture(c)})();
  // Himmel: Sonne, Mond, Sterne, Wolken
  const sky=new T.Group();scene.add(sky);
  const orb=(r,c)=>{const m=new T.Mesh(ball(r,2),basic(c));sky.add(m);return m};
@@ -23,7 +24,7 @@ export function details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid}){
  const anywhere=()=>{const[x,z]=spot({x:0,z:0},135);return Math.hypot(x,z)>15&&Math.hypot(x-30,z+100)>34&&Math.hypot(x+85,z+15)>22?[x,z]:null};
  const blade=new T.ConeGeometry(.07,.55,3).translate(0,.26,0),tuft=new T.BufferGeometry();
  {const pos=[];for(let i=0;i<5;i++){const g=blade.clone().rotateZ((R()-.5)*.8).rotateY(R()*7).translate((R()-.5)*.4,0,(R()-.5)*.4).toNonIndexed();pos.push(...g.attributes.position.array)}tuft.setAttribute('position',new T.Float32BufferAttribute(pos,3));tuft.computeVertexNormals()}
- field(5000,tuft,[0x6fa03f,0x7fb04a,0x55862f,0x93ad52],anywhere);
+ field(5000,tuft,[0x7ccc3c,0x96d844,0x62b434,0xb4dc50],anywhere);
  field(350,ball(.55).scale(1,.7,1).translate(0,.3,0),[0x3c6b2c,0x4d7f34,0x2f5a28],anywhere);
  field(120,cone(.16,.4,6).translate(0,.45,0),[0xc8352b,0xb0632a,0xd8c090],()=>spot(ZONES[2],32),.5,1.2);
  field(250,ball(.14),[0xe8e2cc,0xbdb7a0],()=>spot(ZONES[3],28),.5,1.6);
@@ -49,7 +50,7 @@ export function details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid}){
  {const l=new T.PointLight(0xffb050,0,26,1.3);l.position.set(0,4,0);scene.add(l);lamps.push(l)}
  // Rauch & Funken
  function emitter(n,x,y,z,c,size,spread,rise,life,opacity=.6){const a=new Float32Array(n*3),g=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(a,3));
-  const p=new T.Points(g,new T.PointsMaterial({color:c,size,transparent:true,opacity,depthWrite:false}));p.frustumCulled=false;scene.add(p);
+  const p=new T.Points(g,new T.PointsMaterial({color:c,size,map:dot,transparent:true,opacity,depthWrite:false}));p.frustumCulled=false;scene.add(p);
   anim.push(t=>{for(let i=0;i<n;i++){const k=(t/life+i/n)%1;a[i*3]=x+Math.sin(i*12.9)*spread*(.3+k);a[i*3+1]=y+k*rise;a[i*3+2]=z+Math.cos(i*7.3)*spread*(.3+k)}g.attributes.position.needsUpdate=true})}
  for(const[x,z]of[[-13,-9],[12,-13],[-14,11],[2,-18]]){mesh(box(.6,1.8,.6),0x6a5a50,x+1.3,H(x,z)+5,z);emitter(18,x+1.3,H(x,z)+6,z,0xbbbbbb,.9,.6,5,6,.35)}
  emitter(30,0,1,6,0xbfe4ff,.18,.7,1.6,1.2,.9);
@@ -74,11 +75,11 @@ export function details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid}){
   anim.push(t=>{g.position.set(x+Math.sin(t*.7+o)*3,y+1+Math.sin(t*2+o)*.4,z+Math.cos(t*.5+o)*3);g.rotation.y=t*.6+o;ws.forEach((w,k)=>w.rotation.z=Math.sin(t*18+o)*(k?-1:1))})}
  const flies=[];for(let i=0;i<50;i++){const[x,z]=spot(ZONES[2],30),m=glow(ball(.06),0xd8ff60,x,0,z),y=H(x,z),o=R()*7;flies.push(m);anim.push(t=>m.position.set(x+Math.sin(t*.6+o)*2,y+1.2+Math.sin(t*1.3+o),z+Math.cos(t*.4+o)*2))}
  // Tag und Nacht (ein Tag = 8 Minuten), Start am Vormittag
- const day=new T.Color(0x93b7d6),dusk=new T.Color(0xe58a5a),night=new T.Color(0x111a36);
+ const day=new T.Color(0xbfe6ff),dusk=new T.Color(0xe58a5a),night=new T.Color(0x111a36);
  return(t,pos)=>{for(const f of anim)f(t);
   const a=t/480*6.283+.8,h=Math.sin(a),d=Math.max(0,Math.min(1,h*2.2+.45)),k=Math.max(0,1-Math.abs(h)*3.5);
   const col=night.clone().lerp(day,d).lerp(dusk,k*.7);scene.background.copy(col);scene.fog.color.copy(col);
-  sun.intensity=.35+d*1.5;sun.color.set(d<.3?0x8aa0ff:k>.3?0xffb070:0xfff0d0);hemi.intensity=.55+d*1.1;
+  sun.intensity=.35+d*1.45;sun.color.set(d<.3?0x8aa0ff:k>.3?0xffb070:0xfff0d0);hemi.intensity=.5+d*.85;
   sky.position.copy(pos);sunO.position.set(Math.cos(a)*300,h*200,-90);moon.position.set(-Math.cos(a)*300,-h*200,90);
   stars.material.opacity=1-d;cm.color.set(0x3a4260).lerp(new T.Color(0xffffff),d);
   for(const c of clouds){c.position.x+=.02;if(c.position.x>210)c.position.x=-210}

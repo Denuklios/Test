@@ -13,7 +13,7 @@ export const KLASSEN={
  hexer:{n:'Hexer',i:'💀',t:'Flüche, Schattenmagie, stiehlt Leben.',fig:'hexer',tint:[.75,.35,1.1],hp:1,dmg:1.05,anim:'Spellcast_Shoot',skills:[
   {i:'🟣',n:'Düsterpfeil',cost:6,cd:1.6,rng:20,m:1.1,bolt:0xa040ff},{i:'🦠',n:'Moderfluch',cost:18,cd:4,rng:20,m:.3,dot:.8,bolt:0x40c030},{i:'🩸',n:'Seelenraub',cost:25,cd:6,rng:18,m:1.5,drain:.9,bolt:0xff2060},
   {i:'🌋',n:'Unterweltflammen',cost:40,cd:10,aoe:7,m:2},{i:'🔮',n:'Seelenschild',cost:30,cd:16,shield:.4}]},
- priester:{n:'Priester',i:'✨',t:'Heiliges Licht, heilt und schützt sich.',fig:'magier',weiss:1,hide:['Mage_Hat'],hp:1,dmg:1,anim:'Spellcast_Shoot',skills:[
+ priester:{n:'Priester',i:'✨',t:'Heiliges Licht, heilt und schützt sich.',fig:'magier',gold:1,hide:['Mage_Hat'],hp:1,dmg:1,anim:'Spellcast_Shoot',skills:[
   {i:'✨',n:'Heiliger Blitz',cost:5,cd:1.5,rng:20,m:1.05,bolt:0xfff0a0},{i:'💚',n:'Heilung',cost:30,cd:5,heal:.45},{i:'🕯️',n:'Reuezauber',cost:18,cd:4,rng:20,m:.3,dot:.75,bolt:0xd060ff},
   {i:'🛡️',n:'Segenshülle',cost:25,cd:10,shield:.5},{i:'🌟',n:'Lichtnova (heilt)',cost:40,cd:12,aoe:8,m:1.6,heal:.25}]}};
 for(const k of Object.values(KLASSEN)){k.skills.forEach(s=>s.lv=1);k.skills.push({...trank})}

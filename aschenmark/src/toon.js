@@ -7,6 +7,6 @@ export function toon(m){if(!(m.isMeshLambertMaterial||m.isMeshStandardMaterial))
  if(Object.hasOwn(m,'onBeforeCompile')){t.onBeforeCompile=m.onBeforeCompile;t.customProgramCacheKey=m.customProgramCacheKey}cache.set(m,t);return t}
 export const toonAll=root=>root.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material))o.material=toon(o.material)});
 const line=new T.MeshBasicMaterial({color:0x1a1020,side:T.BackSide});
-line.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normal*.017;')};
+line.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normal*.012;')};
 export function outline(root){const list=[];root.traverse(o=>o.isSkinnedMesh&&list.push(o));
  for(const o of list){const c=new T.SkinnedMesh(o.geometry,line);c.position.copy(o.position);c.quaternion.copy(o.quaternion);c.scale.copy(o.scale);c.frustumCulled=false;c.visible=o.visible;o.parent.add(c);c.bind(o.skeleton,o.bindMatrix)}}

@@ -17,7 +17,7 @@ export const laden=()=>Promise.all(Object.entries({ritter,magier,jaeger,hexer,ha
  new GLTFLoader().parse(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'',g=>{lib[n]=g;ok()},no))));
 function animiert(name,o={}){const g=new T.Group(),m=clone(lib[name].scene);m.scale.setScalar(1.15);g.add(m);
  m.traverse(x=>{if(!x.isMesh)return;x.castShadow=x.receiveShadow=true;x.frustumCulled=false;if(o.hide?.some(h=>x.name.startsWith(h)))x.visible=false;
-  x.material=toon(x.material);if(o.weiss&&!/Head/.test(x.name)){x.material=x.material.clone();x.material.map=null;x.material.color.set(/Leg/.test(x.name)?0xc9a040:/Cape/.test(x.name)?0xe8c050:/Staff|Wand/.test(x.name)?0xffe080:0xf4efe0)}
+  x.material=toon(x.material);if(o.gold&&!/Head/.test(x.name)){x.material=x.material.clone();x.material.map=hell(x.material.map)}
   if(o.tint){x.material=x.material.clone();if(!/Head/.test(x.name))x.material.color.setRGB(...o.tint)}});outline(m);
  const mixer=new T.AnimationMixer(m),acts={};for(const c of lib[name].animations)acts[c.name]=mixer.clipAction(c);
  let cur,busy=0;const fade=(a,once)=>{if(!a)return;a.reset();a.setLoop(once?T.LoopOnce:T.LoopRepeat);a.clampWhenFinished=once;a.play();if(cur&&cur!==a)cur.crossFadeTo(a,.15,false);cur=a};
@@ -37,6 +37,10 @@ function node(d){const g=new T.Group();g.position.fromArray(d.p);
  if(d.m){const m=new T.Mesh(geo(d.m,true),mat);m.castShadow=m.receiveShadow=true;g.add(m)}
  if(d.g)g.add(new T.Mesh(geo(d.g),glow));
  g.userData.kids=d.k.map(k=>{const c=node(k);g.add(c);return c});return g}
+// Stoff weiß-gold umfärben (Priester)
+let robe;
+function hell(t){if(robe)return robe;const i=t.image,c=document.createElement('canvas');c.width=i.width;c.height=i.height;const g=c.getContext('2d');g.filter='grayscale(1) brightness(2.7) contrast(.85) sepia(.55) saturate(2.1)';g.drawImage(i,0,0);
+ robe=t.clone();robe.source=new T.Source(c);robe.needsUpdate=true;return robe}
 // Gebäude und Gegenstände
 export function prop(name){const n=lib.welt.scene.getObjectByName(name).clone(true);n.traverse(x=>{if(x.isMesh){x.material=toon(x.material);x.castShadow=x.receiveShadow=true}});return n}
 export function figur(name,o){if(lib[name])return animiert(name,o);const d=data[name],g=node(d),k=g.userData.kids;

@@ -35,13 +35,13 @@ const H=(x,z)=>{let h=Math.sin(x*.045)*Math.cos(z*.038)*4+Math.sin(x*.11+z*.09)*
 const mat=(c,o={})=>new T.MeshLambertMaterial({color:c,flatShading:true,...o});
 {const g=new T.PlaneGeometry(340,340,170,170); g.rotateX(-Math.PI/2);
  const p=g.attributes.position,col=[];const C=c=>new T.Color(c);
- const tint=[C(0x8a7a55),C(0x6f9a45),C(0x35602c),C(0x8d8875),C(0x4a2a22)],base=C(0x5d8a3a);
+ const tint=[C(0xd2ae6e),C(0x86cc48),C(0x3f8838),C(0xa8a488),C(0x5a2e26)],base=C(0x6cba38);
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=H(x,z);p.setY(i,h);
   const c=base.clone(); ZONES.forEach((Z,k)=>c.lerp(tint[k],1-flat(x,z,Z,Z.r*(k?1:.55))));
   if(Math.abs(z-x*.18)<2.5&&x>0&&x<55) c.set(0x9b845a); if(h>16)c.set(0x8c8c90); if(h>26)c.set(0xf2f4f8);
-  c.offsetHSL(0,0,(R()-.5)*.05); col.push(c.r,c.g,c.b);}
+  if(h<16){const f=Math.sin(x*.13+Math.sin(z*.09)*2)*Math.cos(z*.11);c.offsetHSL(f>.25?-.025:0,0,f>.25?.05:f<-.3?-.04:0)} col.push(c.r,c.g,c.b);}
  g.setAttribute('color',new T.Float32BufferAttribute(col,3)); g.computeVertexNormals();
- const m=new T.Mesh(g,mat(0xffffff,{vertexColors:true})); m.receiveShadow=true; grain(m.material,.45); scene.add(m);}
+ const m=new T.Mesh(g,mat(0xffffff,{vertexColors:true})); m.receiveShadow=true; grain(m.material,.12); scene.add(m);}
 
 const mesh=(geo,c,x=0,y=0,z=0,par=scene,o)=>{const m=new T.Mesh(geo,mat(c,o));m.position.set(x,y,z);m.castShadow=true;par.add(m);return m};
 const box=(w,h,d)=>new T.BoxGeometry(w,h,d), cone=(r,h,s=7)=>new T.ConeGeometry(r,h,s), cyl=(a,b,h,s=7)=>new T.CylinderGeometry(a,b,h,s), ball=(r,d=0)=>new T.IcosahedronGeometry(r,d);

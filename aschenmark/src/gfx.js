@@ -6,7 +6,7 @@ import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 export function gfx({scene,ren,cam,H,mesh,cone,low,plant}){
  const R=Math.random;
- ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.15;ren.shadowMap.type=T.PCFSoftShadowMap;
+ ren.toneMapping=T.NoToneMapping;ren.shadowMap.type=T.PCFSoftShadowMap;
  const u={hor:{value:new T.Color()},top:{value:new T.Color()},sun:{value:new T.Vector3(0,1,0)}};
  const dome=new T.Mesh(new T.SphereGeometry(400,24,16),new T.ShaderMaterial({uniforms:u,side:T.BackSide,depthWrite:false,fog:false,
   vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -20,9 +20,9 @@ export function gfx({scene,ren,cam,H,mesh,cone,low,plant}){
   plant(['herbst','rot','eiche','birke'][R()*4|0],x,H(x,z),z,.8+R()*.5)}
  let comp=null;
  if(!low){comp=new EffectComposer(ren,new T.WebGLRenderTarget(innerWidth,innerHeight,{type:T.HalfFloatType,samples:2}));comp.addPass(new RenderPass(scene,cam));
-  comp.addPass(new UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.45,.5,.85));comp.addPass(new OutputPass());
+  comp.addPass(new UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.22,.4,.95));comp.addPass(new OutputPass());
   addEventListener('resize',()=>comp.setSize(innerWidth,innerHeight))}
- const blue=new T.Color(0x2f6fd0),black=new T.Color(0x02040c);
+ const blue=new T.Color(0x3f8fe8),black=new T.Color(0x02040c);
  // Automatisch flüssig bleiben: bei langsamen Rechnern Effekte abschalten
  let n=0,sum=0,level=0;
  return(t,pos,sunLight,dt)=>{sum+=dt;if(++n==60){if(sum/n>.031&&level<3){level++;if(level==1)comp=null;if(level==2){ren.setPixelRatio(1);ren.setSize(innerWidth,innerHeight)}if(level==3)sunLight.castShadow=false}n=0;sum=0}
