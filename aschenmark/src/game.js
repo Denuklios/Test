@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {details} from './details.js';
 const $=s=>document.querySelector(s), R=Math.random, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const SAVE='aschenmark1';
 
@@ -8,7 +9,7 @@ const cam=new T.PerspectiveCamera(60,innerWidth/innerHeight,.1,500);
 const ren=new T.WebGLRenderer({antialias:true}); ren.setSize(innerWidth,innerHeight); ren.setPixelRatio(Math.min(devicePixelRatio,1.5));
 ren.shadowMap.enabled=true; document.body.prepend(ren.domElement);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
-scene.add(new T.HemisphereLight(0xcfe4ff,0x4a5a30,1.6));
+const hemi=new T.HemisphereLight(0xcfe4ff,0x4a5a30,1.6);scene.add(hemi);
 const sun=new T.DirectionalLight(0xfff0d0,1.8); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,far:160}); scene.add(sun,sun.target);
 
@@ -42,20 +43,33 @@ scatter(30,ZONES[4],30,(x,z,y)=>mesh(cone(.6+R(),2+R()*5,5),0x2a1a18,x,y+1,z));
 scatter(350,{x:0,z:0},120,(x,z,y)=>mesh(ball(.12),[0xffe45c,0xffffff,0xd86bd8,0xe85a4a][R()*4|0],x,y+.15,z).castShadow=false);
 function house(x,z,rot,roof){const g=new T.Group();g.position.set(x,H(x,z),z);g.rotation.y=rot;scene.add(g);
  mesh(box(6,3.4,5),0xd8c49a,0,1.7,0,g);mesh(cone(4.8,2.8,4),roof,0,4.8,0,g).rotation.y=Math.PI/4;
- mesh(box(1.1,2,.2),0x5a3a1e,0,1,2.55,g);for(const s of[-2,2])mesh(box(.9,.9,.15),0x335577,s,2,2.55,g);solid(x,z,3.4)}
+ mesh(box(1.1,2,.2),0x5a3a1e,0,1,2.55,g);for(const s of[-2,2]){mesh(box(1.1,1.1,.1),0x5a3a1e,s,2,2.52,g);mesh(box(.9,.9,.12),0xffe0a0,s,2,2.55,g,{emissive:0x554010});mesh(box(.07,.9,.14),0x5a3a1e,s,2,2.56,g);mesh(box(.9,.07,.14),0x5a3a1e,s,2,2.56,g);mesh(box(1.1,.2,.3),0x6a4a2a,s,1.38,2.62,g);for(let i=-2;i<3;i++)mesh(ball(.11),i%2?0xe85a4a:0xd86bd8,s+i*.2,1.55,2.65,g)}
+ for(const x of[-3,3])for(const z of[-2.5,2.5])mesh(box(.25,3.4,.25),0x6a4528,x,1.7,z,g);mesh(box(6.2,.25,5.2),0x6a4528,0,3.35,0,g);mesh(box(6.3,.5,5.3),0x807a70,0,.25,0,g);mesh(ball(.07),0xd8b040,.35,1,2.68,g);solid(x,z,3.4)}
 house(-13,-9,.7,0x9c3b2e);house(12,-13,-.6,0x2e5c9c);house(-14,11,2.2,0x9c6b2e);house(2,-18,0,0x6b3a6b);
 mesh(cyl(2,2.3,.9,10),0x999890,0,.45,6);mesh(cyl(1.6,1.6,.1,10),0x3a7ac0,0,.92,6);solid(0,6,2.3);
 mesh(new T.CircleGeometry(14,30).rotateX(-Math.PI/2),0xff5a1a,30,.06,-100,scene,{emissive:0x992200,transparent:true,opacity:.55}).castShadow=false;
 
 // ---------- Figuren ----------
-function human(body,skin=0xe0b08a){const g=new T.Group(),limb=(x,y,w,h,c)=>{const p=new T.Group();p.position.set(x,y,0);g.add(p);mesh(box(w,h,w),c,0,-h/2,0,p);return p};
- mesh(box(.85,.95,.5),body,0,1.35,0,g);mesh(box(.5,.5,.5),skin,0,2.1,0,g);mesh(box(.56,.18,.56),0x4a2d16,0,2.38,0,g);
- g.legs=[limb(-.22,.9,.3,.9,0x39332c),limb(.22,.9,.3,.9,0x39332c)];g.arms=[limb(-.58,1.78,.24,.85,body),limb(.58,1.78,.24,.85,body)];return g}
-function beast(c){const g=new T.Group();mesh(box(.8,.8,1.6),c,0,.95,0,g);mesh(box(.6,.6,.7),c,0,1.35,1,g);
- for(const s of[-.2,.2]){mesh(cone(.12,.35,4),c,s,1.8,.95,g);mesh(ball(.07),0xffcc00,s,1.45,1.36,g)}mesh(box(.15,.15,.8),c,0,1.15,-1.1,g);
- g.legs=[[-.28,.55],[.28,.55],[.28,-.55],[-.28,-.55]].map(([x,z])=>{const p=new T.Group();p.position.set(x,.6,z);g.add(p);mesh(box(.22,.6,.22),c,0,-.3,0,p);return p});return g}
-function slime(c){const g=new T.Group();mesh(ball(.9,1),c,0,.7,0,g,{transparent:true,opacity:.85}).scale.y=.75;for(const s of[-.25,.25])mesh(ball(.1),0x102000,s,.9,.8,g);return g}
-function golem(c){const g=human(c,c);mesh(cone(.18,.6,5),0x222,-.3,2.6,0,g);mesh(cone(.18,.6,5),0x222,.3,2.6,0,g);mesh(ball(.2),0xffaa00,0,1.5,.3,g,{emissive:0xff6600});return g}
+function human(body,skin=0xe0b08a){const g=new T.Group(),limb=(x,y,w,c,end)=>{const p=new T.Group();p.position.set(x,y,0);g.add(p);mesh(box(w,.5,w),c,0,-.25,0,p);mesh(box(w*.88,.4,w*.88),c,0,-.66,0,p);mesh(box(w*1.12,.2,w*1.3),end,0,-.9,.03,p);return p};
+ const dark=new T.Color(body).multiplyScalar(.6).getHex();
+ mesh(box(.85,.95,.5),body,0,1.35,0,g);mesh(box(.9,.14,.55),0x4a3018,0,.98,0,g);mesh(box(.18,.18,.06),0xd8b040,0,.98,.29,g);mesh(box(.3,.6,.04),dark,0,1.45,.26,g);
+ mesh(box(.18,.12,.18),skin,0,1.86,0,g);mesh(box(.5,.5,.5),skin,0,2.14,0,g);mesh(box(.56,.16,.56),0x4a2d16,0,2.43,0,g);mesh(box(.56,.4,.12),0x4a2d16,0,2.22,-.26,g);
+ for(const x of[-.12,.12]){mesh(box(.08,.07,.03),0x1a1a2a,x,2.18,.26,g);mesh(box(.13,.035,.03),0x4a2d16,x,2.27,.26,g)}
+ mesh(box(.07,.12,.07),skin,0,2.09,.27,g);mesh(box(.18,.035,.02),0x8a4a40,0,1.99,.26,g);
+ for(const x of[-.55,.55]){mesh(ball(.23),dark,x,1.8,0,g)}
+ g.legs=[limb(-.22,.95,.3,0x39332c,0x2a1c10),limb(.22,.95,.3,0x39332c,0x2a1c10)];g.arms=[limb(-.6,1.8,.23,body,skin),limb(.6,1.8,.23,body,skin)];return g}
+function beast(c){const g=new T.Group(),d=new T.Color(c).multiplyScalar(.65).getHex();mesh(box(.8,.75,1.2),c,0,.95,-.15,g);mesh(box(.95,.95,.65),c,0,1.05,.55,g);mesh(box(.6,.55,.55),c,0,1.45,1.05,g);
+ mesh(box(.32,.25,.45),d,0,1.35,1.5,g);mesh(box(.14,.1,.08),0x111111,0,1.44,1.74,g);for(const s of[-.1,.1])mesh(cone(.04,.14,4),0xffffff,s,1.19,1.65,g).rotation.x=Math.PI;
+ for(const s of[-.2,.2]){mesh(cone(.13,.38,4),d,s,1.9,.98,g);mesh(ball(.07),0xffcc00,s,1.55,1.33,g,{emissive:0xaa7700})}
+ for(let i=0;i<5;i++)mesh(cone(.1,.35,4),d,0,1.45-(i>1?.1:0),.7-i*.34,g).rotation.x=-.5;mesh(cone(.18,1,5),d,0,1.05,-1.15,g).rotation.x=-2;
+ g.legs=[[-.3,.55],[.3,.55],[.3,-.55],[-.3,-.55]].map(([x,z])=>{const p=new T.Group();p.position.set(x,.65,z);g.add(p);mesh(box(.24,.4,.28),c,0,-.18,0,p);mesh(box(.18,.3,.2),d,0,-.46,0,p);mesh(box(.26,.12,.36),d,0,-.6,.06,p);return p});return g}
+function slime(c){const g=new T.Group();mesh(ball(.9,2),c,0,.7,0,g,{transparent:true,opacity:.7}).scale.y=.75;mesh(ball(.35,1),0x2f7a20,0,.6,-.1,g);
+ for(const s of[-.27,.27]){mesh(ball(.17,1),0xffffff,s,.92,.72,g);mesh(ball(.08),0x102000,s,.92,.87,g)}mesh(box(.3,.06,.05),0x102000,0,.62,.87,g);
+ for(let i=0;i<5;i++)mesh(ball(.09+R()*.08,1),0xd8ffc0,(R()-.5),.6+R()*.6,(R()-.5),g);mesh(ball(1.05,1),c,0,0,0,g,{transparent:true,opacity:.5}).scale.y=.12;return g}
+function golem(c){const g=human(c,c),lava={emissive:0xff5500};for(const s of[-.3,.3])mesh(cone(.16,.7,5),0x1a1a1a,s,2.75,0,g).rotation.z=-s;
+ for(const s of[-.12,.12])mesh(ball(.07),0xffdd00,s,2.18,.29,g,lava);mesh(ball(.2),0xffaa00,0,1.5,.27,g,lava);
+ for(const s of[-.65,.65]){mesh(ball(.36),c,s,1.9,0,g);mesh(cone(.1,.45,4),0x1a1a1a,s,2.3,0,g)}
+ for(let i=0;i<6;i++)mesh(box(.05,.3,.02),0xff6a00,(R()-.5)*.7,1.1+R()*.6,.27,g,lava).rotation.z=R()*3;return g}
 function sword(){const s=new T.Group();mesh(box(.1,.1,1.3),0xd7dde8,0,0,.75,s);mesh(box(.45,.1,.1),0xb89550,0,0,.1,s);s.position.y=-.8;return s}
 
 // ---------- Daten ----------
@@ -87,7 +101,7 @@ const maxHp=()=>100+(P.lv-1)*28+(P.eq['Rüstung']?.v||0)*4;
 const power=()=>12+(P.lv-1)*3+(P.eq['Waffe']?.v||0);
 const need=()=>P.lv*120+P.lv*P.lv*15;
 let hp=maxHp(),mana=100,dead=false;
-const me=human(0x2f5f9e);me.arms[1].add(sword());scene.add(me);me.position.set(P.x,H(P.x,P.z),P.z);
+const me=human(0x2f5f9e);me.arms[1].add(sword());const cape=mesh(box(.8,1.25,.06).translate(0,-.62,0),0x9a2a2a,0,1.85,-.31,me);{const sh=mesh(cyl(.45,.45,.1,8).rotateZ(Math.PI/2),0x8a6a30,-.17,-.6,0,me.arms[0]);mesh(ball(.13),0xd8d8e0,-.08,0,0,sh)}scene.add(me);me.position.set(P.x,H(P.x,P.z),P.z);
 const save=()=>{if(!P)return;P.x=me.position.x;P.z=me.position.z;localStorage.setItem(SAVE,JSON.stringify(P))};
 
 // ---------- NPCs & Gegner ----------
@@ -100,6 +114,12 @@ for(const[k,K]of Object.entries(KINDS)){const Z=ZONES[K.z];for(let i=0;i<K.c;i++
  const m=K.f();m.scale.setScalar(K.s||1);m.position.set(x,H(x,z),z);scene.add(m);
  const o={k,K,m,hx:x,hz:z,hp:K.hp,cd:0,aggro:false,dead:0,wx:x,wz:z};m.traverse(c=>c.userData.mob=o);mobs.push(o)}}
 const ring=mesh(new T.TorusGeometry(1,.07,4,30).rotateX(Math.PI/2),0xff3030,0,-99,0,scene,{emissive:0x880000});
+
+const scenery=details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid});
+// Lebensbalken über Gegnern
+for(const o of mobs){const sp=c=>{const m=new T.Sprite(new T.SpriteMaterial({color:c,depthTest:false}));o.m.add(m);m.position.y=o.k=='schleim'?1.9:o.k=='wolf'?2.4:3.2;m.renderOrder=c==0x200000?1:2;return m};o.bg=sp(0x200000);o.fg=sp(0xdd3030);o.bg.scale.set(1.2,.12,1)}
+// Funken bei Treffern
+const sparks=[];const sparkGeo=ball(.08);function burst(p,c,n=8){for(let i=0;i<n;i++){const m=new T.Mesh(sparkGeo,new T.MeshBasicMaterial({color:c}));m.position.copy(p).y+=1.2;scene.add(m);sparks.push({m,v:V((R()-.5)*6,R()*5,(R()-.5)*6),t:.6})}}
 
 // ---------- UI ----------
 const pops=[],bolts=[];
@@ -131,7 +151,7 @@ function loot(o){const boss=o.k=='boss',g=2+R()*o.K.lv*3|0;P.gold+=g;log(`+${g} 
 
 // ---------- Kampf ----------
 let target=null,gcd=0,swing=0,auto=false;const cds=SKILLS.map(()=>0);
-function hurt(o,d){if(o.dead)return;const crit=R()<.12;d=Math.round(d*(.85+R()*.3)*(crit?1.8:1));o.hp-=d;o.aggro=true;pop(o.m.position,d+(crit?'!':''),crit?'#ff4':'#fff');
+function hurt(o,d){if(o.dead)return;const crit=R()<.12;d=Math.round(d*(.85+R()*.3)*(crit?1.8:1));o.hp-=d;o.aggro=true;burst(o.m.position,crit?0xffee40:0xffffff);if(o.hp<=0)burst(o.m.position,0xaa66ff,30);pop(o.m.position,d+(crit?'!':''),crit?'#ff4':'#fff');
  if(o.hp<=0){o.dead=o.k=='boss'?180:25;o.m.visible=false;o.aggro=false;if(target==o){target=null;auto=false}
   const x=Math.max(5,Math.round(o.K.lv*18*(P.lv>o.K.lv+3?.3:1)));log(`${o.K.n} besiegt (+${x} EP)`,'#c9f');gain(x);loot(o);
   const q=QUESTS[P.q];if(q&&P.qs&&q.k==o.k&&P.qn<q.c){P.qn++;if(P.qn==q.c)log('Auftrag erfüllt – zurück zu Runhild!','#fd4')}
@@ -182,7 +202,11 @@ const walk=(g,t,on)=>g.legs?.forEach((l,i)=>l.rotation.x=on?Math.sin(t*10+(i%2)*
 // ---------- Schleife ----------
 let last=performance.now(),t=0,uiT=0,saveT=0,zoneName='';
 const mc=$('#map').getContext('2d');
-function update(dt){t+=dt;gcd-=dt;swing-=dt;for(let i=0;i<cds.length;i++)cds[i]-=dt;
+function update(dt){t+=dt;
+ for(let i=sparks.length;i--;){const p=sparks[i];p.v.y-=14*dt;p.m.position.addScaledVector(p.v,dt);if((p.t-=dt)<0){scene.remove(p.m);p.m.material.dispose();sparks.splice(i,1)}}
+ for(const o of mobs){const f=Math.max(0,o.hp/o.K.hp);o.bg.visible=o.fg.visible=o.aggro||o==target||f<1;o.fg.scale.set(1.2*f,.1,1);o.fg.center.set(.5/(f||1),.5)}
+ cape.rotation.x=(keys.KeyW||keys.ArrowUp)?.55+Math.sin(t*9)*.12:.08+Math.sin(t*2)*.03;
+gcd-=dt;swing-=dt;for(let i=0;i<cds.length;i++)cds[i]-=dt;
  const fighting=mobs.some(o=>o.aggro);
  if(!dead){mana=Math.min(100,mana+dt*(fighting?5:15));if(!fighting)hp=Math.min(maxHp(),hp+dt*maxHp()*.06);
   const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
@@ -221,11 +245,12 @@ function draw(dt){
  sun.position.copy(me.position).add(V(30,50,20));sun.target.position.copy(me.position);
  const q=QUESTS[P.q];marker.visible=!!q&&(P.qs==0||P.qn>=q.c);marker.position.y=H(-4,1)+3.5+Math.sin(t*3)*.2;marker.rotation.y=t*2;
  if(target){ring.position.copy(target.m.position).y=H(target.m.position.x,target.m.position.z)+.15;ring.scale.setScalar(target.K.s||1)}else ring.position.y=-99;
+ const tod=scenery(t,me.position);
  ren.render(scene,cam);
  for(let i=pops.length;i--;){const p=pops[i];p.t+=dt;const v=p.p.clone().add(V(0,p.t*1.5,0)).project(cam);
   p.d.style.left=(v.x+1)*innerWidth/2+'px';p.d.style.top=(1-v.y)*innerHeight/2+'px';p.d.hidden=v.z>1;if(p.t>1){p.d.remove();pops.splice(i,1)}}
  if((uiT+=dt)<.1)return;uiT=0;
- $('#me').innerHTML=`<b>Held · Stufe ${P.lv}</b> · ${P.gold} 🪙${bar(hp,maxHp(),'#2a2')}${bar(mana,100,'#26c')}`;
+ $('#me').innerHTML=`${tod} <b>Held · Stufe ${P.lv}</b> · ${P.gold} 🪙${bar(hp,maxHp(),'#2a2')}${bar(mana,100,'#26c')}`;
  $('#tg').hidden=!target;if(target)$('#tg').innerHTML=`<b>${target.K.n}</b> · Stufe ${target.K.lv}${bar(target.hp,target.K.hp,'#b22')}`;
  $('#xp i').style.width=P.xp/need()*100+'%';$('#xp span').textContent='';
  [...$('#skills').children].forEach((d,i)=>{const s=SKILLS[i];d.style.opacity=P.lv<s.lv||mana<s.cost?.4:1;d.lastChild.style.height=Math.max(0,cds[i]/s.cd*100)+'%'});
@@ -246,4 +271,4 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);d
 requestAnimationFrame(frame);
 addEventListener('beforeunload',save);
 show('<h2>Aschenmark</h2>Der Aschenfürst erwacht. Sprich mit der <b>Ältesten Runhild</b> (gelber Pfeil, Taste F), erfülle ihre Aufträge, werde stärker und besiege ihn.<p>Dein Fortschritt wird automatisch gespeichert.',[['Neues Abenteuer (Spielstand löschen)',()=>{removeEventListener('beforeunload',save);localStorage.removeItem(SAVE);P=null;location.reload()}]]);
-window.DBG={get P(){return P},mobs,me,cast,tab,gain,questWin,update};
+window.DBG={scene,setT:v=>t=v,get P(){return P},mobs,me,cast,tab,gain,questWin,update};
