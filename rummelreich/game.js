@@ -47,7 +47,7 @@ fountain:{n:'Brunnen',i:'⛲',c:900,w:3,d:3,cat:'d',make(g){cyl(2.6,2.8,.7,'#cfc
 bin:{n:'Mülleimer',i:'🗑️',c:50,w:1,d:1,cat:'d',make(g){cyl(.35,.28,.8,'#2f7a4a',.6,.4,.6);cyl(.4,.4,.12,'#e8b84a',.6,.85,.6);bake(g)}},
 lamp:{n:'Laterne',i:'🏮',c:90,w:1,d:1,cat:'d',make(g){cyl(.07,.11,2.4,'#2c3038',0,1.2,0,6);ball(.26,'#fff0a0',0,2.55,0);bake(g)}},
 cleaner:{n:'Reinigung einstellen',i:'🧹',c:300,cat:'p'},
-raze:{n:'Abreißen',i:'🚜',c:0,cat:'x'}};
+raze:{n:'Abreißen',i:'🚜',c:0,w:1,d:1,cat:'x'}};
 function stall(g,c,sign){box(1.7,1.1,1.7,c,0,.55,0);box(1.9,.14,1.9,'#fff2d0',0,1.16,0);for(const x of[-.8,.8])for(const z of[-.8,.8])cyl(.06,.06,1.4,'#ffffff',x,1.9,z,6);for(let i=0;i<6;i++){box(.34,.16,2.1,i%2?'#ffffff':c,-.85+i*.34,2.72,0);ball(.18,i%2?'#ffffff':c,-.85+i*.34,2.62,1.05)}sign();rider(0,1,-.2);box(1.2,.35,.08,'#fff2d0',0,.6,.89);for(let i=0;i<4;i++)ball(.11,['#ffd23f','#ff4f6a','#62c462','#ff8a2e'][i],-.5+i*.33,1.33,.65);cyl(.03,.03,.5,'#2c3038',1.15,.25,.9,5);box(.45,.7,.06,'#35200f',1.15,.75,.9);bake(g)}
 
 // ---------- Welt ----------
@@ -164,8 +164,9 @@ const ghost=new T.Mesh(new T.BoxGeometry(1,.4,1),new T.MeshBasicMaterial({transp
 const ray=new T.Raycaster(),plane=new T.Plane(V(0,1,0),0);
 function ground_(x,y){ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,-y/innerHeight*2+1),cam);return ray.ray.intersectPlane(plane,V(0,0,0))}
 function cell(x,y){const p=ground_(x,y),b=B[tool]||{w:1,d:1};return[Math.round(p.x/S+G/2-b.w/2),Math.round(p.z/S+G/2-b.d/2)]}
-function hover(x,y){if(!tool){ghost.visible=false;return}const[i,j]=cell(x,y),b=B[tool],w=b.w||1,d=b.d||1;ghost.visible=true;ghost.scale.set(w*S,1,d*S);ghost.position.set(W(i)+(w-1)*S/2,.3,W(j)+(d-1)*S/2);ghost.material.color.set(tool=='raze'?'#ff8030':canPlace(tool,i,j)&&money>=b.c?'#40ff60':'#ff3030')}
-function act(x,y,quiet){const[i,j]=cell(x,y);if(tool=='raze'){const o=grid[j]?.[i];if(o){money+=B[o.k].c*.4|0;raze(o);tone(120,.2)}return}
+function hit_(x,y){const[i,j]=cell(x,y);const found=ray.intersectObjects(objs.map(o=>o.g),true).find(h=>h.object.isMesh);if(found){let n=found.object;while(n){const o=objs.find(o=>o.g==n);if(o&&o.k!='path')return o;n=n.parent}}return grid[j]?.[i]}
+function hover(x,y){if(!tool){ghost.visible=false;return}let[i,j]=cell(x,y),b=B[tool],w=b.w||1,d=b.d||1;if(tool=='raze'){const o=hit_(x,y);if(o){i=o.i;j=o.j;w=B[o.k].w;d=B[o.k].d}}ghost.visible=true;ghost.scale.set(w*S,1,d*S);ghost.position.set(W(i)+(w-1)*S/2,.3,W(j)+(d-1)*S/2);ghost.material.color.set(tool=='raze'?'#ff8030':canPlace(tool,i,j)&&money>=b.c?'#40ff60':'#ff3030')}
+function act(x,y,quiet){const[i,j]=cell(x,y);if(tool=='raze'){const o=hit_(x,y);if(o){money+=B[o.k].c*.4|0;raze(o);tone(120,.2);save();toast(`${B[o.k].n} abgerissen (+${B[o.k].c*.4|0} €)`)}return}
  const b=B[tool];if(!canPlace(tool,i,j))return quiet||toast('Hier ist kein Platz');if(money<b.c)return quiet||toast('Nicht genug Geld');money-=b.c;place(tool,i,j);tone(440,.08);tone(660,.1);save()}
 const setZoom=z=>{zoom=Math.min(40,Math.max(6,z));view()},turn=d=>angT+=d*PI/4;
 $('rl').onclick=()=>turn(-1);$('rr').onclick=()=>turn(1);$('zi').onclick=()=>setZoom(zoom/1.25);$('zo').onclick=()=>setZoom(zoom*1.25);
@@ -183,4 +184,4 @@ init();view();ui();top_();
 let last=0,ut=0;rn.setAnimationLoop(ms=>{const dt=Math.min(.05,(ms-last)/1000||0);last=ms;for(let n=0;n<speed;n++)step(dt);now+=dt*speed;
  for(const o of objs)if(o.anim)o.anim(now,speed&&(B[o.k].cap?o.riding?speed:0:speed));if(Math.abs(angT-ang)>.002){ang+=(angT-ang)*Math.min(1,dt*8);view()}
  for(const o of objs)if(o.label){const h=zoom*(innerWidth<700?.09:.072);o.label.scale.set(h*o.label.userData.a,h,1)}drawPeople(now);if((ut+=dt)>.3){ut=0;top_()}rn.render(sc,cam)});
-window.RR={step,sim(n){for(let i=0;i<n;i++)step(.05);top_()},state:()=>({money,guests:guests.length,happy:happiness(),goal,day,litter:litter.length,objs:objs.length}),set(t){tool=t},place,zoom(z){zoom=z;view()},turn,look(x,z){look.set(x,0,z);view()}};
+window.RR={step,sim(n){for(let i=0;i<n;i++)step(.05);top_()},state:()=>({money,guests:guests.length,happy:happiness(),goal,day,litter:litter.length,objs:objs.length}),set(t){tool=t},place,zoom(z){zoom=z;view()},turn,screen(k){const o=objs.find(o=>o.k==k),v=o.g.position.clone().setY(k=='carousel'?5:.5).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]},look(x,z){look.set(x,0,z);view()}};
