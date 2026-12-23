@@ -6,7 +6,7 @@ import {forest} from './trees.js';
 import {extras,grain} from './scenery2.js';
 const snd=sound();
 import {gfx} from './gfx.js';
-import {slime,sword,cape as makeCape} from './models.js';
+import {slime} from './models.js';
 import {figur} from './figuren.js';
 import {combatFx} from './fx.js';
 import {controls} from './controls.js';
@@ -89,12 +89,12 @@ const maxHp=()=>100+(P.lv-1)*28+(P.eq['Rüstung']?.v||0)*4;
 const power=()=>12+(P.lv-1)*3+(P.eq['Waffe']?.v||0);
 const need=()=>P.lv*120+P.lv*P.lv*15;
 let hp=maxHp(),mana=100,dead=false;
-const me=figur('held');me.arms[1].add(sword());const cape=makeCape(0x1d5c66);cape.scale.set(.92,.9,1);cape.position.set(0,1.86,-.31);me.add(cape);{const sh=mesh(cyl(.45,.45,.09,28).rotateZ(Math.PI/2),0x2a4a8a,-.2,-.55,0,me.arms[0]);mesh(new T.TorusGeometry(.44,.045,8,32).rotateY(Math.PI/2),0xd8ac3c,0,0,0,sh);mesh(ball(.14,2),0xd8ac3c,-.07,0,0,sh);mesh(box(.04,.62,.09),0xd8ac3c,-.055,0,0,sh);mesh(box(.04,.09,.62),0xd8ac3c,-.055,0,0,sh)}scene.add(me);me.position.set(P.x,H(P.x,P.z),P.z);
+const me=figur('held');scene.add(me);me.position.set(P.x,H(P.x,P.z),P.z);
 const save=()=>{if(!P)return;P.x=me.position.x;P.z=me.position.z;try{localStorage.setItem(SAVE,JSON.stringify(P))}catch{}};
 
 // ---------- NPCs & Gegner ----------
 const npcs=[{n:'Älteste Runhild',role:'quest',x:-4,z:1,o:{robe:true,hood:0x5a2a6a,hair:0xd8d8d8,plate:0x7a4a9a},c:0x7a3a8a},{n:'Händler Bosko',role:'shop',x:6,z:0,o:{apron:0xd8c8a0,hat:0x6a3a1a,beard:0x7a4a20},c:0x8a6a2a}];
-for(const n of npcs){n.m=figur(n.role=='quest'?'runhild':'bosko');if(n.role=='quest'){const st=mesh(cyl(.05,.05,2.3,8),0x6a4a2a,.02,-.45,.12,n.m.arms[1]);mesh(ball(.16,2),0x70e0ff,0,1.25,0,st,{emissive:0x2080c0})}n.m.position.set(n.x,H(n.x,n.z),n.z);scene.add(n.m);solid(n.x,n.z,.6)}
+for(const n of npcs){n.m=figur(n.role=='quest'?'runhild':'bosko');n.m.position.set(n.x,H(n.x,n.z),n.z);scene.add(n.m);solid(n.x,n.z,.6)}
 const marker=mesh(cone(.3,.8,4),0xffd21a,-4,3.6,1,scene,{emissive:0x996600});marker.rotation.x=Math.PI;
 const mobs=[];
 for(const[k,K]of Object.entries(KINDS)){const Z=ZONES[K.z];for(let i=0;i<K.c;i++){
@@ -155,13 +155,13 @@ function nearest(max){return mobs.filter(o=>!o.dead&&dist(o.m.position,me.positi
 function cast(i){const s=SKILLS[i];if(dead)return;
  if(cds[i]>0||(gcd>0&&!s.potion))return;
  if(mana<s.cost)return fx.msg('Nicht genug Mana');
- if(s.potion){if(!P.pot)return fx.msg('Keine Tränke');if(hp>=maxHp())return fx.msg('Leben ist schon voll');P.pot--;hp=Math.min(maxHp(),hp+maxHp()*.5);fx.heal(me.position);snd.heal()}
- else if(s.heal){hp=Math.min(maxHp(),hp+maxHp()*s.heal);pop(me.position,'+'+Math.round(maxHp()*s.heal),'#6f6');fx.heal(me.position);swing=.35;snd.heal()}
- else if(s.aoe){swing=.35;fx.whirl(me.position);nearest(s.rng).forEach(o=>hurt(o,power()*s.m));snd.whirl()}
+ if(s.potion){if(!P.pot)return fx.msg('Keine Tränke');if(hp>=maxHp())return fx.msg('Leben ist schon voll');P.pot--;hp=Math.min(maxHp(),hp+maxHp()*.5);fx.heal(me.position);snd.heal();me.anim.once('Spellcast_Raise')}
+ else if(s.heal){hp=Math.min(maxHp(),hp+maxHp()*s.heal);pop(me.position,'+'+Math.round(maxHp()*s.heal),'#6f6');fx.heal(me.position);swing=.35;snd.heal();me.anim.once('Spellcast_Raise')}
+ else if(s.aoe){swing=.35;fx.whirl(me.position);me.anim.once('2H_Melee_Attack_Spinning',.7);nearest(s.rng).forEach(o=>hurt(o,power()*s.m));snd.whirl()}
  else{if(!target)target=nearest(45)[0]||null;
   if(!target){swing=.35;fx.slash(me,s.bolt?0xff8020:0xffffff);return fx.msg('Keine Gegner in der Nähe – gehe zu den roten Punkten auf der Karte')}
   if(dist(target.m.position,me.position)>reachOf(s,target)){chase=i;return}
-  face(target);chase=-1;swing=.35;auto=true;s.bolt?snd.cast():i?snd.heavy():snd.swing();
+  face(target);chase=-1;swing=.35;auto=true;s.bolt?snd.cast():i?snd.heavy():snd.swing();me.anim.once(s.bolt?'Spellcast_Shoot':i?'1H_Melee_Attack_Chop':'1H_Melee_Attack_Slice_Diagonal');
   if(s.bolt){const b=fx.fireball();b.position.copy(me.position).y+=1.5;bolts.push({b,o:target,d:power()*s.m})}
   else{fx.slash(me,i?0xffb030:0xffffff);if(i)fx.boom(target.m.position,0xffb030);hurt(target,power()*s.m)}}
  mana-=s.cost;cds[i]=s.cd;if(!s.potion)gcd=.8;}
@@ -189,7 +189,7 @@ const mc=$('#map').getContext('2d');
 function update(dt){t+=dt;fx.update(dt);
  for(let i=sparks.length;i--;){const p=sparks[i];p.v.y-=14*dt;p.m.position.addScaledVector(p.v,dt);if((p.t-=dt)<0){scene.remove(p.m);p.m.material.dispose();sparks.splice(i,1)}}
  for(const o of mobs){const f=Math.max(0,o.hp/o.K.hp);o.bg.visible=o.fg.visible=o.aggro||o==target||f<1;o.fg.scale.set(1.2*f,.1,1);o.fg.center.set(.5/(f||1),.5)}
- cape.rotation.x=jy>0?(vy>0?.3:1.3):C.moving?.55+Math.sin(t*9)*.12:.08+Math.sin(t*2)*.03;
+ 
 gcd-=dt;swing-=dt;for(let i=0;i<cds.length;i++)cds[i]-=dt;
  const fighting=mobs.some(o=>o.aggro);
  if(!dead){mana=Math.min(100,mana+dt*(fighting?5:15));if(!fighting)hp=Math.min(maxHp(),hp+dt*maxHp()*.06);
@@ -198,15 +198,15 @@ gcd-=dt;swing-=dt;for(let i=0;i<cds.length;i++)cds[i]-=dt;
   if(f||s){const y=C.yaw,dx=Math.sin(y)*f-Math.cos(y)*s,dz=Math.cos(y)*f+Math.sin(y)*s,l=Math.hypot(dx,dz),v=9*Math.min(1,l)*(f<0?.7:1)*dt;
    move(me,dx/l*v,dz/l*v);me.rotation.y=f<0?Math.atan2(-dx,-dz):Math.atan2(dx,dz);if(!C.dragging)C.follow(dt,f,s)}
   else if(C.steer)me.rotation.y=C.yaw;
-  walk(me,t,(f||s||run)&&jy==0);const air=jy>0||vy>0;if(air){vy-=(vy>0?22:30)*dt;jy=Math.max(0,jy+vy*dt)}
+const air=jy>0||vy>0;if(air){vy-=(vy>0?22:30)*dt;jy=Math.max(0,jy+vy*dt)}
   if(air&&jy==0){squash=.22;vy=0;jumps=0;flip=0;fx.puff(me.position,14);snd.land()}
   me.position.y=H(me.position.x,me.position.z)+jy;
   if(flip>0){flip+=dt*13;if(flip>=6.283)flip=0}body.rotation.x=flip;
   squash=Math.max(0,squash-dt);const sq=squash>0?Math.sin(squash/.22*3.14)*.18:jy>0?-Math.min(.1,Math.abs(vy)*.012):0;me.scale.set(1+sq*.7,1-sq,1+sq*.7);
-  if(jy>0){const up=vy>0;me.legs.forEach((l,i)=>{l.rotation.x=up?(i?-1.1:.35):(i?-.45:-.2);l.knee.rotation.x=up?(i?1.6:.9):.5})}
-  else if(!(f||s||run))me.legs.forEach(l=>{l.rotation.x=0;l.knee.rotation.x=0});
-  me.arms[1].rotation.x=swing>0?-2.6*Math.sin(swing*9):(f||s||run?Math.sin(t*10)*.6:Math.sin(t*2)*.05);me.arms[0].rotation.x=f||s||run?-Math.sin(t*10)*.6:0;
-  if(jy>0&&swing<=0){me.arms[0].rotation.x=me.arms[1].rotation.x=vy>0?-1.7:-.7}me.arms[0].rotation.z=jy>0?-.4:0;me.arms[1].rotation.z=jy>0?.4:0;
+  const hf=C.read(0).f;me.anim.loop(jy>0?'Jump_Idle':run?'Running_A':C.moving?(hf<0?'Walking_Backwards':'Running_A'):'Idle');}
+ else me.anim.loop('Death_A');
+ for(const x of[me,...npcs.map(n=>n.m)])x.anim.tick(dt);
+ {
   if(auto&&target&&gcd<=0&&cds[0]<=0&&dist(target.m.position,me.position)<=3.2+(target.K.s||1)-1)cast(0);}
  for(const o of mobs){const m=o.m,K=o.K;
   if(o.dead){if((o.dead-=dt)<=0){o.dead=0;o.hp=K.hp;m.visible=true;m.position.set(o.hx,H(o.hx,o.hz),o.hz)}continue}
@@ -215,20 +215,20 @@ gcd-=dt;swing-=dt;for(let i=0;i<cds.length;i++)cds[i]-=dt;
   if(dead||home>35){o.aggro=false;o.hp=K.hp}
   let gx=o.wx,gz=o.wz,sp=1.2,reach=.5;o.cd-=dt;
   if(o.aggro){gx=me.position.x;gz=me.position.z;sp=o.k=='wolf'?6.5:4.5;reach=1.7+(K.s||1)*.6;
-   if(d<=reach+.3&&o.cd<=0){o.cd=1.8;const dmg=Math.round(K.dmg*(.8+R()*.4)*100/(100+(P.eq['Rüstung']?.v||0)*2));hp-=dmg;pop(me.position,'-'+dmg,'#f55');snd.hurt();
+   if(d<=reach+.3&&o.cd<=0){o.cd=1.8;const dmg=Math.round(K.dmg*(.8+R()*.4)*100/(100+(P.eq['Rüstung']?.v||0)*2));hp-=dmg;pop(me.position,'-'+dmg,'#f55');snd.hurt();o.m.anim?.once('1H_Melee_Attack_Slice_Diagonal');
     if(o.k=='boss'&&R()<.25){hp-=dmg;log('Vharok entfesselt eine Aschenwelle!','#f84')}}}
   else if(R()<dt*.2){o.wx=o.hx+(R()-.5)*8;o.wz=o.hz+(R()-.5)*8}
   const ex=gx-m.position.x,ez=gz-m.position.z,el=Math.hypot(ex,ez),go=el>reach;
   if(go)move(m,ex/el*sp*dt,ez/el*sp*dt);
-  if(el>.1)m.rotation.y=Math.atan2(ex,ez);walk(m,t,go);if(o.k!='wolf'&&m.arms){const sw=o.cd>1.3?-2.2*Math.sin((1.8-o.cd)*6.3):go?Math.sin(t*9)*.5:0;m.arms[1].rotation.x=sw;m.arms[0].rotation.x=go?-Math.sin(t*9)*.5:0}
+  if(el>.1)m.rotation.y=Math.atan2(ex,ez);walk(m,t,go);if(m.anim&&d<70){m.anim.loop(go?(o.aggro?'Running_A':'Walking_D_Skeletons'):'Idle');m.anim.tick(dt)}if(o.k!='wolf'&&m.arms){const sw=o.cd>1.3?-2.2*Math.sin((1.8-o.cd)*6.3):go?Math.sin(t*9)*.5:0;m.arms[1].rotation.x=sw;m.arms[0].rotation.x=go?-Math.sin(t*9)*.5:0}
   m.position.y=H(m.position.x,m.position.z)+(o.k=='schleim'&&go?Math.abs(Math.sin(t*5+o.hx))*.5:0);}
  for(let i=bolts.length;i--;){const b=bolts[i],to=b.o.m.position.clone();to.y+=1;const v=to.sub(b.b.position),l=v.length();
   fx.trail(b.b.position);if(l<1||b.o.dead){fx.boom(b.o.m.position,0xff7010);snd.boom();hurt(b.o,b.d);scene.remove(b.b);bolts.splice(i,1)}else b.b.position.add(v.multiplyScalar(Math.min(1,dt*28/l)))}
- if(hp<=0&&!dead){dead=true;auto=false;target=null;me.rotation.x=-1.5;log('Du bist gefallen.','#f55');
+ if(hp<=0&&!dead){dead=true;auto=false;target=null;log('Du bist gefallen.','#f55');
   show('<h2>Du bist gefallen</h2>',[['In Lindenfurt wiederbeleben',revive]])}
  if(dead&&win.hidden)revive();
  if((saveT+=dt)>5){saveT=0;save()}}
-function revive(){dead=false;hp=maxHp();mana=100;me.rotation.x=0;me.position.set(0,0,-4);win.hidden=true}
+function revive(){dead=false;hp=maxHp();mana=100;me.position.set(0,0,-4);win.hidden=true}
 
 function draw(dt){
  const c=me.position.clone().add(V(0,2,0)),pos=c.clone().add(V(-Math.sin(C.yaw)*Math.cos(C.pitch),Math.sin(C.pitch),-Math.cos(C.yaw)*Math.cos(C.pitch)).multiplyScalar(C.zoom));

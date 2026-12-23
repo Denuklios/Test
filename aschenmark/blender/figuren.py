@@ -411,6 +411,7 @@ ALL={'held':held,
      'bosko':lambda:human(0x8a6a2a,apron=0xd8c8a0,hat=0x6a3a1a,beard=0x7a4a20,hair=0x6a3a18),
      'skelett':skeleton,'wolf':wolf,'glut':lambda:golem(0x6a2c20),'boss':lambda:golem(0x3a1e1e,True)}
 out={}
+ALL={k:ALL[k] for k in ('wolf','glut','boss')}
 for name,f in ALL.items():
     random.seed(len(name)*13)
     g=f(); d=export(g)
