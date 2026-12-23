@@ -1,0 +1,84 @@
+<!doctype html><html lang=de><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Mondruinen</title>
+<style>*{margin:0;user-select:none;-webkit-user-select:none}body{background:#05040c;height:100vh;height:100dvh;overflow:hidden;display:flex;align-items:center;justify-content:center;font:bold 22px monospace}
+canvas{image-rendering:pixelated;width:min(100vw,177.7vh);touch-action:none}
+button{position:fixed;bottom:14px;width:74px;height:74px;border-radius:50%;border:2px solid #9bd;background:#9bd3;color:#def;font-size:26px;touch-action:none}
+#l{left:12px}#r{left:96px}#j{right:16px;width:96px;height:96px}@media(hover:hover){button{display:none}}</style></head><body>
+<canvas id=c width=320 height=180></canvas><button id=l>◀</button><button id=r>▶</button><button id=j>▲</button>
+<script>
+const g=document.getElementById('c').getContext('2d'),G=140,END=6200;
+// Level: Gruben, Wasser mit Seil oder Floß, Felsen, Fledermäuse, Relikte
+const pits=[[360,34],[640,40],[1500,36],[1560,32],[2350,44],[3050,38],[3120,36],[3900,46],[4750,40],[4820,40],[5750,48]];
+const ropes=[[950,120],[2650,130],[4150,125],[5050,135]];
+const rafts=[[1900,190],[3450,200],[5350,200]];
+const rocks=[520,1280,1750,2200,2900,3300,3750,4550,5650,5950];
+const bats=[800,1400,2500,3200,4000,4650,5250,5850];
+const relics=[377,520,1010,1300,1580,1995,2372,2715,3090,3550,3923,4212,4840,5117,5450,5774];
+let p,t,rk,got,score,lives,time,state='title',msg='',camx=0,keys={},jumpEdge=false,check;
+const water=[...ropes,...rafts];
+const inGap=x=>[...pits,...water].some(([a,w])=>x>a&&x<a+w);
+function reset(){score=0;lives=3;time=240;got=new Set;check=40;respawn()}
+function respawn(){p={x:check,y:G,vx:0,vy:0,on:true,rope:-1,inv:1.5,face:1,cool:0};t=0;rk=rocks.map(x=>({x:x+120,a:0}))}
+let ac,beat=0;
+function tone(f,d,type='square',v=.05,to){if(!ac)return;const o=ac.createOscillator(),a=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);if(to)o.frequency.exponentialRampToValueAtTime(to,n+d);a.gain.setValueAtTime(v,n);a.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(a).connect(ac.destination);o.start(n);o.stop(n+d)}
+setInterval(()=>{if(state!='run')return;const m=[220,0,262,330,294,0,262,196,220,0,330,392,349,330,262,0][beat++%16];if(m)tone(m,.18,'triangle',.04);if(beat%4==1)tone(55,.3,'sine',.08)},170);
+const ropeEnd=i=>{const[a,w]=ropes[i],ang=Math.sin(t*2+i)*.85;return{x:a+w/2+Math.sin(ang)*92,y:30+Math.cos(ang)*92,ang}};
+const raftX=i=>{const[a,w]=rafts[i];return a+(w-44)*(.5-.5*Math.cos(t*1.1+i*2))};
+function die(why){lives--;tone(300,.5,'sawtooth',.08,40);msg=why;if(lives<=0){state='over'}else respawn()}
+function step(dt){t+=dt;time-=dt;if(time<=0){lives=1;return die('Zeit abgelaufen')}p.inv-=dt;p.cool-=dt;
+ const dir=(keys.r?1:0)-(keys.l?1:0),jump=jumpEdge;jumpEdge=false;if(dir)p.face=dir;
+ if(p.rope>=0){const e=ropeEnd(p.rope);p.x=e.x;p.y=e.y+14;if(jump){p.rope=-1;p.vx=145;p.vy=-170;p.cool=.6;p.face=1;tone(500,.15,'square',.05,800)}}
+ else{if(p.on)p.vx=dir*92;else if(dir)p.vx+=dir*180*dt,p.vx=Math.max(-145,Math.min(145,p.vx));
+  if(jump&&p.on){p.vy=-215;p.on=false;tone(330,.15,'square',.04,660)}
+  const oy=p.y;p.vy+=600*dt;p.x=Math.max(8,p.x+p.vx*dt);p.y+=p.vy*dt;p.on=false;
+  if(p.y>=G&&oy<=G+4&&!inGap(p.x)){p.y=G;p.vy=0;p.on=true}
+  rafts.forEach((r,i)=>{const x=raftX(i);if(p.vy>=0&&oy<=G+4&&p.y>=G&&p.x>x-4&&p.x<x+48){p.y=G;p.vy=0;p.on=true;if(!dir)p.x+=raftX(i)-(t-=dt,raftX(i)),t+=dt}});
+  if(p.cool<=0)ropes.forEach((r,i)=>{const e=ropeEnd(i);if(Math.abs(p.x-e.x)<14&&Math.abs(p.y-14-e.y)<22){p.rope=i;tone(200,.1)}});
+  if(p.y>190)return die(water.some(([a,w])=>p.x>a&&p.x<a+w)?'Ins Wasser gefallen':'In die Grube gestürzt')}
+ // Sicherer Wiedereinstieg
+ if(p.on&&!inGap(p.x-30)&&!inGap(p.x+30)&&!inGap(p.x)&&p.x>check+300&&!rafts.some(([a,w])=>p.x>a-30&&p.x<a+w+30)&&!rocks.some(x=>p.x>x-60&&p.x<x+150))check=p.x|0;
+ rk.forEach((r,i)=>{const h=rocks[i];if(Math.abs(p.x-h)<260){r.x-=45*dt;r.a-=6*dt;if(r.x<h-90||inGap(r.x))r.x=h+120}
+  if(p.inv<=0&&Math.abs(p.x-r.x)<10&&p.y>G-13)die('Vom Fels erwischt')});
+ bats.forEach((h,i)=>{const bx=h+Math.sin(t*1.3+i)*45,by=G-32+Math.sin(t*3+i)*14;if(p.inv<=0&&Math.abs(p.x-bx)<9&&Math.abs(p.y-12-by)<11)die('Fledermaus!')});
+ relics.forEach((x,i)=>{const y=ry(x);if(!got.has(i)&&Math.abs(p.x-x)<14&&Math.abs(p.y-12-y)<22){got.add(i);score+=100;tone(880,.25,'square',.05,1760)}});
+ if(p.x>END){score+=Math.ceil(time)*10+lives*500;state='win';tone(523,.8,'square',.06,1046)}}
+const ry=x=>inGap(x)?G-36:G-18;
+const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+const hash=n=>{const s=Math.sin(n*127.1)*43758.5;return s-Math.floor(s)};
+function text(s,y,size=12,c='#ffe9a8'){g.font=`bold ${size}px monospace`;g.textAlign='center';g.fillStyle='#000';g.fillText(s,161,y+1);g.fillStyle=c;g.fillText(s,160,y)}
+function draw(){camx=Math.max(0,Math.min(END-200,p.x-110));
+ ['#0b0a24','#141238','#1f1b4a','#2c2558','#3a2f60'].forEach((c,i)=>R(0,i*28,320,40,c));
+ for(let i=0;i<40;i++)R(hash(i)*320,hash(i+50)*80,1,1,Math.sin(t*2+i)>.6?'#fff':'#779');
+ g.fillStyle='#fdf2c4';g.beginPath();g.arc(258,32,15,0,7);g.fill();R(250,26,4,3,'#dccf98');R(262,36,6,4,'#dccf98');
+ // ferne Tempel und Bäume (Parallaxe)
+ for(let i=Math.floor(camx*.2/150)-1;i<camx*.2/150+4;i++){const x=i*150-camx*.2,h=30+hash(i)*30;for(let k=0;k<4;k++)R(x+k*9,G-h+k*-9+27,70-k*18,h+k*9-27,'#211b40')}
+ for(let i=Math.floor(camx*.5/46)-1;i<camx*.5/46+9;i++){const x=i*46-camx*.5,h=55+hash(i*3)*45;R(x+9,G-h,5,h,'#12182c');g.fillStyle='#143034';for(const[a,b,r]of[[11,0,17],[0,10,12],[23,8,13]]){g.beginPath();g.arc(x+a,G-h+b,r,0,7);g.fill()}}
+ g.save();g.translate(-Math.round(camx),0);const x0=Math.floor(camx/16)*16;
+ for(let x=x0;x<camx+336;x+=16){if(inGap(x+1)&&inGap(x+15))continue;R(x,G,16,40,'#4a3a44');R(x,G,16,4,'#3f7d5a');R(x+2,G+4,3,3,'#3f7d5a');R(x,G+16,16,1,'#2c222c');R(x+(x/16%2?4:11),G+5,1,11,'#2c222c');R(x+(x/16%2?12:3),G+17,1,14,'#2c222c')}
+ for(const[a,w]of pits){R(a,G,w,40,'#09060e');for(let x=a+2;x<a+w-4;x+=7){g.fillStyle='#aab';g.beginPath();g.moveTo(x,180);g.lineTo(x+3,168);g.lineTo(x+6,180);g.fill()}}
+ for(const[a,w]of water){R(a,G+4,w,36,'#17476e');for(let i=0;i<w/14;i++)R(a+(i*14+t*12)%(w-6),G+6+(i%3)*9,6,1,'#7cc6e8')}
+ ropes.forEach(([a,w],i)=>{const e=ropeEnd(i);R(a-6,24,w+12,7,'#3a2a22');g.strokeStyle='#c8a86a';g.lineWidth=2;g.beginPath();g.moveTo(a+w/2,30);g.lineTo(e.x,e.y);g.stroke();R(e.x-3,e.y-2,6,5,'#e8c884')});
+ rafts.forEach((r,i)=>{const x=raftX(i);R(x,G,44,7,'#8a5a30');for(let k=0;k<44;k+=11)R(x+k,G,1,7,'#4a2e18');R(x,G,44,2,'#b98050')});
+ relics.forEach((x,i)=>{if(got.has(i))return;const y=ry(x)+Math.sin(t*4+i)*2;g.fillStyle='#ffd23f33';g.beginPath();g.arc(x,y,9,0,7);g.fill();R(x-3,y-4,7,9,'#ffd23f');R(x-1,y-6,3,13,'#ffd23f');R(x-1,y-2,3,4,'#3fe8ff')});
+ for(const r of rk){g.save();g.translate(r.x,G-8);g.rotate(r.a);g.fillStyle='#8d8496';g.beginPath();for(let i=0;i<8;i++){const q=i*.785,s=i%2?8:9.5;g.lineTo(Math.cos(q)*s,Math.sin(q)*s)}g.fill();R(-4,-2,4,3,'#5d5668');R(1,3,3,2,'#b6aec0');g.restore()}
+ bats.forEach((h,i)=>{const x=h+Math.sin(t*1.3+i)*45,y=G-32+Math.sin(t*3+i)*14,w=Math.sin(t*18)>0?-4:2;R(x-3,y-2,6,6,'#8a4fb0');R(x-11,y+w,8,3,'#8a4fb0');R(x+3,y+w,8,3,'#8a4fb0');R(x-2,y,1,1,'#ff5');R(x+1,y,1,1,'#ff5')});
+ // Ziel
+ R(END,G-60,10,60,'#8d8496');R(END+34,G-60,10,60,'#8d8496');R(END-4,G-70,52,11,'#a79eb0');R(END+10,G-59,24,59,'#ffd23f55');
+ // Heldin mit Laterne und wehendem Schal
+ if(p.inv<=0||Math.sin(t*25)>0){g.save();g.translate(Math.round(p.x),Math.round(p.y));g.scale(p.face,1);const run=p.on&&p.vx?Math.floor(t*12)%4:0,s=[0,3,0,-3][run],air=!p.on;
+  R(-4-(air?3:s),-7,3,air?5:7,'#2b2b44');R(1+(air?3:s),-7,3,air?4:7,'#3d3d5c');R(-5,-17,10,11,'#2f8f8a');R(-5,-9,10,2,'#5a3a22');
+  R(-12,-17+Math.sin(t*14)*2,8,3,'#e8434a');R(-5,-18,9,3,'#e8434a');R(-4,-25,8,8,'#f0c29a');R(-5,-27,9,4,'#3a1f14');R(-6,-24,3,6,'#3a1f14');R(2,-22,1,2,'#222');
+  if(p.rope>=0){R(0,-24,3,10,'#f0c29a')}else{R(3,-15,6,3,'#f0c29a');R(8,-13,5,6,'#ffcf5a');R(9,-14,3,1,'#555')}
+  g.restore();const l=g.createRadialGradient(p.x+10*p.face,p.y-10,2,p.x+10*p.face,p.y-10,40);l.addColorStop(0,'#ffd27a44');l.addColorStop(1,'#0000');g.fillStyle=l;g.fillRect(p.x-50,p.y-60,100,100)}
+ g.restore();
+ g.font='bold 9px monospace';g.fillStyle='#ffe9a8';g.textAlign='left';g.fillText(`♥${Math.max(0,lives)}  ★${score}`,6,11);g.textAlign='right';g.fillText(`${got.size}/${relics.length} Relikte  ${Math.ceil(time)}s`,314,11);
+ R(60,16,200,2,'#ffffff30');R(60,16,200*Math.min(1,p.x/END),2,'#ffd23f');
+ if(state!='run'){R(30,45,260,90,'#000c');if(state=='title'){text('MONDRUINEN',70,22);text('Erreiche das Tor, sammle Relikte',92,9);text('Pfeile laufen · Leertaste springen/loslassen',106,8,'#9bd')}
+  else{text(state=='win'?'GESCHAFFT!':'GAME OVER',72,20,state=='win'?'#7dff9a':'#ff7a7a');text(`${state=='over'?msg+' · ':''}${score} Punkte`,95,9)}text('Springen zum Starten',125,9)}
+ else if(p.inv>0&&msg)text(msg,45,9,'#ff9a9a')}
+function press(k,v){if(v&&k=='j'){ac=ac||new AudioContext();if(state!='run'){reset();msg='';state='run'}else if(!keys.j)jumpEdge=true}keys[k]=v}
+const map={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'j',' ':'j',a:'l',d:'r',w:'j'};
+onkeydown=e=>{if(map[e.key]){e.preventDefault();press(map[e.key],true)}};onkeyup=e=>{if(map[e.key])press(map[e.key],false)};
+for(const k of'lrj'){const b=document.getElementById(k);b.onpointerdown=e=>{e.preventDefault();b.releasePointerCapture?.(e.pointerId);press(k,true)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>press(k,false)}
+document.getElementById('c').onpointerdown=()=>{if(state!='run')press('j',true),press('j',false)};
+reset();let last=0;(function loop(n){const dt=Math.min(.033,(n-last)/1000||0);last=n;if(state=='run')step(dt);else t+=dt;draw();requestAnimationFrame(loop)})(0);
+</script></body></html>
