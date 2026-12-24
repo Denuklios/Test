@@ -5,8 +5,9 @@ export const uR={value:1},uBl={value:0},uH={value:null};
 const RAUSCH='float ph(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float pn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ph(i),ph(i+vec2(1,0)),f.x),mix(ph(i+vec2(0,1)),ph(i+vec2(1,1)),f.x),f.y);}';
 // Dachhöhen als Karte: Regen fällt nicht durch Gebäude, Innenböden glänzen statt nass zu sein
 export function hoehen(ST){const G=ST.G,d=new Uint8Array(G*G);for(let i=0;i<G*G;i++)if(ST.bid[i])d[i]=Math.round(ST.geb[ST.bid[i]-1].h*2);for(const[x,z]of ST.wiesen)for(let b=0;b<96;b++)for(let a=0;a<96;a++)if((a<42||a>=54)&&(b<42||b>=54))d[(z*2+b)*G+x*2+a]=255;uH.value?.dispose();const t=new T.DataTexture(d,G,G,T.RedFormat);t.unpackAlignment=1;t.needsUpdate=true;uH.value=t}
+const SPIEGELUNGEN=false; // Spiegelungen auf nassem Boden: teuerster Effekt, vorerst aus
 export class Raum extends Pass{
- constructor(cam,uT,sonne,W,leicht){super();this.cam=cam;this.sonne=sonne;this.m=new T.ShaderMaterial({depthTest:false,depthWrite:false,defines:{AO:leicht?5:9,SP:leicht?13:22,ST:leicht?0:12},uniforms:{c:{value:null},z:{value:null},H:uH,rg:uR,t:uT,VP:{value:new T.Matrix4()},IV:{value:new T.Matrix4()},cp:{value:new T.Vector3()},nf:{value:new T.Vector2()},sp:{value:new T.Vector3()},sd:{value:sonne},ps:{value:1},W:{value:W}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;uniform sampler2D c,z,H;uniform mat4 VP,IV;uniform vec3 cp,sp,sd;uniform vec2 nf;uniform float t,rg,ps,W;varying vec2 u;${RAUSCH}
+ constructor(cam,uT,sonne,W,leicht){super();this.cam=cam;this.sonne=sonne;this.m=new T.ShaderMaterial({depthTest:false,depthWrite:false,defines:{SPG:SPIEGELUNGEN?1:0,AO:leicht?5:9,SP:leicht?13:22,ST:leicht?0:12},uniforms:{c:{value:null},z:{value:null},H:uH,rg:uR,t:uT,VP:{value:new T.Matrix4()},IV:{value:new T.Matrix4()},cp:{value:new T.Vector3()},nf:{value:new T.Vector2()},sp:{value:new T.Vector3()},sd:{value:sonne},ps:{value:1},W:{value:W}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;uniform sampler2D c,z,H;uniform mat4 VP,IV;uniform vec3 cp,sp,sd;uniform vec2 nf;uniform float t,rg,ps,W;varying vec2 u;${RAUSCH}
  float L(float d){return nf.x*nf.y/(nf.y-d*(nf.y-nf.x));}
  vec3 P(vec2 q,float d){vec4 p=IV*vec4(q*2.-1.,d*2.-1.,1.);return p.xyz/p.w;}
  vec3 himmel(vec3 r){return mix(vec3(.24,.17,.19),vec3(.05,.06,.12),smoothstep(0.,.6,r.y))*(1.-rg*.25)+vec3(1.,.42,.16)*pow(max(dot(r,sd),0.),10.)*.55;}
@@ -16,7 +17,7 @@ export class Raum extends Pass{
   for(int i=0;i<AO;i++){float a=(float(i)+rn)*2.4,r=sqrt((float(i)+.5)/float(AO));vec2 q=u+vec2(cos(a),sin(a))*r*as;vec3 v=P(q,texture2D(z,q).r)-w;float k=dot(v,v);ao+=max(0.,dot(v,n)-.015-.0025*l)/(k+.06)*smoothstep(2.2,.4,k);}
   ao=clamp(1.-ao*.62/float(AO),.3,1.);ao=mix(ao,1.,smoothstep(45.,90.,l));float hell=dot(col,vec3(.33));col*=mix(ao,1.,smoothstep(.7,1.8,hell));
   float hb=texture2D(H,w.xz/W).r*127.5;bool stadt=w.x>0.&&w.z>0.&&w.x<W&&w.z<W;bool gras=hb>127.;if(!stadt||gras)hb=0.;bool drin=hb>0.&&w.y<hb-.6;
-  if(!gras&&n.y>.85&&(w.y<.2||hb>0.&&abs(w.y-hb)<.12)&&l<95.){
+  if(SPG>0&&!gras&&n.y>.85&&(w.y<.2||hb>0.&&abs(w.y-hb)<.12)&&l<95.){
    float pf0=pn(w.xz*.16)*.6+pn(w.xz*.55+9.)*.3+pn(w.xz*2.3)*.1,geh=step(.06,w.y),pf=smoothstep(.56-rg*.05,.63-rg*.05,pf0)*mix(1.,.6,geh);
    vec3 V=normalize(w-cp),N=vec3(0.,1.,0.);float cz=max(-V.y,0.),k=drin?.2:mix(.10+.30*rg,.92,pf);
    if(!drin&&rg>.1&&l<26.){for(int i=0;i<2;i++){vec2 g=w.xz*(1.7+float(i)*.9)+float(i)*3.7,ce=floor(g);float tt=t*1.3+ph(ce)*7.,s=floor(tt);vec2 o=fract(g)-.5-(vec2(ph(ce+s),ph(ce-s))-.5)*.5;float r=length(o),a=fract(tt);N.xz+=o/max(r,.03)*sin((r-a*.45)*60.)*smoothstep(.09,0.,abs(r-a*.45))*(1.-a)*.13*rg*(1.-l/26.);}}
