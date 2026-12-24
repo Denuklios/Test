@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>Eisenfront</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#111;color:#e8e4d4;font:14px system-ui,sans-serif;user-select:none}
+#view{position:fixed;left:0;top:0;right:220px;bottom:0}canvas{display:block}
+#side{position:fixed;right:0;top:0;bottom:0;width:200px;padding:10px;background:linear-gradient(#2b2d26,#1b1c17);border-left:3px solid #6d6a4f;overflow-y:auto}
+#mini{width:200px;height:200px;background:#000;border:1px solid #6d6a4f}
+#money{font-size:24px;color:#ffd650;margin:6px 0 0}#btns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+button{background:#3a3c31;color:#e8e4d4;border:1px solid #77745a;border-radius:4px;cursor:pointer;padding:3px;font:12px system-ui;position:relative}
+button:hover{background:#4c4f3f}button:disabled{opacity:.4;cursor:default}button img{width:100%;display:block}
+button i{position:absolute;left:0;bottom:0;height:4px;background:#6e6}
+#box{position:fixed;border:1px solid #8f8;background:#8f81;display:none;pointer-events:none}
+#msg{position:fixed;left:12px;top:10px;text-shadow:0 1px 3px #000;font-size:18px}
+#start{position:fixed;inset:0;background:#0d0e0bee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:9;text-align:center}
+#start h1{font-size:54px;letter-spacing:8px;margin:0}#start button{font-size:18px;padding:10px 30px}
+</style>
+<div id="view"></div><div id="side"><canvas id="mini" width="200" height="200"></canvas><div id="money"></div><div id="power"></div><div id="btns"></div>
+<p><button id="snd">Ton: an</button> <button id="menu">Menü</button></p></div>
+<div id="box"></div><div id="msg"></div>
+<div id="start"><h1>EISENFRONT</h1><div id="result">Zerstöre alle Gebäude des Gegners.</div>
+<button id="cont">Weiterspielen</button><button data-d="0">Neu: leicht</button><button data-d="1">Neu: normal</button><button data-d="2">Neu: schwer</button>
+<p>Linksklick / Rahmen ziehen: auswählen &nbsp;·&nbsp; Rechtsklick: fahren, angreifen, Kristalle sammeln<br>Pfeile / WASD / Bildschirmrand: Karte bewegen &nbsp;·&nbsp; Mausrad: Zoom &nbsp;·&nbsp; H: zur Basis &nbsp;·&nbsp; E: alle Kampfeinheiten</p></div>
+<script>/*JS*/</script>
