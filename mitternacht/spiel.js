@@ -1,9 +1,12 @@
-const cv=document.querySelector('canvas'),ctx=cv.getContext('2d');g=ctx;
+const cv=document.querySelector('canvas'),g=cv.getContext('2d');
+const W=1280,H=880,SH=720,TAU=Math.PI*2;
+const IMG={};for(const n of'shop market tower t0 t1 t2 t3 t4 t5 bruno0 bruno1 rabe cookie oil bauble gear key'.split(' ')){IMG[n]=new Image();IMG[n].src=(window.PICS&&PICS[n])||'bild/'+n+'.webp'}
+const AX={t0:109,t1:141,t2:123,t3:143,t4:125,t5:145};
 const VERBS=['Schau an','Benutze','Nimm','Öffne','Schließe','Gib','Ziehe','Drücke','Rede mit'];
-const fresh=()=>({room:'shop',x:640,y:490,inv:[],f:{},mute:false,intro:false});
-let S=fresh();try{S=Object.assign(S,JSON.parse(localStorage.fvw||'{}'))}catch(e){}
+const fresh=()=>({room:'shop',x:560,y:650,inv:[],f:{},mute:false,intro:false});
+let S=fresh();try{S=Object.assign(S,JSON.parse(localStorage.fvw2||'{}'))}catch(e){}
+if(S.y<560)S.y=650;
 let verb=null,held=null,mouse={x:640,y:300},say=[],target=null,dir=1,T=0,until=0,speaker='',fade=1;
-const BG={shop:bake(bgShop,7),market:bake(bgMarket,11),tower:bake(bgTower,5)};
 const has=i=>S.inv.includes(i),drop=i=>S.inv=S.inv.filter(x=>x!=i);
 
 // ---------- Ton (ElevenLabs) ----------
@@ -16,17 +19,17 @@ function musicTick(){const m=audioOn&&!S.mute&&!S.f.run?SND[S.room]:null;if(m===
 function talk(...l){say=l.map(t=>{const m=t.match(/^(Bruno|Rabe): (.*)/);return m?{who:m[1],t:m[2]}:{who:'Tilda',t}});next()}
 function next(){const s=say[0];speaker=s?s.who:'';if(s&&!S.f.run)play(s.who=='Bruno'?'mann':s.who=='Rabe'?'rabe':'frau',.35);if(s)until=T+70+s.t.length*2.4}
 function get(i){S.inv.push(i);play('nimm')}
-function go(r,x){S.room=r;S.x=x;S.y=495;target=null;say=[];speaker='';fade=1;play('tuer')}
+function go(r,x){S.room=r;S.x=x;S.y=650;target=null;say=[];speaker='';fade=1;play('tuer')}
 const ITEMS={
- cookie:{n:'Lebkuchenherz',l:'Noch warm. Riecht nach Zimt.',c(){path('M0 26C-44 -4 -20 -36 0 -12C20 -36 44 -4 0 26Z','#a5611f','#4a2608');line('#fff',3,-17,-9,0,13,17,-9)}},
- oil:{n:'Ölkännchen',l:'Feinstes Uhrenöl. Gegen Rost unschlagbar.',c(){oilcan(-2,6,1.2)}},
- bauble:{n:'Glitzerstern',l:'So glänzend, dass man sich darin sieht.',c(){diamond(0,0,20,'#e8303c')}},
- gear:{n:'Zahnrad',l:'Messing, 52 Zähne. Das gehört in die Turmuhr!',c(){gear(0,0,28,.2)}},
- key:{n:'Turmschlüssel',l:'Groß, schwer und wichtig.',c(){line(INK,11,-10,0,28,0);line('#d8a840',7,-10,0,28,0);line('#d8a840',7,26,0,26,14);line('#d8a840',7,14,0,14,10);dot(-18,0,13,null,INK,11);dot(-18,0,13,null,'#d8a840',6)}}};
+ cookie:{n:'Lebkuchenherz',l:'Noch warm. Riecht nach Zimt.',c(){sprite('cookie',0,0,64)}},
+ oil:{n:'Ölkännchen',l:'Feinstes Uhrenöl. Gegen Rost unschlagbar.',c(){sprite('oil',0,0,64)}},
+ bauble:{n:'Glitzerstern',l:'So glänzend, dass man sich darin sieht.',c(){sprite('bauble',0,0,64)}},
+ gear:{n:'Zahnrad',l:'Messing, 52 Zähne. Das gehört in die Turmuhr!',c(){sprite('gear',0,0,64)}},
+ key:{n:'Turmschlüssel',l:'Groß, schwer und wichtig.',c(){sprite('key',0,0,64)}}};
 const HOT={
- shop:[['door','Tür zum Marktplatz',60,132,170,298,230],['cookie','Lebkuchen',530,318,70,36,560,()=>!S.f.cookie],['can','Ölkännchen',562,368,60,30,590,()=>S.f.drawer&&!S.f.oil],['drawer','Schublade',508,384,156,52,590],['lamp','Werkbanklampe',606,268,76,82,660],['window','Fenster',292,96,270,212,420],['cuckoo','Kuckucksuhr',985,90,142,250,1010],['clock','Standuhr',828,60,126,376,850],['stove','Ofen',1100,290,140,156,1070],['wall','Wanduhren',600,88,190,156,720]],
- market:[['home','Werkstatt',146,344,70,88,200],['raven','Rabe',350,286,100,56,300],['well','Brunnen',320,344,145,130,300],['bauble','Glitzerstern',638,354,38,36,655,()=>!S.f.bauble],['tree','Christbaum',530,130,196,320,610],['bruno','Nachtwächter Bruno',985,268,110,220,900],['tdoor','Turmtür',822,316,86,118,865],['tclock','Turmuhr',795,120,140,140,850]],
- tower:[['down','Treppe nach unten',40,190,168,244,200],['slot','Freier Achszapfen',628,284,108,108,660],['works','Uhrwerk',400,230,480,210,520],['lever','Hebel',930,285,100,150,930],['bell','Glocke',1084,82,112,150,1070],['face','Zifferblatt',482,32,316,200,640]]};
+ shop:[['door','Tür zum Marktplatz',0,60,195,560,230],['cookie','Lebkuchen',872,386,70,36,860,()=>!S.f.cookie],['can','Ölkännchen',580,400,56,44,640,()=>S.f.drawer&&!S.f.oil],['drawer','Kommode',540,438,122,92,640],['lamp','Werkbanklampe',882,282,75,70,860],['window','Fenster',198,90,185,370,330],['cuckoo','Kuckucksuhren',448,45,185,210,520],['clock','Große Wanduhr',642,0,195,228,740],['stove','Ofen',1045,410,215,270,1000],['wall','Tischuhren',566,270,290,90,720]],
+ market:[['home','Werkstatt',45,340,110,220,190],['raven','Rabe',400,392,92,86,520],['well','Brunnen',225,200,300,380,520],['bauble','Glitzerstern',556,392,48,52,640,()=>!S.f.bauble],['tree','Christbaum',495,140,240,410,650],['bruno','Nachtwächter Bruno',975,385,140,255,890],['tdoor','Turmtür',828,385,95,150,870],['tclock','Turmuhr',800,125,150,145,870]],
+ tower:[['down','Treppe nach unten',55,130,190,415,250],['slot','Freier Achszapfen',590,225,150,150,665],['works','Uhrwerk',340,110,540,430,520],['lever','Hebel',885,245,135,300,930],['bell','Glocke',1030,80,245,360,1090],['face','Zifferblatt',380,0,480,108,640]]};
 
 function end(){S.f.run=1;S.f.won=1;say=[];play('finale',.9)
  talk('Sie läuft! Zwölf Schläge!','Bruno: Frohe Weihnachten, Tilda! Das ganze Dorf ist wach!','Du hast Weihnachten gerettet. ENDE  (N = neues Spiel)')}
@@ -56,13 +59,13 @@ function act(v,o,it){const f=S.f,use=['Benutze','Öffne'].includes(v)&&!it;
   if(o=='bruno')return talk('Guten Abend, Bruno.',...(f.run?['Bruno: Was für ein Geläut!']:f.fed?['Bruno: Der Turm ist gleich hier. Ab mit dir!','Bruno: Ein Zahnrad hab ich beim Raben am Brunnen gesehen.']:['Bruno: Kind, die Turmuhr steht! Fünf vor zwölf.','Bruno: Ohne zwölf Schläge wird nie Weihnachten.','Bruno: Ich würde ja helfen, aber mein Magen knurrt.']));
   if(o=='raven')return talk('Hast du das Zahnrad aus der Turmuhr geklaut?',f.gear?'Rabe: Krah. (Sehr zufrieden.)':'Rabe: Krah! (Meins! Außer du hast was Schöneres.)');
   return talk('Keine Antwort.')}
- if(v=='Schau an')return talk({door:'Draußen wartet der Marktplatz.',cookie:'Meisterin Ottilies Lebkuchenherzen.',can:'Mein Ölkännchen.',drawer:f.drawer?'Meine Krimskramsschublade.':'Die Schublade der Werkbank.',lamp:'Ohne die sehe ich die kleinen Schrauben nicht.',window:'Das Dorf wartet auf Weihnachten.',cuckoo:'Fünf vor zwölf. Wie alle Uhren heute.',clock:'Ihr Pendel schwingt, aber die Zeiger rühren sich nicht.',stove:'Schön warm.',wall:'Alle stehen auf fünf vor zwölf. Unheimlich.',home:'Unsere Werkstatt.',raven:f.gear?'Er bewundert sich in dem Stern.':'Der Rabe hat ein Zahnrad im Schnabel!',well:'Zugefroren.',bauble:'Die glänzt besonders schön.',tree:'Der schönste Baum im ganzen Tal.',bruno:'Bruno, der Nachtwächter. An seinem Gürtel klimpert es.',tdoor:'Die Tür zum Uhrturm.',tclock:f.run?'Zwölf Uhr! Endlich!':'Fünf vor zwölf. Seit Stunden.',down:'Zurück zum Markt.',slot:f.gearin?'Passt perfekt.':'Hier fehlt ein Zahnrad.',works:f.oiled?'Frisch geölt.':'Völlig verrostet.',lever:'Damit startet man die Uhr.',bell:'Die große Glocke.',face:'Die Uhr von hinten. Alles spiegelverkehrt.'}[o]);
+ if(v=='Schau an')return talk({door:'Draußen wartet der Marktplatz.',cookie:'Meisterin Ottilies Lebkuchenherzen.',can:'Mein Ölkännchen.',drawer:f.drawer?'Meine Krimskramskommode.':'Die alte Kommode.',lamp:'Ohne die sehe ich die kleinen Schrauben nicht.',window:'Das Dorf wartet auf Weihnachten.',cuckoo:'Fünf vor zwölf. Wie alle Uhren heute.',clock:'Ihr Pendel schwingt, aber die Zeiger rühren sich nicht.',stove:'Schön warm.',wall:'Alle stehen auf fünf vor zwölf. Unheimlich.',home:'Unsere Werkstatt.',raven:f.gear?'Er bewundert sich in dem Stern.':'Der Rabe hat ein Zahnrad im Schnabel!',well:'Zugefroren. Nur der Rabe sitzt am Rand.',bauble:'Die glänzt besonders schön.',tree:'Der schönste Baum im ganzen Tal.',bruno:'Bruno, der Nachtwächter. An seinem Gürtel klimpert es.',tdoor:'Die Tür zum Uhrturm.',tclock:f.run?'Zwölf Uhr! Endlich!':'Fünf vor zwölf. Seit Stunden.',down:'Zurück zum Markt.',slot:f.gearin?'Passt perfekt.':'Hier fehlt ein Zahnrad.',works:f.oiled?'Frisch geölt.':'Völlig verrostet.',lever:'Damit startet man die Uhr.',bell:'Die große Glocke.',face:'Die Uhr von hinten. Alles spiegelverkehrt.'}[o]);
  talk({Nimm:'Das bleibt, wo es ist.','Öffne':'Das lässt sich nicht öffnen.','Schließe':'Da gibt es nichts zu schließen.',Ziehe:'Bewegt sich keinen Millimeter.','Drücke':'Nichts passiert.'}[v]||'So geht das nicht.')}
 
 // ---------- Eingabe ----------
 const hit=(x,y)=>HOT[S.room].find(h=>(!h[7]||h[7]())&&x>=h[2]&&x<h[2]+h[4]&&y>=h[3]&&y<h[3]+h[5]);
-const verbAt=(x,y)=>y>588&&x>16&&x<496?((y-592)/40|0)*3+((x-16)/160|0):-1;
-const slotAt=(x,y)=>y>596&&x>520?((x-520)/128|0):-1;
+const verbAt=(x,y)=>y>SH+28&&x>16&&x<496?((y-SH-32)/40|0)*3+((x-16)/160|0):-1;
+const slotAt=(x,y)=>y>SH+36&&x>520?((x-520)/150|0):-1;
 const pos=e=>{const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height}};
 cv.onmousemove=e=>mouse=pos(e);
 cv.oncontextmenu=e=>{e.preventDefault();verb=held=null};
@@ -70,43 +73,56 @@ cv.onclick=e=>{audioOn=true;const{x,y}=pos(e);
  if(say.length){say.shift();return next()}
  if(y>=SH){const v=verbAt(x,y),i=S.inv[slotAt(x,y)];if(v>=0&&v<9){verb=VERBS[v];held=null;play('klick',.5)}else if(i){if(verb=='Benutze'||verb=='Gib')held=i;else{talk(ITEMS[i].l);verb=null}}return}
  const h=hit(x,y),v=verb||'Schau an',it=held;verb=held=null;
- if(h){const exit=['door','home','down','tdoor'].includes(h[0])&&v=='Schau an'&&!it;
-  target={x:h[6],y:495,then:()=>{dir=h[2]+h[4]/2<S.x?-1:1;act(exit&&e.detail<9?(h[0]=='down'?'Benutze':'Öffne'):v,h[0],it)}}}
- else target={x:Math.max(60,Math.min(1220,x)),y:Math.max(465,Math.min(535,y))}};
+ if(h){const exit=v=='Schau an'&&!it&&['door','home','down','tdoor'].includes(h[0]);
+  target={x:h[6],y:640,then:()=>{dir=h[2]+h[4]/2<S.x?-1:1;act(exit?'Öffne':v,h[0],it)}}}
+ else target={x:Math.max(70,Math.min(1210,x)),y:Math.max(590,Math.min(695,y))}};
 onkeydown=e=>{const k=e.key.toLowerCase();if(k=='n'){S=fresh();say=[];start()}if(k=='m')S.mute=!S.mute};
 
 // ---------- Bild ----------
+function box(x,y,w,h,f,r=0,c,lw=2){g.beginPath();g.roundRect(x,y,w,h,r);if(f){g.fillStyle=f;g.fill()}if(c){g.strokeStyle=c;g.lineWidth=lw;g.stroke()}}
+function lin(y0,y1,a,b){const q=g.createLinearGradient(0,y0,0,y1);q.addColorStop(0,a);q.addColorStop(1,b);return q}
+function glow(x,y,r,c,a=1){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,c);q.addColorStop(1,'rgba(0,0,0,0)');g.save();g.globalCompositeOperation='lighter';g.globalAlpha=a;g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2);g.restore()}
+// zentriert, größte Kante = size
+function sprite(n,x,y,size,rot=0){const i=IMG[n];if(!i.width)return;const k=size/Math.max(i.width,i.height);g.save();g.translate(x,y);g.rotate(rot);g.drawImage(i,-i.width*k/2,-i.height*k/2,i.width*k,i.height*k);g.restore()}
+// Fußpunkt unten
+function actor(n,x,y,h,ax,flip){const i=IMG[n];if(!i.width)return;const k=h/(n[0]=='t'?600:i.height);g.save();g.translate(x,y);
+ g.fillStyle='rgba(5,0,20,.35)';g.beginPath();g.ellipse(0,-4,h*.17,h*.035,0,0,TAU);g.fill();g.scale(flip?-1:1,1);g.drawImage(i,-(ax??i.width/2)*k,-i.height*k,i.width*k,i.height*k);g.restore()}
+const SIZE={shop:370,market:270,tower:340};
+function tilda(walking){const talking=speaker=='Tilda';const n=walking?'t'+(1+(T/5|0)%4):talking&&T%10<6?'t5':'t0';
+ const h=SIZE[S.room]*(1+(S.y-640)*.0016),bob=walking?0:Math.sin(T/20)*1.2;actor(n,S.x,S.y+bob,h*(600/600),AX[n],dir<0)}
+function fx(t,f){
+ if(S.room=='shop'){glow(1122,520,230,'#8a3808',.7+Math.sin(t/5)*.12+Math.sin(t/2.3)*.06);glow(915,318,130,'#6a5010',.7)
+  if(f.drawer){box(548,440,108,26,'#1a0a04',3,'#000');if(!f.oil)sprite('oil',602,425,62)}}
+ if(S.room=='market'){glow(52,345,80,'#7a4c10',.8+Math.sin(t/7)*.15);
+  if(!f.bauble){sprite('bauble',580,418,46,Math.sin(t/25)*.1);glow(580,420,34,'#802020',.5+Math.sin(t/8)*.3)}
+  actor('rabe',448,486+(Math.sin(t/13)>.9?-3:0),96,null,false);if(!f.gear)sprite('gear',497,411,38,t/50);
+  actor(speaker=='Bruno'&&t%12<7?'bruno1':'bruno0',1045,640+Math.sin(t/24),280,null,false)}
+ if(S.room=='tower'){if(f.gearin){g.filter=f.run?'none':'brightness(.7)';sprite('gear',665,298,172,f.run?t/30:0);g.filter='none'}glow(640,250,f.run?560:300,f.run?'#9a6818':'#3a2408',.7);
+  for(let i=0;i<40;i++){g.fillStyle='rgba(255,220,160,.35)';g.fillRect((i*173+Math.sin(t/60+i)*30+1280)%W,(i*89+t*.3)%560,2.5,2.5)}}
+}
+function snow(t){g.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<150;i++){const z=1+i%3,y=(i*97+t*z*.7)%SH,x=(i*211+Math.sin(t/40+i)*26+t*.2*z)%W;g.beginPath();g.arc(x,y,z*.9,0,TAU);g.fill()}}
 function text(s,x,y,c,size,al='center'){g.font=`bold ${size}px "Trebuchet MS",Verdana,sans-serif`;g.textAlign=al;g.textBaseline='middle';g.lineJoin='round';g.strokeStyle='rgba(15,5,20,.95)';g.lineWidth=size/4.5;g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)}
-function wrap(s,n=46){const l=[''];for(const w of s.split(' '))if((l[l.length-1]+w).length>n)l.push(w+' ');else l[l.length-1]+=w+' ';return l}
-const lo=document.createElement('canvas');lo.width=640;lo.height=280;const lg=lo.getContext('2d');lg.scale(.5,.5);
-function frame(){T++;g=lg;musicTick();
+function wrap(s,n=38){const l=[''];for(const w of s.split(' '))if((l[l.length-1]+w).length>n)l.push(w+' ');else l[l.length-1]+=w+' ';return l}
+function frame(){T++;musicTick();
  if(say.length&&T>until){say.shift();next()}
  let walking=false;
- if(target){const dx=target.x-S.x,dy=target.y-S.y,d=Math.hypot(dx,dy);if(d<5){const th=target.then;target=null;th&&th()}else{walking=true;S.x+=dx/d*5;S.y+=dy/d*5;if(Math.abs(dx)>3)dir=Math.sign(dx);if(T%13==0)play(S.room=='market'?'schnee':'schritt',.35)}}
- const f=S.f;g.drawImage(BG[S.room],0,0);
- if(S.room=='shop')fxShop(T,f);
- if(S.room=='market'){fxMarket(T,f);drawBruno(1040,482,{t:T,d:-1,talk:speaker=='Bruno',wave:f.run})}
- if(S.room=='tower')fxTower(T,f);
- figure(S.x,S.y,{...TILDA,t:T,d:dir,walk:walking,talk:speaker=='Tilda',s:1.05+(S.y-495)*.002,wave:f.run&&!walking});
- // Stimmung
- if(S.room=='market')fxSnow(T);
- if(f.run&&S.room=='market')for(let i=0;i<6;i++){const k=(T+i*23)%80,x=150+i*200,y=90+(i%3)*50,c=['#ff5060','#ffd040','#50c0ff'][i%3];for(let j=0;j<18;j++){const a=j*TAU/18;dot(x+Math.cos(a)*k*1.5,y+Math.sin(a)*k*1.5+k*k*.008,3*(1-k/80),c)}}
- shade(0,0,W,SH,rad(S.room=='shop'?760:640,330,900,'#ffffff','#f0e4ee',S.room=='market'?'#8a86b8':'#4a2c50'));
- // Szene mit feinen Pixeln auf den Bildschirm
- g=ctx;g.imageSmoothingEnabled=false;g.drawImage(lo,0,0,W,SH);
+ if(target){const dx=target.x-S.x,dy=target.y-S.y,d=Math.hypot(dx,dy);if(d<7){const th=target.then;target=null;th&&th()}else{walking=true;S.x+=dx/d*7;S.y+=dy/d*7;if(Math.abs(dx)>3)dir=Math.sign(dx);if(T%10==0)play(S.room=='market'?'schnee':'schritt',.35)}}
+ const f=S.f;g.setTransform(1.5,0,0,1.5,0,0);g.imageSmoothingQuality='high';
+ if(IMG[S.room].width)g.drawImage(IMG[S.room],0,0,W,SH);
+ fx(T,f);tilda(walking);
+ if(S.room=='market'){snow(T);if(f.run)for(let i=0;i<6;i++){const k=(T+i*23)%80,x=150+i*200,y=90+(i%3)*50;g.fillStyle=['#ff5060','#ffd040','#50c0ff'][i%3];for(let j=0;j<18;j++){const a=j*TAU/18;g.fillRect(x+Math.cos(a)*k*1.5,y+Math.sin(a)*k*1.5+k*k*.008,5*(1-k/80),5*(1-k/80))}}}
  // Bedienfeld
- box(0,SH,W,H-SH,lin(0,SH,0,H,'#3a1c12','#1a0a08'));box(0,SH,W,4,'#e8b850');box(0,SH+4,W,2,'#6a4010');
+ box(0,SH,W,H-SH,lin(SH,H,'#2c1630','#100814'));box(0,SH,W,4,'#e8b850');
  const hs=mouse.y<SH&&hit(mouse.x,mouse.y),mv=verbAt(mouse.x,mouse.y),mi=S.inv[slotAt(mouse.x,mouse.y)];
- VERBS.forEach((v,i)=>{const x=16+i%3*160,y=592+(i/3|0)*40,on=verb==v,hv=mv==i;box(x,y,152,36,on?lin(0,y,0,y+36,'#ffd870','#c88420'):lin(0,y,0,y+36,hv?'#8a4e2a':'#6a3a20','#3c1e10'),9,on?'#fff0b0':'#c8953c',2);text(v,x+76,y+19,on?'#2a1204':hv?'#fff':'#ffe6b0',20)});
- for(let i=0;i<5;i++){const x=524+i*150;box(x,598,138,108,rad(x+69,652,90,'#5a3424','#1e0c08'),12,held&&S.inv[i]==held?'#fff0a0':'#c8953c',held&&S.inv[i]==held?5:2);const id=S.inv[i];if(id){g.save();g.translate(x+69,652);g.scale(1.45,1.45);ITEMS[id].c();g.restore()}}
- box(380,SH-20,520,36,'rgba(25,8,10,.85)',18,'#c8953c',2);
- const obj=hs?hs[1]:mi?ITEMS[mi].n:'';text(`${verb||'Gehe zu'}${held?' '+ITEMS[held].n+(verb=='Gib'?' an':' mit'):''} ${obj}`,640,SH-1,'#ffe6b0',19);
- const s=say[0];if(s){const sp=s.who=='Bruno'?{x:1040,c:'#a8d0ff'}:s.who=='Rabe'?{x:420,c:'#d8b8ff'}:{x:S.x,c:'#ffe27a'};const l=wrap(s.t,38),x=Math.max(330,Math.min(950,sp.x)),y=(S.room=='market'&&s.who!='Rabe'?170:120)-l.length*18;l.forEach((t,i)=>text(t.trim(),x,y+i*38,sp.c,30))}
+ VERBS.forEach((v,i)=>{const x=16+i%3*160,y=SH+32+(i/3|0)*40,on=verb==v;text(v,x+76,y+19,on?'#ffd040':mv==i?'#fff':'#b89cf0',25)});
+ for(let i=0;i<5;i++){const x=524+i*150,y=SH+36,sel=held&&S.inv[i]==held;box(x,y,138,110,'rgba(255,255,255,.05)',10,sel?'#fff0a0':'#6a4a80',sel?5:2);const id=S.inv[i];if(id){g.save();g.translate(x+69,y+55);g.scale(1.45,1.45);ITEMS[id].c();g.restore()}}
+ const obj=hs?hs[1]:mi?ITEMS[mi].n:'';text(`${verb||'Gehe zu'}${held?' '+ITEMS[held].n+(verb=='Gib'?' an':' mit'):''} ${obj}`,640,SH+17,'#ffe6b0',21);
+ const s=say[0];if(s){const sp=s.who=='Bruno'?{x:1040,c:'#a8d0ff'}:s.who=='Rabe'?{x:450,c:'#d8b8ff'}:{x:S.x,c:'#ffe27a'};const l=wrap(s.t),x=Math.max(340,Math.min(940,sp.x)),y=90-(l.length-1)*10;l.forEach((t,i)=>text(t.trim(),x,y+i*40,sp.c,32))}
  text('M = Ton   N = neu',1266,18,'#ffffffaa',14,'right');
  if(fade>0){g.fillStyle=`rgba(8,2,12,${fade})`;g.fillRect(0,0,W,SH);fade-=.06}
- // Zeiger
- const {x:mx,y:my}=mouse,c=hs||mv>=0||mi?'#ffd040':'#fff';if(held){g.save();g.translate(mx+30,my+30);ITEMS[held].c();g.restore()}path(`M${mx} ${my}l0 30l8 -7l7 15l8 -4l-7 -14l11 -1Z`,c,INK,2.5);cv.style.cursor='none';
- localStorage.fvw=JSON.stringify(S)}
+ const{x:mx,y:my}=mouse;if(held){g.save();g.translate(mx+34,my+34);ITEMS[held].c();g.restore()}
+ g.beginPath();g.moveTo(mx,my);g.lineTo(mx,my+30);g.lineTo(mx+8,my+23);g.lineTo(mx+15,my+38);g.lineTo(mx+23,my+34);g.lineTo(mx+16,my+20);g.lineTo(mx+27,my+19);g.closePath();g.fillStyle=hs||mv>=0||mi?'#ffd040':'#fff';g.fill();g.strokeStyle='#180a14';g.lineWidth=2.5;g.stroke();
+ cv.style.cursor='none';localStorage.fvw2=JSON.stringify(S)}
 function start(){talk('Alle Uhren stehen auf fünf vor zwölf …','Wenn die Turmuhr nicht schlägt, fällt Weihnachten aus!')}
 if(!S.intro){S.intro=true;start()}
 setInterval(frame,33);
