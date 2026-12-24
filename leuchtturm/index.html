@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="de">
+<meta charset="utf-8">
+<title>Ole und das dunkle Licht</title>
+<style>html,body{margin:0;height:100%;background:#000}canvas{display:block;margin:auto;width:min(100vw,160vh);height:min(62.5vw,100vh);image-rendering:pixelated;cursor:crosshair}</style>
+<canvas width="320" height="200"></canvas>
+<script>
+const cv=document.querySelector('canvas'),g=cv.getContext('2d');
+const VERBS=['Schau','Benutze','Nimm','Öffne','Schließe','Gib','Ziehe','Drücke','Rede'];
+const fresh=()=>({room:'kneipe',x:150,y:125,inv:[],f:{},mute:false});
+let S=fresh();try{S=Object.assign(S,JSON.parse(localStorage.ole||'{}'))}catch(e){}
+let verb=null,held=null,hover=null,mouse={x:160,y:100},say=[],target=null,dir=1,T=0;
+
+// Ton
+let ac,beat=0;
+function tone(f,d,type='square',v=.04){if(!ac||S.mute)return;const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f;a.gain.setValueAtTime(v,ac.currentTime);a.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(a).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+setInterval(()=>{const m={kneipe:[220,277,330,277,247,294,370,294],hafen:[196,247,294,392,294,247,220,262],turm:[147,175,220,175,165,196,247,196]}[S.room];tone(m[beat++%8],.35,'triangle',.03)},330);
+const jingle=n=>n.forEach((f,i)=>setTimeout(()=>tone(f,.15),i*90));
+
+// Zeichnen
+const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w|0,h|0)};
+const P=(c,...p)=>{g.fillStyle=c;g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.fill()};
+const C=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+function txt(s,x,y,c,al='center',sz=8){g.font=`bold ${sz}px monospace`;g.textAlign=al;g.fillStyle='#000';for(const[a,b]of[[-1,0],[1,0],[0,-1],[0,1]])g.fillText(s,x+a,y+b);g.fillStyle=c;g.fillText(s,x,y)}
+
+function person(x,y,o){const s=o.s||1,w=o.walk?Math.sin(T/5)*3:0;g.save();g.translate(x|0,y|0);g.scale((o.d||1)*s,s);
+ R(-10,-1,22,3,'#0005');
+ P('#334',-4,-18,0,-18,-3+w,-2,-7+w,-2);P('#445',1,-18,5,-18,6-w,-2,2-w,-2);
+ R(-8+w,-3,7,3,'#211');R(2-w,-3,7,3,'#211');
+ P(o.shirt,-6,-34,6,-34,8,-17,-7,-17);R(2,-31,3,12,'#0003');
+ R(-2,-38,4,5,'#e9a57c');P('#f0b48a',-5,-49,4,-50,5,-44,10,-41,4,-39,-4,-38);
+ R(1,-46,2,2,'#000');R(1,-40,4,1,o.talk&&T%12<6?'#500':'#a65');
+ P(o.hair,-7,-48,-3,-54,7,-51,4,-48,-3,-46,-5,-41);
+ if(o.hat){R(-8,-51,17,2,o.hat);R(-5,-57,10,6,o.hat)}
+ g.restore()}
+
+const ROOMS={
+kneipe:{draw(){P('#7a2d12',0,0,320,0,320,140,0,140);P('#e39a3f',35,8,285,8,285,98,35,98);P('#2a1d2e',35,8,285,8,320,0,0,0);
+ P('#e8c57a',35,98,285,98,320,140,0,140);for(let r=0;r<4;r++)for(let i=0;i<12;i++)if((i+r)%2){const y=98+r*10.5,a=35-r*9,b=35-(r+1)*9,w=(320-2*a)/12,v=(320-2*b)/12;P('#c9341c',a+i*w,y,a+(i+1)*w,y,b+(i+1)*v,y+10.5,b+i*v,y+10.5)}
+ P('#e9d9b0',45,38,75,34,77,100,44,102);C(70,70,2,'#555');txt('HAFEN',60,32,'#fff');
+ R(98,30,40,28,'#3a5a9a');C(128,38,4,'#ffd');R(117,30,2,28,'#832');
+ R(190,30,80,3,'#532');for(let i=0;i<7;i++)R(194+i*11,18+(i%2)*3,6,12-(i%2)*3,['#396','#a33','#cc7'][i%3]);
+ // Lampe
+ R(94,68,2,34,'#333');P(S.f.plug?'#865':'#ffd860',84,70,106,70,100,54,90,54);if(!S.f.bulb)C(95,70,3,S.f.plug?'#aaa':'#ffa');
+ R(108,88,7,8,'#ddd');if(!S.f.plug){g.strokeStyle='#111';g.beginPath();g.moveTo(96,100);g.lineTo(111,92);g.stroke();R(109,90,4,4,'#111')}},
+ front(){P('#3b64b8',200,82,285,78,285,112,205,116);P('#d9772f',192,78,285,72,290,80,200,87);if(!S.f.glas){R(214,66,11,14,'#9c7');R(214,64,11,3,'#bbb');R(217,69,3,9,'#363')}}},
+hafen:{draw(){R(0,0,320,75,'#2b2760');for(let i=0;i<30;i++)R(i*67%320,i*29%55,1,1,'#fff');C(50,22,11,'#fbeeb0');C(55,19,10,'#2b2760');
+ R(0,70,320,35,'#1e5c8a');for(let i=0;i<14;i++)R((i*47+T/3)%320,76+i*13%26,10,1,'#6ab');
+ P('#eee',245,100,295,100,285,12,255,12);for(let i=0;i<3;i++)P('#c9341c',248+i*2,82-i*27,292-i*2,82-i*27,291-i*2,70-i*27,249+i*2,70-i*27);R(253,2,34,12,'#234');P('#822',250,3,270,-6,290,3);
+ P(S.f.door?'#000':'#642',262,100,262,74,278,74,278,100);if(!S.f.door)C(274,88,2,'#fc3');
+ P('#8a5a2e',0,100,320,96,320,140,0,140);for(let i=0;i<11;i++)R(0,103+i*4,320,1,'#5a3a1c');
+ R(8,46,44,56,'#b0482c');P('#522',2,48,30,28,58,48);R(20,70,18,32,'#e9d9b0');txt('KNEIPE',30,62,'#fc6');
+ R(150,82,10,20,'#543');const gy=S.f.fed?70:73;C(155,gy,7,'#fff');C(161,gy-5,4,'#fff');P('#fa0',164,gy-6,171,gy-4,164,gy-3);R(161,gy-7,1,1,'#000');if(!S.f.fed){R(166,gy-3,2,7,'#fc3')}
+ person(105,108,{shirt:'#d8b020',hair:'#ccc',hat:'#d8b020',talk:speaker=='Fischer'});g.strokeStyle='#ddd';g.beginPath();g.moveTo(112,82);g.lineTo(140,62);g.lineTo(142,104);g.stroke()},front(){}},
+turm:{draw(){R(0,0,320,140,'#43304a');for(let i=0;i<14;i++)for(let j=0;j<9;j++)R(i*26-(j%2)*13,j*12,25,11,'#59405c');
+ R(30,20,70,55,'#1b1a48');R(220,20,70,55,'#1b1a48');if(S.f.on){R(30,50,70,3,'#ff9');R(220,50,70,3,'#ff9')}
+ P('#7a5030',0,105,320,105,320,140,0,140);R(135,70,50,40,'#777');R(130,66,60,6,'#aaa');
+ if(S.f.on){g.globalAlpha=.35;P('#ff8',160,45,0,T%90,0,T%90+40);P('#ff8',160,45,320,90-T%90,320,130-T%90);g.globalAlpha=1}
+ C(160,46,20,S.f.on?'#fffbd0':'#9cc8d8');R(152,58,16,9,'#555');if(S.f.fitted)C(160,48,7,S.f.on?'#fff':'#ddd');
+ R(205,82,20,28,'#555');g.strokeStyle='#c22';g.lineWidth=4;g.beginPath();g.moveTo(215,94);g.lineTo(S.f.on?230:200,S.f.on?106:74);g.stroke();g.lineWidth=1;
+ R(12,60,30,48,'#211');txt('RUNTER',27,56,'#fff')},front(){}}};
+
+const ITEMS={zeitung:{n:'Zeitung',c(){R(-9,-7,18,14,'#ddd');for(let i=0;i<4;i++)R(-7,-4+i*3,14,1,'#555')},l:'„Fähre kommt heute Nacht!“ Und der Leuchtturm ist dunkel. Oje.'},
+ glas:{n:'Gurkenglas',c(){R(-5,-7,10,15,'#9c7');R(-5,-9,10,3,'#bbb')},l:'Bertas berühmte Salzgurken. Fest verschraubt.'},
+ gurke:{n:'Gurke',c(){P('#3a6',-8,4,4,-8,8,-4,-4,8)},l:'Riecht nach Seemannsglück.'},
+ fisch:{n:'Fisch',c(){P('#9bd',-8,0,0,-6,6,0,0,6);P('#9bd',4,0,10,-5,10,5);R(-4,-2,2,2,'#000')},l:'Frisch. Sehr frisch. Er guckt noch.'},
+ birne:{n:'Glühbirne',c(){C(0,-2,6,'#ffe');R(-3,4,6,5,'#888')},l:'40 Watt Hoffnung.'},
+ schluessel:{n:'Schlüssel',c(){C(-5,0,4,'#fc3');R(-2,-1,12,3,'#fc3');R(7,2,2,4,'#fc3')},l:'Daran hängt ein Zettel: „Leuchtturm“.'}};
+
+const has=i=>S.inv.includes(i),drop=i=>S.inv=S.inv.filter(x=>x!=i);
+function get(i){S.inv.push(i);jingle([523,659,784])}
+function go(r,x){S.room=r;S.x=x;S.y=122;target=null;say=[];tone(110,.2,'sawtooth')}
+let speaker='';
+function talk(...l){say=l.map(t=>{const m=t.match(/^(\w+): (.*)/);return m?{who:m[1],t:m[2]}:{who:'Ole',t}});next()}
+let until=0;
+function next(){const s=say[0];if(!s){speaker='';return}speaker=s.who;until=T+60+s.t.length*3}
+
+// Gegenstände im Raum: [id,Name,x,y,w,h,Laufziel,sichtbar]
+const HOT={
+kneipe:[['aus','Tür zum Hafen',44,34,33,68,70],['plug','Stecker',105,86,14,14,112],['lampe','Stehlampe',83,52,25,50,108],['glas','Gurkenglas',212,62,16,20,184,()=>!S.f.glas],['berta','Wirtin Berta',240,40,24,36,184],['zeitung','Zeitung',150,88,24,12,160,()=>!S.f.zeitung],['fenster','Fenster',98,30,40,28,120]],
+hafen:[['kneipe','Kneipentür',18,68,22,34,45],['fischer','Fischer Hinnerk',94,54,24,54,78],['moewe','Möwe',146,60,28,26,175],['tuer','Leuchtturmtür',260,72,20,30,265],['meer','Meer',180,72,60,24,205]],
+turm:[['runter','Treppe',12,58,30,52,48],['licht','Große Lampe',138,24,44,44,135],['hebel','Hebel',198,72,34,38,240]]};
+
+function act(v,o,it){const f=S.f;
+ if(v=='Gib'||(v=='Benutze'&&it)){
+  if(it=='gurke'&&o=='fischer'){drop('gurke');get('fisch');return talk('Fischer: Eine GURKE! Endlich was Grünes!','Fischer: Hier, nimm den Fang des Tages.')}
+  if(it=='fisch'&&o=='moewe'){drop('fisch');f.fed=1;get('schluessel');return talk('Möwe: KRIIIK!','Sie lässt den Schlüssel fallen. Geschnappt!')}
+  if(it=='schluessel'&&o=='tuer'){drop('schluessel');f.door=1;jingle([200,150,400]);return talk('Klick! Die Tür ist offen.')}
+  if(it=='birne'&&o=='licht'){drop('birne');f.fitted=1;jingle([400,600]);return talk('Passt wie angegossen. Jetzt noch Strom.')}
+  return talk('Das passt nicht zusammen.')}
+ if(o=='aus'&&['Öffne','Benutze'].includes(v))return go('hafen',48);
+ if(o=='kneipe'&&['Öffne','Benutze'].includes(v))return go('kneipe',75);
+ if(o=='runter'&&v!='Schau')return go('hafen',258);
+ if(o=='tuer'&&['Öffne','Benutze'].includes(v))return f.door?go('turm',60):talk('Abgeschlossen. Irgendwer hat den Schlüssel.');
+ if(o=='zeitung'&&v=='Nimm'){f.zeitung=1;get('zeitung');return talk('Die ist von heute.')}
+ if(o=='glas'&&v=='Nimm'){f.glas=1;get('glas');return talk('Berta: Aber lass mir das Glas heil!')}
+ if(o=='plug'&&['Ziehe','Nimm'].includes(v)){f.plug=1;tone(80,.3);return talk('Stecker raus. Die Lampe ist aus.')}
+ if(o=='plug'&&v=='Drücke'){f.plug=0;return talk('Wieder drin.')}
+ if(o=='lampe'&&v=='Nimm'){if(f.bulb)return talk('Die Birne hab ich schon.');if(!f.plug)return talk('AUTSCH! Die ist heiß. Da ist noch Strom drauf!');f.bulb=1;get('birne');return talk('Birne ausgeschraubt.')}
+ if(o=='hebel'&&['Ziehe','Drücke','Benutze'].includes(v)){if(!f.fitted)return talk('Klack. Nichts. In der Lampe fehlt die Birne.');f.on=1;jingle([392,523,659,784,1046,784,1046]);return talk('ES WERDE LICHT!','Die Fähre tutet. Gerettet!','ENDE. Danke fürs Spielen! (F5 = weiter, N = neu)')}
+ if(v=='Rede'){
+  if(o=='berta')return talk('Hallo Berta!',...(f.door?['Berta: Du hast den Turm offen? Respekt!','Berta: Eine Birne? Meine Stehlampe hat eine.']:['Berta: Der Leuchtturm ist dunkel, Ole!','Berta: Die freche Möwe am Steg hat den Schlüssel.']));
+  if(o=='fischer')return talk('Moin, Hinnerk.',...(f.fed?['Fischer: Moin. Mehr sag ich nicht.']:['Fischer: Moin. Fisch willste? Gegen was Saures.','Fischer: Seit Wochen nur Fisch. Ich träume von Gurken.']));
+  if(o=='moewe')return talk('Gibst du mir den Schlüssel?','Möwe: KRAH!','Ich glaube, sie will erst was essen.');
+  return talk('Keine Antwort.')}
+ if(v=='Schau')return talk({aus:'Die Tür zum Hafen.',plug:f.plug?'Gezogen.':'Die Lampe hängt am Strom.',lampe:f.bulb?'Ohne Birne nur ein Hut auf Stiel.':'Eine Stehlampe. Die Birne leuchtet mich an.',glas:'Saure Gurken. Ein ganzes Glas.',berta:'Berta. Weiß alles, kocht Gurken ein.',zeitung:'Die Zeitung von heute.',fenster:'Vollmond. Keine gute Nacht für dunkle Leuchttürme.',kneipe:'Zur salzigen Gurke.',fischer:'Hinnerk angelt seit 1974.',moewe:f.fed?'Satt und zufrieden.':'Da baumelt ein Schlüssel an ihrem Schnabel!',tuer:'Die Tür zum Leuchtturm.',meer:'Irgendwo da draußen ist die Fähre.',runter:'Die Treppe.',licht:f.fitted?'Alles drin.':'Die Fassung ist leer.',hebel:'Der Hauptschalter.'}[o]);
+ if(v=='Öffne'&&o=='glas')return talk('Erst mal mitnehmen.');
+ talk({Nimm:'Das lasse ich lieber hier.',Öffne:'Das geht nicht auf.',Schließe:'Das bleibt, wie es ist.',Ziehe:'Es rührt sich nicht.',Drücke:'Nichts passiert.'}[v]||'Das geht so nicht.')}
+
+function invClick(i){
+ if(verb=='Schau'){talk(ITEMS[i].l)}
+ else if(i=='glas'&&['Öffne','Benutze'].includes(verb)){drop('glas');get('gurke');talk('Plopp! Eine Gurke für mich. Das Glas stelle ich zurück.')}
+ else if((verb=='Benutze'||verb=='Gib')){held=i;return}
+ else talk(ITEMS[i].l);
+ verb=null;held=null}
+
+const hit=(x,y)=>HOT[S.room].find(h=>(!h[7]||h[7]())&&x>=h[2]&&x<h[2]+h[4]&&y>=h[3]&&y<h[3]+h[5]);
+const pos=e=>{const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*320/b.width,y:(e.clientY-b.top)*200/b.height}};
+cv.onmousemove=e=>mouse=pos(e);
+cv.oncontextmenu=e=>{e.preventDefault();verb=held=null};
+cv.onclick=e=>{ac=ac||new AudioContext();const{x,y}=pos(e);tone(880,.03);
+ if(say.length){say.shift();return next()}
+ if(y>152){if(x<150){verb=VERBS[((y-153)/16|0)*3+(x/50|0)];held=null}else{const i=S.inv[((y-153)/24|0)*5+((x-155)/33|0)];if(x>=155&&i)invClick(i)}return}
+ const h=hit(x,y);
+ if(h){const v=verb||'Schau',it=held;target={x:h[6],y:122,then:()=>{dir=h[2]+h[4]/2<S.x?-1:1;act(v,h[0],it)}}}
+ else target={x:Math.max(20,Math.min(300,x)),y:Math.max(108,Math.min(136,y))};
+ verb=held=null};
+onkeydown=e=>{if(e.key=='n'){S=fresh();say=[]}if(e.key=='m')S.mute=!S.mute};
+
+function frame(){T++;
+ if(say.length&&T>until){say.shift();next()}
+ let walking=false;
+ if(target){const dx=target.x-S.x,dy=target.y-S.y,d=Math.hypot(dx,dy);if(d<2){const t=target.then;target=null;t&&t()}else{walking=true;S.x+=dx/d*1.6;S.y+=dy/d*1.6;if(Math.abs(dx)>1)dir=Math.sign(dx);if(T%14==0)tone(70,.04)}}
+ const r=ROOMS[S.room];R(0,0,320,200,'#000');r.draw();
+ if(S.room=='kneipe'){person(253,100,{shirt:'#7a3a8a',hair:'#d55',d:-1,talk:speaker=='Berta'});if(!S.f.zeitung){R(152,92,20,7,'#ddd');R(154,94,16,1,'#555')}}
+ person(S.x,S.y,{shirt:'#2a8a8a',hair:'#e8b830',d:dir,walk:walking,talk:speaker=='Ole',s:1.15});
+ r.front();
+ R(0,140,320,60,'#000');
+ const h=mouse.y<140&&hit(mouse.x,mouse.y),vi=mouse.y>152&&mouse.x>155&&S.inv[((mouse.y-153)/24|0)*5+((mouse.x-155)/33|0)];
+ txt(`${verb||'Gehe zu'}${held?' '+ITEMS[held].n+(verb=='Gib'?' an':' mit'):''} ${h?h[1]:vi?ITEMS[vi].n:''}`,160,149,'#6af');
+ VERBS.forEach((v,i)=>txt(v,25+i%3*50,164+(i/3|0)*16,v==verb?'#fa3':'#48d','center',10));
+ for(let i=0;i<10;i++){const x=155+i%5*33,y=153+(i/5|0)*24;R(x,y,31,22,'#1a0c20');const it=S.inv[i];if(it){g.save();g.translate(x+16,y+11);ITEMS[it].c();g.restore()}}
+ const s=say[0];if(s){const col={Ole:'#fff',Berta:'#f9f',Fischer:'#fd5',Möwe:'#8ff'}[s.who]||'#fff';const lines=s.t.match(/.{1,48}(\s|$)/g)||[s.t];lines.forEach((l,i)=>txt(l.trim(),160,14+i*10,col))}
+ txt('M Ton · N neu',318,8,'#aaa','right',6);
+ localStorage.ole=JSON.stringify(S)}
+setInterval(frame,33);
+talk('Der Leuchtturm ist dunkel! Ich muss was tun.');
+</script>
+</html>
