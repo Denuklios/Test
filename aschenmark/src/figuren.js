@@ -11,7 +11,7 @@ import hexer from '../modelle/hexer.glb';
 import haendler from '../modelle/haendler.glb';
 import skelett from '../modelle/skelett.glb';
 import welt from '../modelle/welt.glb';
-import {toon,outline,kante} from './toon.js';
+import {toon,outline,kante,rand} from './toon.js';
 const lib={},live=[];
 export const laden=()=>Promise.all(Object.entries({ritter,magier,jaeger,hexer,haendler,skelett,welt}).map(([n,b])=>new Promise((ok,no)=>
  new GLTFLoader().parse(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'',g=>{lib[n]=g;ok()},no))));
@@ -51,4 +51,5 @@ function hell(t){if(robe)return robe;const i=t.image,c=document.createElement('c
 // Gebäude und Gegenstände
 export function prop(name){const n=lib.welt.scene.getObjectByName(name).clone(true);n.traverse(x=>{if(x.isMesh){x.material=toon(x.material);x.castShadow=x.receiveShadow=true}});return n}
 export function figur(name,o){if(lib[name])return animiert(name,o);const d=data[name],g=node(d),k=g.userData.kids;
+ g.traverse(x=>{if(x.isMesh)x.material=kante(toon(x.material))});rand(g);
  g.arms=d.arms.map(i=>k[i]);g.legs=d.legs.map((i,n)=>{const l=k[i];l.knee=l.userData.kids[d.knees[n]];return l});return g}

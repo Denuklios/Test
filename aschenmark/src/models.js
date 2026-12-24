@@ -25,7 +25,9 @@ export function slime(c=0x7ad458){const g=new T.Group(),mat=new T.MeshStandardMa
  add(sph(.85,28,20),0,.62,0,1,.78,1);add(sph(.9,24,10),0,.07,0,1.15,.14,1.15);add(sph(.22),.5,.3,.45);add(sph(.17),-.6,.25,-.2);
  p(g,sph(.3),shade(c,.45),0,.55,-.12);for(let i=0;i<7;i++)p(g,sph(.04+R()*.07,8,6),0xe8ffd8,(R()-.5)*1.1,.3+R()*.8,(R()-.5)*1.1);
  for(const s of[-1,1]){p(g,sph(.19),0xffffff,s*.28,.9,.68);p(g,sph(.1),0x132008,s*.27,.9,.84);glow(g,.035,0xffffff,s*.24,.95,.93);p(g,cap(.04,.17),shade(c,.4),s*.3,1.13,.7,0,0,1.57+s*.35)}
- p(g,tor(.15,.035,3.14),0x132008,0,.62,.83,0,0,3.14);return bake(g)}
+ p(g,tor(.15,.035,3.14),0x132008,0,.62,.83,0,0,3.14);
+ // Krönchen aus Blättern und Wassertropfen-Spitze
+ p(g,new T.ConeGeometry(.3,.6,16),c,0,1.45,-.05,-.25,0,0);for(const s of[-1,1])p(g,sph(.22),0x3f8a30,s*.2,1.52,-.1,0,0,s*.7).scale.set(1.3,.3,.7);return bake(g)}
 export function cape(color){const g=new T.PlaneGeometry(.84,1.3,12,14).translate(0,-.65,0),a=g.attributes.position;
  for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),k=-y/1.3;a.setXYZ(i,x*(.82+k*.4),y,-Math.sin(x*17)*.035*k-k*k*.08+x*x*.25)}
  g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshStandardMaterial({color,side:T.DoubleSide,roughness:.85}));m.castShadow=true;

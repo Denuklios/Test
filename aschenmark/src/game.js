@@ -11,6 +11,7 @@ import {figur,prop} from './figuren.js';
 import {toonAll} from './toon.js';
 import {gras} from './gras.js';
 import {schilder} from './schilder.js';
+import {haus} from './haus.js';
 import {KLASSEN,klasse,SLOT,waehle} from './klassen.js';
 const KL=KLASSEN[klasse];
 import {combatFx} from './fx.js';
@@ -59,8 +60,10 @@ scatter(45,ZONES[3],28,(x,z,y)=>{const m=mesh(box(.8,1.4,.25),0x9a9a92,x,y+.6,z)
 scatter(30,ZONES[4],30,(x,z,y)=>mesh(cone(.6+R(),2+R()*5,5),0x2a1a18,x,y+1,z));
 scatter(350,{x:0,z:0},120,(x,z,y)=>mesh(ball(.12),[0xffe45c,0xffffff,0xd86bd8,0xe85a4a][R()*4|0],x,y+.15,z).castShadow=false);
 function stell(name,x,z,rot,s,r){const o=prop(name);o.position.set(x,H(x,z),z);o.rotation.y=rot;o.scale.setScalar(s);scene.add(o);if(r)solid(x,z,r);return o}
-stell('haus1',-13,-9,.7,7,3.4);stell('haus2',12,-13,-.6,7,3.4);stell('haus3',-14,11,2.2,7,3.4);stell('taverne',2,-21,0,5.5,3.6);
-stell('schmiede',16,12,-2.3,6.5,3.6);stell('kirche',-20,-3,1.6,6.5,3.6);stell('markt',11,1,-1.57,5,2.6);stell('brunnen',0,6,0,6,2.2);
+function bau(x,z,farbe,w,d,h,turm){const o=haus(farbe,w,d,h,turm);o.position.set(x,H(x,z),z);o.rotation.y=Math.atan2(-x,-z);scene.add(o);solid(x,z,Math.max(w,d)*.55)}
+bau(-13,-9,'rot',5.4,4.4,2.8);bau(12,-13,'blau',5.4,4.4,2.8);bau(-14,11,'gruen',5,4.2,2.6);bau(2,-21,'violett',7.5,5,3.4);
+bau(16,12,'rot',5.4,4.4,2.8);bau(-20,-3,'blau',6.5,4.6,3.8,1);
+stell('markt',11,1,-1.57,5,2.6);stell('brunnen',0,6,0,6,2.2);
 stell('tent',-15,-17,.6,9,2.4);stell('weaponrack',13,8,-1,8,.9);stell('barrel',-9,-5,0,8,.5);stell('barrel',9,-9,0,8,.5);stell('sack',8,-2,0,8,.5);stell('crate_A_big',9,7,.4,8,.9);
 for(let i=0;i<14;i++){const x=-85+Math.cos(i*.45)*(8+i%3*5),z=-15+Math.sin(i*.45)*(8+i%3*5);stell(['gravestone','grave_A','grave_B'][i%3],x,z,i,1.3,.7)}
 stell('crypt',-98,-20,1.57,1.6,4);for(let i=0;i<8;i++){stell(i%2?'tree_dead_large':'tree_dead_medium',-85+Math.cos(i*.8)*24,-15+Math.sin(i*.8)*24,i,1.2,.6);stell('pumpkin_orange',-70+i*.9-4,-2+Math.sin(i)*3,i,1.2)}
