@@ -1,22 +1,33 @@
 <!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>Eisenfront</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#111;color:#e8e4d4;font:14px system-ui,sans-serif;user-select:none}
-#view{position:fixed;left:0;top:0;right:220px;bottom:0}canvas{display:block}
-#side{position:fixed;right:0;top:0;bottom:0;width:200px;padding:10px;background:linear-gradient(#2b2d26,#1b1c17);border-left:3px solid #6d6a4f;overflow-y:auto}
-#mini{width:200px;height:200px;background:#000;border:1px solid #6d6a4f}
+#view{position:fixed;left:0;top:0;right:220px;bottom:0;overflow:hidden}canvas{display:block}
+#side{position:fixed;right:0;top:0;bottom:0;width:220px;padding:8px;overflow-x:hidden;background:linear-gradient(#2b2d26,#1b1c17);border-left:3px solid #6d6a4f;overflow-y:auto}
+#mini{display:block;margin:0 auto;width:min(200px,26vh);height:min(200px,26vh);background:#000;border:1px solid #6d6a4f}
 #money{font-size:24px;color:#ffd650;margin:6px 0 0}#btns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 button{background:#3a3c31;color:#e8e4d4;border:1px solid #77745a;border-radius:4px;cursor:pointer;padding:3px;font:12px system-ui;position:relative}
-button:hover{background:#4c4f3f}button:disabled{opacity:.4;cursor:default}button img{width:100%;display:block}
+button:hover{background:#4c4f3f}button:disabled{opacity:.4;cursor:default}#btns button img{width:100%;max-height:11vh;object-fit:contain;display:block}
 button i{position:absolute;left:0;bottom:0;height:4px;background:#6e6}
 #box{position:fixed;border:1px solid #8f8;background:#8f81;display:none;pointer-events:none}
 #msg{position:fixed;left:12px;top:10px;text-shadow:0 1px 3px #000;font-size:18px}
-#start{position:fixed;inset:0;background:#0d0e0bee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:9;text-align:center}
-#start h1{font-size:54px;letter-spacing:8px;margin:0}#start button{font-size:18px;padding:10px 30px}
+*{box-sizing:border-box}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;padding:0 6vw;z-index:9;background:linear-gradient(90deg,#090a07f5 0,#090a07cc 36%,#090a0700 70%)}
+.panel{width:min(520px,100%);max-height:100vh;overflow-y:auto;padding:16px 0}
+#start h1{font:900 clamp(36px,5vw,66px)/1 Impact,'Arial Narrow',sans-serif;letter-spacing:6px;margin:0;background:linear-gradient(#fff3c4,#e2a830 55%,#8a5a12);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 4px 2px #000)}
+.sub{letter-spacing:5px;color:#b9b492;border-top:2px solid #e2a830;padding-top:8px;margin:8px 0 18px}
+#result{font-size:24px;color:#ffd650;min-height:0;margin-bottom:8px}
+.big{display:block;width:300px;text-align:left;margin:8px 0;padding:12px 18px;font:700 18px system-ui;letter-spacing:2px;background:#2c2f22d9;border:0;border-left:5px solid #e2a830;border-radius:2px}
+.big:hover{background:#e2a830;color:#14150f}.big[hidden]{display:none}
+.row{display:flex;gap:6px;align-items:center;margin:8px 0}.row b{width:150px;font-weight:600;color:#cfcaa8}.row button{flex:1;padding:8px 4px;font-size:13px}.row button.on{background:#e2a830;color:#14150f;font-weight:700}
+body.menu #view{right:0}body.menu #side,body.menu #msg{display:none}
+h2{letter-spacing:3px;color:#e2a830;margin:0 0 10px}
 </style>
 <div id="view"></div><div id="side"><canvas id="mini" width="200" height="200"></canvas><div id="money"></div><div id="power"></div><div id="btns"></div>
 <p><button id="snd">Ton: an</button> <button id="menu">Menü</button></p></div>
 <div id="box"></div><div id="msg"></div>
-<div id="start"><h1>EISENFRONT</h1><div id="result">Zerstöre alle Gebäude des Gegners.</div>
-<button id="cont">Weiterspielen</button><button data-d="0">Neu: leicht</button><button data-d="1">Neu: normal</button><button data-d="2">Neu: schwer</button>
-<p>Linksklick / Rahmen ziehen: auswählen &nbsp;·&nbsp; Rechtsklick: fahren, angreifen, Kristalle sammeln<br>Pfeile / WASD / Bildschirmrand: Karte bewegen &nbsp;·&nbsp; Mausrad: Zoom &nbsp;·&nbsp; H: zur Basis &nbsp;·&nbsp; E: alle Kampfeinheiten</p></div>
+<div id="start"><div class="panel"><h1>EISENFRONT</h1><div class="sub">ECHTZEIT-STRATEGIE</div><div id="result"></div>
+<div class="page" id="p-main"><button class="big" id="cont" data-a="cont">WEITERSPIELEN</button><button class="big" data-a="new">NEUES GEFECHT</button><button class="big" data-a="set">EINSTELLUNGEN</button><button class="big" data-a="help">STEUERUNG</button></div>
+<div class="page" id="p-new" hidden><h2>NEUES GEFECHT</h2><div id="o-new"></div><button class="big" data-a="go">SCHLACHT BEGINNEN</button><button class="big" data-a="main">ZURÜCK</button></div>
+<div class="page" id="p-set" hidden><h2>EINSTELLUNGEN</h2><div id="o-set"></div><button class="big" data-a="main">ZURÜCK</button></div>
+<div class="page" id="p-help" hidden><h2>STEUERUNG</h2><p>Linksklick oder Rahmen: auswählen<br>Rechtsklick: fahren, angreifen, Erz sammeln<br>Pfeile, WASD, Bildschirmrand: Karte bewegen<br>Mausrad: Zoom · H: zur Basis · E: alle Kampfeinheiten<br>Esc: abbrechen oder Menü · P: Pause</p><p>Ziel: alle Gebäude des Gegners zerstören.</p><button class="big" data-a="main">ZURÜCK</button></div></div></div>
 <script>/*JS*/</script>
