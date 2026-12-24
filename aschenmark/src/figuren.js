@@ -14,7 +14,7 @@ import welt from '../modelle/welt.glb';
 import {toon,outline,kante,rand} from './toon.js';
 const lib={},live=[];
 export const laden=()=>Promise.all(Object.entries({ritter,magier,jaeger,hexer,haendler,skelett,welt}).map(([n,b])=>new Promise((ok,no)=>
- new GLTFLoader().parse(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'',g=>{lib[n]=g;ok()},no))));
+ new GLTFLoader().parse(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer,'',g=>{lib[n]=g;ok()},no))));
 function animiert(name,o={}){const g=new T.Group(),m=clone(lib[name].scene);m.scale.set(1.2,1.34,1.2);g.add(m);
  m.traverse(x=>{if(!x.isMesh)return;x.castShadow=x.receiveShadow=true;x.frustumCulled=false;if(o.hide?.some(h=>x.name.startsWith(h)))x.visible=false;
   x.material=toon(x.material);if(o.gold&&!/Head/.test(x.name)){x.material=x.material.clone();x.material.map=hell(x.material.map)}
