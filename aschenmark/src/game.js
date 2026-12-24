@@ -84,7 +84,7 @@ const QUESTS=[
  {n:'Heulen im Wald',t:'Wölfe aus dem Dornwald reißen Schafe.',k:'wolf',c:6,xp:380,g:45},
  {n:'Die Ruhelosen',t:'Die Toten auf dem Knochenfeld (Westen) finden keinen Frieden.',k:'knochen',c:6,xp:700,g:80},
  {n:'Funken der Asche',t:'Im Glutkrater regt sich etwas. Zerschlage die Glutlinge.',k:'glut',c:5,xp:1100,g:120},
- {n:'Der Aschenfürst',t:'Vharok ist erwacht. Rette Aschenmark!',k:'boss',c:1,xp:3000,g:500}];
+ {n:'Der Aschenfürst',t:'Vharok ist erwacht. Rette Elderhain!',k:'boss',c:1,xp:3000,g:500}];
 const SKILLS=KL.skills;
 const SLOTS=['Waffe','Rüstung'], RAR=[['Gewöhnlich','#ddd',1],['Selten','#4af',1.6],['Episch','#c6f',2.5]];
 
@@ -135,7 +135,7 @@ function shop(){show(`<h3>Händler Bosko</h3>Dein Gold: ${P.gold} 🪙 · Tränk
  ['Heiltrank (15 🪙)',()=>{if(P.gold>=15){P.gold-=15;P.pot++;save()}shop()}],
  [`Alles in der Tasche verkaufen (${P.bag.reduce((a,i)=>a+i.v*3,0)} 🪙)`,()=>{P.gold+=P.bag.reduce((a,i)=>a+i.v*3,0);P.bag=[];save();shop()}]])}
 function questWin(){const q=QUESTS[P.q];
- if(!q)return show('<h3>Älteste Runhild</h3>Aschenmark ist frei. Du bist eine Legende!');
+ if(!q)return show('<h3>Älteste Runhild</h3>Elderhain ist frei. Du bist eine Legende!');
  if(P.qs==0)return show(`<h3>${q.n}</h3>${q.t}<p>${KINDS[q.k].n}: ${q.c}<br>Belohnung: ${q.xp} EP, ${q.g} 🪙`,[['Annehmen',()=>{P.qs=1;P.qn=0;win.hidden=true;save()}]]);
  if(P.qn<q.c)return show(`<h3>${q.n}</h3>Noch nicht fertig: ${P.qn}/${q.c}`);
  show(`<h3>${q.n}</h3>Gut gemacht!`,[['Belohnung nehmen',()=>{P.q++;P.qs=0;P.gold+=q.g;gain(q.xp);snd.coin();save();questWin()}]])}
@@ -292,7 +292,7 @@ function restore(){const i=document.createElement('input');i.type='file';i.accep
 let storage=true;try{localStorage.setItem('aschenmark-test','1')}catch{storage=false}
 function auswahl(){show('<h2>Wähle deinen Helden</h2>'+Object.values(KLASSEN).map(k=>`<p><b>${k.i} ${k.n}</b> – ${k.t}</p>`).join('')+'<small>Jede Klasse hat ihren eigenen Spielstand.</small>',
  Object.entries(KLASSEN).map(([k,v])=>[v.i+' '+v.n,()=>{if(k==klasse)return menu();save();try{localStorage.setItem('aschenmark-gewaehlt','1')}catch{}removeEventListener('beforeunload',save);waehle(k)}]))}
-function menu(){show((started||P.lv>1?`<h2>Willkommen zurück!</h2>Stufe ${P.lv} · ${P.gold} 🪙 · dein Fortschritt ist geladen.`:'<h2>Aschenmark</h2>Der Aschenfürst erwacht. Sprich mit der <b>Ältesten Runhild</b> (Taste F) und erfülle ihre Aufträge.')
+function menu(){show((started||P.lv>1?`<h2>Willkommen zurück!</h2>Stufe ${P.lv} · ${P.gold} 🪙 · dein Fortschritt ist geladen.`:'<h2>Elderhain</h2>Der Aschenfürst erwacht. Sprich mit der <b>Ältesten Runhild</b> (Taste F) und erfülle ihre Aufträge.')
  +(storage?'':'<p style="color:#f88"><b>Achtung:</b> Hier kann nicht gespeichert werden. Öffne die Datei in Chrome oder Edge.</p>')+'<p>M = Ton an/aus · Esc = Menü schließen</p>',
  [['▶ Spielen',()=>win.hidden=true],['👥 Held wählen',auswahl],['Spielstand sichern',backup],['Spielstand laden',restore],
   ['Neu beginnen…',()=>show('<h3>Wirklich alles löschen?</h3>Stufe, Ausrüstung und Aufträge gehen verloren.',[['Ja, endgültig löschen',wipe],['Nein, zurück',menu]])]])}
