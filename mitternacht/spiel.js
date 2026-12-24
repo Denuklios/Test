@@ -1,6 +1,6 @@
 const cv=document.querySelector('canvas'),g=cv.getContext('2d');
 const W=1280,H=880,SH=720,TAU=Math.PI*2;
-const IMG={};for(const n of'shop market tower t0 t1 t2 t3 t4 t5 bruno0 bruno1 rabe cookie oil bauble gear key'.split(' ')){IMG[n]=new Image();IMG[n].src=(window.PICS&&PICS[n])||'bild/'+n+'.webp'}
+const IMG={};for(const n of'shop market tower t0 talk top thigh shin bruno0 bruno1 rabe cookie oil bauble gear key'.split(' ')){IMG[n]=new Image();IMG[n].src=(window.PICS&&PICS[n])||'bild/'+n+'.webp'}
 const AX={t0:109,t1:141,t2:123,t3:143,t4:125,t5:145};
 const VERBS=['Schau an','Benutze','Nimm','Öffne','Schließe','Gib','Ziehe','Drücke','Rede mit'];
 const fresh=()=>({room:'shop',x:560,y:650,inv:[],f:{},mute:false,intro:false});
@@ -85,18 +85,28 @@ function glow(x,y,r,c,a=1){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColo
 // zentriert, größte Kante = size
 function sprite(n,x,y,size,rot=0){const i=IMG[n];if(!i.width)return;const k=size/Math.max(i.width,i.height);g.save();g.translate(x,y);g.rotate(rot);g.drawImage(i,-i.width*k/2,-i.height*k/2,i.width*k,i.height*k);g.restore()}
 // Fußpunkt unten
-function actor(n,x,y,h,ax,flip){const i=IMG[n];if(!i.width)return;const k=h/(n[0]=='t'?600:i.height);g.save();g.translate(x,y);
+function actor(n,x,y,h,ax,flip){const i=IMG[n];if(!i.width)return;const k=h/(n=='t0'||n=='talk'?600:i.height);g.save();g.translate(x,y);
  g.fillStyle='rgba(5,0,20,.35)';g.beginPath();g.ellipse(0,-4,h*.17,h*.035,0,0,TAU);g.fill();g.scale(flip?-1:1,1);g.drawImage(i,-(ax??i.width/2)*k,-i.height*k,i.width*k,i.height*k);g.restore()}
 const SIZE={shop:370,market:270,tower:340};
-function tilda(walking){const talking=speaker=='Tilda';const n=walking?'t'+(1+(T/5|0)%4):talking&&T%10<6?'t5':'t0';
- const h=SIZE[S.room]*(1+(S.y-640)*.0016),bob=walking?0:Math.sin(T/20)*1.2;actor(n,S.x,S.y+bob,h*(600/600),AX[n],dir<0)}
+// Gelenk-Laufanimation: Oberschenkel und Unterschenkel drehen um Hüfte und Knie
+let gait=0;
+function part(n,px,py,x,y,a){g.save();g.translate(x,y);g.rotate(a);g.drawImage(IMG[n],-px,-py);g.restore()}
+function walkCycle(x,y,h,flip){const D=Math.PI/180,legs=[0,Math.PI].map(o=>{const p=gait+o,th=23*D*Math.sin(p),kn=th-48*D*Math.max(0,Math.cos(p));return{th,kn,low:94*Math.cos(th)+95*Math.cos(kn)+78}});
+ const hip=600-Math.max(legs[0].low,legs[1].low),k=h/600;
+ g.save();g.translate(x,y);g.fillStyle='rgba(5,0,20,.35)';g.beginPath();g.ellipse(0,-4,h*.17,h*.035,0,0,TAU);g.fill();g.scale(flip?-k:k,k);g.translate(-109,-600);
+ [1,0].forEach(i=>{const l=legs[i],kx=122+94*Math.sin(l.th),ky=hip+94*Math.cos(l.th);g.filter=i?'brightness(.65)':'none';
+  part('thigh',142,335,122,hip,18*D-l.th);part('shin',170,424,kx,ky,19*D-l.kn)});
+ g.filter='none';g.drawImage(IMG.top,0,hip-332);g.restore()}
+function tilda(walking){const h=SIZE[S.room]*(1+(S.y-640)*.0016);
+ if(walking){gait+=7*Math.PI/(.35*h);return walkCycle(S.x,S.y,h,dir<0)}
+ gait=0;actor(speaker=='Tilda'&&T%12<6?'talk':'t0',S.x,S.y,h,109,dir<0)}
 function fx(t,f){
  if(S.room=='shop'){glow(1122,520,230,'#8a3808',.7+Math.sin(t/5)*.12+Math.sin(t/2.3)*.06);glow(915,318,130,'#6a5010',.7)
   if(f.drawer){box(548,440,108,26,'#1a0a04',3,'#000');if(!f.oil)sprite('oil',602,425,62)}}
  if(S.room=='market'){glow(52,345,80,'#7a4c10',.8+Math.sin(t/7)*.15);
   if(!f.bauble){sprite('bauble',580,418,46,Math.sin(t/25)*.1);glow(580,420,34,'#802020',.5+Math.sin(t/8)*.3)}
   actor('rabe',448,486+(Math.sin(t/13)>.9?-3:0),96,null,false);if(!f.gear)sprite('gear',497,411,38,t/50);
-  actor(speaker=='Bruno'&&t%12<7?'bruno1':'bruno0',1045,640+Math.sin(t/24),280,null,false)}
+  actor(speaker=='Bruno'&&t%12<7?'bruno1':'bruno0',1045,640,280,null,false)}
  if(S.room=='tower'){if(f.gearin){g.filter=f.run?'none':'brightness(.7)';sprite('gear',665,298,172,f.run?t/30:0);g.filter='none'}glow(640,250,f.run?560:300,f.run?'#9a6818':'#3a2408',.7);
   for(let i=0;i<40;i++){g.fillStyle='rgba(255,220,160,.35)';g.fillRect((i*173+Math.sin(t/60+i)*30+1280)%W,(i*89+t*.3)%560,2.5,2.5)}}
 }
