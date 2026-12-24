@@ -127,8 +127,33 @@ function stadtrand(){tore=[];for(let i=0;i<N;i++){const a=ST+i*P-KANTE,b=a+BL+2*
   // quad-Ausrichtung ist beidseitig, da das Lampenmaterial doppelt gezeichnet wird
   const a=e(-9.4,-.3),b=e(9.4,.3);kasten('dach',Math.min(a[0],b[0]),5.6,Math.min(a[1],b[1]),Math.max(a[0],b[0]),6.8,Math.max(a[1],b[1]),'#3a414c');p=e(0,-.34);schildFrei('⛔ STADTGRENZE · SPERRZONE',p[0],6.2,p[1],ry,5.6);p=e(0,-.1);tore.push({x:p[0],z:p[1],ry});
   for(let v=6;v<120;v+=5){p=e(0,v);const w=nz?.16:2.4,d=nz?2.4:.16;quad('farbe_',[p[0]-w/2,.012,p[1]+d/2],[w,0,0],[0,0,-d],1,1,'#e8c860')}for(const v of[14,40,70])for(const q of[-7.4,7.4]){p=e(q,v);setze('st_strasse','laterne',p[0],0,p[1],q<0?(nz?Math.PI/2:0):(nz?-Math.PI/2:Math.PI),{weit:170})}p=e(ri(0,1)?3.4:-3.4,ri(8,14));parkplatz.push({x:p[0],z:p[1],h:ry+R()*.8,rand:true})}}}
+// Kleinkram auf Gehwegen, in Gassen und auf Dächern; eigener Zufall, damit der Stadtplan gleich bleibt
+export let tafel=[],kegel=[],scheine=[],dampf=[],graffiti=[];
+function details(){let s2=90210;const R=()=>(s2=s2*16807%2147483647)/2147483647,aus=a=>a[R()*a.length|0];tafel=[];kegel=[];scheine=[];dampf=[];graffiti=[];
+ const frei=(x,z,r,y=.12)=>!deko.some(d=>Math.abs(d.y-y)<1.5&&Math.abs(d.x-x)<r&&Math.abs(d.z-z)<r)&&!lichter.some(l=>l.strasse&&Math.hypot(l.x-x,l.z-z)<1.2)&&!geb.some(B=>B.ein&&Math.hypot(B.ein[0]-x,B.ein[1]-z)<3.6);
+ const X='st_extra',ART={roller:{r:.5,um:1},fahrrad:{r:.45,um:1},muellsack:{r:.5,um:1},zeitung:{r:.6,um:1},telefon:{r:.6,um:1,h:2.3},kuebel:{r:.55,um:1},parkuhr:{r:.15,um:1,h:1.4},stromkasten:{r:.5,um:1},schild:{r:.12,um:1,h:2.5}};
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=ST+i*P,z=ST+j*P;for(const[nx,nz]of[[0,1],[1,0],[0,-1],[-1,0]]){const ry=Math.atan2(nx,nz),e=(u,v)=>[x+24+(nz?u:0)+nx*(24+v),z+24+(nx?u:0)+nz*(24+v)];
+  for(let u=-22;u<=22;u+=2.2){if(R()<.36)continue;const n=aus(['parkuhr','parkuhr','roller','fahrrad','fahrrad','muellsack','zeitung','kuebel','kuebel','schild','stromkasten','telefon']),p=e(u,n=='parkuhr'||n=='schild'?2.6:2.05);if(!frei(...p,1.35))continue;const quer=n=='roller'||n=='fahrrad';setze(X,n,p[0],.12,p[1],ry+(quer?.35+R()*.3:n=='telefon'||n=='zeitung'||n=='stromkasten'?Math.PI:R()*.2),{...ART[n],weit:n=='telefon'?110:75})}
+  if(R()<.4){const p=e(aus([-23.4,23.4]),1.5);if(frei(...p,1.6)){setze(X,'saeule',...[p[0],.12,p[1]],R()*6,{weit:150});legeRaster(p[0]-.7,p[1]-.7,p[0]+.7,p[1]+.7,3.3)}}
+  for(const u of[-16,-3,10,19])if(R()<.35){const p=e(u,5.5+R()*3);dampf.push([p[0],.05,p[1],1])}}
+  if('PGMS'.includes(planAlt[j][i]))for(const[a,b]of[[10,3],[38,45],[3,34],[45,13]]){const p=[x+a,z+b];if(frei(...p,3)&&R()<.75){setze(X,'imbiss',p[0],.12,p[1],b<10?Math.PI:b>40?0:a<10?-Math.PI/2:Math.PI/2,{weit:150,fass:true});const q=b<10||b>40;legeRaster(p[0]-(q?1.8:.9),p[1]-(q?.9:1.8),p[0]+(q?1.8:.9),p[1]+(q?.9:1.8),2.4)}}}
+ // Gassen
+ for(const d of deko.filter(d=>d.n=='container'))for(const[a,b]of[[2.1,.3],[-2.2,-.2]]){const c=Math.cos(d.ry),s=Math.sin(d.ry),x=d.x+a*c+b*s,z=d.z-a*s+b*c;if(frei(x,z,1)&&!fest(x,.6,z))setze(X,R()<.6?'muellsack':'paletten',x,.12,z,R()*6,{r:.55,um:1,weit:70})}
+ // Dächer: Werbewände, Antennen, Schüsseln
+ geb.forEach((B,i)=>{const o=(u,v)=>[B.mx+B.rx*u-B.nx*v,B.mz+B.rz*u-B.nz*v];if(B.wd>=18&&B.h>7&&B.h<50&&i%2==0){const p=o(0,2.2);if(frei(...p,2.4,B.h)){const d=setze(X,'werbung',p[0],B.h,p[1],B.ry,{weit:330});legeRaster(p[0]-.5,p[1]-.5,p[0]+.5,p[1]+.5,0);tafel.push({x:p[0]+B.nx*.33,y:B.h+3.2,z:p[1]+B.nz*.33,ry:B.ry,w:6.9,h:3.3,i,d})}}
+  for(const[n,u,v]of[['antenne',B.wd/2-2.5,B.tp-3],['schuessel',B.wd/2-3,B.tp*.5],['schuessel',-B.wd/2+3,3.2]]){const p=o(u,v);if(R()<(n=='antenne'?.6:.45)&&frei(...p,1.7,B.h))setze(X,n,p[0],B.h,p[1],R()*6,{r:.6,h:2,weit:n=='antenne'?330:130})}
+  // LED-Wand an hohen Fassaden, Graffiti an Seitenwänden
+  if(B.h>=24&&i%2){const p=o(0,-1.42);tafel.push({x:p[0],y:B.h*.55+2,z:p[1],ry:B.ry,w:9,h:12,i:i+3,hoch:1});for(const[a,b,w,h]of[[0,6.15,9.5,.3],[0,-6.15,9.5,.3]]){const q=o(-4.75,-.02),r=o(4.75,-1.4);kasten('dach',Math.min(q[0],r[0]),B.h*.55+2+b-.15,Math.min(q[1],r[1]),Math.max(q[0],r[0]),B.h*.55+2+b+.15,Math.max(q[1],r[1]),'#30343c')}const q=o(-4.6,-.02),r=o(4.6,-1.38);kasten('dach',Math.min(q[0],r[0]),B.h*.55-4,Math.min(q[1],r[1]),Math.max(q[0],r[0]),B.h*.55+8,Math.max(q[1],r[1]),'#22252b')}
+  for(const[a,b,n1,n2]of[[B.x+B.w/2,B.z,0,-1],[B.x+B.w/2,B.z+B.d,0,1],[B.x,B.z+B.d/2,-1,0],[B.x+B.w,B.z+B.d/2,1,0]]){if(n1==B.nx&&n2==B.nz)continue;for(const u of[-5.5,1,6])if(R()<.42){const X_=a+(n2?u:0)+n1*.06,Z_=b+(n1?u:0)+n2*.06;if(fest(X_-n1*.5,1.2,Z_-n2*.5)&&fest(X_-n1*.5-(n2?1.6:0),1.2,Z_-n2*.5-(n1?1.6:0))&&fest(X_-n1*.5+(n2?1.6:0),1.2,Z_-n2*.5+(n1?1.6:0))&&!fest(X_+n1*.7,1.2,Z_+n2*.7))graffiti.push({x:X_,y:1.55+R()*.5,z:Z_,ry:Math.atan2(n1,n2),w:2.6+R()*1.2,i:R()*12|0})}}
+  if(B.schild)scheine.push({x:B.schild.x+B.nx*1.7,z:B.schild.z+B.nz*1.7,c:FARBE[B.art],r:7})});
+ for(const l of lichter)if(l.strasse){l.nr=kegel.length;l.d.li=l.nr;kegel.push([l.x,l.z])}
+ // Lichterketten über den Straßen
+ for(let k=0;k<=N;k++)for(let i=0;i<N;i++)for(const quer of[0,1])if(R()<.55){const s=strasse(k),a=ST+i*P+(R()<.5?14:34),n=12;let v=null;const c=aus([['#ffd890'],['#ffd890','#ff5060','#50c8ff','#70ff90'],['#fff2dc']]);for(let q=0;q<=n;q++){const t=q/n,u=s-8.6+t*17.2,y=6.6-Math.sin(t*Math.PI)*1.1,p=quer?[a,y,u]:[u,y,a];if(v){quad('dach',v,[p[0]-v[0],p[1]-v[1],p[2]-v[2]],[0,.025,0],.1,.1,'#202020');quad('dach',p,[v[0]-p[0],v[1]-p[1],v[2]-p[2]],[0,.025,0],.1,.1,'#202020');const m=[(p[0]+v[0])/2,(p[1]+v[1])/2-.12,(p[2]+v[2])/2],f=c[q%c.length];quad('lampe_',[m[0]-.06,m[1]-.06,m[2]],[.12,0,0],[0,.14,0],1,1,f);quad('lampe_',[m[0],m[1]-.06,m[2]-.06],[0,0,.12],[0,.14,0],1,1,f)}v=p}}
+ // Rauchsäulen am Horizont
+ for(const[a,b]of[[-70,60],[W+80,130],[120,-90],[230,W+70]])dampf.push([a,30,b,14])}
+let planAlt=[];
 export function baueStadt(world,env,extra){S=4711;geb=[];fronten=[];deko=[];lichter=[];sender=[];theken=[];lifte=[];parkplatz=[];tafeln=[];quads={};lo.fill(0);hi.fill(99);bid.fill(0);mod.fill(0);
- const plan=['HHTHH','HPHHH','HHGHS','BHHHH','HHHMH'],alleArten=Object.keys(NAMEN);let topf=[];const art=()=>{if(!topf.length)topf=[...alleArten].sort(()=>R()-.5);return[topf.pop()]};
+ const plan=['HHTHH','HPHHH','HHGHS','BHHHH','HHHMH'];planAlt=plan;const alleArten=Object.keys(NAMEN);let topf=[];const art=()=>{if(!topf.length)topf=[...alleArten].sort(()=>R()-.5);return[topf.pop()]};
  flach('asphalt',-190,-190,W+190,W+190,0,8);
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=ST+i*P,z=ST+j*P,t=plan[j][i],K=KANTE;kasten('gehweg',x-K,0,z-K,x+BL+K,.12,z+BL+K,'#ffffff');for(const[a,b,c,d]of[[x-K-.12,z-K-.12,x+BL+K+.12,z-K+.12],[x-K-.12,z+BL+K-.12,x+BL+K+.12,z+BL+K+.12],[x-K-.12,z-K,x-K+.12,z+BL+K],[x+BL+K-.12,z-K,x+BL+K+.12,z+BL+K]])kasten('dach',a,0,b,c,.15,d,'#d8d4cc');
   if(t=='H'){const mitte=Math.hypot(i-2,j-2),hh=()=>mitte<1.6?8*ri(2,6):8*ri(1,3)-(R()<.3?4:0),m=i==4&&j==0?0:ri(0,3),g=(a,b,w,d,h=hh())=>gebaeude(x+a,z+b,w,d,x,z,h,art());
@@ -149,7 +174,7 @@ export function baueStadt(world,env,extra){S=4711;geb=[];fronten=[];deko=[];lich
  for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const x=strasse(i),z=strasse(j);if(i<N&&j<N){setze('st_strasse','ampel',x+7.3,.1,z+7.3,0,{r:.2,h:4,weit:120});}if(i&&j)setze('st_strasse','ampel',x-7.3,.1,z-7.3,Math.PI,{r:.2,h:4,weit:120})}
  // Hochhauskulisse ringsum, Straßensperren am Stadtrand
  for(let k=-1;k<=N;k++)for(const[a,b]of[[k,-1],[k,N],[-1,k],[N,k]]){const x=ST+a*P,z=ST+b*P,h=8*ri(3,11),f=aus(FAS),c=aus(TON),x1=x+BL,z1=z+BL;for(const[p,u,l]of[[[x,0,z1],[1,0],BL],[[x1,0,z1],[0,-1],BL],[[x1,0,z],[-1,0],BL],[[x,0,z],[0,1],BL]])quad(f,p,[u[0]*l,0,u[1]*l],[0,h,0],l/8,h/8,c);flach('dach',x,z,x1,z1,h,4,'#777')}
- stadtrand();
+ stadtrand();details();
  raster(0,0,W,1.5,6);raster(0,W-1.5,W,W,6);raster(0,0,1.5,W,6);raster(W-1.5,0,W,W,6);
  for(let i=0;i<26;i++){const k=ri(0,N),a=ST+R()*(W-2*ST),v=R()<.5;const x=v?strasse(k)+(R()<.5?5:-5):a,z=v?a:strasse(k)+(R()<.5?5:-5);if(!boden(x,z))setze('st_strasse','kegel',x,0,z,0,{r:.25,um:1,h:.7})}
  schilder(world);
@@ -166,7 +191,7 @@ function gasse(x,z,ry){const n=R()<.6?'container':'muell';if(n=='container'){set
 // Wand aus Schaufensterteil einreißen
 export function einreissen(f){if(!f.ganz)return false;f.ganz=f.glas=false;f.d.weg=true;raster(...f.r,0,j=>{lo[j]=0;hi[j]=3.9;mod[j]=0});return true}
 // ---------- Zerstörbares: Kästen in einem 4-m-Raster ----------
-const HP={kiste:45,theke:140,regal:60,kuehl:90,buecher:70,tisch:30,stuhl:18,hocker:18,kleider:35,waffenwand:90,vitrine:45,automat:70,sofa:60,bett:70,schreibtisch:50,stuhlk:80,werkbank:110,markise:24,laterne:70,ampel:80,hydrant:60,bank:45,muell:30,container:220,briefkasten:40,haltestelle:90,klima:60,wasserturm:160,feuertreppe:200,balkon:120,zapfsaeule:60,sperre:260,kegel:8,baum:90,busch:25,generator:120,server:70,fass:30};
+const HP={kiste:45,theke:140,regal:60,kuehl:90,buecher:70,tisch:30,stuhl:18,hocker:18,kleider:35,waffenwand:90,vitrine:45,automat:70,sofa:60,bett:70,schreibtisch:50,stuhlk:80,werkbank:110,markise:24,laterne:70,ampel:80,hydrant:60,bank:45,muell:30,container:220,briefkasten:40,haltestelle:90,klima:60,wasserturm:160,feuertreppe:200,balkon:120,zapfsaeule:60,sperre:260,kegel:8,baum:90,busch:25,generator:120,server:70,fass:30,roller:45,fahrrad:25,muellsack:20,zeitung:50,telefon:90,saeule:160,kuebel:60,parkuhr:22,schuessel:40,antenne:70,imbiss:150,stromkasten:70,schild:24,paletten:50,werbung:220};
 let zellen=new Map();const zk=(a,b)=>a*4096+b;
 function hash(){zellen=new Map();for(const d of deko){if(!HP[d.n]||d.sender!=null)continue;const g=teil(d.satz,d.n);g.boundingBox||g.computeBoundingBox();const b=g.boundingBox,e=d.n=='baum'?.62:1;d.hp=d.max=HP[d.n];d.bx=[b.min.x*d.k*e,b.min.y*d.k,b.min.z*d.k*e,b.max.x*d.k*e,b.max.y*d.k*(d.n=='baum'?.93:1),b.max.z*d.k*e];d.co=Math.cos(d.ry);d.si=Math.sin(d.ry);
  let X0=1e9,X1=-1e9,Z0=1e9,Z1=-1e9;for(const u of[d.bx[0],d.bx[3]])for(const v of[d.bx[2],d.bx[5]]){const x=d.x+u*d.co+v*d.si,z=d.z-u*d.si+v*d.co;X0=Math.min(X0,x);X1=Math.max(X1,x);Z0=Math.min(Z0,z);Z1=Math.max(Z1,z)}for(let a=X0>>2;a<=X1>>2;a++)for(let c=Z0>>2;c<=Z1>>2;c++){const k=zk(a,c);let l=zellen.get(k);if(!l)zellen.set(k,l=[]);l.push(d)}}}
