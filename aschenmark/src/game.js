@@ -12,6 +12,7 @@ import {toonAll} from './toon.js';
 import {gras} from './gras.js';
 import {schilder} from './schilder.js';
 import {haus} from './haus.js';
+import {berge} from './berge.js';
 import {KLASSEN,klasse,SLOT,waehle} from './klassen.js';
 const KL=KLASSEN[klasse];
 import {combatFx} from './fx.js';
@@ -42,7 +43,7 @@ let boden;
  const tint=[C(0x78c23e),C(0x86cc48),C(0x3f8838),C(0xa8a488),C(0x5a2e26)],base=C(0x6cba38);
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=H(x,z);p.setY(i,h);
   const c=base.clone(); ZONES.forEach((Z,k)=>c.lerp(tint[k],1-flat(x,z,Z,Z.r*(k?1:.55))));
-  if(Math.abs(z-x*.18)<2.5&&x>0&&x<55) c.set(0x9b845a); {const w=Math.sin(x*.4)*.5+Math.sin(z*.37)*.5;if(Math.hypot(x,z)<7.5+w||(Math.hypot(x,z)<27&&(Math.abs(x+Math.sin(z*.2))<1.9||Math.abs(z+Math.sin(x*.2))<1.9)))c.set(0xd6b274);} if(h>16)c.set(0x8c8c90); if(h>26)c.set(0xf2f4f8);
+  if(Math.abs(z-x*.18)<2.5&&x>0&&x<55) c.set(0x9b845a); {const w=Math.sin(x*.4)*.5+Math.sin(z*.37)*.5;if(Math.hypot(x,z)<7.5+w||(Math.hypot(x,z)<27&&(Math.abs(x+Math.sin(z*.2))<1.9||Math.abs(z+Math.sin(x*.2))<1.9)))c.set(0xd6b274);} if(h>16)c.set(0x5c9a44); if(h>30)c.set(0x7c7890);
   if(h<16){const f=Math.sin(x*.13+Math.sin(z*.09)*2)*Math.cos(z*.11);c.offsetHSL(f>.25?-.025:0,0,f>.25?.05:f<-.3?-.04:0)} col.push(c.r,c.g,c.b);}
  g.setAttribute('color',new T.Float32BufferAttribute(col,3)); g.computeVertexNormals();
  const m=new T.Mesh(g,mat(0xffffff,{vertexColors:true})); m.receiveShadow=true; grain(m.material,.12); scene.add(m); boden=m;}
@@ -74,7 +75,7 @@ mesh(new T.CircleGeometry(14,30).rotateX(-Math.PI/2),0xff5a1a,30,.06,-100,scene,
 const SAVE=SLOT;
 const KINDS={
  schleim:{n:'Nebelschleim',lv:1,hp:45,dmg:5,f:()=>slime(),z:1,c:9},
- wolf:{n:'Dornwolf',lv:3,hp:90,dmg:10,f:()=>figur('wolf'),z:2,c:11,s:1},
+ wolf:{n:'Dornwolf',lv:3,hp:90,dmg:10,f:()=>figur('wolf'),z:2,c:11,s:1.2},
  knochen:{n:'Knochenwächter',lv:5,hp:160,dmg:16,f:()=>figur('skelett'),z:3,c:10},
  glut:{n:'Glutling',lv:7,hp:240,dmg:23,f:()=>figur('glut'),z:4,c:8},
  boss:{n:'Vharok, der Aschenfürst',lv:10,hp:1500,dmg:38,f:()=>figur('boss'),z:4,c:1,s:2.8}};
@@ -113,7 +114,7 @@ const draw3d=gfx({scene,ren,cam,H,mesh,box,cone,cyl,ball,low:TOUCH,plant:woods.p
 woods.build();
 const scenery=details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid});
 const extra=extras({scene,H,mesh,box,cone,cyl,ball,solid});
-mergeStatic(scene);toonAll(scene);const wiese=gras(scene,boden,TOUCH);
+mergeStatic(scene);toonAll(scene);berge(scene);const wiese=gras(scene,boden,TOUCH);
 // Lebensbalken über Gegnern
 for(const o of mobs){const sp=c=>{const m=new T.Sprite(new T.SpriteMaterial({color:c,depthTest:false}));o.m.add(m);m.position.y=o.k=='schleim'?1.9:o.k=='wolf'?2.4:3.2;m.renderOrder=c==0x200000?1:2;return m};o.bg=sp(0x200000);o.fg=sp(0xdd3030);o.bg.scale.set(1.2,.12,1)}
 // Funken bei Treffern

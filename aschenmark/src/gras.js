@@ -6,7 +6,7 @@ export function gras(scene,ground,low){
  const p=ground.geometry.attributes.position,c=ground.geometry.attributes.color,d=new Uint16Array(N*N*4),h=T.DataUtils.toHalfFloat;
  for(let i=0;i<N*N;i++)d.set([h(c.getX(i)),h(c.getY(i)),h(c.getZ(i)),h(p.getY(i))],i*4);
  const feld=new T.DataTexture(d,N,N,T.RGBAFormat,T.HalfFloatType);feld.magFilter=feld.minFilter=T.LinearFilter;feld.needsUpdate=true;
- const pos=[];for(let k=0;k<3;k++){const a=k*2.1,x=Math.cos(a)*.16,z=Math.sin(a)*.16,dx=Math.cos(a+1.6)*.055,dz=Math.sin(a+1.6)*.055,l=.42+k*.09;pos.push(x-dx,0,z-dz,x+dx,0,z+dz,x*1.7,l,z*1.7)}
+ const pos=[];for(let k=0;k<3;k++){const a=k*2.1,x=Math.cos(a)*.16,z=Math.sin(a)*.16,dx=Math.cos(a+1.6)*.055,dz=Math.sin(a+1.6)*.055,l=.3+k*.07;pos.push(x-dx,0,z-dz,x+dx,0,z+dz,x*1.7,l,z*1.7)}
  const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  g.setAttribute('normal',new T.Float32BufferAttribute(Array.from({length:9},()=>[0,1,0]).flat(),3));
  const n=low?9000:30000,off=new Float32Array(n*3);for(let i=0;i<off.length;i++)off[i]=Math.random()*(i%3==2?1:S);
