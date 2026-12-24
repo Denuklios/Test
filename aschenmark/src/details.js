@@ -16,7 +16,7 @@ export function details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid}){
  const sp=[];for(let i=0;i<700;i++){const v=new T.Vector3(R()-.5,R()*.5+.04,R()-.5).normalize().multiplyScalar(330);sp.push(v.x,v.y,v.z)}
  const stars=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(sp,3)),new T.PointsMaterial({size:1.6,sizeAttenuation:false,transparent:true,fog:false}));sky.add(stars);
  const clouds=[];const cm=basic(0xffffff,{transparent:true,opacity:.75});
- for(let i=0;i<26;i++){const g=new T.Group();for(let k=0;k<6;k++){const m=new T.Mesh(ball(4+R()*5,1),cm);m.position.set(k*5-12,R()*3,R()*8);m.scale.y=.45;g.add(m)}g.position.set(R()*400-200,60+R()*25,R()*400-200);scene.add(g);clouds.push(g)}
+ for(let i=0;i<26;i++){const g=new T.Group();for(let k=0;k<6;k++){const m=new T.Mesh(ball(4+R()*5,1),cm);m.position.set(k*5-12,R()*3,R()*8);m.scale.y=.45;g.add(m)}g.position.set(R()*400-200,60+R()*25,R()*400-200);clouds.push(g)}
  // Gras, Büsche, Farne (instanziert, daher schnell)
  function field(n,geo,colors,pick,sMin=.6,sMax=1.4){const im=new T.InstancedMesh(geo,new T.MeshLambertMaterial({flatShading:true,side:T.DoubleSide}),n),d=new T.Object3D(),c=new T.Color();let k=0;
   for(let i=0;i<n*3&&k<n;i++){const p=pick();if(!p)continue;const[x,z]=p;d.position.set(x,H(x,z),z);d.rotation.y=R()*7;d.scale.setScalar(sMin+R()*(sMax-sMin));d.updateMatrix();im.setMatrixAt(k,d.matrix);im.setColorAt(k++,c.set(colors[R()*colors.length|0]))}
@@ -24,7 +24,6 @@ export function details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid}){
  const anywhere=()=>{const[x,z]=spot({x:0,z:0},135);return Math.hypot(x,z)>15&&Math.hypot(x-30,z+100)>34&&Math.hypot(x+85,z+15)>22?[x,z]:null};
  const blade=new T.ConeGeometry(.07,.55,3).translate(0,.26,0),tuft=new T.BufferGeometry();
  {const pos=[];for(let i=0;i<5;i++){const g=blade.clone().rotateZ((R()-.5)*.8).rotateY(R()*7).translate((R()-.5)*.4,0,(R()-.5)*.4).toNonIndexed();pos.push(...g.attributes.position.array)}tuft.setAttribute('position',new T.Float32BufferAttribute(pos,3));tuft.computeVertexNormals()}
- field(5000,tuft,[0x7ccc3c,0x96d844,0x62b434,0xb4dc50],anywhere);
  field(350,ball(.55).scale(1,.7,1).translate(0,.3,0),[0x3c6b2c,0x4d7f34,0x2f5a28],anywhere);
  field(120,cone(.16,.4,6).translate(0,.45,0),[0xc8352b,0xb0632a,0xd8c090],()=>spot(ZONES[2],32),.5,1.2);
  field(250,ball(.14),[0xe8e2cc,0xbdb7a0],()=>spot(ZONES[3],28),.5,1.6);

@@ -9,6 +9,8 @@ import {gfx} from './gfx.js';
 import {slime} from './models.js';
 import {figur,prop} from './figuren.js';
 import {toonAll} from './toon.js';
+import {gras} from './gras.js';
+import {schilder} from './schilder.js';
 import {KLASSEN,klasse,SLOT,waehle} from './klassen.js';
 const KL=KLASSEN[klasse];
 import {combatFx} from './fx.js';
@@ -33,15 +35,16 @@ const H=(x,z)=>{let h=Math.sin(x*.045)*Math.cos(z*.038)*4+Math.sin(x*.11+z*.09)*
  h*=flat(x,z,ZONES[0],20)*(.35+.65*flat(x,z,ZONES[4],22));
  const e=Math.max(0,Math.hypot(x,z)-135); return h+e*e*.04;};
 const mat=(c,o={})=>new T.MeshLambertMaterial({color:c,flatShading:true,...o});
+let boden;
 {const g=new T.PlaneGeometry(340,340,170,170); g.rotateX(-Math.PI/2);
  const p=g.attributes.position,col=[];const C=c=>new T.Color(c);
- const tint=[C(0xd2ae6e),C(0x86cc48),C(0x3f8838),C(0xa8a488),C(0x5a2e26)],base=C(0x6cba38);
+ const tint=[C(0x78c23e),C(0x86cc48),C(0x3f8838),C(0xa8a488),C(0x5a2e26)],base=C(0x6cba38);
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=H(x,z);p.setY(i,h);
   const c=base.clone(); ZONES.forEach((Z,k)=>c.lerp(tint[k],1-flat(x,z,Z,Z.r*(k?1:.55))));
-  if(Math.abs(z-x*.18)<2.5&&x>0&&x<55) c.set(0x9b845a); if(h>16)c.set(0x8c8c90); if(h>26)c.set(0xf2f4f8);
+  if(Math.abs(z-x*.18)<2.5&&x>0&&x<55) c.set(0x9b845a); {const w=Math.sin(x*.4)*.5+Math.sin(z*.37)*.5;if(Math.hypot(x,z)<7.5+w||(Math.hypot(x,z)<27&&(Math.abs(x+Math.sin(z*.2))<1.9||Math.abs(z+Math.sin(x*.2))<1.9)))c.set(0xd6b274);} if(h>16)c.set(0x8c8c90); if(h>26)c.set(0xf2f4f8);
   if(h<16){const f=Math.sin(x*.13+Math.sin(z*.09)*2)*Math.cos(z*.11);c.offsetHSL(f>.25?-.025:0,0,f>.25?.05:f<-.3?-.04:0)} col.push(c.r,c.g,c.b);}
  g.setAttribute('color',new T.Float32BufferAttribute(col,3)); g.computeVertexNormals();
- const m=new T.Mesh(g,mat(0xffffff,{vertexColors:true})); m.receiveShadow=true; grain(m.material,.12); scene.add(m);}
+ const m=new T.Mesh(g,mat(0xffffff,{vertexColors:true})); m.receiveShadow=true; grain(m.material,.12); scene.add(m); boden=m;}
 
 const mesh=(geo,c,x=0,y=0,z=0,par=scene,o)=>{const m=new T.Mesh(geo,mat(c,o));m.position.set(x,y,z);m.castShadow=true;par.add(m);return m};
 const box=(w,h,d)=>new T.BoxGeometry(w,h,d), cone=(r,h,s=7)=>new T.ConeGeometry(r,h,s), cyl=(a,b,h,s=7)=>new T.CylinderGeometry(a,b,h,s), ball=(r,d=0)=>new T.IcosahedronGeometry(r,d);
@@ -107,7 +110,7 @@ const draw3d=gfx({scene,ren,cam,H,mesh,box,cone,cyl,ball,low:TOUCH,plant:woods.p
 woods.build();
 const scenery=details({scene,sun,hemi,H,ZONES,mesh,box,cone,cyl,ball,solid});
 const extra=extras({scene,H,mesh,box,cone,cyl,ball,solid});
-mergeStatic(scene);toonAll(scene);
+mergeStatic(scene);toonAll(scene);const wiese=gras(scene,boden,TOUCH);
 // Lebensbalken über Gegnern
 for(const o of mobs){const sp=c=>{const m=new T.Sprite(new T.SpriteMaterial({color:c,depthTest:false}));o.m.add(m);m.position.y=o.k=='schleim'?1.9:o.k=='wolf'?2.4:3.2;m.renderOrder=c==0x200000?1:2;return m};o.bg=sp(0x200000);o.fg=sp(0xdd3030);o.bg.scale.set(1.2,.12,1)}
 // Funken bei Treffern
@@ -243,17 +246,22 @@ function draw(dt){
  const c=me.position.clone().add(V(0,2,0)),pos=c.clone().add(V(-Math.sin(C.yaw)*Math.cos(C.pitch),Math.sin(C.pitch),-Math.cos(C.yaw)*Math.cos(C.pitch)).multiplyScalar(C.zoom));
  pos.y=Math.max(pos.y,H(pos.x,pos.z)+.6);cam.position.copy(pos);cam.lookAt(c);
  sun.position.copy(me.position).add(V(30,50,20));sun.target.position.copy(me.position);
- const q=QUESTS[P.q];marker.visible=!!q&&(P.qs==0||P.qn>=q.c);marker.position.y=H(-4,1)+3.5+Math.sin(t*3)*.2;marker.rotation.y=t*2;
+ const q=QUESTS[P.q];marker.visible=false;
+ wiese(t,me.position);marker.position.y=H(-4,1)+3.5+Math.sin(t*3)*.2;marker.rotation.y=t*2;
  if(target){ring.position.copy(target.m.position).y=H(target.m.position.x,target.m.position.z)+.15;ring.scale.setScalar(target.K.s||1)}else ring.position.y=-99;
  const tod=scenery(t,me.position);
  extra(t);
  const near=(x,z,r)=>Math.max(0,1-Math.hypot(me.position.x-x,me.position.z-z)/r);
  snd.tick(dt,{walking:C.moving&&jy==0&&!dead,fighting:mobs.some(o=>o.aggro),night:tod=='🌙',fire:Math.max(near(-4,58,18),near(-66,-8,18)),water:Math.max(near(62,-14,24),near(0,6,12))});
  draw3d(t,me.position,sun,dt);
+ {const zeichen=!q?'':P.qs==0?'<b class="q">!</b>':P.qn>=q.c?'<b class="q">?</b>':'';
+  const l=win.hidden?npcs.map(x=>({p:x.m.position,h:3,weit:45,html:(x.role=='quest'?zeichen:'')+`<span class="npc">${x.n}</span>`})):[];
+  if(win.hidden)for(const o of mobs)if(!o.dead)l.push({p:o.m.position,h:(o.K.s||1)*2.4+.25,weit:28,html:`<span class="feind">${o.K.n} · ${o.K.lv}</span>`});
+  schilder(cam,l)}
  for(let i=pops.length;i--;){const p=pops[i];p.t+=dt;const v=p.p.clone().add(V(0,p.t*1.5,0)).project(cam);
   p.d.style.left=(v.x+1)*innerWidth/2+'px';p.d.style.top=(1-v.y)*innerHeight/2+'px';p.d.hidden=v.z>1;if(p.t>1){p.d.remove();pops.splice(i,1)}}
  if((uiT+=dt)<.1)return;uiT=0;
- $('#me').innerHTML=`${tod} <b>${KL.i} ${KL.n} · ${P.lv}</b> · ${P.gold} 🪙${bar(hp,maxHp(),'#2a2')}${shield>0?bar(shield,Math.round(maxHp()*.5),'#6ad'):''}${bar(mana,100,'#26c')}`;
+ $('#me').innerHTML=`<div class="kopf">${KL.i}<small>${P.lv}</small></div><div class="werte"><b>${KL.n}</b><em>${tod} ${P.gold} 🪙</em>${bar(hp,maxHp(),'#2a2')}${shield>0?bar(shield,Math.round(maxHp()*.5),'#6ad'):''}${bar(mana,100,'#26c')}</div>`;
  $('#tg').hidden=!target;if(target)$('#tg').innerHTML=`<b>${target.K.n}</b> · Stufe ${target.K.lv}${bar(target.hp,target.K.hp,'#b22')}`;
  $('#xp i').style.width=P.xp/need()*100+'%';$('#xp span').textContent='';
  [...$('#skills').children].forEach((d,i)=>{const s=SKILLS[i];d.style.opacity=P.lv<s.lv||mana<s.cost?.4:1;d.lastChild.style.height=Math.max(0,cds[i]/s.cd*100)+'%'});

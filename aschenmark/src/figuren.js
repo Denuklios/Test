@@ -11,20 +11,23 @@ import hexer from '../modelle/hexer.glb';
 import haendler from '../modelle/haendler.glb';
 import skelett from '../modelle/skelett.glb';
 import welt from '../modelle/welt.glb';
-import {toon,outline} from './toon.js';
+import {toon,outline,kante} from './toon.js';
 const lib={},live=[];
 export const laden=()=>Promise.all(Object.entries({ritter,magier,jaeger,hexer,haendler,skelett,welt}).map(([n,b])=>new Promise((ok,no)=>
  new GLTFLoader().parse(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'',g=>{lib[n]=g;ok()},no))));
-function animiert(name,o={}){const g=new T.Group(),m=clone(lib[name].scene);m.scale.setScalar(1.15);g.add(m);
+function animiert(name,o={}){const g=new T.Group(),m=clone(lib[name].scene);m.scale.setScalar(1.28);g.add(m);
  m.traverse(x=>{if(!x.isMesh)return;x.castShadow=x.receiveShadow=true;x.frustumCulled=false;if(o.hide?.some(h=>x.name.startsWith(h)))x.visible=false;
   x.material=toon(x.material);if(o.gold&&!/Head/.test(x.name)){x.material=x.material.clone();x.material.map=hell(x.material.map)}
-  if(o.tint){x.material=x.material.clone();if(!/Head/.test(x.name))x.material.color.setRGB(...o.tint)}});outline(m);
+  if(o.tint){x.material=x.material.clone();if(!/Head/.test(x.name))x.material.color.setRGB(...o.tint)}x.material=kante(x.material)});outline(m);
+ const kopf=m.getObjectByName('head');
+ if(o.ohren&&kopf){const haut=toon(new T.MeshLambertMaterial({color:o.ohren}));for(const s of[-1,1]){const e=new T.Mesh(new T.ConeGeometry(.13,.62,8).scale(1,1,.45),haut);
+  e.position.set(s*.62,.45,0);e.rotation.z=-s*1.15;e.castShadow=true;kopf.add(e)}}
  const mixer=new T.AnimationMixer(m),acts={};for(const c of lib[name].animations)acts[c.name]=mixer.clipAction(c);
  let cur,busy=0;const fade=(a,once)=>{if(!a)return;a.reset();a.setLoop(once?T.LoopOnce:T.LoopRepeat);a.clampWhenFinished=once;a.play();if(cur&&cur!==a)cur.crossFadeTo(a,.15,false);cur=a};
  g.anim={loop(n){if(busy>0)return;const a=acts[n]||acts.Idle;if(a!==cur)fade(a)},
   once(n,t=.55){const a=acts[n];if(!a)return;fade(a,true);a.timeScale=a.getClip().duration/t;busy=t},
-  tick(dt){busy-=dt;mixer.update(dt)}};
- g.anim.loop('Idle');return g}
+  tick(dt){busy-=dt;mixer.update(dt);kopf?.scale.setScalar(.76)}};
+ g.anim.loop('Idle');g.anim.tick(0);return g}
 const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.68,metalness:.08}),glow=new T.MeshBasicMaterial({vertexColors:true}),cache=new Map();
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
 function geo(d,smooth){let g=cache.get(d);if(g)return g;g=new T.BufferGeometry();

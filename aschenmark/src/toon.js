@@ -10,3 +10,4 @@ const line=new T.MeshBasicMaterial({color:0x1a1020,side:T.BackSide});
 line.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normal*.012;')};
 export function outline(root){const list=[];root.traverse(o=>o.isSkinnedMesh&&list.push(o));
  for(const o of list){const c=new T.SkinnedMesh(o.geometry,line);c.position.copy(o.position);c.quaternion.copy(o.quaternion);c.scale.copy(o.scale);c.frustumCulled=false;c.visible=o.visible;o.parent.add(c);c.bind(o.skeleton,o.bindMatrix)}}
+export function kante(m){const c=m.clone();c.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=(diffuseColor.rgb*.5+.12)*step(.62,1.-saturate(dot(normal,normalize(vViewPosition))))*.55;\n#include <opaque_fragment>')};c.customProgramCacheKey=()=>'kante';return c}
