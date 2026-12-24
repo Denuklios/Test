@@ -6,10 +6,11 @@ for(let i=0;i<5000;i++){x.fillStyle=rnd()<.6?'#0002':'#fff1';x.fillRect(rnd()*25
 for(let i=0;i<60;i++){x.fillStyle='#2a1c0c22';x.fillRect(rnd()*256,rnd()*256,1+rnd()*3,10+rnd()*50)}
 if(kind=='wall'){x.strokeStyle='#0004';for(let y=0;y<256;y+=32){x.strokeRect(0,y,256,32);for(let i=(y/32%2)*32;i<256;i+=64)x.strokeRect(i,y,0,32)}}
 const t=new T.CanvasTexture(v);t.colorSpace=T.SRGBColorSpace;return t}
-const cache={},M=(c,o={})=>{const kind=c==OLIVE||c==SAND?'camo':c==0xaaa89e?'wall':'dirt',m=cache[kind+c]||(cache[kind+c]=tex(kind,c));return new T.MeshStandardMaterial({map:m,roughness:.8,metalness:c==OLIVE||c==SAND?.25:0,...o})};
+const cache={},M=(c,o={})=>{const kind=c==OLIVE||c==SAND?'camo':c==0xaaa89e?'wall':'dirt',m=cache[kind+c]||(cache[kind+c]=tex(kind,c));return new T.MeshStandardMaterial({map:m,bumpMap:m,bumpScale:kind=='wall'?2.5:1.2,roughness:kind=='camo'?.62:.85,metalness:c==OLIVE||c==SAND?.25:0,...o})};
 const OLIVE=0x56603a,SAND=0x9a8458;
 function add(g,geo,c,x=0,y=0,z=0,o){const m=new T.Mesh(geo,M(c,o));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);return m}
-const box=(g,w,h,d,c,x,y,z,o)=>add(g,new T.BoxGeometry(w,h,d),c,x,y,z,o),cyl=(g,a,b,h,c,x,y,z,n=16)=>add(g,new T.CylinderGeometry(a,b,h,n),c,x,y,z);
+const rbox=(w,h,d)=>{const r=Math.min(.09,w/4,h/4,d/4),g=new T.BoxGeometry(w,h,d,3,3,3),p=g.attributes.position,v=new T.Vector3(),q=new T.Vector3(),H=[w/2,h/2,d/2];for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const a=v.toArray().map((n,k)=>Math.abs(n)>H[k]-1e-3?n:Math.sign(n)*(H[k]-r));q.set(...a.map((n,k)=>Math.max(-H[k]+r,Math.min(H[k]-r,n))));v.set(...a).sub(q).normalize().multiplyScalar(r).add(q);p.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals();return g},
+ box=(g,w,h,d,c,x,y,z,o)=>add(g,rbox(w,h,d),c,x,y,z,o),cyl=(g,a,b,h,c,x,y,z,n=16)=>add(g,new T.CylinderGeometry(a,b,h,n),c,x,y,z);
 function prism(g,pts,d,c,x=0,y=0,z=0){const s=new T.Shape(pts.map(p=>new T.Vector2(...p)));const e=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelSize:.06,bevelThickness:.06,bevelSegments:1});e.translate(0,0,-d/2);return add(g,e,c,x,y,z)}
 function grp(x,z,ry=0,s=1){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;g.scale.setScalar(s);S.add(g);return g}
 function tank(x,z,c,ry){const g=grp(x,z,ry,1.15);for(const k of[-1,1]){prism(g,[[-2,.1],[1.9,.1],[2.4,.55],[2,1],[-2.2,1],[-2.5,.55]],.6,0x26241f,0,0,k*1.15);for(let i=-3;i<=3;i++)cyl(g,.34,.34,.12,0x6b665c,i*.6,.52,k*1.52,10).rotation.x=Math.PI/2;for(let i=-9;i<=8;i++)box(g,.16,.07,.66,0x4a463d,i*.23+.1,1.05,k*1.15);box(g,4.3,.12,.75,c,-.1,1.16,k*1.18)}
