@@ -137,17 +137,19 @@ const cable=(p,pts,r=.025,c='#101216')=>mesh(new T.TubeGeometry(new T.CatmullRom
 function weld(g){const by=new Map();for(const o of[...g.children]){if(o.isGroup){weld(o);continue}if(!o.isMesh||o.userData.keep||o.children.length)continue;o.updateMatrix();const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(o.matrix);(by.get(o.material)??by.set(o.material,[]).get(o.material)).push(q);g.remove(o)}
  for(const[m,l]of by)g.add(new T.Mesh(mergeGeometries(l),m));return g}
 const AUGE={a:'#ff1c08',b:'#ff2a10',c:'#ff5a10',e:'#20ff60',B:'#b040ff'};
-function robot(k){const K=KINDS[k],g=new T.Group(),f=figur('bot_'+k),col=AUGE[k],y=k=='b'?.02:1.985*K.s;f.scale.setScalar(K.s);g.add(f);
- const bar=new T.Sprite(new T.SpriteMaterial({color:'#ff4040'}));bar.position.y=k=='b'?.8:2.3*K.s;if(k=='b')f.userData.by.kopf.scale.setScalar(.74);bar.visible=false;g.add(bar);
+// Augenlicht je Bauart: Abstand, Höhe, Tiefe, Größe
+const LICHT={a:[.05,1.9,.25,.24],e:[0,1.955,.27,.42],b:[0,.02,.4,.42],c:[.045,1.875,.32,.22],B:[.053,1.984,.23,.24]};
+function robot(k){const K=KINDS[k],g=new T.Group(),f=figur('bot_'+k),col=AUGE[k],y=(k=='b'?.02:LICHT[k][1])*K.s;f.scale.setScalar(K.s);g.add(f);
+ const bar=new T.Sprite(new T.SpriteMaterial({color:'#ff4040'}));bar.position.y=k=='b'?.8:2.3*K.s;bar.visible=false;g.add(bar);
  const sh=new T.Mesh(new T.PlaneGeometry(2.4*K.s,2.4*K.s),new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
  const cone=new T.Mesh(new T.CylinderGeometry(.03,.9,5,20,1,true).translate(0,-2.5,0),coneMat(col,k=='b'?.34:.2));cone.position.set(0,y,k=='b'?.62:.12*K.s);cone.rotation.x=-Math.PI/2+.13;g.add(cone);
- const ax=.035*K.s*(k=='b'?1.3:1),az=k=='b'?.47:.1*K.s;for(const u of[-ax,ax])glow(col,.2*K.s,g,u,k=='b'?-.02:1.971*K.s,az,.55);
+ const[ax,ay,az,ag]=LICHT[k];for(const u of ax?[-ax,ax]:[0])glow(col,ag*K.s,g,u*K.s,ay*K.s,az*K.s,.6);
  g.userData={bar,sh,cone,by:f.userData.by,f};return g}
 // Mündungen in Roboter-Koordinaten
-const MZ={a:[-.1,1.45,.88],e:[-.1,1.45,1.3],b:[0,-.12,.44],arm:[.5,1.32,.74],rak:[.29,1.98,.28],kan:[.36,2.02,.38]},mz3=(e,n,q=1)=>{const p=MZ[n],k=KINDS[e.k].s;return vol3(e,p[0]*q*k,p[1]*k,p[2]*k)};
+const MZ={a:[-.46,1.32,.74],e:[-.4,1.32,1.38],b:[0,-.17,.45],arm:[.62,1.28,.8],rak:[.42,1.98,.14],kan:[.5,2.06,.46]},mz3=(e,n,q=1)=>{const p=MZ[n],k=KINDS[e.k].s;return vol3(e,p[0]*q*k,p[1]*k,p[2]*k)};
 function bewege(e,dt,run,d){const B=e.o.userData.by,w=Math.min(1,(e.w||0)+(run?dt*5:-dt*5));e.w=Math.max(0,w);const v=e.k=='B'?4.6:e.k=='c'?5.2:7,k=e.w;e.g=(e.g||0)+dt*v*(run?1:.2);e.rk=Math.max(0,(e.rk||0)-dt*5);
  [['L',0],['R',Math.PI]].forEach(([n,o])=>{const a=e.g+o,th=-Math.sin(a)*.52*k-.06,kn=(Math.max(0,Math.cos(a))*.95+.1)*k+.08;B['schenkel'+n].rotation.x=th;B['wade'+n].rotation.x=kn;B['fuss'+n].rotation.x=-(th+kn)*.75});
- const br=Math.sin(e.t*1.7);B.becken.position.y=1.06-.035*k+Math.abs(Math.sin(e.g))*.05*k;B.becken.rotation.set(.06*k,Math.sin(e.g)*.1*k,Math.cos(e.g)*.03*k);B.rumpf.rotation.set(.1*k+br*.012-e.rk*.1,-Math.sin(e.g)*.17*k,0);
+ const br=Math.sin(e.t*1.7);B.becken.position.y=1-.035*k+Math.abs(Math.sin(e.g))*.05*k;B.becken.rotation.set(.06*k,Math.sin(e.g)*.1*k,Math.cos(e.g)*.03*k);B.rumpf.rotation.set(.1*k+br*.012-e.rk*.1,-Math.sin(e.g)*.17*k,0);
  const zu=Math.atan2(pos.y-1.98*KINDS[e.k].s,Math.max(1,d));B.kopf.rotation.set(-zu*.8+br*.02,Math.sin(e.t*.9)*(e.awake?.06:.5)+(Math.sin(e.t*7.3)>.985?.12:0),Math.sin(e.t*.6)*.05);
  for(const n of['L','R']){const s=n=='L'?1:-1;B['ober'+n].rotation.x=e.rk*.16*(e.k=='a'||e.k=='e'?.4:1)+Math.sin(e.g+(s>0?Math.PI:0))*.05*k+br*.015;B['unter'+n].rotation.x=-e.rk*.1;if(B['klinge'+n])B['klinge'+n].rotation.set(Math.sin(e.t*2.3+s)*.12-(d<4?Math.abs(Math.sin(e.t*9))*.7:0),Math.sin(e.t*1.4)*.1*s,0)}}
 const glowTex=tex(g=>{const r=g.createRadialGradient(128,128,0,128,128,128);r.addColorStop(0,'#fff');r.addColorStop(.3,'#fff8');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,256,256)});
