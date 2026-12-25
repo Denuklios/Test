@@ -54,7 +54,7 @@ function reset() {
     const x = a[0] + (b[0] - a[0]) * i / 20, y = a[1] + (b[1] - a[1]) * i / 20, d = Math.hypot(x - W / 2, y - H / 2) + (w < 6 ? 15 : 0);
     if (d < bd && free(x, y)) { bd = d; best = [x, y]; }
   }
-  pl = { x: best[0], y: best[1], hp: 100, stamina: 1, weapon: 0, ammo: [12, 6], reserve: 24, cool: 0, rel: 0, a: 0, walk: 0, hurt: 0 };
+  pl = { x: best[0], y: best[1], hp: 100, stamina: 1, weapon: 0, ammo: [12, 6], reserve: 60, cool: 0, rel: 0, a: 0, walk: 0, hurt: 0 };
   zombies = []; shots = []; drops = []; parts = []; corpses = []; wave = 0; kills = 0; flowT = 0; nextWave();
 }
 function nextWave() {
@@ -132,10 +132,10 @@ function update(dt) {
     if (o.hp > 0) return true;
     kills++; corpses.push({ ...o, t: 20 }); tone(200, .25, 'sawtooth', .12, 40); burst(o.x, o.y, '#5a8f2a', 12);
     const r = Math.random();
-    if (r < .22 || o.k === 3) drops.push({ x: o.x, y: o.y, med: r < .06 });
+    if (r < .35 || o.k === 3) drops.push({ x: o.x, y: o.y, med: r < .06 });
     return false;
   });
-  if (!todo && !pl.reserve && !drops.some(d => !d.med)) drops.push({ x: pl.x + 3, y: pl.y, med: false });
+  if (!pl.reserve && !pl.ammo[pl.weapon] && !drops.some(d => !d.med && Math.hypot(d.x - pl.x, d.y - pl.y) < 20)) drops.push({ x: pl.x + (free(pl.x + 3, pl.y) ? 3 : -3), y: pl.y, med: false });
   drops = drops.filter(d => {
     if (Math.hypot(d.x - pl.x, d.y - pl.y) > 1.4) return true;
     if (d.med) pl.hp = Math.min(100, pl.hp + 35); else pl.reserve += 14;
