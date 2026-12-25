@@ -84,7 +84,7 @@ function klick(kind){if(!soundOn||!AC||!OPT.vol)return;const{out}=audio(),t=AC.c
  else{hit(0,'bandpass',2600,3,.35,.025);hit(.035,'lowpass',900,1,.35,.05)}}                       // Schalter
 const LINES={
  inf:[['Bereit!','Zu Befehl!','Ja, Chef?','Ich höre!'],['Unterwegs!','Verstanden!','Wird gemacht!','Marsch, marsch!'],['Feuer frei!','Den knöpf ich mir vor!','Angriff!']],
- sniper:[['Alles im Visier.','Ich höre.'],['Leise voran.','Neue Stellung.'],['Ziel erfasst.','Einer weniger.']],
+ sniper:[['Alles im Visier.','Ziel suche ich.'],['Leise voran.','Neue Stellung.'],['Ziel erfasst.','Einer weniger.']],
  medic:[['Sanitäter hier!','Wer ist verletzt?'],['Ich komme!','Bin unterwegs!'],['Nur helfen, nicht schießen!']],
  tank:[['Panzer bereit!','Motor läuft!','Kommandant hört.'],['Rollen an!','Vorwärts!','Kurs gesetzt!'],['Ziel anvisiert!','Rohr frei!','Die machen wir platt!']],
  sea:[['Brücke hier.','Klar zum Auslaufen!','Kapitän hört.'],['Kurs liegt an.','Volle Kraft voraus!'],['Alle Mann auf Gefechtsstation!','Feuer eröffnen!']],
