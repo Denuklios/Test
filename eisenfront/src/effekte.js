@@ -90,10 +90,11 @@ const LINES={
  sea:[['Brücke hier.','Klar zum Auslaufen!','Kapitän hört.'],['Kurs liegt an.','Volle Kraft voraus!'],['Alle Mann auf Gefechtsstation!','Feuer eröffnen!']],
  air:[['Pilot hört.','Rotoren laufen!'],['Fliege Ziel an.','Bin in der Luft!'],['Beginne Angriffsflug!','Raketen scharf!']],
  harvester:[['Sammler bereit.','Was gibts?'],['Fahre los.','Schon unterwegs.'],['Ich bin doch kein Panzer!']]};
-let lastLine='',lastVoice=0;
+let lastLine='',lastVoice=0,playing=null;const clips={};
 // what: 0 ausgewaehlt, 1 Marsch, 2 Angriff
-function voice(units,what){const e=units.find(u=>u.D.dmg)||units[0];if(!e||!soundOn||!OPT.vol||!window.speechSynthesis||performance.now()-lastVoice<400)return;lastVoice=performance.now();
+function voice(units,what){const e=units.find(u=>u.D.dmg)||units[0];if(!e||!soundOn||!OPT.vol||!AC||performance.now()-lastVoice<400)return;lastVoice=performance.now();
  const D=e.D,c=e.type=='harvester'?'harvester':e.type=='sniper'?'sniper':e.type=='medic'?'medic':D.inf?'inf':D.sea?'sea':D.air?'air':'tank';
- let l=LINES[c][what],t=l[Math.random()*l.length|0];if(t==lastLine)t=l[(l.indexOf(t)+1)%l.length];lastLine=t;
- klick('radio');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t),de=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('de'));
- u.voice=de.find(v=>/markus|stefan|conrad|yannick|martin|viktor|male|männ/i.test(v.name)&&!/female/i.test(v.name))||de[0]||null;u.lang='de-DE';u.pitch={inf:.9,sniper:.7,medic:1.1,tank:.6,sea:.75,air:1,harvester:.85}[c];u.rate=1.2;u.volume=[0,.8,1][OPT.vol];speechSynthesis.speak(u)}
+  const l=LINES[c][what];let i=Math.random()*l.length|0;if(c+what+i==lastLine)i=(i+1)%l.length;lastLine=c+what+i;
+ klick('radio');const k=c+'_'+what+'_'+i;if(playing){try{playing.stop()}catch(x){}}
+ const play=buf=>{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;g.gain.value=[0,.9,1.6][OPT.vol];s.connect(g).connect(audio().out);s.start(AC.currentTime+.08);playing=s};
+ if(clips[k])return play(clips[k]);if(!VOICES[k])return;const bin=atob(VOICES[k].split(',')[1]),a=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)a[j]=bin.charCodeAt(j);AC.decodeAudioData(a.buffer).then(b=>play(clips[k]=b),fail)}
