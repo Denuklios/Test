@@ -94,11 +94,16 @@ function spriteUnit(D,team){const inf=D.inf,t=ATLAS[D.spr].clone();t.needsUpdate
  const fl=new T.Mesh(new T.BoxGeometry(.5,.3,.06),new T.MeshBasicMaterial({color:team?0xe03a28:0x2f7cf0}));fl.position.copy(TOCAM);fl.position.y+=D.fy||(inf?3.5:4.2);
  const g=new T.Group();g.add(sp,fl);g.userData={sp,inf,air:D.air};return g}
 function frame(g,a,row){const{sp,inf,air}=g.userData,N=inf||air?16:32;if(inf&&g.userData.off)a-=g.userData.off;const d=((Math.round(a/6.283185*N)%N)+N)%N,cols=inf||air?16:8,rows=inf||air?3:4,x=d%cols,y=inf||air?row:d>>3;sp.material.map.offset.set(x/cols,1-(y+1)/rows)}
-function buildModel(D,team){const k='g_'+D.gs+team,rot=D.rot;let t=ATLAS[k];if(rot){t=t.clone();t.needsUpdate=true;t.repeat.set(1/8,1/4)}
+function buildModel(D,team){const k='g_'+D.gs+team,rot=D.rot;const t=ATLAS[k].clone();t.needsUpdate=true;if(rot)t.repeat.set(1/8,1/4);
  const m=new T.SpriteMaterial({map:t,transparent:false,blending:T.CustomBlending,depthTest:false,depthWrite:false,alphaTest:.02});m.color.setScalar(1.18);
  const sp=new T.Sprite(m);sp.center.set(.5,rot?4.6/12.4:1/3);sp.scale.setScalar(rot?12.4*.85:15.5);sp.renderOrder=-1;
  const[w,h,d,ox=0,oz=0]=D.px,p=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({colorWrite:false}));p.position.set(ox,h/2,oz);p.renderOrder=-.5;p.userData.proxy=1;
  const g=new T.Group();g.add(sp,p);g.userData={sp,rot};return g}
+// Gebaeude wachsen unverzerrt von unten nach oben, darueber der blasse Umriss
+function rise(e){const g=e.m,{sp,rot}=g.userData,p=e.done<1?Math.max(.12,e.done):1;if(p==(g.userData.p??1))return;g.userData.p=p;
+ const size=rot?12.4*.85:15.5,c=rot?4.6/12.4:1/3;sp.material.map.repeat.y=(rot?.25:1)*p;sp.scale.y=size*p;sp.center.y=c/p;g.children[1].scale.y=p;g.children[1].position.y=e.D.px[1]*p/2;
+ let o=g.userData.outline;if(p<1&&!o){const m=sp.material.clone();m.map=sp.material.map.clone();m.map.needsUpdate=true;m.map.repeat.y=rot?.25:1;m.opacity=.28;o=g.userData.outline=new T.Sprite(m);o.center.set(.5,c);o.scale.setScalar(size);o.renderOrder=sp.renderOrder-.0005;g.add(o)}
+ if(o){if(rot)o.material.map.offset.copy(sp.material.map.offset);if(p>=1){g.remove(o);g.userData.outline=null}}}
 function wallModel(team){const g=new T.Group(),M=c=>new T.MeshStandardMaterial({color:c,roughness:.8,metalness:.1}),b=(w,h,d,c,x,y,z)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m)};
  b(.9,.35,.9,0x8d8a80,0,.17,0);b(.32,1.7,.32,0x55585c,0,1.2,0);b(.4,.16,.4,team?0xc0352a:0x2f6fd0,0,2.1,0);return g}
 function gateModel(team){const g=new T.Group(),M=c=>new T.MeshStandardMaterial({color:c,roughness:.6,metalness:.3}),b=(p,w,h,d,c,x,y,z)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m)},tc=team?0xc0352a:0x2f6fd0,leaves=[];
@@ -343,7 +348,7 @@ function look(){vis.fill(0);for(const e of ents)if(e.team==0){const r=e.D.sight/
  const img=fogX.createImageData(N,N);for(let i=0;i<N*N;i++)img.data[i*4+3]=!G.fog||vis[i]?0:seen[i]?90:235;fogX.putImageData(img,0,0);fogT.needsUpdate=true}
 function draw(dt){
  for(const e of ents){const i=idx(e.x,e.z),show=e.team==0||(e.D.b?seen[i]:vis[i]);e.m.visible=!!show;e.m.position.set(e.x,0,e.z);if(!e.D.b||e.D.rot){if(e.va==null)e.va=e.a;const d=Math.atan2(Math.sin(e.a-e.va),Math.cos(e.a-e.va)),m=(e.D.inf?9:e.type=='turret'?3.5:2.8)*dt;e.va+=Math.max(-m,Math.min(m,d));if(!D0(e).spr&&!D0(e).gs)e.m.rotation.y=e.va}
-  e.m.scale.y=e.done<1?Math.max(.08,e.done):1;const s=sel.includes(e);e.ring.visible=s;e.ring.position.x=e.x;e.ring.position.z=e.z;e.ao.visible=!!show&&!e.D.gs&&!e.D.wall;e.ao.position.set(e.x,.08,e.z);
+  if(e.D.gs)rise(e);else e.m.scale.y=e.done<1?Math.max(.08,e.done):1;const s=sel.includes(e);e.ring.visible=s;e.ring.position.x=e.x;e.ring.position.z=e.z;e.ao.visible=!!show&&!e.D.gs&&!e.D.wall;e.ao.position.set(e.x,.08,e.z);
   animate(e,dt,!!show);
   e.bar.visible=!!show&&(s||e.hp<e.D.hp||e.done<1);const q=Math.max(0,e.hp/e.D.hp),w=Math.max(1.6,e.D.r*1.2);e.bar.scale.set(w*q,.16,1);e.bar.position.set(e.x,e.D.b?e.D.r*1.3+2:e.D.inf?3.9:4.6,e.z);e.bar.material.color.setHex(e.done<1?0x60b0ff:q>.5?0x55e060:q>.25?0xffc030:0xff4030)}
  life(dt);wreckStep(dt);oreMat.forEach((m,i)=>m.emissiveIntensity=.25+Math.sin(performance.now()/500+i*2)*.15);for(const f of fields)if(f.g.visible&&seen[idx(f.x,f.z)]&&often(9,dt))smoke(f.x+Math.random()*8-4,.8+Math.random()*1.5,f.z+Math.random()*8-4,GLINT);
