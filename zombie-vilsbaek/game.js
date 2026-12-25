@@ -200,7 +200,7 @@ function draw() {
   g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#000b';
   for (const [n, [x, y], poi] of WORLD.labels) {
     g.font = `bold ${poi ? 17 : 13}px system-ui`; g.fillStyle = poi ? '#ffd257' : '#fff';
-    g.strokeText(n, x * P, (y * K - (poi ? 5 : 0)) * P); g.fillText(n, x * P, (y * K - (poi ? 5 : 0)) * P);
+    g.strokeText(n, x * P, (y * K - (poi ? 2 : 0)) * P); g.fillText(n, x * P, (y * K - (poi ? 2 : 0)) * P);
   }
   g.setTransform(1, 0, 0, 1, 0, 0);
   minimap();
