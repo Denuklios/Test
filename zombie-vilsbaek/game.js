@@ -148,13 +148,13 @@ function update(dt) {
 }
 function end() {
   state = 'menu';
-  const best = Math.max(kills, +localStorage.getItem('zv_best') || 0); localStorage.setItem('zv_best', best);
+  const best = Math.max(kills, best0()); try { localStorage.setItem('zv_best', best); } catch {}
   document.querySelector('h1').textContent = 'Gebissen!';
   document.getElementById('t').textContent = `Welle ${wave} · ${kills} Zombies erledigt`;
   menu('Nochmal');
 }
 function menu(label) {
-  document.getElementById('best').textContent = 'Rekord: ' + (localStorage.getItem('zv_best') || 0) + ' Zombies';
+  document.getElementById('best').textContent = 'Rekord: ' + best0() + ' Zombies';
   document.getElementById('go').textContent = label; document.getElementById('m').style.display = 'flex';
 }
 
@@ -242,3 +242,4 @@ addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }
 cv.addEventListener('mousedown', () => mouse.down = true);
 addEventListener('mouseup', () => mouse.down = false);
 menu('Spielen'); requestAnimationFrame(frame);
+function best0() { try { return +localStorage.getItem('zv_best') || 0; } catch { return 0; } }
