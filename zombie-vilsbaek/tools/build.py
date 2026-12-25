@@ -381,7 +381,7 @@ S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Con
 def render(path,w,h,samples,alpha=False):
     S.render.resolution_x,S.render.resolution_y=w,h;S.cycles.samples=samples;S.render.film_transparent=alpha
     S.render.image_settings.file_format='PNG';S.render.image_settings.color_mode='RGBA' if alpha else 'RGB'
-    S.render.filepath=path;bpy.ops.render.render(write_still=True)
+    S.render.filepath=path;bpy.ops.render.render(write_still=True,scene=S.name)
 MW=WW*PPM;MH=round(WH*K*PPM);TW,TH=math.ceil(MW/10),math.ceil(MH/5)
 L=lambda q:G(q)
 names=[('Unser Haus',(1240,404)),('Vilsbæk-Huset',(875,395)),('Landtek Syd',(990,300)),('Bushaltestelle',(1163,540))]
@@ -407,7 +407,17 @@ if '--innen' in sys.argv:
         global ax,ay,rowh
         if ax+im.width>4096:ax=0;ay+=rowh+2;rowh=0
         atlas.paste(im,(ax,ay));pos=[ax,ay];ax+=im.width+2;rowh=max(rowh,im.height);return pos
+    bpy.context.view_layer.update()
+    ALL=[(o,o.matrix_world@(sum((Vector(c) for c in o.bound_box),Vector())/8),max(o.dimensions)) for o in S.collection.objects if o.type in('MESH','LIGHT')]
+    BASE=S
+    for o in list(BASE.collection.objects):BASE.collection.objects.unlink(o)
     for n,((p,vs),objs) in enumerate(zip(HOUSES,HOBJ)):
+        mid=sum((Vector(B3(q)) for q in p),Vector())/len(p)
+        S=bpy.data.scenes.new('h');S.world=BASE.world
+        S.render.engine='CYCLES';S.cycles.use_denoising=True
+        S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=.45
+        for o,c,sz in ALL:
+            if sz>400 or o.type=='LIGHT' and o.data.type=='SUN' or (c-mid).xy.length<28+sz/2:S.collection.objects.link(o)
         pts=[Vector(B3(q)[:2]) for q in p];us=[v[0]*PPM for v in vs];ws=[(-v[1]*K-v[2]*KZ)*PPM for v in vs]
         x0,y0=int(min(us))-4,int(min(ws))-4;w,h=int(max(us))+4-x0,int(max(ws))+4-y0
         area=abs(sum(a.x*b.y-b.x*a.y for a,b in zip(pts,pts[1:]+pts[:1])))/2
@@ -469,16 +479,15 @@ if '--innen' in sys.argv:
             co=camera(((x0+w/2)/PPM,-(y0+h/2)/PPM/K,0),max(w,h)/PPM)
             render(TMP+'h.png',w,h,16);res.append(put(Image.open(TMP+'h.png').convert('RGB')));bpy.data.objects.remove(co)
             for o in new:bpy.data.objects.remove(o)
-        for o in objs:o.hide_render=False
         g=(door.x+200*M,-door.y)
         info.append({'r':[x0,y0,w,h],'i':res[0],'u':res[1],'d':[round(g[0],2),round(g[1],2)]})
+        bpy.data.scenes.remove(S);S=BASE
         print('HAUS',n,flush=True)
     atlas.crop((0,0,4096,ay+rowh)).save(OUT+'innen.jpg',quality=84)
     open(OUT+'innen.js','w').write('const INNEN='+json.dumps(info,separators=(',',':'))+';');sys.exit()
 if '--extra' in sys.argv:
     from mathutils import Quaternion
-    for o in list(S.collection.objects):
-        if o.type=='MESH':bpy.data.objects.remove(o)
+    bpy.data.batch_remove([o for o in S.collection.objects if o.type=='MESH' or (o.type=='LIGHT' and o.data.type!='SUN')])
     ground=obj([(-9,-9,0),(9,-9,0),(9,9,0),(-9,9,0)],[(0,1,2,3)],mat((.1,.1,.1)));ground.is_shadow_catcher=True
     def snap(fn,size):
         before=set(S.collection.objects);fn();new=[o for o in S.collection.objects if o not in before]
@@ -528,16 +537,17 @@ if '--titel' in sys.argv:
     l=bpy.data.lights.new('m','AREA');l.color=(.5,.65,1);l.energy=900;l.size=4;o=bpy.data.objects.new('m',l);o.location=(*at(1225,445),7);S.collection.objects.link(o)
     bg.inputs[0].default_value=(.2,.14,.3,1)
     render(TMP+'titel.png',1600,900,64);Image.open(TMP+'titel.png').convert('RGB').save(OUT+'titel.jpg',quality=86);sys.exit()
-big=Image.new('RGB',(MW,MH))
-for j in range(5):
-    for i in range(10):
-        co=camera(((i*TW+TW/2)/PPM,-(j*TH+TH/2)/PPM/K,0),TW/PPM) if TW>=TH else camera(((i*TW+TW/2)/PPM,-(j*TH+TH/2)/PPM/K,0),TH/PPM)
-        render(TMP+'t.png',TW,TH,20);big.paste(Image.open(TMP+'t.png').convert('RGB'),(i*TW,j*TH));bpy.data.objects.remove(co);print('KACHEL',i,j,flush=True)
-big.save(OUT+'map.jpg',quality=82)
-big.resize((MW//16,MH//16),Image.LANCZOS).save(OUT+'mini.jpg',quality=88)
+S.render.use_persistent_data=True
+if '--figuren' not in sys.argv:
+  big=Image.new('RGB',(MW,MH))
+  for j in range(5):
+      for i in range(10):
+          co=camera(((i*TW+TW/2)/PPM,-(j*TH+TH/2)/PPM/K,0),TW/PPM) if TW>=TH else camera(((i*TW+TW/2)/PPM,-(j*TH+TH/2)/PPM/K,0),TH/PPM)
+          render(TMP+'t.png',TW,TH,20);big.paste(Image.open(TMP+'t.png').convert('RGB'),(i*TW,j*TH));bpy.data.objects.remove(co);print('KACHEL',i,j,flush=True)
+  big.save(OUT+'map.jpg',quality=82)
+  big.resize((MW//16,MH//16),Image.LANCZOS).save(OUT+'mini.jpg',quality=88)
 # Figuren
-for o in list(S.collection.objects):
-    if o.type=='MESH':bpy.data.objects.remove(o)
+bpy.data.batch_remove([o for o in S.collection.objects if o.type=='MESH' or (o.type=='LIGHT' and o.data.type!='SUN')])
 SPR=200;SW=4.0
 def figure(a,zombie,shirt,phase):
     before=set(S.collection.objects);legs=[0,.22,0,-.22][phase]
