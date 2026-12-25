@@ -557,6 +557,7 @@
   }
 
   /* ── Lichterketten: Kabel hängt in Bögen durch, bunte Birnchen mit Leuchtschein, drei Gruppen funkeln versetzt ── */
+  var GARL = false;   // Silvester: Girlanden statt Lichterketten
   var LCOL = ['#ffd54a', '#ff4d5e', '#4ade80', '#60a5fa', '#c084fc', '#fff4d6'];
   function lightSVG(W, seg, sag, per) {
     var n = Math.max(1, Math.round(W / seg)), w = W / n, H = sag + 18, k = 0;
@@ -582,12 +583,33 @@
       '<path d="' + wire + '" fill="none" stroke="#1d3b1d" stroke-width="1.3"/>' +
       bulbs[0] + bulbs[1] + bulbs[2] + '</svg>';
   }
+  /* ── Silvester-Girlanden: Wimpel in Bögen an einer Schnur, Gold-/Silberkanten; ums Logo ein goldenes Glitzerband ── */
+  var GCOL = ['#ffd54a', '#a855f7', '#e5e7eb', '#ff5fa2', '#38e1d0', '#1f1147'];
+  function garlandSVG(W, seg, sag, per) {
+    var n = Math.max(1, Math.round(W / seg)), w = W / n, H = sag + 22, k = 0, rope = 'M0,2', flags = '';
+    for (var i = 0; i < n; i++) {
+      var x0 = i * w, x1 = x0 + w, cx = x0 + w / 2, cy = 2 + sag * 2;
+      rope += ' Q' + cx.toFixed(1) + ',' + cy + ' ' + x1.toFixed(1) + ',2';
+      for (var j = 0; j < per; j++) {
+        var t = (j + 0.5) / per, u = 1 - t;
+        var bx = u * u * x0 + 2 * t * u * cx + t * t * x1, by = u * u * 2 + 2 * t * u * cy + t * t * 2;
+        var dy = 2 * u * (cy - 2) * (1 - 2 * t), ang = Math.atan2(2 * (u * (cy - 2) - t * (cy - 2)), w) * 180 / Math.PI;
+        var c = GCOL[k % GCOL.length], fw = Math.min(14, w / per * 0.42); k++;
+        flags += '<g transform="translate(' + bx.toFixed(1) + ',' + by.toFixed(1) + ') rotate(' + ang.toFixed(0) + ')">' +
+          '<path d="M' + (-fw) + ',0 L' + fw + ',0 L0,' + (fw * 1.7).toFixed(1) + 'Z" fill="' + c + '" stroke="#ffd54a" stroke-width=".8"/>' +
+          '<path d="M' + (-fw * .55) + ',1.5 L' + (fw * .1) + ',1.5 L' + (-fw * .25) + ',' + (fw * .9).toFixed(1) + 'Z" fill="#fff" opacity=".25"/></g>';
+      }
+    }
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="' + rope + '" fill="none" stroke="#e9d9a6" stroke-width="1.2"/>' + flags + '</svg>';
+  }
+
   function hangLights(host, css, seg, sag, per) {
     if (!host || host.querySelector(':scope > .wf-lights')) return;
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
     var d = document.createElement('div'); d.className = 'wf-lights'; d.style.cssText = css; host.appendChild(d);
     var lw = 0;
-    function draw() { var W = Math.round(host.clientWidth); if (W && W !== lw) { lw = W; d.innerHTML = lightSVG(W, seg, sag, per); } }
+    function draw() { var W = Math.round(host.clientWidth); if (W && W !== lw) { lw = W; d.innerHTML = (GARL ? garlandSVG(W, seg * 1.15, sag + 3, per) : lightSVG(W, seg, sag, per)); } }
     draw(); addEventListener('resize', draw);
   }
   /* ── Lichterkette um die Buchstaben des großen Logos gewickelt: das Kabel läuft spiralförmig um jeden Strich,
@@ -599,6 +621,16 @@
     if (!wrap || wrap.querySelector('.wf-wrap-lights')) return;
     var pic = wrap.querySelector('picture'); if (pic) { pic.style.position = 'relative'; pic.style.zIndex = 1; }
     var back = '<path d="' + WRAP.b + '"/>', front = '<path d="' + WRAP.f + '"/>', bulbs = ['', '', ''];
+    if (GARL) {   // goldenes Glitzerband auf demselben Weg, ohne Birnchen
+      var sb0 = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), css0 = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;';
+      sb0.setAttribute('viewBox', '0 0 728 401'); sb0.setAttribute('preserveAspectRatio', 'none'); sb0.setAttribute('class', 'wf-wrap-lights'); sb0.style.cssText = css0 + 'z-index:0';
+      sb0.innerHTML = '<g fill="none" stroke="#8a6a1c" stroke-width="7" stroke-linecap="round">' + back + '</g>';
+      var sf0 = sb0.cloneNode(false); sf0.style.cssText = css0 + 'z-index:2';
+      sf0.innerHTML = '<defs><linearGradient id="wfgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset=".45" stop-color="#ffd54a"/><stop offset="1" stop-color="#c8901e"/></linearGradient></defs>' +
+        '<g fill="none" stroke-linecap="round" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))"><g stroke="url(#wfgold)" stroke-width="9">' + front + '</g>' +
+        '<g stroke="#fff" stroke-width="2.4" stroke-dasharray="1 7" opacity=".85">' + front + '</g><g stroke="#a855f7" stroke-width="1.4" stroke-dasharray="4 10" opacity=".9">' + front + '</g></g>';
+      wrap.insertBefore(sb0, wrap.firstChild); wrap.appendChild(sf0); return;
+    }
     WRAP.l.forEach(function (q, i) {
       bulbs[i % 3] += '<g transform="translate(' + q[0] + ',' + q[1] + ') rotate(' + q[2] + ') scale(2.4)">' +
         '<circle class="wf-l-' + 'abc'[i % 3] + '" cy="6" r="9" fill="url(#wfw' + q[3] + ')"/><rect x="-1.6" y="-1" width="3.2" height="3" rx=".6" fill="#222"/>' +
@@ -635,7 +667,8 @@
     if (!p) return;
     addCSS();
     if (p.trees) addTrees();
-    if (p.lights) addLights();
+    GARL = !!p.ny_garlands;
+    if (p.lights || p.ny_garlands) addLights();
     if (p.gifts) { if (document.readyState === 'complete') hideGifts(); else addEventListener('load', hideGifts); }
     if (p.elves) startElves();
     if (p.snow) startSnow();

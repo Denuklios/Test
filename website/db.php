@@ -1083,6 +1083,11 @@ function wf_ensure_xmas_settings_table($mysqli) {
     if ($col && $col->num_rows === 0) {
         $mysqli->query("ALTER TABLE xmas_settings ADD COLUMN lights TINYINT(1) NOT NULL DEFAULT 1");
     }
+    // Erweiterung: Silvester-Girlanden statt Lichterketten
+    $col = $mysqli->query("SHOW COLUMNS FROM xmas_settings LIKE 'ny_garlands'");
+    if ($col && $col->num_rows === 0) {
+        $mysqli->query("ALTER TABLE xmas_settings ADD COLUMN ny_garlands TINYINT(1) NOT NULL DEFAULT 0");
+    }
     // Erweiterung: Belohnungstext, wenn alle Geschenke gefunden sind (leer = nur Glückwunsch)
     $col = $mysqli->query("SHOW COLUMNS FROM xmas_settings LIKE 'reward_de'");
     if ($col && $col->num_rows === 0) {

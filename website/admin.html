@@ -929,7 +929,7 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/geometries/RoundedBoxGeometry.js": "./vendor/three/RoundedBoxGeometry.js" } }</script>
 <script>window.WF_XMAS_NO_AUTO = 1;</script>
-<script src="xmas.js?v=17" defer></script>
+<script src="xmas.js?v=18" defer></script>
 </head>
 <body>
 
@@ -1599,6 +1599,8 @@ input::placeholder, textarea::placeholder { color: var(--text-dim); }
           <label class="xm-sw"><input type="checkbox" id="nyFireworks" onchange="saveXmas()"><span></span></label></div>
         <div class="xm-row"><div><b>⏳ Countdown bis Mitternacht</b><small>Große Anzeige oben im Startbereich über dem Logo (im Shop oben) mit Tagen, Stunden, Minuten, Sekunden und Luftschlangen. Ab Mitternacht „Frohes neues Jahr!“ bis zum 6. Januar.</small></div>
           <label class="xm-sw"><input type="checkbox" id="nyCountdown" onchange="saveXmas()"><span></span></label></div>
+        <div class="xm-row"><div><b>🎉 Girlanden statt Lichterketten</b><small>Bunte Wimpelgirlanden an denselben Stellen wie die Lichterketten, ums große Logo ein goldenes Glitzerband. Ist der Schalter aus, hängen wieder die Lichterketten (wenn sie bei Weihnachten an sind).</small></div>
+          <label class="xm-sw"><input type="checkbox" id="nyGarlands" onchange="saveXmas()"><span></span></label></div>
         <div class="xm-row"><div><b>🥂 Neujahrsgrüße-Popup</b><small>Jeder Besucher sieht es einmal am Tag. Sind Weihnachts- und Neujahrsgrüße beide an, kommen ab dem 27.12. die Neujahrsgrüße.</small></div>
           <label class="xm-sw"><input type="checkbox" id="nyPopup" onchange="saveXmas()"><span></span></label></div>
         <div class="panel-title" style="margin-top:1.6rem; font-size:1rem;">🥂 Text der Neujahrsgrüße</div>
@@ -4263,6 +4265,7 @@ function loadXmas() {
       document.getElementById('nyText_' + l).value = x['ny_text_' + l] || '';
     });
     document.getElementById('nyFireworks').checked = !!(x.ny_fireworks * 1);
+    document.getElementById('nyGarlands').checked = !!(x.ny_garlands * 1);
     document.getElementById('nyCountdown').checked = !!(x.ny_countdown * 1);
     document.getElementById('nyPopup').checked = !!(x.ny_popup * 1);
   });
@@ -4284,6 +4287,7 @@ function saveXmas(textOnly) {
   });
   fd.append('ny_fireworks', document.getElementById('nyFireworks').checked ? '1' : '');
   fd.append('ny_countdown', document.getElementById('nyCountdown').checked ? '1' : '');
+  fd.append('ny_garlands', document.getElementById('nyGarlands').checked ? '1' : '');
   fd.append('ny_popup', document.getElementById('nyPopup').checked ? '1' : '');
   fetch(XMAS_API, { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json()).then(d => {
     toast(d.ok ? (textOnly === true ? 'Text gespeichert ✓' : 'Gespeichert ✓ – gilt sofort auf der Website') : (d.error || 'Fehler beim Speichern'));
