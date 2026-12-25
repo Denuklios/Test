@@ -100,27 +100,31 @@ function buildModel(D,team){const k='g_'+D.gs+team,rot=D.rot;const t=ATLAS[k].cl
  const[w,h,d,ox=0,oz=0]=D.px,p=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({colorWrite:false}));p.position.set(ox,h/2,oz);p.renderOrder=-.5;p.userData.proxy=1;
  const g=new T.Group();g.add(sp,p);g.userData={sp,rot};return g}
 // Gebaeude wachsen unverzerrt von unten nach oben, darueber der blasse Umriss
-// Baustelle: Fundament, Geruest und Kran; das Gebaeude waechst Stockwerk fuer Stockwerk
-function site(D){const g=new T.Group(),s=D.r*.75,H=D.px?D.px[1]:6,M=c=>new T.MeshStandardMaterial({color:c,roughness:.7,metalness:.3}),
- box=(p,w,h,d,c,x,y,z)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);p.add(m);return m};
- const slab=new T.Mesh(new T.BoxGeometry(s*2.1,.2,s*2.1),new T.MeshStandardMaterial({color:0x77756c,roughness:1,transparent:true,depthWrite:false}));slab.position.y=.1;slab.renderOrder=-1.5;g.add(slab);
- const stripes=new T.Group();for(let i=-3;i<=3;i++)for(const[x,z]of[[i*s/3,s*1.1],[s*1.1,i*s/3]])box(stripes,.5,.25,.5,i&1?0x22221e:0xf2c02c,x,.15,z);g.add(stripes);
- const frame=new T.Group(),up=[[-s,s],[0,s],[s,s],[s,0],[s,-s]];for(const[x,z]of up)box(frame,.13,H,.13,0xc9a24a,x,H/2,z);
- for(let y=H/4;y<=H;y+=H/4){box(frame,s*2,.1,.35,0x8a6a3a,0,y,s);box(frame,.35,.1,s*2,0x8a6a3a,s,y,0)}g.add(frame);
- const crane=new T.Group(),ch=H+3;crane.position.set(-s*1.05,0,-s*.2);box(crane,.3,ch,.3,0xf2b81c,0,ch/2,0);box(crane,.8,.3,.8,0x55585c,0,.2,0);
+// Baustelle: erst mit Holz verschalen, dahinter entsteht das Gebaeude, dann kommen die Bretter wieder ab
+function site(D){const g=new T.Group(),s=D.r*.82,H=D.px?D.px[1]:6,tone=[0xb9854a,0xa6743d,0xc99a5e,0x946434].map(c=>new T.MeshStandardMaterial({color:c,roughness:.95})),
+ box=(p,w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),typeof m=='number'?new T.MeshStandardMaterial({color:m,roughness:.8,metalness:.2}):m);o.position.set(x,y,z);p.add(o);return o};
+ const slab=new T.Mesh(new T.BoxGeometry(s*2.1,.2,s*2.1),new T.MeshStandardMaterial({color:0x77756c,roughness:1,depthWrite:false}));slab.position.y=.1;slab.renderOrder=-1.5;g.add(slab);
+ const planks=[],rows=Math.ceil(H/.5),h=H/rows,w=s*2/3,pick=()=>tone[Math.random()*4|0];
+ // nur die beiden Seiten zur Kamera und der Deckel
+ for(let r=0;r<rows;r++){const off=r&1?.5:0;for(const side of[0,1])for(let i=0;i<3+off*2;i++){const a0=Math.max(-s,-s+(i-off)*w),a1=Math.min(s,-s+(i-off+1)*w),len=a1-a0;if(len<.1)continue;const m=(a0+a1)/2,y=(r+.5)*h;
+   planks.push({o:box(g,side?.16:len-.07,h-.05,side?len-.07:.16,pick(),side?s:m,y,side?m:s),k:(r+Math.random()*.9)/(rows+1)})}}
+ const n=Math.ceil(s*2/.6);for(let i=0;i<n;i++)planks.push({o:box(g,s*2/n-.07,.14,s*2,pick(),-s+(i+.5)*s*2/n,H,0),k:(rows+Math.random())/(rows+1)});
+ const post=new T.Group();for(const[x,z]of[[-s,s],[s,s],[s,-s]])box(post,.22,H+.5,.22,0x6b4526,x*1.03,(H+.5)/2,z*1.03);g.add(post);
+ const crane=new T.Group(),ch=H+3;crane.position.set(-s*1.05,0,-s*.2);box(crane,.3,ch,.3,0xf2b81c,0,ch/2,0);
  const jib=new T.Group();jib.position.y=ch;box(jib,s*1.9+1.5,.22,.22,0xf2b81c,s*.95-.75,0,0);box(jib,.9,.6,.6,0x55585c,-1.3,-.1,0);box(jib,.7,.6,.7,0x2f4f70,.3,-.4,0);
- const rope=box(jib,.05,1,.05,0x222222,s*1.6,-.5,0),load=box(jib,1,.5,.5,0x9aa0a6,s*1.6,-1,0);crane.add(jib);g.add(crane);
- g.userData={frame,jib,rope,load,crane,H,s};return g}
+ const rope=box(jib,.05,1,.05,0x222222,s*1.6,-.5,0),load=box(jib,1.4,.2,.5,tone[0],s*1.6,-1,0);crane.add(jib);g.add(crane);
+ g.userData={planks,post,jib,rope,load,crane,H,s};return g}
 const WELD={c:0xbfe6ff,life:.16,up:0,wind:0,from:1.1,to:.2,a:1,add:1};
-function rise(e){const g=e.m,{sp,rot}=g.userData,d=e.done<1?e.done:1;
+function rise(e){const g=e.m,{sp}=g.userData,d=e.done<1?e.done:1,proxy=g.children[1];
  let st=g.userData.site;if(d<1&&!st){st=g.userData.site=site(e.D);g.add(st)}
- if(st&&d>=1){g.remove(st);g.userData.site=null;for(let i=0;i<10;i++)smoke(e.x+(Math.random()-.5)*e.D.r*2,.6,e.z+(Math.random()-.5)*e.D.r*2,DUST)}
- const q=Math.max(0,Math.min(1,(d-.15)/.7))*5,f=Math.floor(q),p=d>=1?1:Math.max(.02,Math.min(1,(f+Math.min(1,(q-f)*1.6))/5));
- if(st&&d<1){const u=st.userData,t=performance.now()/1000,h=Math.min(1,p+.18)*(d>.85?Math.max(.02,(1-d)/.15):Math.min(1,d/.15));u.frame.scale.y=Math.max(.02,h);
-  u.crane.scale.y=Math.min(1,d/.12,(1-d)/.08);u.jib.rotation.y=Math.sin(t*.9+e.x)*.9-.4;const l=1.5+(Math.sin(t*1.7+e.z)+1)*u.H*.25;u.rope.scale.y=l;u.rope.position.y=-l/2;u.load.position.y=-l-.25;
-  const y=p*u.H,a=Math.random()*u.s*2-u.s,side=Math.random()<.5;if(Math.random()<.22)smoke(e.x+(side?a:u.s),y,e.z+(side?u.s:a),WELD);if(Math.random()<.06)smoke(e.x+a,.4,e.z+u.s,DUST)}
- if(p==(g.userData.p??1))return;g.userData.p=p;
- const size=rot?12.4*.85:15.5,c=rot?4.6/12.4:1/3;sp.material.map.repeat.y=(rot?.25:1)*p;sp.scale.y=size*p;sp.center.y=c/p;g.children[1].scale.y=p;g.children[1].position.y=e.D.px[1]*p/2}
+ if(st&&d>=1){g.remove(st);g.userData.site=null;sp.visible=proxy.visible=true;for(let i=0;i<10;i++)smoke(e.x+(Math.random()-.5)*e.D.r*2,.6,e.z+(Math.random()-.5)*e.D.r*2,DUST);return}
+ if(!st)return;
+ const u=st.userData,t=performance.now()/1000,up=Math.min(1,d/.55),down=Math.max(0,(d-.62)/.36);
+ sp.visible=d>=.58;proxy.visible=false; // hinter der fertigen Verschalung erscheint das ganze Gebaeude
+ for(const b of u.planks)b.o.visible=b.k<up&&b.k<1-down;
+ u.post.scale.y=Math.max(.05,Math.min(1,up*1.3,(1-down)*2));u.crane.scale.y=Math.min(1,d/.1,(1-d)/.06);u.jib.rotation.y=Math.sin(t*.9+e.x)*.9-.4;
+ const l=1.5+(Math.sin(t*1.7+e.z)+1)*u.H*.25;u.rope.scale.y=l;u.rope.position.y=-l/2;u.load.position.y=-l-.1;
+ const y=(d<.6?up:1-down)*u.H,a=Math.random()*u.s*2-u.s;if(Math.random()<.14)smoke(e.x+a,y,e.z+u.s+.2,DUST);if(Math.random()<.1)smoke(e.x+u.s+.2,y,e.z+a,WELD)}
 function wallModel(team){const g=new T.Group(),M=c=>new T.MeshStandardMaterial({color:c,roughness:.8,metalness:.1}),b=(w,h,d,c,x,y,z)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m)};
  b(.9,.35,.9,0x8d8a80,0,.17,0);b(.32,1.7,.32,0x55585c,0,1.2,0);b(.4,.16,.4,team?0xc0352a:0x2f6fd0,0,2.1,0);return g}
 function gateModel(team){const g=new T.Group(),M=c=>new T.MeshStandardMaterial({color:c,roughness:.6,metalness:.3}),b=(p,w,h,d,c,x,y,z)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m)},tc=team?0xc0352a:0x2f6fd0,leaves=[];
