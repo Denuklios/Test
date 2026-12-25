@@ -3,8 +3,12 @@ const P = WORLD.ppm, K = WORLD.k, W = WORLD.w, H = WORLD.h;
 const load = n => Object.assign(new Image(), { src: 'assets/' + n });
 const map = load('map.jpg'), mini = load('mini.jpg'), spr = ['held', 'z1', 'z2', 'z3'].map(n => load(n + '.png'));
 const WEAPONS = [
-  { name: 'Pistole', mag: 12, rate: .25, pellets: 1, spread: .02, dmg: 35, reload: 1 },
-  { name: 'Schrotflinte', mag: 6, rate: .7, pellets: 7, spread: .16, dmg: 24, reload: 1.6 }];
+  { name: 'Pistole', wave: 1, mag: 12, rate: .25, pellets: 1, spread: .02, dmg: 35, reload: 1, speed: 60, life: .6, pack: 0 },
+  { name: 'Maschinenpistole', wave: 2, mag: 32, rate: .075, pellets: 1, spread: .07, dmg: 20, reload: 1.3, speed: 60, life: .55, pack: 60 },
+  { name: 'Schrotflinte', wave: 3, mag: 6, rate: .7, pellets: 8, spread: .17, dmg: 24, reload: 1.6, speed: 55, life: .3, pack: 18 },
+  { name: 'Sturmgewehr', wave: 4, mag: 30, rate: .11, pellets: 1, spread: .03, dmg: 38, reload: 1.7, speed: 75, life: .7, pack: 60 },
+  { name: 'Jagdgewehr', wave: 5, mag: 5, rate: .9, pellets: 1, spread: 0, dmg: 190, reload: 2, speed: 110, life: .7, pierce: 5, pack: 15 },
+  { name: 'Granatwerfer', wave: 6, mag: 4, rate: .8, pellets: 1, spread: .02, dmg: 260, reload: 2.4, speed: 24, life: .7, blast: 5, pack: 8 }];
 
 // Sperrraster: 1 = Haus, Baum oder Rand
 const blocked = new Uint8Array(W * H);
@@ -54,12 +58,13 @@ function reset() {
     const x = a[0] + (b[0] - a[0]) * i / 20, y = a[1] + (b[1] - a[1]) * i / 20, d = Math.hypot(x - WORLD.start[0], y - WORLD.start[1]) + (w < 6 ? 15 : 0);
     if (d < bd && free(x, y)) { bd = d; best = [x, y]; }
   }
-  pl = { x: best[0], y: best[1], hp: 100, stamina: 1, weapon: 0, ammo: [12, 6], reserve: 60, cool: 0, rel: 0, a: 0, walk: 0, hurt: 0 };
-  zombies = []; shots = []; drops = []; parts = []; corpses = []; wave = 0; kills = 0; flowT = 0; nextWave();
+  pl = { x: best[0], y: best[1], hp: 100, stamina: 1, weapon: 0, ammo: WEAPONS.map(w => w.mag), res: [Infinity, 0, 0, 0, 0, 0], nades: 3, flash: 0, cool: 0, rel: 0, a: 0, walk: 0, hurt: 0 };
+  splats = []; booms = []; nade = []; zombies = []; shots = []; drops = []; parts = []; corpses = []; wave = 0; kills = 0; flowT = 0; nextWave();
 }
 function nextWave() {
   wave++; todo = 5 + wave * 4; spawnT = 2; say('Welle ' + wave);
-  if (wave === 3) { say('Welle 3 – Schrotflinte gefunden! (Taste 2)'); pl.reserve += 18; }
+  const i = WEAPONS.findIndex(w => w.wave === wave);
+  if (i > 0) { pl.res[i] += WEAPONS[i].pack; pl.weapon = i; pl.rel = 0; say(`Welle ${wave} – ${WEAPONS[i].name} gefunden! (Taste ${i + 1})`); }
 }
 const say = t => { msg = t; msgT = 3; };
 function spawn() {
@@ -77,18 +82,33 @@ function shoot() {
   const w = WEAPONS[pl.weapon];
   if (pl.cool > 0 || pl.rel > 0) return;
   if (!pl.ammo[pl.weapon]) return reload();
-  pl.ammo[pl.weapon]--; pl.cool = w.rate; bang(pl.weapon ? .3 : .15, pl.weapon ? .6 : .35);
-  for (let i = 0; i < w.pellets; i++) { const a = pl.a + (Math.random() - .5) * 2 * w.spread; shots.push({ x: pl.x, y: pl.y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, t: pl.weapon ? .3 : .6, dmg: w.dmg }); }
+  pl.ammo[pl.weapon]--; pl.cool = w.rate; pl.flash = .06; bang(w.blast || w.pierce || w.pellets > 1 ? .35 : .12, w.rate < .2 ? .22 : .5);
+  for (let i = 0; i < w.pellets; i++) { const a = pl.a + (Math.random() - .5) * 2 * w.spread; shots.push({ x: pl.x, y: pl.y, vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, t: w.life, dmg: w.dmg, pierce: w.pierce || 1, blast: w.blast, hit: new Set() }); }
 }
 function reload() {
   const w = WEAPONS[pl.weapon];
   if (pl.rel > 0 || pl.ammo[pl.weapon] === w.mag) return;
-  if (pl.reserve <= 0) { tone(150, .08); if (!pl.ammo[pl.weapon]) say('Keine Munition – Kisten einsammeln!'); return; }
+  if (pl.res[pl.weapon] <= 0) { tone(150, .08); if (!pl.ammo[pl.weapon]) { say('Leer – zurück zur Pistole'); pl.weapon = 0; } return; }
   pl.rel = w.reload; tone(300, .1, 'triangle', .2, 600);
 }
 function burst(x, y, col, n) { for (let i = 0; i < n; i++) parts.push({ x, y, z: 2, vx: (Math.random() - .5) * 8, vy: (Math.random() - .5) * 8, vz: Math.random() * 6, t: .6, col }); }
 
+let splats = [], booms = [], shake = 0;
+const refill = f => WEAPONS.forEach((w, i) => { if (i && wave >= w.wave) pl.res[i] += Math.ceil(w.pack * f); });
+function splat(x, y, r) { splats.push({ x, y, r: r * (.6 + Math.random() * .6), a: Math.random() * 7 }); if (splats.length > 250) splats.shift(); }
+function explode(x, y, r, dmg) {
+  booms.push({ x, y, r, t: .4 }); shake = .35; bang(.7, .9); tone(90, .5, 'sawtooth', .3, 30); burst(x, y, '#ffb030', 25);
+  for (const o of zombies) { const d = Math.hypot(o.x - x, o.y - y); if (d < r) o.hp -= dmg * (1 - d / r / 2); }
+}
+let nade = [];
+function throwNade() {
+  if (pl.nades <= 0 || nade.length > 2) return;
+  pl.nades--; const [sx, sy, z] = view(), tx = (mouse.x / z + sx) / P, ty = (mouse.y / z + sy) / P / K, d = Math.min(1, 16 / Math.hypot(tx - pl.x, ty - pl.y));
+  nade.push({ x: pl.x, y: pl.y, vx: (tx - pl.x) * d / .8, vy: (ty - pl.y) * d / .8, t: .8 }); tone(500, .2, 'triangle', .1, 200);
+}
 function update(dt) {
+  for (const n of nade) { n.t -= dt; if (!solid(n.x + n.vx * dt, n.y + n.vy * dt)) { n.x += n.vx * dt; n.y += n.vy * dt; } if (n.t <= 0) explode(n.x, n.y, 6, 250); }
+  nade = nade.filter(n => n.t > 0); booms = booms.filter(b => (b.t -= dt) > 0);
   let dx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
   let dy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
   const run = (keys.ShiftLeft || keys.ShiftRight) && pl.stamina > .02 && (dx || dy);
@@ -96,12 +116,12 @@ function update(dt) {
   if (dx || dy) { const l = Math.hypot(dx, dy), v = run ? 8 : 5; move(pl, dx / l * v * dt, dy / l * v * dt); pl.walk += dt * v * 1.4; } else pl.walk = 0;
   const [sx, sy, z] = view();
   pl.a = Math.atan2(((mouse.y / z + sy) / P + 1.4) / K - pl.y, (mouse.x / z + sx) / P - pl.x);
-  pl.cool -= dt; pl.hurt -= dt; msgT -= dt;
-  if (pl.rel > 0 && (pl.rel -= dt) <= 0) { const n = Math.min(WEAPONS[pl.weapon].mag - pl.ammo[pl.weapon], pl.reserve); pl.ammo[pl.weapon] += n; pl.reserve -= n; }
+  pl.cool -= dt; pl.hurt -= dt; pl.flash -= dt; shake = Math.max(0, shake - dt); msgT -= dt;
+  if (pl.rel > 0 && (pl.rel -= dt) <= 0) { const n = Math.min(WEAPONS[pl.weapon].mag - pl.ammo[pl.weapon], pl.res[pl.weapon]); pl.ammo[pl.weapon] += n; pl.res[pl.weapon] -= n; }
   if (mouse.down) shoot();
   if ((flowT -= dt) <= 0) { flow(); flowT = .4; }
   if (todo > 0 && (spawnT -= dt) <= 0 && zombies.length < 45 && spawn()) { todo--; spawnT = Math.max(.25, 1.2 - wave * .08); }
-  if (!todo && !zombies.length) { pl.hp = Math.min(100, pl.hp + 20); pl.reserve += 12; tone(440, .4, 'triangle', .2, 880); nextWave(); }
+  if (!todo && !zombies.length) { pl.hp = Math.min(100, pl.hp + 20); refill(.4); pl.nades = Math.min(6, pl.nades + 1); tone(440, .4, 'triangle', .2, 880); nextWave(); }
 
   for (const o of zombies) {
     let tx = pl.x, ty = pl.y; const d = Math.hypot(pl.x - o.x, pl.y - o.y);
@@ -123,22 +143,22 @@ function update(dt) {
     for (let i = 0; i < 4 && s.t > 0; i++) {
       s.x += s.vx * dt / 4; s.y += s.vy * dt / 4;
       if (solid(s.x, s.y)) s.t = 0;
-      const o = zombies.find(o => o.hp > 0 && Math.hypot(o.x - s.x, o.y - s.y) < .8 * o.s);
-      if (o && s.t > 0) { o.hp -= s.dmg; s.t = 0; burst(o.x, o.y, '#7bbf3a', 5); move(o, s.vx * .006, s.vy * .006); }
+      const o = zombies.find(o => o.hp > 0 && !s.hit.has(o) && Math.hypot(o.x - s.x, o.y - s.y) < .8 * o.s);
+      if (o && s.t > 0) { if (s.blast) s.t = 0; else { o.hp -= s.dmg; s.hit.add(o); if (--s.pierce <= 0) s.t = 0; burst(o.x, o.y, '#7bbf3a', 5); splat(o.x, o.y, .5); move(o, s.vx * .006, s.vy * .006); } }
     }
+    if (s.blast && s.t <= 0) explode(s.x, s.y, s.blast, s.dmg);
   }
   shots = shots.filter(s => s.t > 0);
   zombies = zombies.filter(o => {
     if (o.hp > 0) return true;
-    kills++; corpses.push({ ...o, t: 20 }); tone(200, .25, 'sawtooth', .12, 40); burst(o.x, o.y, '#5a8f2a', 12);
+    kills++; splat(o.x, o.y, 1.1); corpses.push({ ...o, t: 20 }); tone(200, .25, 'sawtooth', .12, 40); burst(o.x, o.y, '#5a8f2a', 12);
     const r = Math.random();
     if (r < .35 || o.k === 3) drops.push({ x: o.x, y: o.y, med: r < .06 });
     return false;
   });
-  if (!pl.reserve && !pl.ammo[pl.weapon] && !drops.some(d => !d.med && Math.hypot(d.x - pl.x, d.y - pl.y) < 20)) drops.push({ x: pl.x + (free(pl.x + 3, pl.y) ? 3 : -3), y: pl.y, med: false });
-  drops = drops.filter(d => {
+    drops = drops.filter(d => {
     if (Math.hypot(d.x - pl.x, d.y - pl.y) > 1.4) return true;
-    if (d.med) pl.hp = Math.min(100, pl.hp + 35); else pl.reserve += 14;
+    if (d.med) pl.hp = Math.min(100, pl.hp + 35); else { refill(.25); if (Math.random() < .3) pl.nades = Math.min(6, pl.nades + 1); }
     tone(600, .15, 'square', .1, 1200); return false;
   });
   for (const p of parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z = Math.max(0, p.z + p.vz * dt); p.vz -= 20 * dt; }
@@ -168,13 +188,15 @@ function sprite(i, x, y, a, f, s = 1) {
   const d = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; // 0 = Osten, im Uhrzeigersinn
   const size = 4 * P * s * 1.2;
   // Fußpunkt liegt 1,2 m * cos(48°) unter der Bildmitte
-  g.drawImage(spr[i], f * 160, d * 160, 160, 160, x * P - size / 2, y * K * P - size / 2 - .75 * P * s, size, size);
+  const n = spr[i].width / 5; g.drawImage(spr[i], f * n, d * n, n, n, x * P - size / 2, y * K * P - size / 2 - .75 * P * s, size, size);
 }
 function ring(x, y, r, col) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.ellipse(x * P, y * K * P, r * P, r * P * K, 0, 0, 7); g.stroke(); }
 function draw() {
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
-  const [sx, sy, z] = view(); g.setTransform(z, 0, 0, z, -sx * z, -sy * z);
+  const [sx, sy, z] = view(); const j = shake * 30; g.setTransform(z, 0, 0, z, -sx * z + (Math.random() - .5) * j, -sy * z + (Math.random() - .5) * j);
   g.drawImage(map, 0, 0);
+  g.fillStyle = '#3d6b16b0';
+  for (const s of splats) for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse((s.x + Math.cos(s.a + i * 2) * s.r * i * .3) * P, (s.y + Math.sin(s.a + i * 2) * s.r * i * .3) * K * P, s.r * P * (.7 - i * .13), s.r * P * K * (.7 - i * .13), 0, 0, 7); g.fill(); }
   for (const c of corpses) sprite(c.k, c.x, c.y, c.a, 4, c.s);
   for (const d of drops) {
     const x = d.x * P, y = d.y * K * P - 6 - Math.sin(performance.now() / 200) * 3;
@@ -191,6 +213,13 @@ function draw() {
   for (const [x, y] of WORLD.trees) if (near(x, y)) list.push({ y, f: () => cut(() => g.ellipse(x * P, y * K * P - 1.8 * P, 2.6 * P, 2.6 * P, 0, 0, 7)) });
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());
   g.globalAlpha = .3; sprite(0, pl.x, pl.y, pl.a, pl.walk ? (pl.walk | 0) % 4 : 0); g.globalAlpha = 1; // verdeckt sichtbar
+  g.globalCompositeOperation = 'lighter';
+  const glow = (x, y, r, c) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, c); gr.addColorStop(1, '#0000'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  glow(pl.x * P, (pl.y * K - 1) * P, 9 * P, '#ffb06020');
+  if (pl.flash > 0) glow((pl.x + Math.cos(pl.a) * 1.6) * P, ((pl.y + Math.sin(pl.a) * 1.6) * K - 1.2) * P, 4 * P, '#ffd070d0');
+  for (const b of booms) glow(b.x * P, b.y * K * P, b.r * P * (1.6 - b.t), `rgba(255,150,40,${b.t * 2.4})`);
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#263'; for (const n of nade) { g.beginPath(); g.arc(n.x * P, (n.y * K - 4 * n.t * (.8 - n.t) * 5 - .5) * P, 7, 0, 7); g.fill(); }
   g.strokeStyle = '#ffe9a0'; g.lineWidth = 3;
   for (const s of shots) { g.beginPath(); g.moveTo(s.x * P, (s.y * K - .9) * P); g.lineTo((s.x - s.vx * .02) * P, ((s.y - s.vy * .02) * K - .9) * P); g.stroke(); }
   for (const p of parts) { g.fillStyle = p.col; g.fillRect(p.x * P, (p.y * K - p.z * .5) * P, 5, 5); }
@@ -205,12 +234,22 @@ function draw() {
   g.setTransform(1, 0, 0, 1, 0, 0);
   minimap();
   if (pl.hurt > 0) { g.fillStyle = `rgba(200,0,0,${pl.hurt})`; g.fillRect(0, 0, cv.width, cv.height); }
-  g.fillStyle = '#000a'; g.fillRect(16, 16, 270, 112);
-  g.fillStyle = '#d33'; g.fillRect(28, 28, Math.max(0, pl.hp) * 2.4, 16);
-  g.fillStyle = '#4ac'; g.fillRect(28, 48, pl.stamina * 240, 6);
+  const vg = g.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * .35, cv.width / 2, cv.height / 2, cv.width * .75);
+  vg.addColorStop(0, '#0000'); vg.addColorStop(1, '#05040ecc'); g.fillStyle = vg; g.fillRect(0, 0, cv.width, cv.height);
+  g.fillStyle = '#000a'; g.fillRect(16, 16, 320, 112);
+  g.fillStyle = '#d33'; g.fillRect(28, 28, Math.max(0, pl.hp) * 2.9, 16);
+  g.fillStyle = '#4ac'; g.fillRect(28, 48, pl.stamina * 290, 6);
   g.fillStyle = '#f4e9d8'; g.font = 'bold 18px system-ui'; g.textAlign = 'left';
-  g.fillText(`${WEAPONS[pl.weapon].name}: ${pl.rel > 0 ? 'lädt…' : pl.ammo[pl.weapon]} / ${pl.reserve}`, 28, 82);
+  const res = pl.res[pl.weapon];
+  g.fillText(`${WEAPONS[pl.weapon].name}: ${pl.rel > 0 ? 'lädt…' : pl.ammo[pl.weapon]} / ${res === Infinity ? '∞' : res}   ● ${pl.nades}`, 28, 82);
   g.fillText(`Welle ${wave} · Erledigt ${kills} · Übrig ${todo + zombies.length}`, 28, 112);
+  WEAPONS.forEach((w, i) => {
+    const x = 16 + i * 108, y = cv.height - 56, have = wave >= w.wave;
+    g.fillStyle = i === pl.weapon ? '#ff8a3ccc' : '#000a'; g.fillRect(x, y, 102, 40);
+    g.fillStyle = have ? '#fff' : '#777'; g.font = 'bold 11px system-ui';
+    g.fillText(`${i + 1} ${w.name}`, x + 6, y + 16, 92); g.fillText(have ? '' : `ab Welle ${w.wave}`, x + 6, y + 31);
+    if (have) g.fillText(`${pl.ammo[i]} / ${pl.res[i] === Infinity ? '∞' : pl.res[i]}`, x + 6, y + 31);
+  });
   // Pfeile zu Zombies außerhalb des Bildes
   if (todo + zombies.length < 8) for (const o of zombies) {
     const x = (o.x * P - sx) * z, y = (o.y * K * P - sy) * z;
@@ -248,12 +287,16 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyP' || e.code === 'Escape') state === 'play' ? pause() : state === 'pause' && document.getElementById('go').click();
   if (state !== 'play') return;
   if (e.code === 'KeyR') reload();
-  if (e.code === 'Digit1') { pl.weapon = 0; pl.rel = 0; }
-  if (e.code === 'Digit2' && wave >= 3) { pl.weapon = 1; pl.rel = 0; }
+  if (e.code === 'KeyG' || e.code === 'Space') { e.preventDefault(); throwNade(); }
+  const i = e.code.startsWith('Digit') ? +e.code[5] - 1 : -1;
+  if (WEAPONS[i] && wave >= WEAPONS[i].wave) select(i);
 });
+function select(i) { if (i !== pl.weapon) { pl.weapon = i; pl.rel = 0; pl.cool = .2; } }
+addEventListener('wheel', e => { if (state !== 'play') return; let i = pl.weapon; do i = (i + (e.deltaY > 0 ? 1 : 5)) % 6; while (wave < WEAPONS[i].wave); select(i); });
+cv.addEventListener('contextmenu', e => { e.preventDefault(); if (state === 'play') throwNade(); });
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
-cv.addEventListener('mousedown', () => mouse.down = true);
+cv.addEventListener('mousedown', e => { if (!e.button) mouse.down = true; });
 addEventListener('mouseup', () => mouse.down = false);
 menu('Spielen'); requestAnimationFrame(frame);
 function best0() { try { return +localStorage.getItem('zv_best') || 0; } catch { return 0; } }

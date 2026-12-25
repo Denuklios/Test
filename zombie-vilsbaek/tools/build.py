@@ -312,8 +312,66 @@ def hull(pts):
         return H[:-1]
     return half(pts)+half(pts[::-1])
 
+# ---- Details: Gras, Blumen, Ackerreihen, Autos, Laternen, Heuballen ----
+random.seed(11)
+def inst(me,x,y,z,sc,rz=None):
+    o=bpy.data.objects.new('d',me);S.collection.objects.link(o);o.location=(x,y,z);o.scale=(sc,sc,sc);o.rotation_euler.z=random.random()*6.28 if rz is None else rz
+def tuft(col):
+    vs=[];fs=[]
+    for i in range(7):
+        a=random.random()*6.28;d=random.random()*.25;x,y=d*math.cos(a),d*math.sin(a);n=len(vs)
+        vs+=[(x-.04,y,0),(x+.04,y,0),(x+random.uniform(-.18,.18),y+random.uniform(-.18,.18),random.uniform(.25,.5))];fs.append((n,n+1,n+2))
+    me=bpy.data.meshes.new('t');me.from_pydata(vs,[],fs);me.materials.append(col);return me
+tufts=[tuft(mat(c)) for c in [(.05,.14,.02),(.11,.2,.04),(.17,.2,.05),(.03,.09,.015)]]
+flowers=[tuft(mat(c)) for c in [(.8,.75,.6),(.8,.55,.03),(.45,.04,.03)]]
+def hard(g):
+    q=(g[0]/M+200,g[1]/M)
+    return any(pip(q,p) for p,_ in HOUSES) or any(segd(g,a,b)<w/2+1 for a,b,w in ROADS)
+FIELDS=[[(290,0),(610,0),(560,170),(420,140),(380,260),(190,255)],[(1150,0),(1920,0),(1920,180),(1800,190),(1450,330),(1300,270),(1150,280),(1105,170)],
+ [(1230,500),(1500,465),(1920,690),(1920,869),(1575,869),(1565,655),(1360,645)],[(955,725),(1125,745),(1210,670),(1260,840),(1450,830),(1580,869),(930,869)],[(1605,295),(1920,420),(1920,670),(1560,490)]]
+YARD=[[(915,25),(1095,100),(1095,300),(1020,300),(915,125)],[(1184,330),(1290,372),(1272,440),(1184,440)],[(1315,425),(1478,392),(1478,478),(1322,478)]]
+for _ in range(26000):
+    q=(random.uniform(200,1660),random.uniform(0,869));g=G(q)
+    if hard(g) or any(pip(q,p) for p in FIELDS+YARD):continue
+    X,Y,_=B3(q);inst(random.choice(tufts),X,Y,0,random.uniform(.7,1.5))
+    if random.random()<.05:
+        for i in range(5):inst(random.choice(flowers),X+random.uniform(-1,1),Y+random.uniform(-1,1),.05,.6)
+for k,p in enumerate(FIELDS):
+    xs=[a for a,b in p];ys=[b for a,b in p];y=min(ys)
+    young=mat((.16,.26,.04)) if k in(1,4) else mat((.24,.17,.06));me=[tuft(young),tuft(young)]
+    while y<max(ys):
+        xx=min(xs)
+        while xx<max(xs):
+            q=(xx,y+(xx-min(xs))*.12)
+            if 195<q[0]<1665 and 0<q[1]<870 and pip(q,p) and not hard(G(q)):
+                X,Y,_=B3(q);inst(random.choice(me),X,Y,0,.8 if k in(1,4) else .55)
+            xx+=2.2
+        y+=7
+def car(q,col,ang):
+    X,Y,_=B3(q);p=mat(col,rough=.25);u=Vector((math.cos(ang),math.sin(ang)));n=Vector((-u.y,u.x));c=Vector((X,Y))
+    box(X,Y,.75,4.3,1.9,.7,p,ang);box(*(c-u*.3),1.35,2.3,1.75,.6,mat((.02,.03,.045),rough=.1),ang);box(*(c-u*.3),1.68,1.9,1.7,.1,p,ang)
+    for i in(-1.4,1.4):
+        for j in(-.95,.95):box(*(c+u*i+n*j),.35,.75,.3,.7,mat((.008,.008,.008)),ang)
+    for j in(-.6,.6):box(*(c+u*2.16+n*j),.8,.06,.35,.2,mat((1,.9,.6),emit=3),ang)
+for q,col,a in [((1300,455),(.3,.02,.02),.25),((1440,440),(.6,.6,.62),1.7),((1225,385),(.02,.06,.25),.15),((1040,285),(.03,.15,.05),1.55),((905,425),(.6,.6,.62),0),((1130,610),(.02,.02,.025),1.5),((1400,715),(.3,.02,.02),-.7)]:
+    car(q,col,a)
+lamp=mat((1,.62,.25),emit=14);pole=mat((.03,.035,.04))
+for k,(a,b,w) in enumerate([x for x in ROADS if x[2]==6]):
+    a,b=Vector(a),Vector(b)
+    if k%3 or (b-a).length<4:continue
+    d=(b-a).normalized();g=a+Vector((-d.y,d.x))*(w/2+1);q=(g.x/M+200,g.y/M)
+    if not(230<q[0]<1640 and 20<q[1]<850) or hard(g):continue
+    X,Y,_=B3(q);box(X,Y,2.4,.18,.18,4.8,pole);box(X,Y,4.9,.55,.55,.3,lamp)
+    l=bpy.data.lights.new('s','POINT');l.color=(1,.6,.25);l.energy=260;o=bpy.data.objects.new('s',l);o.location=(X,Y,4.5);S.collection.objects.link(o)
+    TREES.append(G(q)) if False else None
+bale=mat((.45,.3,.05),(.62,.45,.1),4)
+for _ in range(26):
+    p=FIELDS[random.choice((0,2,3))];q=(random.uniform(min(a for a,b in p),max(a for a,b in p)),random.uniform(min(b for a,b in p),max(b for a,b in p)))
+    if 210<q[0]<1640 and 10<q[1]<860 and pip(q,p):
+        X,Y,_=B3(q);ico(X,Y,.8,1,bale,.8,2,.04)
+
 EL=math.radians(58);K=math.sin(EL);KZ=math.cos(EL)
-PPM=12;WW,WH=round(1460*M),round(869*M)
+PPM=16;WW,WH=round(1460*M),round(869*M)
 def camera(tg,width):
     cam=bpy.data.cameras.new('c');cam.type='ORTHO';cam.ortho_scale=width;cam.clip_end=4000
     co=bpy.data.objects.new('c',cam);S.collection.objects.link(co);S.camera=co
@@ -324,7 +382,7 @@ def render(path,w,h,samples,alpha=False):
     S.render.resolution_x,S.render.resolution_y=w,h;S.cycles.samples=samples;S.render.film_transparent=alpha
     S.render.image_settings.file_format='PNG';S.render.image_settings.color_mode='RGBA' if alpha else 'RGB'
     S.render.filepath=path;bpy.ops.render.render(write_still=True)
-MW=WW*PPM;MH=round(WH*K*PPM);TW,TH=math.ceil(MW/8),math.ceil(MH/4)
+MW=WW*PPM;MH=round(WH*K*PPM);TW,TH=math.ceil(MW/10),math.ceil(MH/5)
 L=lambda q:G(q)
 names=[('Unser Haus',(1240,404)),('Vilsbæk-Huset',(875,395)),('Landtek Syd',(990,300)),('Bushaltestelle',(1163,540))]
 for n,p in STREETS:
@@ -339,17 +397,29 @@ open(OUT+'data.js','w').write('const WORLD='+json.dumps(data,separators=(',',':'
 print('HAEUSER',len(HOUSES),'BAEUME',len(TREES),flush=True)
 if '--haus' in sys.argv:
     q=B3((1225,400));camera((q[0],q[1],2),48);render(TMP+'haus.png',1200,800,32);sys.exit()
+if '--titel' in sys.argv:
+    random.seed(5)
+    def at(px,py):return B3((px,py))[:2]
+    hero=at(1222,431);
+    person(*hero,math.radians(195),False,(.55,.03,.02),1.15,.22);
+    for k,(px,py) in enumerate([(1196,430),(1190,441),(1182,427),(1174,437),(1168,430),(1201,444),(1160,442)]):
+        q=at(px,py);person(*q,math.atan2(hero[1]-q[1],hero[0]-q[0])+random.uniform(-.2,.2),True,[(.08,.16,.35),(.35,.28,.12),(.22,.05,.28)][k%3],1.15,.22)
+    cam=bpy.data.cameras.new('t');cam.lens=32;cam.clip_end=4000;co=bpy.data.objects.new('t',cam);S.collection.objects.link(co);S.camera=co
+    pos=Vector((*at(1262,437),4.2));tg=Vector((*at(1200,414),3.0));co.location=pos;co.rotation_euler=(tg-pos).to_track_quat('-Z','Y').to_euler()
+    l=bpy.data.lights.new('m','AREA');l.color=(.5,.65,1);l.energy=900;l.size=4;o=bpy.data.objects.new('m',l);o.location=(*at(1225,445),7);S.collection.objects.link(o)
+    bg.inputs[0].default_value=(.2,.14,.3,1)
+    render(TMP+'titel.png',1600,900,64);Image.open(TMP+'titel.png').convert('RGB').save(OUT+'titel.jpg',quality=86);sys.exit()
 big=Image.new('RGB',(MW,MH))
-for j in range(4):
-    for i in range(8):
+for j in range(5):
+    for i in range(10):
         co=camera(((i*TW+TW/2)/PPM,-(j*TH+TH/2)/PPM/K,0),TW/PPM) if TW>=TH else camera(((i*TW+TW/2)/PPM,-(j*TH+TH/2)/PPM/K,0),TH/PPM)
         render(TMP+'t.png',TW,TH,20);big.paste(Image.open(TMP+'t.png').convert('RGB'),(i*TW,j*TH));bpy.data.objects.remove(co);print('KACHEL',i,j,flush=True)
 big.save(OUT+'map.jpg',quality=82)
-big.resize((MW//12,MH//12),Image.LANCZOS).save(OUT+'mini.jpg',quality=88)
+big.resize((MW//16,MH//16),Image.LANCZOS).save(OUT+'mini.jpg',quality=88)
 # Figuren
 for o in list(S.collection.objects):
     if o.type=='MESH':bpy.data.objects.remove(o)
-SPR=160;SW=4.0
+SPR=200;SW=4.0
 def figure(a,zombie,shirt,phase):
     before=set(S.collection.objects);legs=[0,.22,0,-.22][phase]
     person(0,0,a,zombie,shirt,1.4,legs)
