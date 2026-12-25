@@ -1,0 +1,9 @@
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const out={};const want=(process.argv[2]||'0,1,2,3,4').split(',').map(Number);
+for(const inf of[1])for(const v of want){const size=inf?160:288,N=inf?16:32,cols=inf?16:8,rows=inf?3:4;let atlas=null;
+ for(const[row,st]of(inf?[[0,0],[1,1],[2,-1]]:[[0,0]])){const p=await b.newPage();p.on('pageerror',e=>console.log(inf,v,e.message));await p.setContent('<body>');for(const f of['three.min.js','texturen.js'])await p.addScriptTag({path:'/home/user/Test/eisenfront/src/'+f});
+  const js=fs.readFileSync(inf?'bs.js':'bv.js','utf8').replace('IMG={};','IMG=I;');
+  await p.addScriptTag({content:'(async()=>{const I={};for(const[k,u]of Object.entries(FOTO)){const im=new Image();im.src=u;await im.decode();I[k]=im}window.TYP='+v+';window.ST='+st+';'+js+'})()'});
+  await p.waitForFunction(()=>document.title=='fertig',null,{timeout:100000});
+  atlas=await p.evaluate(([prev,row,N,cols,rows,size])=>new Promise(async res=>{const c=document.createElement('canvas');c.width=cols*size;c.height=rows*size;const x=c.getContext('2d');if(prev){const i=new Image();i.src=prev;await i.decode();x.drawImage(i,0,0)}for(let d=0;d<N;d++){const f=FRAME(d),n=row*cols+d;x.drawImage(f,(n%cols)*size,Math.floor(n/cols)*size)}res(c.toDataURL('image/png'))}),[atlas,row,N,cols,rows,size]);await p.close()}
+ const p=await b.newPage();atlas=await p.evaluate(async u=>{const i=new Image();i.src=u;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;c.getContext('2d').drawImage(i,0,0);return c.toDataURL('image/webp',.9)},atlas);await p.close();
+ fs.writeFileSync((inf?'s':'v')+v+'.txt',atlas);console.log('ok',inf?'soldat':'panzer',v,atlas.length)}await b.close()})();

@@ -4,7 +4,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#111;color:#e8e4d4;fon
 #view{position:fixed;left:0;top:0;right:220px;bottom:0;overflow:hidden}canvas{display:block}
 #side{position:fixed;right:0;top:0;bottom:0;width:220px;padding:8px;overflow-x:hidden;background:linear-gradient(#2b2d26,#1b1c17);border-left:3px solid #6d6a4f;overflow-y:auto}
 #mini{display:block;margin:0 auto;width:min(200px,26vh);height:min(200px,26vh);background:#000;border:1px solid #6d6a4f}
-#money{font-size:24px;color:#ffd650;margin:6px 0 0}#btns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+#money{font-size:24px;color:#ffd650;margin:6px 0 0}#btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;margin-top:8px}
 button{background:#3a3c31;color:#e8e4d4;border:1px solid #77745a;border-radius:4px;cursor:pointer;padding:3px;font:12px system-ui;position:relative}
 button:hover{background:#4c4f3f}button:disabled{opacity:.4;cursor:default}#btns button img{width:100%;max-height:11vh;object-fit:contain;display:block}
 button i{position:absolute;left:0;bottom:0;height:4px;background:#6e6}
@@ -21,6 +21,7 @@ button i{position:absolute;left:0;bottom:0;height:4px;background:#6e6}
 .row{display:flex;gap:6px;align-items:center;margin:8px 0}.row b{width:150px;font-weight:600;color:#cfcaa8}.row button{flex:1;padding:8px 4px;font-size:13px}.row button.on{background:#e2a830;color:#14150f;font-weight:700}
 body.menu #view{right:0}body.menu #side,body.menu #msg{display:none}
 h2{letter-spacing:3px;color:#e2a830;margin:0 0 10px}
+#btns button{font-size:8.5px;letter-spacing:-.2px;line-height:1.15;padding:2px;overflow:hidden}
 </style>
 <div id="view"></div><div id="side"><canvas id="mini" width="200" height="200"></canvas><div id="money"></div><div id="power"></div><div id="btns"></div>
 <p><button id="snd">Ton: an</button> <button id="menu">Menü</button></p></div>
