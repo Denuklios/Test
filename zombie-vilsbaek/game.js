@@ -1,7 +1,7 @@
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 const P = WORLD.ppm, K = WORLD.k, W = WORLD.w, H = WORLD.h;
 const load = n => Object.assign(new Image(), { src: 'assets/' + n });
-const map = load('map.jpg'), spr = ['held', 'z1', 'z2', 'z3'].map(n => load(n + '.png'));
+const map = load('map.jpg'), mini = load('mini.jpg'), spr = ['held', 'z1', 'z2', 'z3'].map(n => load(n + '.png'));
 const WEAPONS = [
   { name: 'Pistole', mag: 12, rate: .25, pellets: 1, spread: .02, dmg: 35, reload: 1 },
   { name: 'Schrotflinte', mag: 6, rate: .7, pellets: 7, spread: .16, dmg: 24, reload: 1.6 }];
@@ -49,9 +49,9 @@ let pl, zombies, shots, drops, parts, corpses, wave, todo, kills, spawnT, flowT,
 const keys = {}, mouse = { x: 0, y: 0, down: false };
 function reset() {
   // Start auf der Straße nahe der Kartenmitte
-  let best = [W / 2, H / 2], bd = 1e9;
+  let best = WORLD.start, bd = 1e9;
   for (const [a, b, w] of WORLD.roads) for (let i = 0; i <= 20; i++) {
-    const x = a[0] + (b[0] - a[0]) * i / 20, y = a[1] + (b[1] - a[1]) * i / 20, d = Math.hypot(x - W / 2, y - H / 2) + (w < 6 ? 15 : 0);
+    const x = a[0] + (b[0] - a[0]) * i / 20, y = a[1] + (b[1] - a[1]) * i / 20, d = Math.hypot(x - WORLD.start[0], y - WORLD.start[1]) + (w < 6 ? 15 : 0);
     if (d < bd && free(x, y)) { bd = d; best = [x, y]; }
   }
   pl = { x: best[0], y: best[1], hp: 100, stamina: 1, weapon: 0, ammo: [12, 6], reserve: 60, cool: 0, rel: 0, a: 0, walk: 0, hurt: 0 };
@@ -63,9 +63,9 @@ function nextWave() {
 }
 const say = t => { msg = t; msgT = 3; };
 function spawn() {
-  flow();
   for (let i = 0; i < 300; i++) {
-    const x = Math.random() * W, y = Math.random() * H, d = Math.hypot(x - pl.x, y - pl.y);
+    const q = Math.random() * 7, rr = 26 + Math.random() * 20, x = pl.x + Math.cos(q) * rr, y = pl.y + Math.sin(q) * rr, d = rr;
+    if (x < 3 || y < 5 || x > W - 3 || y > H - 3) continue;
     if (d > 24 && d < 45 && free(x, y) && dist[(y | 0) * W + (x | 0)] < 1e9) {
       const fast = wave > 1 && Math.random() < .2, big = wave > 3 && Math.random() < .12;
       zombies.push({ x, y, hp: big ? 220 : 60 + wave * 5, v: big ? 1.8 : fast ? 4.6 : 2 + Math.random() + wave * .08, k: big ? 3 : fast ? 2 : 1, s: big ? 1.4 : 1, a: 0, walk: Math.random() * 4, bite: 0 });
@@ -160,15 +160,15 @@ function menu(label) {
 
 // Kameraausschnitt in Kartenpixeln: [links, oben, Zoom]
 function view() {
-  const z = Math.max(cv.width / (48 * P), cv.height / (30 * P));
+  const z = Math.max(cv.width / (68 * P), cv.height / (40 * P));
   const c = (v, size, max) => Math.max(0, Math.min(max - size, v - size / 2));
   return [c(pl.x * P, cv.width / z, W * P), c(pl.y * K * P, cv.height / z, map.height || H * K * P), z];
 }
 function sprite(i, x, y, a, f, s = 1) {
   const d = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; // 0 = Osten, im Uhrzeigersinn
-  const size = 4 * P * s;
+  const size = 4 * P * s * 1.2;
   // Fußpunkt liegt 1,2 m * cos(48°) unter der Bildmitte
-  g.drawImage(spr[i], f * 160, d * 160, 160, 160, x * P - size / 2, y * K * P - size / 2 - .8 * P * s, size, size);
+  g.drawImage(spr[i], f * 160, d * 160, 160, 160, x * P - size / 2, y * K * P - size / 2 - .75 * P * s, size, size);
 }
 function ring(x, y, r, col) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.ellipse(x * P, y * K * P, r * P, r * P * K, 0, 0, 7); g.stroke(); }
 function draw() {
@@ -188,7 +188,7 @@ function draw() {
   const near = (x, y) => Math.abs(x * P - sx - cv.width / z / 2) < cv.width / z && Math.abs(y * K * P - sy - cv.height / z / 2) < cv.height / z;
   const cut = path => { g.save(); g.beginPath(); path(); g.clip(); g.drawImage(map, 0, 0); g.restore(); };
   for (const h of WORLD.houses) if (near(h.p[0][0], h.p[0][1])) list.push({ y: h.mid, f: () => cut(() => h.hull.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y))) });
-  for (const [x, y] of WORLD.trees) if (near(x, y)) list.push({ y, f: () => cut(() => g.ellipse(x * P, y * K * P - 2.4 * P, 2 * P, 2 * P, 0, 0, 7)) });
+  for (const [x, y] of WORLD.trees) if (near(x, y)) list.push({ y, f: () => cut(() => g.ellipse(x * P, y * K * P - 1.8 * P, 2.6 * P, 2.6 * P, 0, 0, 7)) });
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());
   g.globalAlpha = .3; sprite(0, pl.x, pl.y, pl.a, pl.walk ? (pl.walk | 0) % 4 : 0); g.globalAlpha = 1; // verdeckt sichtbar
   g.strokeStyle = '#ffe9a0'; g.lineWidth = 3;
@@ -196,7 +196,14 @@ function draw() {
   for (const p of parts) { g.fillStyle = p.col; g.fillRect(p.x * P, (p.y * K - p.z * .5) * P, 5, 5); }
   for (const o of zombies) if (o.k === 3) { g.fillStyle = '#e33'; g.fillRect(o.x * P - 25, (o.y * K - 3.6) * P, o.hp / 220 * 50, 5); }
 
+  // Straßen- und Ortsnamen
+  g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#000b';
+  for (const [n, [x, y], poi] of WORLD.labels) {
+    g.font = `bold ${poi ? 17 : 13}px system-ui`; g.fillStyle = poi ? '#ffd257' : '#fff';
+    g.strokeText(n, x * P, (y * K - (poi ? 5 : 0)) * P); g.fillText(n, x * P, (y * K - (poi ? 5 : 0)) * P);
+  }
   g.setTransform(1, 0, 0, 1, 0, 0);
+  minimap();
   if (pl.hurt > 0) { g.fillStyle = `rgba(200,0,0,${pl.hurt})`; g.fillRect(0, 0, cv.width, cv.height); }
   g.fillStyle = '#000a'; g.fillRect(16, 16, 270, 112);
   g.fillStyle = '#d33'; g.fillRect(28, 28, Math.max(0, pl.hp) * 2.4, 16);
@@ -213,6 +220,13 @@ function draw() {
 }
 
 let last = 0;
+function minimap() {
+  const w = Math.min(330, cv.width * .28), h = w * mini.height / (mini.width || 1) || w / 2, x = cv.width - w - 16, y = cv.height - h - 16, f = w / W;
+  g.drawImage(mini, x, y, w, h); g.strokeStyle = '#ffd257'; g.lineWidth = 2; g.strokeRect(x, y, w, h);
+  const dot = (o, c, r) => { g.fillStyle = c; g.beginPath(); g.arc(x + o.x * f, y + o.y * K * P / (map.height || 1) * h, r, 0, 7); g.fill(); };
+  for (const o of zombies) dot(o, '#ff4030', 2.5);
+  dot(pl, '#fff', 4);
+}
 function frame(t) {
   const dt = Math.min(.04, (t - last) / 1000); last = t;
   if (state === 'play') update(dt);

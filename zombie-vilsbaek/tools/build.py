@@ -3,16 +3,6 @@ from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__));OUT=HERE+'/../assets/';TMP='/tmp/zv/';os.makedirs(TMP,exist_ok=True)
 from mathutils import Vector
 random.seed(3)
-x=ET.parse(HERE+'/map.osm').getroot()
-N={n.get('id'):((float(n.get('lon'))-9.4001)*111320*math.cos(math.radians(54.916)),(float(n.get('lat'))-54.916)*111320) for n in x.findall('node')}
-W=[({t.get('k'):t.get('v') for t in w.findall('tag')},[N[n.get('ref')] for n in w.findall('nd')]) for w in x.findall('way')]
-B=[p[:-1] for t,p in W if 'building' in t]
-cen=lambda p:(sum(a for a,b in p)/len(p),sum(b for a,b in p)/len(p))
-C=[cen(p) for p in B]
-# dichtester Ortsteil
-c=max(C,key=lambda a:sum(math.dist(a,b)<70 for b in C))
-near=[b for b in C if math.dist(c,b)<70]; c=cen(near)
-print(len(B),len(near))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S=bpy.context.scene
 def mat(col,col2=None,sc=1.0,rough=.9,emit=0):
@@ -37,66 +27,10 @@ def box(x,y,z,sx,sy,sz,m,a=0):
     ca,sa=math.cos(a),math.sin(a)
     vs=[(x+ca*i*sx/2-sa*j*sy/2,y+sa*i*sx/2+ca*j*sy/2,z+k*sz/2) for i in(-1,1) for j in(-1,1) for k in(-1,1)]
     return obj(vs,[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)],m)
-obj([(-900,-900,0),(900,-900,0),(900,900,0),(-900,900,0)],[(0,1,2,3)],grass)
-roads=[]
-for t,p in W:
-    if 'highway' in t:
-        wd=6 if t['highway'] not in('track','path','service','footway') else 3
-        for a,b in zip(p,p[1:]):
-            roads.append((a,b,wd));d=Vector(b)-Vector(a)
-            if d.length<.1:continue
-            n=Vector((-d.y,d.x)).normalized()*wd/2;z=.02+random.random()*.01
-            obj([(*(Vector(q)),z) for q in(Vector(a)-n,Vector(b)-n,Vector(b)+n,Vector(a)+n)],[(0,1,2,3)],road if wd==6 else dirt)
-            for q in(a,):obj([(q[0]+wd/2*math.cos(i/12*6.283),q[1]+wd/2*math.sin(i/12*6.283),z-.005) for i in range(12)],[tuple(range(12))],road if wd==6 else dirt)
-    if t.get('landuse') in('farmland','farmyard'):
-        obj([(*q,.005 if t['landuse']=='farmland' else .012) for q in p[:-1]],[tuple(range(len(p)-1))],mat((.22,.15,.04),(.32,.23,.07),.3) if t['landuse']=='farmland' else dirt)
-HOUSES=[];TREES=[]
-for p in B:
-    cx,cy=cen(p)
-    if math.dist(c,(cx,cy))>175:continue
-    n0=len(S.collection.objects)
-    e=max(zip(p,p[1:]+p[:1]),key=lambda s:math.dist(*s));a=math.atan2(e[1][1]-e[0][1],e[1][0]-e[0][0])
-    u=Vector((math.cos(a),math.sin(a)));v=Vector((-u.y,u.x));O=Vector((cx,cy))
-    U=[(Vector(q)-O).dot(u) for q in p];V=[(Vector(q)-O).dot(v) for q in p]
-    O+=u*(max(U)+min(U))/2+v*(max(V)+min(V))/2;L=max(U)-min(U);D=max(V)-min(V)
-    h=2.8;r=min(D*.42,3.5);wm=random.choice(brick);rm=random.choice(roof)
-    P=lambda i,j,z:(*(O+u*i+v*j),z)
-    box(*O,h/2,L,D,h,wm,a)
-    l,d=L/2+.4,D/2+.45
-    obj([P(-l,-d,h),P(l,-d,h),P(l,0,h+r),P(-l,0,h+r),P(-l,d,h),P(l,d,h)],[(0,1,2,3),(3,2,5,4)],rm)
-    for s in(-1,1):obj([P(s*L/2,-D/2,h),P(s*L/2,D/2,h),P(s*L/2,0,h+r*.93)],[(0,1,2)],wm)
-    k=-L/2
-    while k<L/2:   # Dachziegelreihen
-        k+=.7
-        for s in(-1,1):obj([P(k,s*d,h+.04),P(k+.08,s*d,h+.04),P(k+.08,0,h+r+.04),P(k,0,h+r+.04)],[(0,1,2,3)],rm)
-    if L>7:box(*(O+u*L*.25),h+r,.7,.7,1.6,brick[0],a)
-    for s in(-1,1):
-        n=max(1,int(L/3))
-        for i in range(n):
-            q=O+u*(-L/2+(i+.5)*L/n)+v*s*(D/2+.02)
-            box(*q,1.55,1.15,.06,1.25,white,a);box(*(q+v*s*.04),1.55,.95,.04,1.05,win if random.random()<.25 else dark,a);box(*(q+v*s*.07),1.55,.06,.02,1.05,white,a)
-    HOUSES.append((p,[tuple(o.matrix_world@v.co) for o in list(S.collection.objects)[n0:] for v in o.data.vertices]))
-def inroad(q,m=3):
-    q=Vector(q)
-    for a,b,w in roads:
-        a,b=Vector(a),Vector(b);d=b-a;t=max(0,min(1,(q-a).dot(d)/max(d.length_squared,1e-6)))
-        if (a+d*t-q).length<w/2+m:return True
-    return False
-def free(q,m):return not inroad(q) and all(math.dist(q,b)>m for b in C)
 def ico(x,y,z,r,m,sq=1,sub=2,j=.18):
     bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=sub,radius=r)
     for w in bm.verts:w.co*=1+random.uniform(-j,j);w.co.z*=sq
     me=bpy.data.meshes.new('i');bm.to_mesh(me);bm.free();o=bpy.data.objects.new('i',me);me.materials.append(m);o.location=(x,y,z);S.collection.objects.link(o)
-def around(R):return (c[0]+random.uniform(-R,R),c[1]+random.uniform(-R,R))
-for _ in range(1100):
-    q=around(130)
-    if free(q,11):
-        if any(math.dist(q,t)<4 for t in TREES):continue
-        TREES.append(q);lm=random.choice(leaf);box(*q,1.2,.4,.4,2.4,wood)
-        for i in range(7):ico(q[0]+random.uniform(-1.3,1.3),q[1]+random.uniform(-1.3,1.3),3+random.uniform(-.6,1.2),random.uniform(.9,1.6),lm,1,3)
-for _ in range(16000):
-    q=around(125)
-    if free(q,8):ico(*q,.1,random.uniform(.12,.35),leaf[0],.8,1,.5)
 def limb(a,b,r,m):
     a,b=Vector(a),Vector(b);d=b-a
     bm=bmesh.new();bmesh.ops.create_cone(bm,cap_ends=True,segments=10,radius1=r,radius2=r*.85,depth=d.length)
@@ -119,34 +53,255 @@ def person(x,y,a,zombie,shirt,s=1.9,step=.22):
     if zombie:
         for k in(-1,1):ico(*(h+(f*.2+r*k*.09+Vector((0,0,.01)))*s),.04*s,mat((1,.8,.05),emit=6),1,2,0)
     else:limb(P(.22,.35,1.0),P(.22,.95,1.05),.05*s,dark)
+
+random.seed(3)
+x=ET.parse(HERE+'/map.osm').getroot()
+M=50/93.5   # Meter je Pixel der Vorlage
+LON=111320*math.cos(math.radians(54.916))
+def geo(lon,lat):return (1310+(lon-9.402533)*LON/M, 217-(lat-54.917022)*111320/M)
+def B3(q,z=0):return ((q[0]-200)*M,-q[1]*M,z)     # Vorlagenpixel -> Blender
+def G(q):return [round((q[0]-200)*M,2),round(q[1]*M,2)]  # -> Spiel
+N={n.get('id'):geo(float(n.get('lon')),float(n.get('lat'))) for n in x.findall('node')}
+W=[({t.get('k'):t.get('v') for t in w.findall('tag')},[N[n.get('ref')] for n in w.findall('nd')]) for w in x.findall('way')]
+INFO=json.load(open(HERE+'/farben.json'))
+def flat(pts,m,z):obj([B3(q,z) for q in pts],[tuple(range(len(pts)))[::-1]],m)
+def band(pts,wd,m,z):
+    for a,b in zip(pts,pts[1:]):
+        a3,b3=Vector(B3(a,z)),Vector(B3(b,z));d=b3-a3
+        if d.length<.1:continue
+        n=Vector((-d.y,d.x,0)).normalized()*wd/2
+        dz=Vector((0,0,random.random()*.003))
+        obj([a3-n+dz,b3-n+dz,b3+n+dz,a3+n+dz],[(0,1,2,3)],m)
+    for q in pts:
+        c=Vector(B3(q,z-.004));obj([c+Vector((wd/2*math.cos(i/10*6.283),wd/2*math.sin(i/10*6.283),0)) for i in range(10)],[tuple(range(10))],m)
+def tone(a,b,sc):return mat(a,b,sc)
+obj([(-900,-1400,-.05),(1700,-1400,-.05),(1700,900,-.05),(-900,900,-.05)],[(0,1,2,3)],tone((.045,.11,.022),(.1,.17,.035),.06))
+plough=tone((.22,.14,.07),(.31,.21,.11),.25);crop=tone((.06,.15,.025),(.11,.23,.045),.15);dark=tone((.022,.075,.02),(.05,.12,.03),.12)
+gravel=tone((.22,.19,.15),(.34,.29,.22),.5);soil=tone((.24,.13,.05),(.36,.22,.1),.6)
+for pts,m in [
+ ([(290,0),(610,0),(560,170),(420,140),(380,260),(190,255)],plough),
+ ([(1150,0),(1920,0),(1920,180),(1800,190),(1450,330),(1300,270),(1150,280),(1105,170)],crop),
+ ([(1230,500),(1500,465),(1920,690),(1920,869),(1575,869),(1565,655),(1360,645)],plough),
+ ([(1605,295),(1920,420),(1920,670),(1560,490)],crop),
+ ([(955,725),(1125,745),(1210,670),(1260,840),(1450,830),(1580,869),(930,869)],plough),
+ ([(330,455),(545,465),(690,520),(665,590),(960,610),(930,869),(200,869),(230,700)],dark),
+ ([(0,0),(270,0),(190,255),(0,310)],dark),([(0,330),(250,290),(260,420),(330,480),(200,869),(0,869)],dark)]:
+    flat(pts,m,.001+random.random()*.002)
+for pts in [[(915,25),(1040,45),(1095,100),(1095,300),(1020,300),(1010,130),(915,125)],[(960,230),(1020,250),(1010,330),(955,335)],
+    [(1190,335),(1285,372),(1280,425),(1195,425)],[(1315,425),(1465,392),(1478,450),(1322,478)],[(1110,580),(1180,590),(1170,680),(1115,690)],
+    [(1380,680),(1545,690),(1500,755),(1420,740)]]:flat(pts,gravel,.012)
+flat([(1184,401),(1266,396),(1270,424),(1188,438)],mat((.045,.045,.048),(.12,.115,.105),2.5),.017)
+flat([(472,372),(527,392),(458,522),(418,502)],gravel,.014)
+band([(540,478),(575,488),(605,525),(608,590),(585,630),(558,615),(550,570),(548,530),(528,560),(505,592),(465,592),(450,570),(462,552),(500,535),(540,515),(562,492),(540,478)],7,soil,.02)
+asphalt=tone((.045,.045,.05),(.085,.08,.078),.8);edge=tone((.2,.18,.14),(.28,.25,.19),1)
+ROADS=[];STREETS=[]
+for t,p in W:
+    if t.get('natural')=='water':flat(p[:-1],mat((.01,.035,.05),rough=.08),.03);band(p,1.4,dark,.04)
+    if 'highway' in t:
+        wd=6 if t['highway'] not in('track','path','service','footway') else 3.5
+        band(p,wd+1.2,edge,.02);band(p,wd,asphalt if wd==6 else gravel,.03+random.random()*.004)
+        for a,b in zip(p,p[1:]):ROADS.append([G(a),G(b),wd])
+        if t.get('name'):STREETS.append((t['name'],p))
+# ---- Haeuser ----
+brick=[mat((.3,.05,.025),(.45,.11,.045),2.5),mat((.55,.42,.24),(.65,.52,.32),2),mat((.62,.6,.55),(.74,.7,.62),2)]
+win=mat((1,.55,.15),emit=4);glass=mat((.015,.02,.03),rough=.2);white=mat((.7,.68,.6))
+HOUSES=[]
+def rects(U,V,pts):
+    def merge(a):
+        r=[]
+        for v in sorted(a):
+            if not r or v-r[-1]>1.6:r.append(v)
+            else:r[-1]=(r[-1]+v)/2
+        return r
+    us,vs=merge(U),merge(V)
+    def inside(a,b):
+        c=False
+        for i in range(len(pts)):
+            (x1,y1),(x2,y2)=pts[i],pts[i-1]
+            if (y1>b)!=(y2>b) and a<(x2-x1)*(b-y1)/(y2-y1)+x1:c=not c
+        return c
+    cells={(i,j) for i in range(len(us)-1) for j in range(len(vs)-1) if inside((us[i]+us[i+1])/2,(vs[j]+vs[j+1])/2)}
+    left=set(cells);out=[]
+    while left and len(out)<5:
+        best=None
+        for i0 in range(len(us)-1):
+            for i1 in range(i0+1,len(us)):
+                for j0 in range(len(vs)-1):
+                    for j1 in range(j0+1,len(vs)):
+                        cc={(i,j) for i in range(i0,i1) for j in range(j0,j1)}
+                        if cc<=cells and cc&left:
+                            a=(us[i1]-us[i0])*(vs[j1]-vs[j0]);g=sum((us[i+1]-us[i])*(vs[j+1]-vs[j]) for i,j in cc&left)
+                            if best is None or (g,a)>best[0]:best=((g,a),cc,(us[i0],us[i1],vs[j0],vs[j1]))
+        if not best or best[0][0]<6:break
+        left-=best[1];out.append(best[2])
+    return out or [(min(U),max(U),min(V),max(V))]
+def house(p,col,tank):
+    pts=[Vector(B3(q)[:2]) for q in p];n0=len(S.collection.objects);O=sum(pts,Vector((0,0)))/len(pts)
+    if tank:
+        r=sum((q-O).length for q in pts)/len(pts)
+        ring=lambda rr,z:[(O.x+rr*math.cos(i/32*6.283),O.y+rr*math.sin(i/32*6.283),z) for i in range(32)]
+        obj(ring(r,0)+ring(r,3.5),[(i,(i+1)%32,(i+1)%32+32,i+32) for i in range(32)],mat((.25,.24,.22),(.33,.31,.28),1))
+        obj(ring(r*.93,3.52),[tuple(range(32))],mat((.012,.009,.006),(.03,.022,.012),.6))
+    else:
+        e=max(zip(pts,pts[1:]+pts[:1]),key=lambda s:(s[1]-s[0]).length);u=(e[1]-e[0]).normalized();v=Vector((-u.y,u.x))
+        U=[(q-O).dot(u) for q in pts];V=[(q-O).dot(v) for q in pts]
+        area=(max(U)-min(U))*(max(V)-min(V));barn=area>330
+        c=[i/255 for i in col];lum=sum(c)/3
+        c=[max(0,min(1,(lum+(i-lum)*1.7)))**2.2 for i in c]   # Dachfarbe aus der Vorlage
+        rm=mat(tuple(i*.8 for i in c),tuple(min(1,i*1.35+.008) for i in c),1.2)
+        rib=mat(tuple(i*.55 for i in c))
+        wm=mat((.32,.31,.29),(.42,.4,.37),1) if barn and col[0]<col[2]+20 else random.choice(brick[:1]*3+brick[1:])
+        for k,(u0,u1,v0,v1) in enumerate(rects(U,V,list(zip(U,V)))):
+            L,D=u1-u0,v1-v0;a=u;b=v
+            C=O+u*(u0+u1)/2+v*(v0+v1)/2
+            if D>L:L,D=D,L;a,b=v,u
+            ang=math.atan2(a.y,a.x);h=(3.6 if barn else 2.8)-k*.04;r=min(D*(.22 if barn else .42),4)
+            P=lambda i,j,z:(*(C+a*i+b*j),z)
+            box(*C,h/2,L,D,h,wm,ang)
+            l,d=L/2+.35,D/2+.4
+            obj([P(-l,-d,h),P(l,-d,h),P(l,0,h+r),P(-l,0,h+r),P(-l,d,h),P(l,d,h)],[(0,1,2,3),(3,2,5,4)],rm)
+            for e2 in(-1,1):obj([P(e2*L/2,-D/2,h),P(e2*L/2,D/2,h),P(e2*L/2,0,h+r*.93)],[(0,1,2)],wm)
+            k2=-L/2
+            while k2<L/2:
+                k2+=2.2 if barn else .9
+                for e2 in(-1,1):obj([P(k2,e2*d,h+.05),P(k2+.1,e2*d,h+.05),P(k2+.1,0,h+r+.05),P(k2,0,h+r+.05)],[(0,1,2,3)],rib)
+            box(*C,h+r+.05,L+.8,.35,.15,rib,ang)
+            if L>7 and not barn:box(*(C+a*L*.27),h+r,.7,.7,1.5,brick[0],ang)
+            for e2 in(-1,1):
+                n=max(1,int(L/(6 if barn else 3)))
+                for i in range(n):
+                    q=C+a*(-L/2+(i+.5)*L/n)+b*e2*(D/2+.03)
+                    box(*q,1.55,1.15,.07,1.25,white,ang);box(*(q+b*e2*.05),1.55,.95,.05,1.05,win if random.random()<.2 else glass,ang)
+    bpy.context.view_layer.update()
+    HOUSES.append((p,[tuple(o.matrix_world@w.co) for o in list(S.collection.objects)[n0:] for w in o.data.vertices]))
+# ---- Teglgaard: unser Haus und Scheune, nach Foto ----
+def frame_of(a,b):
+    a,b=Vector(B3(a)[:2]),Vector(B3(b)[:2]);u=(b-a).normalized();return (a+b)/2,u,Vector((-u.y,u.x)),(b-a).length
+def done(p,n0):
+    bpy.context.view_layer.update()
+    HOUSES.append((p,[tuple(o.matrix_world@w.co) for o in list(S.collection.objects)[n0:] for w in o.data.vertices]))
+def unser_haus(p):
+    n0=len(S.collection.objects);C,a,b,L=frame_of((1216.5,412.5),(1259.5,405.5));D=9.0;h=3.3;r=4.4;ang=math.atan2(a.y,a.x)
+    wall=mat((.78,.78,.74),(.88,.87,.83),1.5);black=mat((.012,.012,.014));slate=mat((.085,.082,.075),(.17,.16,.14),1.3);line=mat((.05,.048,.045))
+    frame=mat((.45,.46,.45));pane=mat((.04,.06,.08),rough=.15);door=mat((.55,.55,.52))
+    P=lambda i,j,z:(*(C+a*i+b*j),z)
+    box(*C,h/2,L,D,h,wall,ang);box(*C,.22,L+.08,D+.08,.44,black,ang)
+    l,d,hip,dd=L/2+.3,D/2+.4,2.4,D*.17;hm=h+r*.68
+    for e in(-1,1):
+        obj([P(-l,e*d,h),P(l,e*d,h),P(l,e*dd,hm),P(l-hip,0,h+r),P(-l+hip,0,h+r),P(-l,e*dd,hm)],[(0,1,2,3,4,5)],slate)
+        obj([P(e*l,-dd,hm),P(e*l,dd,hm),P(e*(l-hip),0,h+r)],[(0,1,2)],slate)
+        obj([P(e*L/2,-D/2,h),P(e*L/2,D/2,h),P(e*L/2,dd,hm-.05),P(e*L/2,-dd,hm-.05)],[(0,1,2,3)],wall)
+        for i in range(1,7):
+            t=i/8;z=h+(hm-h)*t+.05;j=e*(d+(dd-d)*t)
+            box(*(C+b*j),z,L+.4,.07,.05,line,ang)
+    box(*C,h+r+.06,L-2*hip+.3,.35,.18,line,ang)
+    def window(i,j,z,out,hh=1.55,ww=1.0,axis=False):
+        q=C+a*i+b*j;rot=ang+(math.pi/2 if axis else 0);o=(a if axis else b)*out
+        box(*(q+o*.03),z,ww+.2,.07,hh+.2,frame,rot);box(*(q+o*.07),z,ww,.05,hh,pane,rot)
+        box(*(q+o*.1),z,.07,.03,hh,frame,rot);box(*(q+o*.1),z+hh*.2,ww,.03,.07,frame,rot)
+    for i in range(10):window(-L/2+1.5+i*1.72,-D/2,1.75,-1)
+    for i in range(9):window(-L/2+2+i*2.3,D/2,1.75,1,1.3)
+    for j in(-2.3,-.8,.8,2.3):window(-L/2,j,h+1.25,-1,1.2,.65,True)
+    # Giebelerker mit Eingang
+    x0=L*.34;w=1.9;front=-D/2-.25;top=h+2.3;peak=h+3.6
+    box(*(C+a*x0+b*(front+1.3)),top/2,w*2,2.6,top,wall,ang)
+    obj([P(x0-w,front,top),P(x0+w,front,top),P(x0,front,peak)],[(0,1,2)],wall)
+    for e in(-1,1):obj([P(x0+e*(w+.3),front-.3,top-.15),P(x0,front-.3,peak+.1),P(x0,0,peak+.1),P(x0+e*(w+.3),0,top-.15)],[(0,1,2,3)],slate)
+    for i in(-.7,.7):window(x0+i,front,h+1.15,-1,1.3,.75)
+    box(*(C+a*x0+b*(front-.04)),1.45,1.3,.08,2.5,door,ang);window(x0,front-.05,2.05,-1,.9,.6)
+    done(p,n0)
+def scheune(p):
+    n0=len(S.collection.objects);C,a,b,L=frame_of((1217,399),(1211,361));D=13.0;h=3.3;e=5.0;r=3.0;ang=math.atan2(a.y,a.x)
+    white=mat((.72,.72,.68),(.83,.82,.78),1.5);tin=[mat((.2,.2,.19),(.3,.29,.27),2),mat((.27,.27,.25),(.38,.36,.33),2),mat((.3,.085,.02),(.45,.17,.04),2.5)]
+    roof=mat((.09,.092,.09),(.17,.17,.165),1);rib=mat((.05,.05,.05));brown=mat((.13,.04,.02),(.2,.065,.03),3)
+    P=lambda i,j,z:(*(C+a*i+b*j),z)
+    box(*C,h/2,L,D,h,white,ang);box(*C,(h+e)/2,L-.1,D-.1,e-h,tin[0],ang)
+    l,d=L/2+.3,D/2+.45
+    obj([P(-l,-d,e),P(l,-d,e),P(l,0,e+r),P(-l,0,e+r),P(-l,d,e),P(l,d,e)],[(0,1,2,3),(3,2,5,4)],roof)
+    k=-L/2
+    while k<L/2:
+        k+=1.4
+        for s2 in(-1,1):obj([P(k,s2*d,e+.05),P(k+.12,s2*d,e+.05),P(k+.12,0,e+r+.05),P(k,0,e+r+.05)],[(0,1,2,3)],rib)
+    for end in(-1,1):
+        n=22;wd=D/n
+        for i in range(n):
+            j0=-D/2+i*wd;j1=j0+wd*.92;x=end*(L/2+.03)
+            top=lambda j:e+r*(1-abs(j)/(D/2))
+            obj([P(x,j0,h),P(x,j1,h),P(x,j1,top(j1)),P(x,j0,top(j0))],[(0,1,2,3)],tin[2] if 9<=i<=17 and i%5!=4 else tin[i%2])
+    # braunes Tor zur Strasse (Suedgiebel = -a)
+    box(*(C-a*(L/2+.08)+b*2.2),1.35,.12,5.2,2.7,brown,ang)
+    for i in range(6):box(*(C-a*(L/2+.16)+b*2.2),.3+i*.45,.03,5.2,.05,rib,ang)
+    done(p,n0)
+for t,p in W:
+    if 'building' in t:
+        p=p[:-1];i=INFO.get(G(p[0]).__repr__(),[90,80,75])
+        tank=len(p)>10 and abs(p[0][0]-1000)<60 and p[0][1]<90
+        cx=sum(q[0] for q in p)/len(p);cy=sum(q[1] for q in p)/len(p)
+        if math.dist((cx,cy),(1238,409))<8:unser_haus(p)
+        elif math.dist((cx,cy),(1214,380))<8:scheune(p)
+        else:house(p,i,tank)
+
+# ---- Baeume ----
+def pip(q,p):
+    c=False
+    for i in range(len(p)):
+        (x1,y1),(x2,y2)=p[i],p[i-1]
+        if (y1>q[1])!=(y2>q[1]) and q[0]<(x2-x1)*(q[1]-y1)/(y2-y1)+x1:c=not c
+    return c
+def segd(q,a,b):
+    q,a,b=Vector(q),Vector(a),Vector(b);d=b-a;t=max(0,min(1,(q-a).dot(d)/max(d.length_squared,1e-6)));return (a+d*t-q).length
+TREES=[]
+def okay(q,m):
+    g=G(q)
+    return all(segd(g,a,b)>w/2+m for a,b,w in ROADS) and all(not pip(q,p) and min(segd(q,p[i],p[i-1]) for i in range(len(p)))*M>m for p,_ in HOUSES)
+clumps=[]
+for m in [mat((.012,.05,.015),(.04,.1,.025),2),mat((.025,.075,.015),(.08,.14,.03),2),mat((.05,.07,.012),(.13,.13,.025),2)]:
+    for _ in range(3):
+        bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=3,radius=1)
+        for w in bm.verts:w.co*=1+random.uniform(-.2,.2)
+        me=bpy.data.meshes.new('k');bm.to_mesh(me);bm.free();me.materials.append(m);clumps.append(me)
+def tree(q,big=1.0):
+    X,Y,_=B3(q);TREES.append(G(q))
+    box(X,Y,1,.45,.45,2,wood)
+    kind=random.randrange(3)*3
+    for i in range(6):
+        o=bpy.data.objects.new('b',clumps[kind+random.randrange(3)]);S.collection.objects.link(o)
+        o.location=(X+random.uniform(-1.6,1.6)*big,Y+random.uniform(-1.6,1.6)*big,3+random.uniform(-.6,1.4)*big)
+        o.scale=(random.uniform(1,1.7)*big,)*3;o.rotation_euler=(random.random(),random.random(),random.random()*6)
+def wood_area(p,sp=4.6):
+    xs=[a for a,b in p];ys=[b for a,b in p];st=sp/M;y=min(ys)
+    while y<max(ys):
+        xx=min(xs)
+        while xx<max(xs):
+            q=(xx+random.uniform(-st,st)*.3,y+random.uniform(-st,st)*.3)
+            if pip(q,p) and okay(q,1.8):tree(q)
+            xx+=st
+        y+=st
+def row(pts,sp,big):
+    for a,b in zip(pts,pts[1:]):
+        n=max(1,int(math.dist(a,b)*M/sp))
+        for i in range(n):
+            q=(a[0]+(b[0]-a[0])*i/n+random.uniform(-4,4),a[1]+(b[1]-a[1])*i/n+random.uniform(-4,4))
+            if okay(q,1.5):tree(q,big*random.uniform(.8,1.15))
+for p in [[(300,360),(420,310),(432,345),(395,425),(340,455),(292,425)],[(422,168),(522,188),(540,232),(505,292),(440,298),(385,282),(402,215)],
+  [(875,168),(990,175),(975,218),(878,212)],[(648,448),(748,440),(745,505),(660,500)],[(790,430),(848,440),(842,522),(792,515)],
+  [(1090,500),(1158,498),(1150,548),(1095,545)],[(955,585),(1062,578),(1068,645),(958,652)],[(1008,355),(1062,348),(1072,388),(1012,392)],
+  [(1120,378),(1168,385),(1170,436),(1128,436)],[(1385,748),(1428,748),(1428,792),(1385,792)],[(1465,740),(1562,762),(1555,792),(1462,775)],
+  [(1545,318),(1582,318),(1578,352),(1545,352)],[(255,270),(285,265),(290,340),(262,345)]]:wood_area(p)
+tree((1283,408),2.3)
+for q in((1188,397),(1188,406),(1189,415)):
+    box(*B3(q,.65)[:2],.65,1.1,1.2,1.3,mat((.008,.008,.01),rough=.5))
+for i in range(14):
+    q=(1195+i*8,455-i*1.7);box(*B3(q,.6)[:2],.6,.18,.18,1.2,wood)
+row([(645,0),(610,70),(575,140)],4.5,1.1);row([(620,178),(720,185),(820,175),(900,185)],4.5,1.1)
+row([(1130,62),(1098,170),(1148,290)],4,.8);row([(1030,335),(1150,300),(1300,288),(1485,262)],4,1);row([(1500,0),(1492,270)],5,.6)
+row([(1560,492),(1720,590),(1920,680)],4.5,1);row([(1350,645),(1565,655)],5,.6);row([(340,480),(285,690),(230,869)],6,.55)
+row([(668,590),(560,780),(470,869)],6,.55);row([(772,610),(700,869)],7,.5);row([(225,120),(200,160)],4,.8)
 def light(t,col,e,loc=(0,0,0),rot=(0,0,0)):
     l=bpy.data.lights.new('l',t);l.color=col;l.energy=e;o=bpy.data.objects.new('l',l);o.location=loc;o.rotation_euler=rot;S.collection.objects.link(o);return o
 light('SUN',(1,.55,.28),4.5,rot=(math.radians(62),0,math.radians(-65))).data.angle=.03
 w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;bg=w.node_tree.nodes['Background'];bg.inputs[0].default_value=(.16,.22,.45,1);bg.inputs[1].default_value=.9
 
-EL=math.radians(48);K=math.sin(EL);KZ=math.cos(EL)
-PPM=20;WW,WH=220,200;X0,Y1=c[0]-WW/2,c[1]+WH/2
-def camera(tg,width):
-    cam=bpy.data.cameras.new('c');cam.type='ORTHO';cam.ortho_scale=width;cam.clip_end=2000
-    co=bpy.data.objects.new('c',cam);S.collection.objects.link(co);S.camera=co
-    off=Vector((0,-KZ,K))*400;co.location=Vector(tg)+off;co.rotation_euler=(-off).to_track_quat('-Z','Y').to_euler();return co
-S.render.engine='CYCLES';S.cycles.use_denoising=True
-S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=.35
-def render(path,w,h,samples,alpha=False):
-    S.render.resolution_x,S.render.resolution_y=w,h;S.cycles.samples=samples;S.render.film_transparent=alpha
-    S.render.image_settings.file_format='PNG';S.render.image_settings.color_mode='RGBA' if alpha else 'RGB'
-    S.render.filepath=path;bpy.ops.render.render(write_still=True)
-# Karte in Kacheln
-TW,TH=1100,991;MW=WW*PPM;MH=round(WH*K*PPM)
-def mapimg():
-    big=Image.new('RGB',(MW,MH))
-    for j in range(math.ceil(MH/TH)):
-        for i in range(math.ceil(MW/TW)):
-            u=i*TW+TW/2;v=j*TH+TH/2
-            co=camera((X0+u/PPM,Y1-v/PPM/K,0),TW/PPM)
-            render(TMP+'t.png',TW,TH,24);big.paste(Image.open(TMP+'t.png').convert('RGB'),(i*TW,j*TH));bpy.data.objects.remove(co)
-            print('KACHEL',i,j,flush=True)
-    big.save(OUT+'map.jpg',quality=86)
 def hull(pts):
     pts=sorted(set(pts))
     def half(P):
@@ -156,13 +311,41 @@ def hull(pts):
             H.append(p)
         return H[:-1]
     return half(pts)+half(pts[::-1])
-L=lambda x,y:[round(x-X0,2),round(Y1-y,2)]
-data={'w':WW,'h':WH,'ppm':PPM,'k':K,
- 'houses':[{'p':[L(*q) for q in p],'hull':hull([(round((v[0]-X0)*PPM),round(((Y1-v[1])*K-v[2]*KZ)*PPM)) for v in vs])} for p,vs in HOUSES],
- 'trees':[L(*t) for t in TREES],
- 'roads':[[L(*a),L(*b),w] for a,b,w in roads if abs(a[0]-c[0])<130 and abs(a[1]-c[1])<120]}
-open(OUT+'data.js','w').write('const WORLD='+json.dumps(data,separators=(',',':'))+';')
-mapimg()
+
+EL=math.radians(58);K=math.sin(EL);KZ=math.cos(EL)
+PPM=12;WW,WH=round(1460*M),round(869*M)
+def camera(tg,width):
+    cam=bpy.data.cameras.new('c');cam.type='ORTHO';cam.ortho_scale=width;cam.clip_end=4000
+    co=bpy.data.objects.new('c',cam);S.collection.objects.link(co);S.camera=co
+    off=Vector((0,-KZ,K))*600;co.location=Vector(tg)+off;co.rotation_euler=(-off).to_track_quat('-Z','Y').to_euler();return co
+S.render.engine='CYCLES';S.cycles.use_denoising=True
+S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=.45
+def render(path,w,h,samples,alpha=False):
+    S.render.resolution_x,S.render.resolution_y=w,h;S.cycles.samples=samples;S.render.film_transparent=alpha
+    S.render.image_settings.file_format='PNG';S.render.image_settings.color_mode='RGBA' if alpha else 'RGB'
+    S.render.filepath=path;bpy.ops.render.render(write_still=True)
+MW=WW*PPM;MH=round(WH*K*PPM);TW,TH=math.ceil(MW/8),math.ceil(MH/4)
+L=lambda q:G(q)
+names=[('Unser Haus',(1240,404)),('Vilsbæk-Huset',(875,395)),('Landtek Syd',(990,300)),('Bushaltestelle',(1163,540))]
+for n,p in STREETS:
+    ins=[q for q in p if 230<q[0]<1640 and 20<q[1]<850]
+    if len(ins)>1:
+        i=len(ins)//2;a,b=ins[i-1],ins[i]
+        if all(m[0]!=n or math.dist(m[1],a)>300 for m in names):names.append((n,((a[0]+b[0])/2,(a[1]+b[1])/2)))
+data={'w':WW,'h':WH,'ppm':PPM,'k':K,'start':G((1228,432)),
+ 'houses':[{'p':[L(q) for q in p],'hull':hull([(round(v[0]*PPM),round((-v[1]*K-v[2]*KZ)*PPM)) for v in vs])} for p,vs in HOUSES],
+ 'trees':TREES,'roads':ROADS,'labels':[[n,G(q),n in('Unser Haus','Vilsbæk-Huset','Landtek Syd','Bushaltestelle')] for n,q in names]}
+open(OUT+'data.js','w').write('const WORLD='+json.dumps(data,separators=(',',':'),ensure_ascii=False)+';')
+print('HAEUSER',len(HOUSES),'BAEUME',len(TREES),flush=True)
+if '--haus' in sys.argv:
+    q=B3((1225,400));camera((q[0],q[1],2),48);render(TMP+'haus.png',1200,800,32);sys.exit()
+big=Image.new('RGB',(MW,MH))
+for j in range(4):
+    for i in range(8):
+        co=camera(((i*TW+TW/2)/PPM,-(j*TH+TH/2)/PPM/K,0),TW/PPM) if TW>=TH else camera(((i*TW+TW/2)/PPM,-(j*TH+TH/2)/PPM/K,0),TH/PPM)
+        render(TMP+'t.png',TW,TH,20);big.paste(Image.open(TMP+'t.png').convert('RGB'),(i*TW,j*TH));bpy.data.objects.remove(co);print('KACHEL',i,j,flush=True)
+big.save(OUT+'map.jpg',quality=82)
+big.resize((MW//12,MH//12),Image.LANCZOS).save(OUT+'mini.jpg',quality=88)
 # Figuren
 for o in list(S.collection.objects):
     if o.type=='MESH':bpy.data.objects.remove(o)
