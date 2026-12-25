@@ -281,7 +281,10 @@ function go(x,z){cx=x;cz=z;running=true;document.body.classList.remove('menu');$
 let AC,lastSay='',msgT=0;
 function beep(f,dur,vol,type='noise'){if(!soundOn||!AC||!OPT.vol)return;vol*=[0,1,1.8][OPT.vol];const t=AC.currentTime,g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);g.connect(AC.destination);
  if(type=='noise'){const b=AC.createBuffer(1,AC.sampleRate*dur|0,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=AC.createBufferSource(),fl=AC.createBiquadFilter();s.buffer=b;fl.type='lowpass';fl.frequency.value=f;s.connect(fl).connect(g);s.start()}else{const o=AC.createOscillator();o.type=type;o.frequency.value=f;o.connect(g);o.start();o.stop(t+dur)}}
-function say(t){if(!t)return;$('#msg').textContent=t;msgT=4;if(soundOn&&window.speechSynthesis&&(t!=lastSay||!speechSynthesis.speaking)){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=1.15;speechSynthesis.speak(u)}lastSay=t}
+function say(t){if(!t)return;$('#msg').textContent=t;msgT=4;
+ const k=[[/angegriffen/,'attack'],[/Feindlicher/,'enemy'],[/Gebäude verloren/,'lostb'],[/Einheit verloren/,'lostu'],[/genug Geld/,'money'],[/nicht gebaut/,'nobuild'],[/^Erst /,'need'],[/ bereit$/,'ready'],[/ fertig$/,'built'],[/Sieg|gewonnen/i,'win'],[/./,'lose']].find(([r])=>r.test(t))[1];
+ if(t!=lastSay||performance.now()-saidAt>6000){saidAt=performance.now();ansage(k)}lastSay=t}
+let saidAt=0;
 const onScreen=(x,z)=>Math.hypot(x-cx,z-cz)<zoom*1.1;
 
 /* ---------- Effekte ---------- */
@@ -293,7 +296,7 @@ function hit(t,dmg,by){if(t.dead)return;dmg*=t.D.air?by.D.va??(by.D.inf?.6:.4):t
 
 /* ---------- Befehle ---------- */
 function moveTo(e,x,z){if(e.D.air){const k=HALF-2;e.path=[[Math.max(-k,Math.min(k,x)),Math.max(-k,Math.min(k,z))]];return}e.path=path(e.x,e.z,x,z,e.D.sea?seaGrid:e.team?blockedE:blocked)}
-function order(units,x,z,enemy,field){let i=0;const n=Math.ceil(Math.sqrt(units.length));for(const e of units){if(e.D.b)continue;e.target=null;e.state='move';
+function order(units,x,z,enemy,field){follow=true;let i=0;const n=Math.ceil(Math.sqrt(units.length));for(const e of units){if(e.D.b)continue;e.target=null;e.state='move';
  if(e.type=='harvester'){e.state=field?'toField':'move';e.field=field;moveTo(e,x,z);continue}
  if(enemy){e.target=enemy;e.forced=1;e.path=[]}else{e.forced=0;const k=e.D.inf?2:4.5;moveTo(e,x+(i%n-(n-1)/2)*k,z+(Math.floor(i/n)-(n-1)/2)*k);i++}}
  if(units.some(e=>!e.D.b)){voice(units.filter(e=>!e.D.b),enemy?2:1)}}
@@ -312,8 +315,8 @@ function canPlace(type,x,z){if(type=='gate'){x=snap(x);z=snap(z);return dry(x,z,
 function startPlace(type){stopPlace();if(G.money[0]<TYPES[type].cost)return say('Nicht genug Geld');placing=type;ghost=model(type,0);ghost.traverse(m=>{if(m.isMesh||m.isSprite){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.55;m.castShadow=false}});ghost.position.y=-50;S.add(ghost)}
 function stopPlace(){placing=null;if(ghost)S.remove(ghost);ghost=null}
 function place(x,z){if(placing=='wall'||placing=='gate'){x=snap(x);z=snap(z)}if(!canPlace(placing,x,z))return placing=='wall'?0:say('Hier kann nicht gebaut werden');const D=TYPES[placing];G.money[0]-=D.cost;const rot=D.gate?gateDir(x,z):0;if(D.gate){for(const w of ents.filter(w=>{const a=(w.x-x)*Math.cos(rot)-(w.z-z)*Math.sin(rot),c=(w.x-x)*Math.sin(rot)+(w.z-z)*Math.cos(rot);return w.type=='wall'&&Math.abs(a)<3.2&&Math.abs(c)<1.5})){S.remove(w.m,w.ring,w.bar,w.ao,w.link);ents.splice(ents.indexOf(w),1)}}
- const u=spawn(placing,0,x,z,{done:.02,hp:D.hp*.1,rot});if(D.gate){u.m.rotation.y=rot;links();block()}klick('place');if(placing!='wall')klick('cash');if(placing=='wall'){links();block();for(const u of ents)if(!u.D.b&&!u.D.air&&u.path.length)moveTo(u,...u.path.at(-1));if(G.money[0]>=D.cost)return}stopPlace()}
-function train(type){const D=TYPES[type];if(!have(0,D.from))return say('Erst '+TYPES[D.from].n+' bauen');if(G.money[0]<D.cost)return say('Nicht genug Geld');if(G.queue.filter(q=>q.type==type).length>=9)return;G.money[0]-=D.cost;G.queue.push({type,p:0});klick('cash')}
+ const u=spawn(placing,0,x,z,{done:.02,hp:D.hp*.1,rot});if(D.gate){u.m.rotation.y=rot;links();block()}klick('place');if(placing=='wall'){links();block();for(const u of ents)if(!u.D.b&&!u.D.air&&u.path.length)moveTo(u,...u.path.at(-1));if(G.money[0]>=D.cost)return}stopPlace()}
+function train(type){const D=TYPES[type];if(!have(0,D.from))return say('Erst '+TYPES[D.from].n+' bauen');if(G.money[0]<D.cost)return say('Nicht genug Geld');if(G.queue.filter(q=>q.type==type).length>=9)return;G.money[0]-=D.cost;G.queue.push({type,p:0});klick('order')}
 
 /* ---------- Ablauf ---------- */
 function step(dt){G.t+=dt;const slow=powerOf(0)<0?.4:1;
@@ -338,7 +341,7 @@ function harvest(e,dt){const near=()=>fields.filter(f=>f.amount>500).sort((a,b)=
  else if(e.state=='move'&&!e.path.length)e.state='wait';
  else if(e.state=='toField'){if(Math.hypot(e.field.x-e.x,e.field.z-e.z)<6){e.state='dig';e.path=[]}else if(!e.path.length)e.state='idle'}
  else if(e.state=='dig'){e.load+=dt/8;e.field.amount-=dt*60;if(Math.random()<dt*4)puff(e.x,1,e.z,.3,0x70e8ff,.5,2);if(e.load>=1)e.state='home'}
- else if(e.state=='home'){const r=have(e.team,'refinery')||have(e.team,'hq');if(!r)return;if(Math.hypot(r.x-e.x,r.z-e.z)<r.D.r+4){G.money[e.team]+=Math.round(600*e.load);e.load=0;e.state='idle';e.path=[];if(!e.team)klick('cash')}else if(!e.path.length)moveTo(e,...exit(r))}}
+ else if(e.state=='home'){const r=have(e.team,'refinery')||have(e.team,'hq');if(!r)return;if(Math.hypot(r.x-e.x,r.z-e.z)<r.D.r+4){G.money[e.team]+=Math.round(600*e.load);e.load=0;e.state='idle';e.path=[]}else if(!e.path.length)moveTo(e,...exit(r))}}
 function ai(dt){const d=G.d;G.enemyT-=dt;if(G.enemyT<=0){G.enemyT=[20,13,8][d]*Math.max(.6,1-G.t/1500);const army=ents.filter(e=>e.team==1&&!e.D.b).length;if(army<[14,22,30][d]){const tankTurn=++G.n%3==0,b=have(1,tankTurn?'factory':'barracks')||have(1,'barracks')||have(1,'factory');if(b)spawn((l=>l[Math.random()*l.length|0])(b.type=='factory'?['tank','tank','scout','flak','heavy','rockettank']:['man','man','man','mg','rocket','sniper']),1,...exit(b))}}
  const y=have(1,'yard');if(y&&(G.subT=(G.subT??60)-dt)<=0){G.subT=[75,55,40][d];const w=berth(y);if(w&&ents.filter(e=>e.team==1&&e.D.sea).length<2+d)spawn(['hunter','sub','destroyer','destroyer','cruiser','msub','battleship','carrier'][Math.random()*[4,6,8][d]|0],1,...w)}
  const hp=have(1,'pad');if(hp&&(G.heliT=(G.heliT??90)-dt)<=0){G.heliT=[90,65,45][d];if(ents.filter(e=>e.team==1&&e.D.air).length<1+d)spawn(Math.random()<.6?'heli':'theli',1,hp.x,hp.z)}
@@ -413,16 +416,19 @@ view.addEventListener('mousedown',e=>{if(!running)return;const p=ground(e.offset
  else if(placing)place(p.x,p.z);else down=[e.offsetX,e.offsetY]});
 addEventListener('mousemove',e=>{mouse=[e.clientX,e.clientY];inside=true;const b=$('#box');if(down){b.style.display='block';b.style.left=Math.min(down[0],e.clientX)+'px';b.style.top=Math.min(down[1],e.clientY)+'px';b.style.width=Math.abs(e.clientX-down[0])+'px';b.style.height=Math.abs(e.clientY-down[1])+'px'}
  if(ghost){const p=ground(e.clientX,e.clientY);if(placing=='wall'){p.x=snap(p.x);p.z=snap(p.z);if(e.buttons&1&&e.target.closest?.('#view'))place(p.x,p.z)}if(!ghost)return;if(placing=='gate'){p.x=snap(p.x);p.z=snap(p.z);ghost.rotation.y=gateDir(p.x,p.z)}ghost.position.set(p.x,0,p.z);ghost.visible=e.clientX<view.clientWidth;const ok=canPlace(placing,p.x,p.z);ghost.traverse(m=>{if(m.isSprite)m.material.color.setHex(ok?0x90ff90:0xff7060);else m.material?.emissive?.setHex(ok?0x104010:0x801010)})}});
-document.addEventListener('mouseleave',()=>inside=false);
+document.addEventListener('mouseleave',e=>{mouse=[e.clientX,e.clientY]}); // Maus oben/unten aus dem Fenster: weiter scrollen
 addEventListener('mouseup',e=>{if(!down||e.button)return;$('#box').style.display='none';const[x0,y0]=down,x1=e.clientX,y1=e.clientY;down=null;
- if(Math.hypot(x1-x0,y1-y0)<6){const o=pick(x1,y1);sel=o&&o.team==0?[o]:[]}else sel=ents.filter(u=>{if(u.team||u.D.b)return false;const[x,y]=screen(u);return x>=Math.min(x0,x1)&&x<=Math.max(x0,x1)&&y>=Math.min(y0,y1)&&y<=Math.max(y0,y1)});if(sel.length){if(sel[0].D.b)klick('building');else voice(sel,0)}});
+ if(Math.hypot(x1-x0,y1-y0)<6){const o=pick(x1,y1);sel=o&&o.team==0?[o]:[]}else sel=ents.filter(u=>{if(u.team||u.D.b)return false;const[x,y]=screen(u);return x>=Math.min(x0,x1)&&x<=Math.max(x0,x1)&&y>=Math.min(y0,y1)&&y<=Math.max(y0,y1)});if(sel.length){follow=true;if(sel[0].D.b)klick('building');else voice(sel,0)}});
 view.addEventListener('wheel',e=>{zoom=Math.max(20,Math.min(70,zoom*(e.deltaY>0?1.1:.9)));cam()});
 addEventListener('keydown',e=>{keys[e.code]=1;if(!running)return;if(e.code=='KeyH'){const h=ents.find(x=>x.team==0&&x.type=='hq');if(h)cx=h.x,cz=h.z,cam()}if(e.code=='KeyE')sel=ents.filter(u=>u.team==0&&u.D.dmg&&!u.D.b)});
 addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{keys={};inside=false});addEventListener('resize',cam);
 $('#mini').onmousedown=$('#mini').oncontextmenu=e=>{e.preventDefault();if(!running)return;const a=(e.offsetX*200/e.target.clientWidth-100)/mk(),b=(e.offsetY*200/e.target.clientHeight-100)/mk(),x=(a+b)/2,z=(b-a)/2;if(e.button==2)order(sel,x,z);else cx=x,cz=z,cam()};
+let follow=true;
+const pv=new T.Vector3();
+function verfolge(dt){if(!follow||down)return;const u=sel.find(e=>e.team==0&&!e.D.b&&!e.dead&&(e.x!=e.px||e.z!=e.pz));if(!u)return;pv.set(u.x,0,u.z).project(C);if(Math.abs(pv.x)<.45&&Math.abs(pv.y)<.45)return;const k=Math.min(1,dt*2.5);cx+=(u.x-cx)*k;cz+=(u.z-cz)*k;cam()}
 function scroll(dt){let h=0,v=0;if(keys.ArrowLeft||keys.KeyA)h--;if(keys.ArrowRight||keys.KeyD)h++;if(keys.ArrowUp||keys.KeyW)v--;if(keys.ArrowDown||keys.KeyS)v++;
- if(inside&&!down){if(mouse[0]<4)h=-1;if(mouse[0]>innerWidth-4)h=1;if(mouse[1]<4)v=-1;if(mouse[1]>innerHeight-4)v=1}
- if(h||v){const s=zoom*dt*.9*[.6,1,1.7][OPT.scroll],m=HALF-6;cx=Math.max(-m,Math.min(m,cx+(h+v*1.4)*s*.707));cz=Math.max(-m,Math.min(m,cz+(-h+v*1.4)*s*.707));cam()}}
+ if(inside&&!down){if(mouse[0]<16)h=-1;if(mouse[0]>innerWidth-16)h=1;if(mouse[0]<view.clientWidth){if(mouse[1]<36)v=-1;if(mouse[1]>innerHeight-36)v=1}}
+ if(h||v){follow=false;const s=zoom*dt*.9*[.6,1,1.7][OPT.scroll],m=HALF-6;cx=Math.max(-m,Math.min(m,cx+(h+v*1.4)*s*.707));cz=Math.max(-m,Math.min(m,cz+(-h+v*1.4)*s*.707));cam()}}
 
 const MENU={diff:['Schwierigkeit',['Leicht','Normal','Schwer']],map:['Kartengröße',['Klein','Mittel','Groß']],sea:['Gelände',['Festland','Inseln']],land:['Landschaft',['Wiese','Wüste','Schnee']],money:['Startgeld',['Wenig','Normal','Viel']],fog:['Nebel des Krieges',['Aus','An']],
  gfx:['Grafik',['Schnell','Mittel','Schön']],speed:['Spieltempo',['Ruhig','Normal','Flott']],scroll:['Kamera-Tempo',['Langsam','Normal','Schnell']],vol:['Lautstärke',['Aus','Normal','Laut']]};
@@ -441,7 +447,7 @@ const lade=u=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im
  newGame(true);buttons();page('main');if(fehlt.length)fail('Bilder nicht geladen: '+fehlt.join(' '))})().catch(fail);
 let last=performance.now(),lookT=0,saveT=0;
 (function loop(now=last){requestAnimationFrame(loop);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
- if(running){step(dt*[.75,1,1.4][OPT.speed]);scroll(dt);if((lookT-=dt)<0){lookT=.25;look()}if((saveT+=dt)>10)saveT=0,save();if((msgT-=dt)<0)$('#msg').textContent=''}
+ if(running){step(dt*[.75,1,1.4][OPT.speed]);scroll(dt);verfolge(dt);if((lookT-=dt)<0){lookT=.25;look()}if((saveT+=dt)>10)saveT=0,save();if((msgT-=dt)<0)$('#msg').textContent=''}
  if(water)water.uniforms.t.value=now/1000;
  if(clouds){clouds.material.map.offset.x-=dt*.012;clouds.material.map.offset.y-=dt*.006}
  const demo=!started&&!running&&!!G;if(demo){cx+=Math.sin(now/9000)*dt*.9;cz+=Math.cos(now/11000)*dt*.7;cam();if((lookT-=dt)<0)lookT=.5,look()}

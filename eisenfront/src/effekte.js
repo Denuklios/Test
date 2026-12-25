@@ -53,7 +53,7 @@ function clearEffects(){for(const p of efx)S.remove(p.o);efx=[];for(const l of l
 /* ---------- Geraeusche (im Programm erzeugt) ---------- */
 let bus=null,noise=null,sndLast={};
 function audio(){if(bus&&bus.ac==AC)return bus;const c=AC.createDynamicsCompressor(),out=AC.createGain(),rev=AC.createConvolver(),wet=AC.createGain(),len=AC.sampleRate*1.6|0,ir=AC.createBuffer(2,len,AC.sampleRate);
- for(let k=0;k<2;k++){const d=ir.getChannelData(k);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3.5}rev.buffer=ir;wet.gain.value=.22;out.connect(c);out.connect(rev);rev.connect(wet).connect(c);c.connect(AC.destination);
+ for(let k=0;k<2;k++){const d=ir.getChannelData(k);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3.5}rev.buffer=ir;wet.gain.value=.22;out.connect(c);out.connect(rev);rev.connect(wet).connect(c);const soft=AC.createBiquadFilter();soft.type='lowpass';soft.frequency.value=3200;soft.Q.value=.5;c.connect(soft).connect(AC.destination);
  noise=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return bus={ac:AC,out}}
 function snd(kind,x,z,v=1){if(!soundOn||!AC||!OPT.vol)return;const t=AC.currentTime;if(t-(sndLast[kind]||0)<(kind=='rifle'||kind=='mg'?.07:.05))return;sndLast[kind]=t;
  const dist=Math.hypot(x-cx,z-cz),att=Math.max(0,1-dist/(zoom*1.8));if(!att)return;const{out}=audio(),g=AC.createGain(),pan=AC.createStereoPanner();g.gain.value=v*att*[0,.55,1][OPT.vol];pan.pan.value=Math.max(-.8,Math.min(.8,((x-z)-(cx-cz))/zoom));g.connect(pan).connect(out);
@@ -76,12 +76,11 @@ function snd(kind,x,z,v=1){if(!soundOn||!AC||!OPT.vol)return;const t=AC.currentT
 /* ---------- Klicks und Funksprueche ---------- */
 function klick(kind){if(!soundOn||!AC||!OPT.vol)return;const{out}=audio(),t=AC.currentTime,v=[0,.7,1][OPT.vol];
  const hit=(at,type,f,Q,vol,dur)=>{const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noise;fl.type=type;fl.frequency.value=f;fl.Q.value=Q;g.gain.setValueAtTime(vol*v,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+dur);s.connect(fl).connect(g).connect(out);s.start(t+at,Math.random());s.stop(t+at+dur)};
- if(kind=='cash'){hit(0,'bandpass',1200,4,.7,.05);hit(.06,'highpass',5000,1,.35,.12);
-  for(const[f,vol]of[[2093,.16],[3136,.12],[4186,.08],[5274,.05]])for(const at of[.09,.15]){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.setValueAtTime(vol*v,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+.55);o.connect(g).connect(out);o.start(t+at);o.stop(t+at+.6)}}
- else if(kind=='building'){hit(0,'lowpass',420,1,.9,.16);hit(.005,'bandpass',1500,9,.25,.09)}            // dumpfes Tor
- else if(kind=='place'){hit(0,'lowpass',300,1,1,.35);hit(.11,'lowpass',500,1,.6,.2);hit(.11,'bandpass',2300,14,.3,.12)}
- else if(kind=='radio'){hit(0,'bandpass',1900,2,.22,.07)}
- else{hit(0,'bandpass',2600,3,.35,.025);hit(.035,'lowpass',900,1,.35,.05)}}                       // Schalter
+ if(kind=='order'){[[262,0],[392,.09]].forEach(([f,at])=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.setValueAtTime(.001,t+at);g.gain.exponentialRampToValueAtTime(.22*v,t+at+.02);g.gain.exponentialRampToValueAtTime(.001,t+at+.22);o.connect(g).connect(out);o.start(t+at);o.stop(t+at+.25)})}
+ else if(kind=='building'){hit(0,'lowpass',420,1,.9,.16);hit(.005,'bandpass',800,4,.15,.09)}            // dumpfes Tor
+ else if(kind=='place'){hit(0,'lowpass',300,1,1,.35);hit(.11,'lowpass',500,1,.6,.2);hit(.11,'bandpass',900,6,.2,.12)}
+ else if(kind=='radio'){hit(0,'bandpass',900,1,.12,.06)}
+ else{hit(0,'bandpass',1100,1.5,.25,.025);hit(.035,'lowpass',900,1,.35,.05)}}                       // Schalter
 const LINES={
  inf:[['Bereit!','Zu Befehl!','Ja, Chef?','Ich höre!'],['Unterwegs!','Verstanden!','Wird gemacht!','Marsch, marsch!'],['Feuer frei!','Den knöpf ich mir vor!','Angriff!']],
  sniper:[['Alles im Visier.','Ziel suche ich.'],['Leise voran.','Neue Stellung.'],['Ziel erfasst.','Einer weniger.']],
@@ -90,6 +89,10 @@ const LINES={
  sea:[['Brücke hier.','Klar zum Auslaufen!','Kapitän hört.'],['Kurs liegt an.','Volle Kraft voraus!'],['Alle Mann auf Gefechtsstation!','Feuer eröffnen!']],
  air:[['Pilot hört.','Rotoren laufen!'],['Fliege Ziel an.','Bin in der Luft!'],['Beginne Angriffsflug!','Raketen scharf!']],
  harvester:[['Sammler bereit.','Was gibts?'],['Fahre los.','Schon unterwegs.'],['Ich bin doch kein Panzer!']]};
+const EVENTS={attack:'Die Basis wird angegriffen!',enemy:'Feindlicher Angriff!',lostb:'Gebäude verloren.',lostu:'Einheit verloren.',money:'Nicht genug Geld.',nobuild:'Hier kann nicht gebaut werden.',need:'Voraussetzung fehlt.',ready:'Einheit bereit.',built:'Bau abgeschlossen.',win:'Sieg! Gut gemacht.',lose:'Niederlage.'};
+let evNext=0;
+function ansage(k){const d=VOICES['ev_'+k];if(!d||!soundOn||!AC||!OPT.vol)return;decode('ev_'+k,buf=>{const at=Math.max(AC.currentTime+.05,evNext);if(at>AC.currentTime+3)return;evNext=at+buf.duration+.15;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;g.gain.value=[0,.8,1.3][OPT.vol];s.connect(g).connect(audio().out);s.start(at)})}
+function decode(k,cb){if(clips[k])return cb(clips[k]);const bin=atob(VOICES[k].split(',')[1]),a=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)a[j]=bin.charCodeAt(j);AC.decodeAudioData(a.buffer).then(b=>cb(clips[k]=b),fail)}
 let lastLine='',lastVoice=0,playing=null;const clips={};
 // what: 0 ausgewaehlt, 1 Marsch, 2 Angriff
 function voice(units,what){const e=units.find(u=>u.D.dmg)||units[0];if(!e||!soundOn||!OPT.vol||!AC||performance.now()-lastVoice<400)return;lastVoice=performance.now();
@@ -97,4 +100,4 @@ function voice(units,what){const e=units.find(u=>u.D.dmg)||units[0];if(!e||!soun
   const l=LINES[c][what];let i=Math.random()*l.length|0;if(c+what+i==lastLine)i=(i+1)%l.length;lastLine=c+what+i;
  klick('radio');const k=c+'_'+what+'_'+i;if(playing){try{playing.stop()}catch(x){}}
  const play=buf=>{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;g.gain.value=[0,.9,1.6][OPT.vol];s.connect(g).connect(audio().out);s.start(AC.currentTime+.08);playing=s};
- if(clips[k])return play(clips[k]);if(!VOICES[k])return;const bin=atob(VOICES[k].split(',')[1]),a=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)a[j]=bin.charCodeAt(j);AC.decodeAudioData(a.buffer).then(b=>play(clips[k]=b),fail)}
+ if(VOICES[k])decode(k,play)}
