@@ -59,9 +59,20 @@
     '.wf-ny-year{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:4.4rem;line-height:1;margin:.2rem 0 .6rem;' +
       'background:linear-gradient(180deg,#fff6c8 0%,#f2c14e 45%,#b9820f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(242,193,78,.45))}' +
     '.wf-ny .wf-xmas-ok{background:#c99a1e}.wf-ny .wf-xmas-ok:hover{background:#ddb03a}' +
-    '.wf-cd{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);z-index:9996;display:flex;align-items:center;gap:.5rem;background:rgba(16,23,58,.92);color:#fff6d8;' +
-      'border:1px solid rgba(242,193,78,.5);border-radius:999px;padding:.45rem .5rem .45rem 1rem;font-size:.9rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap;font-variant-numeric:tabular-nums}' +
-    '.wf-cd button{background:none;border:0;color:rgba(255,255,255,.55);cursor:pointer;font-size:.9rem;padding:0 .3rem}' +
+    '.wf-cd{position:relative;z-index:6;margin:0 auto 3.4rem;width:min(560px,calc(100% - 40px));box-sizing:border-box;padding:1rem 1.2rem 1.1rem;border-radius:20px;text-align:center;overflow:visible;' +
+    'background:linear-gradient(135deg,rgba(40,14,78,.92),rgba(20,10,44,.92));border:1px solid rgba(255,213,74,.35);box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 30px rgba(168,85,247,.25);animation:fadeUp .8s ease both}' +
+    '.wf-cd-conf{position:absolute;inset:0;overflow:hidden;border-radius:20px;pointer-events:none}' +
+    '.wf-cd-conf i{position:absolute;width:7px;height:4px;border-radius:1px;opacity:.75}' +
+    '.wf-st-w{position:absolute;pointer-events:none;line-height:0;z-index:2}' +
+    '.wf-st{display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}' +
+    '.wf-cd-t{position:relative;z-index:3;font:600 clamp(.85rem,2.6vw,1.05rem)/1.3 "Cormorant Garamond",Georgia,serif;letter-spacing:.06em;color:#ffe9a8;margin:0 0 .6rem}' +
+    '.wf-cd-n{position:relative;z-index:3;display:flex;justify-content:center;align-items:flex-start;gap:clamp(.25rem,1.5vw,.6rem)}' +
+    '@media (max-width:600px){.wf-cd{margin-bottom:1.6rem;padding:.9rem .6rem 1rem}}' +
+    '.wf-cd-b{min-width:clamp(54px,16vw,92px);padding:.45rem .3rem .35rem;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}' +
+    '.wf-cd-b b{display:block;font:700 clamp(1.8rem,8vw,2.9rem)/1 system-ui,sans-serif;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(255,213,74,.55)}' +
+    '.wf-cd-b small{display:block;margin-top:.25rem;font-size:clamp(.62rem,2vw,.75rem);letter-spacing:.12em;text-transform:uppercase;color:#cdb8f5}' +
+    '.wf-cd-c{font:700 clamp(1.4rem,6vw,2.2rem)/1 system-ui;color:#ffd54a;padding-top:.45rem}' +
+    '.wf-cd-ny{font:700 clamp(1.6rem,7vw,2.6rem)/1.1 "Cormorant Garamond",Georgia,serif;color:#ffe9a8;text-shadow:0 0 18px rgba(255,213,74,.6)}' +
     '#wfSnow{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9998;contain:strict}' +
     '.wf-xmas-ov{position:fixed;inset:0;background:rgba(5,8,20,.72);backdrop-filter:blur(3px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1.2rem;opacity:0;transition:opacity .35s}' +
     '.wf-xmas-ov.open{opacity:1}' +
@@ -502,22 +513,45 @@
   }
 
   /* ── Countdown bis Mitternacht / „Frohes neues Jahr“ ── */
+  /* ── Silvester-Countdown: fest oben im Startbereich (Shop: unter der Leiste), große Ziffern, Luftschlangen ── */
+  var STREAM = ['#ffd54a', '#ff5fa2', '#38e1d0', '#a855f7', '#ff8a3d', '#60a5fa'];
+  function streamer(c, w, h, turns, flip) {          // geringelte Luftschlange als SVG
+    var d = 'M0,0', n = turns * 14;
+    for (var i = 1; i <= n; i++) { var t = i / n; d += ' L' + (Math.sin(t * turns * 2 * Math.PI) * w * (0.45 + 0.25 * t)).toFixed(1) + ',' + (t * h).toFixed(1); }
+    return '<svg class="wf-st" width="' + (w * 2) + '" height="' + (h + 6) + '" viewBox="' + (-w) + ' -3 ' + (w * 2) + ' ' + (h + 6) + '"' + (flip ? ' style="transform:scaleX(-1)"' : '') + '>' +
+      '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="' + d + '" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round" transform="translate(-1,-1)"/></svg>';
+  }
   function startCountdown() {
-    var el = document.createElement('div'); el.className = 'wf-cd'; el.innerHTML = '<span></span><button aria-label="Schließen">✕</button>';
-    el.querySelector('button').onclick = function () { el.remove(); clearInterval(iv); };
-    document.body.appendChild(el);
-    var sp = el.querySelector('span'), iv;
-    var W = { de: ['Noch', 'Tage', 'Tag', 'Std.', 'bis', 'Frohes neues Jahr'], da: ['Endnu', 'dage', 'dag', 't.', 'til', 'Godt nytår'], en: ['', 'days', 'day', 'h', 'until', 'Happy New Year'] };
+    if (document.querySelector('.wf-cd')) return;
+    var el = document.createElement('div'); el.className = 'wf-cd'; el.setAttribute('aria-live', 'off');
+    var deco = '';
+    // [Seite, Abstand vom Rand px, Farbe, Breite, Länge, Ringel, oben px] – hängen außen an den Ecken bzw. liegen kurz auf der Oberkante
+    [['left', -22, 0, 10, 86, 4, 6], ['left', -6, 1, 8, 46, 2, -20], ['left', 26, 2, 7, 30, 2, -26],
+     ['right', -22, 3, 10, 92, 4, 4], ['right', -4, 4, 8, 50, 2, -20], ['right', 28, 5, 7, 28, 2, -26]].forEach(function (q) {
+      deco += '<span class="wf-st-w" style="' + q[0] + ':' + q[1] + 'px;top:' + q[6] + 'px">' + streamer(STREAM[q[2]], q[3], q[4], q[5], q[0] === 'right') + '</span>';
+    });
+    var conf = ''; for (var i = 0; i < 26; i++) conf += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 100).toFixed(1) + '%;background:' + STREAM[i % 6] + ';rotate:' + Math.round(Math.random() * 180) + 'deg"></i>';
+    el.innerHTML = '<div class="wf-cd-conf">' + conf + '</div>' + deco +
+      '<div class="wf-cd-t"></div><div class="wf-cd-n"></div>';
+    var hero = document.querySelector('.hero'), anchor = hero && (hero.querySelector('.wf-hero-logo') || hero.querySelector(':scope > picture'));
+    if (anchor) anchor.parentNode.insertBefore(el, anchor);
+    else { var nv = document.querySelector('body > nav'); if (nv) { el.style.marginTop = '2.4rem'; nv.after(el); } else document.body.insertBefore(el, document.body.firstChild); }   // Shop: direkt unter der Leiste
+    var tt = el.querySelector('.wf-cd-t'), nn = el.querySelector('.wf-cd-n'), iv;
+    var W = { de: ['Countdown bis Silvester', 'Tage', 'Std', 'Min', 'Sek', 'Frohes neues Jahr', 'Tag'],
+              da: ['Nedtælling til nytår', 'dage', 'timer', 'min', 'sek', 'Godt nytår', 'dag'],
+              en: ['Countdown to New Year', 'days', 'hrs', 'min', 'sec', 'Happy New Year', 'day'] };
+    function box(v, l) { return '<div class="wf-cd-b"><b>' + v + '</b><small>' + l + '</small></div>'; }
     function tick() {
-      var l = curLang(), w = W[l], now = new Date(), y = nyYear(), target = new Date(y, 0, 1, 0, 0, 0), ms = target - now;
+      var w = W[curLang()] || W.de, now = new Date(), y = nyYear(), ms = new Date(y, 0, 1) - now;
       if (now.getMonth() === 0) {                       // im Januar: Neujahrsgruß bis zum 6.
         if (now.getDate() > 6) { el.remove(); clearInterval(iv); return; }
-        sp.textContent = '🥂 ' + w[5] + ' ' + now.getFullYear() + '!'; return;
+        tt.textContent = '🥂'; nn.innerHTML = '<div class="wf-cd-ny">' + w[5] + ' ' + now.getFullYear() + '!</div>'; return;
       }
       var d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4), s = Math.floor(ms % 6e4 / 1e3);
-      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-      var txt = d >= 1 ? d + ' ' + (d === 1 ? w[2] : w[1]) + ' ' + h + ' ' + w[3] : pad(h) + ':' + pad(m) + ':' + pad(s);
-      sp.textContent = '🎆 ' + (w[0] ? w[0] + ' ' : '') + txt + ' ' + w[4] + ' ' + y;
+      var pad = function (x) { return (x < 10 ? '0' : '') + x; };
+      tt.textContent = '🎆 ' + w[0] + ' ' + y + ' 🎆';
+      nn.innerHTML = box(d, d === 1 ? w[6] : w[1]) + '<span class="wf-cd-c">:</span>' + box(pad(h), w[2]) + '<span class="wf-cd-c">:</span>' + box(pad(m), w[3]) + '<span class="wf-cd-c">:</span>' + box(pad(s), w[4]);
     }
     tick(); iv = setInterval(tick, 1000);
   }
