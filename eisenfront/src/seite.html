@@ -22,7 +22,7 @@ button i{position:absolute;left:0;bottom:0;height:4px;background:#6e6}
 body.menu #view{right:0}body.menu #side,body.menu #msg{display:none}
 h2{letter-spacing:3px;color:#e2a830;margin:0 0 10px}
 #btns button{font-size:8.5px;letter-spacing:-.2px;line-height:1.15;padding:2px;overflow:hidden}
-#tabs{display:flex;gap:2px;margin-top:6px}#tabs button{flex:1;font-size:9px;padding:4px 0;letter-spacing:-.2px}#btns button[hidden]{display:none}#btns{grid-template-columns:1fr 1fr;align-content:start}
+#tabs{display:flex;flex-wrap:wrap;gap:2px;margin-top:6px}#tabs button{flex:1 0 30%;font-size:9px;padding:4px 0;letter-spacing:-.2px}#btns button[hidden]{display:none}#btns{grid-template-columns:1fr 1fr;align-content:start}
 </style>
 <div id="view"></div><div id="side"><canvas id="mini" width="200" height="200"></canvas><div id="money"></div><div id="power"></div><div id="tabs"></div><div id="btns"></div>
 <p><button id="snd">Ton: an</button> <button id="menu">Menü</button></p></div>
