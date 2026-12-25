@@ -74,7 +74,7 @@ function snd(kind,x,z,v=1){if(!soundOn||!AC||!OPT.vol)return;const t=AC.currentT
  else{nz('lowpass',2200,50,1.2,2.4);tone(60,20,1.2,1.5);nz('lowpass',900,60,.8,1.6,.25);crack(18,1.3,.7)}}
 
 /* ---------- Klicks und Funksprueche ---------- */
-function ui(kind){if(!soundOn||!AC||!OPT.vol)return;const{out}=audio(),t=AC.currentTime,v=[0,.7,1][OPT.vol];
+function klick(kind){if(!soundOn||!AC||!OPT.vol)return;const{out}=audio(),t=AC.currentTime,v=[0,.7,1][OPT.vol];
  const hit=(at,type,f,Q,vol,dur)=>{const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noise;fl.type=type;fl.frequency.value=f;fl.Q.value=Q;g.gain.setValueAtTime(vol*v,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+dur);s.connect(fl).connect(g).connect(out);s.start(t+at,Math.random());s.stop(t+at+dur)};
  if(kind=='building'){hit(0,'lowpass',420,1,.9,.16);hit(.005,'bandpass',1500,9,.25,.09)}            // dumpfes Tor
  else if(kind=='place'){hit(0,'lowpass',300,1,1,.35);hit(.11,'lowpass',500,1,.6,.2);hit(.11,'bandpass',2300,14,.3,.12)}
@@ -93,5 +93,5 @@ let lastLine='',lastVoice=0;
 function voice(units,what){const e=units.find(u=>u.D.dmg)||units[0];if(!e||!soundOn||!OPT.vol||!window.speechSynthesis||performance.now()-lastVoice<400)return;lastVoice=performance.now();
  const D=e.D,c=e.type=='harvester'?'harvester':e.type=='sniper'?'sniper':e.type=='medic'?'medic':D.inf?'inf':D.sea?'sea':D.air?'air':'tank';
  let l=LINES[c][what],t=l[Math.random()*l.length|0];if(t==lastLine)t=l[(l.indexOf(t)+1)%l.length];lastLine=t;
- ui('radio');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t),de=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('de'));
+ klick('radio');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t),de=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('de'));
  u.voice=de.find(v=>/markus|stefan|conrad|yannick|martin|viktor|male|männ/i.test(v.name)&&!/female/i.test(v.name))||de[0]||null;u.lang='de-DE';u.pitch={inf:.9,sniper:.7,medic:1.1,tank:.6,sea:.75,air:1,harvester:.85}[c];u.rate=1.2;u.volume=[0,.8,1][OPT.vol];speechSynthesis.speak(u)}
