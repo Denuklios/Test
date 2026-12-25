@@ -76,7 +76,9 @@ function snd(kind,x,z,v=1){if(!soundOn||!AC||!OPT.vol)return;const t=AC.currentT
 /* ---------- Klicks und Funksprueche ---------- */
 function klick(kind){if(!soundOn||!AC||!OPT.vol)return;const{out}=audio(),t=AC.currentTime,v=[0,.7,1][OPT.vol];
  const hit=(at,type,f,Q,vol,dur)=>{const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noise;fl.type=type;fl.frequency.value=f;fl.Q.value=Q;g.gain.setValueAtTime(vol*v,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+dur);s.connect(fl).connect(g).connect(out);s.start(t+at,Math.random());s.stop(t+at+dur)};
- if(kind=='building'){hit(0,'lowpass',420,1,.9,.16);hit(.005,'bandpass',1500,9,.25,.09)}            // dumpfes Tor
+ if(kind=='cash'){hit(0,'bandpass',1200,4,.7,.05);hit(.06,'highpass',5000,1,.35,.12);
+  for(const[f,vol]of[[2093,.16],[3136,.12],[4186,.08],[5274,.05]])for(const at of[.09,.15]){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.setValueAtTime(vol*v,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+.55);o.connect(g).connect(out);o.start(t+at);o.stop(t+at+.6)}}
+ else if(kind=='building'){hit(0,'lowpass',420,1,.9,.16);hit(.005,'bandpass',1500,9,.25,.09)}            // dumpfes Tor
  else if(kind=='place'){hit(0,'lowpass',300,1,1,.35);hit(.11,'lowpass',500,1,.6,.2);hit(.11,'bandpass',2300,14,.3,.12)}
  else if(kind=='radio'){hit(0,'bandpass',1900,2,.22,.07)}
  else{hit(0,'bandpass',2600,3,.35,.025);hit(.035,'lowpass',900,1,.35,.05)}}                       // Schalter
