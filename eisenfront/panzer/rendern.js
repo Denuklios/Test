@@ -1,0 +1,4 @@
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const js=fs.readFileSync(__dirname+'/panzer.js','utf8').replace('IMG={};','IMG=I;');
+for(const v of process.argv.slice(2)){const p=await b.newPage({viewport:{width:1920,height:1280}});p.on('pageerror',e=>console.log(v,e.message));await p.setContent('<body style="margin:0">');for(const f of[''+__dirname+'/../src/three.min.js',''+__dirname+'/../src/texturen.js'])await p.addScriptTag({path:f});
+await p.addScriptTag({content:'(async()=>{const I={};for(const[k,u]of Object.entries(FOTO)){const im=new Image();im.src=u;await im.decode();I[k]=im}window.TYP='+v+';window.PASSES=32;'+js+'})()'});
+await p.waitForFunction(()=>document.title=='fertig',null,{timeout:500000});await p.screenshot({path:__dirname+'/panzer'+(+v+1)+'.png',timeout:200000});console.log('ok',v);await p.close()}await b.close()})();
