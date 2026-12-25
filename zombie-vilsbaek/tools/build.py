@@ -105,7 +105,7 @@ for t,p in W:
 # ---- Haeuser ----
 brick=[mat((.3,.05,.025),(.45,.11,.045),2.5),mat((.55,.42,.24),(.65,.52,.32),2),mat((.62,.6,.55),(.74,.7,.62),2)]
 win=mat((1,.55,.15),emit=4);glass=mat((.015,.02,.03),rough=.2);white=mat((.7,.68,.6))
-HOUSES=[]
+HOUSES=[];HOBJ=[]
 def rects(U,V,pts):
     def merge(a):
         r=[]
@@ -173,13 +173,13 @@ def house(p,col,tank):
                     q=C+a*(-L/2+(i+.5)*L/n)+b*e2*(D/2+.03)
                     box(*q,1.55,1.15,.07,1.25,white,ang);box(*(q+b*e2*.05),1.55,.95,.05,1.05,win if random.random()<.2 else glass,ang)
     bpy.context.view_layer.update()
-    HOUSES.append((p,[tuple(o.matrix_world@w.co) for o in list(S.collection.objects)[n0:] for w in o.data.vertices]))
+    HOUSES.append((p,[tuple(o.matrix_world@w.co) for o in list(S.collection.objects)[n0:] for w in o.data.vertices]));HOBJ.append(list(S.collection.objects)[n0:])
 # ---- Teglgaard: unser Haus und Scheune, nach Foto ----
 def frame_of(a,b):
     a,b=Vector(B3(a)[:2]),Vector(B3(b)[:2]);u=(b-a).normalized();return (a+b)/2,u,Vector((-u.y,u.x)),(b-a).length
 def done(p,n0):
     bpy.context.view_layer.update()
-    HOUSES.append((p,[tuple(o.matrix_world@w.co) for o in list(S.collection.objects)[n0:] for w in o.data.vertices]))
+    HOUSES.append((p,[tuple(o.matrix_world@w.co) for o in list(S.collection.objects)[n0:] for w in o.data.vertices]));HOBJ.append(list(S.collection.objects)[n0:])
 def unser_haus(p):
     n0=len(S.collection.objects);C,a,b,L=frame_of((1216.5,412.5),(1259.5,405.5));D=9.0;h=3.3;r=4.4;ang=math.atan2(a.y,a.x)
     wall=mat((.78,.78,.74),(.88,.87,.83),1.5);black=mat((.012,.012,.014));slate=mat((.085,.082,.075),(.17,.16,.14),1.3);line=mat((.05,.048,.045))
@@ -397,6 +397,125 @@ open(OUT+'data.js','w').write('const WORLD='+json.dumps(data,separators=(',',':'
 print('HAEUSER',len(HOUSES),'BAEUME',len(TREES),flush=True)
 if '--haus' in sys.argv:
     q=B3((1225,400));camera((q[0],q[1],2),48);render(TMP+'haus.png',1200,800,32);sys.exit()
+if '--innen' in sys.argv:
+    random.seed(21)
+    floor=mat((.22,.11,.04),(.32,.17,.07),3);carpet=[mat((.3,.03,.02)),mat((.03,.08,.2)),mat((.05,.15,.07))];plaster=mat((.62,.55,.42),(.74,.68,.55),2);brickr=mat((.3,.06,.03),(.44,.12,.05),3)
+    soot=mat((.012,.01,.009),(.07,.05,.035),1.5);rubble=[mat((.2,.19,.17),(.35,.33,.3),3),brickr,mat((.05,.045,.045))];bedm=mat((.7,.7,.72));fire=mat((1,.3,.02),emit=7)
+    def poly(pts,m,z):obj([(x,y,z) for x,y in pts],[tuple(range(len(pts)))[::-1]],m)
+    atlas=Image.new('RGB',(4096,12000));ax=ay=rowh=0;info=[]
+    def put(im):
+        global ax,ay,rowh
+        if ax+im.width>4096:ax=0;ay+=rowh+2;rowh=0
+        atlas.paste(im,(ax,ay));pos=[ax,ay];ax+=im.width+2;rowh=max(rowh,im.height);return pos
+    for n,((p,vs),objs) in enumerate(zip(HOUSES,HOBJ)):
+        pts=[Vector(B3(q)[:2]) for q in p];us=[v[0]*PPM for v in vs];ws=[(-v[1]*K-v[2]*KZ)*PPM for v in vs]
+        x0,y0=int(min(us))-4,int(min(ws))-4;w,h=int(max(us))+4-x0,int(max(ws))+4-y0
+        area=abs(sum(a.x*b.y-b.x*a.y for a,b in zip(pts,pts[1:]+pts[:1])))/2
+        if area<22 or (p[0][1]<90 and len(p)>10):info.append(None);continue
+        edges=[(a,b) for a,b in zip(pts,pts[1:]+pts[:1])]
+        def roaddist(e):
+            m=(e[0]+e[1])/2;g=(m.x+200*M,-m.y);return min(segd(g,a,b) for a,b,_ in ROADS)
+        long=[e for e in edges if (e[1]-e[0]).length>2.8] or edges
+        de=min(long,key=roaddist);door=(de[0]+de[1])/2
+        O=sum(pts,Vector((0,0)))/len(pts)
+        e=max(edges,key=lambda s:(s[1]-s[0]).length);u=(e[1]-e[0]).normalized();ang=math.atan2(u.y,u.x)
+        def inside(q):return pip((q.x,q.y),[(a.x,a.y) for a in pts]) and min(segd((q.x,q.y),a,b) for a,b in edges)>1.0
+        def spots(k):
+            out=[]
+            for _ in range(600):
+                q=Vector((random.uniform(min(a.x for a in pts),max(a.x for a in pts)),random.uniform(min(a.y for a in pts),max(a.y for a in pts))))
+                if inside(q) and (q-door).length>2.5 and all((q-o).length>2.4 for o in out):
+                    out.append(q)
+                    if len(out)==k:break
+            return out
+        for o in objs:o.hide_render=True
+        res=[]
+        for ruin in(False,True):
+            n0=set(S.collection.objects)
+            poly([(a.x,a.y) for a in pts],soot if ruin else floor,.06)
+            for a,b in edges:
+                d=b-a;L=d.length
+                if L<.2:continue
+                t=d/L;an=math.atan2(t.y,t.x);steps=max(1,int(L/.6));sl=L/steps
+                for i in range(steps):
+                    c=a+t*(i+.5)*sl
+                    if (c-door).length<1.1:continue
+                    hh=random.choice([.2,.4,.6,1.1,2.0]) if ruin else 1.3
+                    box(c.x,c.y,hh/2,sl+.02,.4,hh,soot if ruin and random.random()<.35 else brickr,an)
+                    if not ruin:box(c.x,c.y,hh+.04,sl+.02,.42,.08,plaster,an)
+            F=spots(max(2,int(area/14)))
+            for i,q in enumerate(F):
+                c=Vector((q.x,q.y));v=Vector((-u.y,u.x))
+                if ruin:
+                    for _ in range(14):
+                        z=c+Vector((random.uniform(-1.6,1.6),random.uniform(-1.6,1.6)))
+                        if pip((z.x,z.y),[(a.x,a.y) for a in pts]):box(z.x,z.y,random.uniform(.1,.5),random.uniform(.2,1),random.uniform(.2,.6),random.uniform(.2,.5),random.choice(rubble),random.random()*6)
+                    box(c.x,c.y,.6,2.8,.22,.2,soot,random.random()*6)
+                    if i%3==0:
+                        for _ in range(5):ico(c.x+random.uniform(-.5,.5),c.y+random.uniform(-.5,.5),.5,.2,fire,1.8,1,.4)
+                    continue
+                kind=(i+n)%4
+                if kind==0:  # Bett
+                    box(*c,.35,2.0,1.3,.4,wood,ang);box(*c,.62,1.9,1.2,.18,bedm,ang);box(*(c-u*.7),.78,.45,.9,.15,carpet[n%3],ang)
+                elif kind==1:  # Tisch mit Stuehlen auf Teppich
+                    box(*c,.09,2.4,2.0,.04,carpet[(n+i)%3],ang);box(*c,.8,1.3,.9,.1,wood,ang)
+                    for j in(-1,1):box(*(c+v*.75*j),.5,.5,.45,.12,wood,ang);box(*(c+v*.97*j),.8,.5,.1,.6,wood,ang)
+                elif kind==2:  # Sofa
+                    m=carpet[(n+1)%3];box(*c,.35,2.0,.85,.45,m,ang);box(*(c+v*.35),.7,2.0,.25,.55,m,ang)
+                    for j in(-1,1):box(*(c+u*.95*j),.6,.22,.85,.4,m,ang)
+                else:  # Schrank und Kueche
+                    box(*c,.55,1.8,.6,1.0,bedm,ang);box(*c,1.08,1.85,.65,.07,wood,ang);box(*(c-u*.4),1.13,.5,.45,.04,mat((.01,.01,.01)),ang)
+            new=[o for o in S.collection.objects if o not in n0]
+            co=camera(((x0+w/2)/PPM,-(y0+h/2)/PPM/K,0),max(w,h)/PPM)
+            render(TMP+'h.png',w,h,16);res.append(put(Image.open(TMP+'h.png').convert('RGB')));bpy.data.objects.remove(co)
+            for o in new:bpy.data.objects.remove(o)
+        for o in objs:o.hide_render=False
+        g=(door.x+200*M,-door.y)
+        info.append({'r':[x0,y0,w,h],'i':res[0],'u':res[1],'d':[round(g[0],2),round(g[1],2)]})
+        print('HAUS',n,flush=True)
+    atlas.crop((0,0,4096,ay+rowh)).save(OUT+'innen.jpg',quality=84)
+    open(OUT+'innen.js','w').write('const INNEN='+json.dumps(info,separators=(',',':'))+';');sys.exit()
+if '--extra' in sys.argv:
+    from mathutils import Quaternion
+    for o in list(S.collection.objects):
+        if o.type=='MESH':bpy.data.objects.remove(o)
+    ground=obj([(-9,-9,0),(9,-9,0),(9,9,0),(-9,9,0)],[(0,1,2,3)],mat((.1,.1,.1)));ground.is_shadow_catcher=True
+    def snap(fn,size):
+        before=set(S.collection.objects);fn();new=[o for o in S.collection.objects if o not in before]
+        render(TMP+'x.png',size,size,24,True);im=Image.open(TMP+'x.png').copy()
+        for o in new:bpy.data.objects.remove(o)
+        return im
+    black=mat((.01,.01,.012),rough=.5);steel=mat((.12,.13,.15),rough=.35);woodg=mat((.22,.08,.02),(.34,.13,.04),6);red=mat((.5,.03,.02),rough=.3);olive=mat((.08,.11,.03));chrome=mat((.5,.52,.55),rough=.25)
+    def bike(a,rider):
+        f=Vector((math.cos(a),math.sin(a),0));r=Vector((f.y,-f.x,0));P=lambda F,z,R=0:tuple(f*F+r*R+Vector((0,0,z)))
+        for c in(-.85,.85):
+            pts=[P(c+.5*math.cos(i/14*6.283),.5+.5*math.sin(i/14*6.283)) for i in range(15)]
+            for p,q in zip(pts,pts[1:]):limb(p,q,.075,black)
+            for i in range(0,14,2):limb(P(c,.5),pts[i],.015,chrome)
+        for p,q in [((-.85,.5),(-.1,.45)),((-.1,.45),(-.35,1.15)),((-.85,.5),(-.35,1.15)),((-.35,1.15),(.55,1.15)),((-.1,.45),(.55,1.15)),((.55,1.25),(.85,.5))]:
+            limb(P(*p),P(*q),.065,red)
+        limb(P(.55,1.15),P(.5,1.4),.05,chrome);limb(P(.5,1.4,-.35),P(.5,1.4,.35),.045,black);limb(P(-.5,1.25),P(-.25,1.25),.09,black)
+        if rider:
+            n=set(S.collection.objects);person(0,0,a,False,(.6,.05,.02),1.25,.22)
+            for o in [o for o in S.collection.objects if o not in n]:o.location=o.location+f*-.25+Vector((0,0,.45))
+    camera((0,0,.8),4.0)
+    for name,rider in(('rad',False),('radfahrer',True)):
+        sheet=Image.new('RGBA',(1600,200))
+        for d in range(8):
+            random.seed(7);sheet.paste(snap(lambda:bike(-d*math.pi/4,rider),200),(d*200,0))
+        sheet.save(OUT+name+'.png',optimize=True)
+    # Waffen, liegend
+    def B(x,y,l,w,m,z=.25,h=.22):box(x,y,z,l,w,h,m)
+    def pistole():B(.1,.15,1.1,.28,steel);B(-.3,-.2,.3,.6,black)
+    def mp():B(0,.1,1.4,.35,black);B(.9,.15,.5,.14,steel);B(.1,-.35,.25,.7,steel);B(-.5,-.2,.28,.5,black);B(-.9,.15,.5,.14,black)
+    def schrot():B(.35,.2,1.7,.14,steel);B(.35,.02,1.7,.14,steel);B(.55,-.02,.6,.26,woodg);B(-.55,.08,.5,.34,black);B(-1.1,-.02,.8,.4,woodg)
+    def sturm():B(0,.1,1.3,.36,olive);B(1.05,.15,.9,.12,black);B(.2,-.35,.3,.65,black);B(-.45,-.2,.25,.45,black);B(-1.0,.05,.75,.32,olive);B(.1,.38,.7,.1,black)
+    def jagd():B(.55,.12,2.0,.12,steel);B(-.1,.02,1.2,.26,woodg);B(-1.0,-.08,.8,.4,woodg);B(0,.36,.9,.2,black)
+    def granat():limb((-.1,.1,.35),(1.1,.1,.35),.27,black);B(-.35,.05,.7,.5,olive);B(-1.0,-.05,.7,.3,olive);limb((-.2,-.1,.25),(-.2,-.55,.25),.3,steel)
+    camera((0,0,.2),3.3)
+    sheet=Image.new('RGBA',(768,128))
+    for i,fn in enumerate((pistole,mp,schrot,sturm,jagd,granat)):sheet.paste(snap(fn,128),(i*128,0))
+    sheet.save(OUT+'waffen.png',optimize=True);sys.exit()
 if '--titel' in sys.argv:
     random.seed(5)
     def at(px,py):return B3((px,py))[:2]
