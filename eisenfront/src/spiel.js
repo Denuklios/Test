@@ -296,7 +296,7 @@ function moveTo(e,x,z){if(e.D.air){const k=HALF-2;e.path=[[Math.max(-k,Math.min(
 function order(units,x,z,enemy,field){let i=0;const n=Math.ceil(Math.sqrt(units.length));for(const e of units){if(e.D.b)continue;e.target=null;e.state='move';
  if(e.type=='harvester'){e.state=field?'toField':'move';e.field=field;moveTo(e,x,z);continue}
  if(enemy){e.target=enemy;e.forced=1;e.path=[]}else{e.forced=0;const k=e.D.inf?2:4.5;moveTo(e,x+(i%n-(n-1)/2)*k,z+(Math.floor(i/n)-(n-1)/2)*k);i++}}
- if(units.some(e=>!e.D.b)){beep(enemy?520:760,.08,.12,'square')}}
+ if(units.some(e=>!e.D.b)){voice(units.filter(e=>!e.D.b),enemy?2:1)}}
 const powerOf=t=>ents.filter(e=>e.team==t&&e.done>=1).reduce((s,e)=>s+(e.D.power||0),0);
 const have=(t,type)=>ents.find(e=>e.team==t&&e.type==type&&e.done>=1);
 function exit(b){const k=b.D.r+2;for(const[dx,dz]of[[0,1],[1,0],[-.7,.7],[.7,.7],[-1,0],[0,-1]]){const x=b.x+dx*k,z=b.z+dz*k;if(!blocked[idx(x,z)])return[x+Math.random()-.5,z+Math.random()-.5]}return[b.x,b.z+k]}
@@ -312,8 +312,8 @@ function canPlace(type,x,z){if(type=='gate'){x=snap(x);z=snap(z);return dry(x,z,
 function startPlace(type){stopPlace();if(G.money[0]<TYPES[type].cost)return say('Nicht genug Geld');placing=type;ghost=model(type,0);ghost.traverse(m=>{if(m.isMesh||m.isSprite){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.55;m.castShadow=false}});ghost.position.y=-50;S.add(ghost)}
 function stopPlace(){placing=null;if(ghost)S.remove(ghost);ghost=null}
 function place(x,z){if(placing=='wall'||placing=='gate'){x=snap(x);z=snap(z)}if(!canPlace(placing,x,z))return placing=='wall'?0:say('Hier kann nicht gebaut werden');const D=TYPES[placing];G.money[0]-=D.cost;const rot=D.gate?gateDir(x,z):0;if(D.gate){for(const w of ents.filter(w=>{const a=(w.x-x)*Math.cos(rot)-(w.z-z)*Math.sin(rot),c=(w.x-x)*Math.sin(rot)+(w.z-z)*Math.cos(rot);return w.type=='wall'&&Math.abs(a)<3.2&&Math.abs(c)<1.5})){S.remove(w.m,w.ring,w.bar,w.ao,w.link);ents.splice(ents.indexOf(w),1)}}
- const u=spawn(placing,0,x,z,{done:.02,hp:D.hp*.1,rot});if(D.gate){u.m.rotation.y=rot;links();block()}beep(200,.3,.3);if(placing=='wall'){links();block();for(const u of ents)if(!u.D.b&&!u.D.air&&u.path.length)moveTo(u,...u.path.at(-1));if(G.money[0]>=D.cost)return}stopPlace()}
-function train(type){const D=TYPES[type];if(!have(0,D.from))return say('Erst '+TYPES[D.from].n+' bauen');if(G.money[0]<D.cost)return say('Nicht genug Geld');if(G.queue.filter(q=>q.type==type).length>=9)return;G.money[0]-=D.cost;G.queue.push({type,p:0});beep(600,.05,.1,'square')}
+ const u=spawn(placing,0,x,z,{done:.02,hp:D.hp*.1,rot});if(D.gate){u.m.rotation.y=rot;links();block()}ui('place');if(placing=='wall'){links();block();for(const u of ents)if(!u.D.b&&!u.D.air&&u.path.length)moveTo(u,...u.path.at(-1));if(G.money[0]>=D.cost)return}stopPlace()}
+function train(type){const D=TYPES[type];if(!have(0,D.from))return say('Erst '+TYPES[D.from].n+' bauen');if(G.money[0]<D.cost)return say('Nicht genug Geld');if(G.queue.filter(q=>q.type==type).length>=9)return;G.money[0]-=D.cost;G.queue.push({type,p:0});ui('click')}
 
 /* ---------- Ablauf ---------- */
 function step(dt){G.t+=dt;const slow=powerOf(0)<0?.4:1;
@@ -383,8 +383,8 @@ const D0=e=>e.D;
 const BUILD=['power','refinery','barracks','factory','yard','pad','wall','gate','mgt','turret','flakt','rockt','harvester','man','mg','rocket','sniper','medic','scout','tank','heavy','rockettank','flak','hunter','sub','msub','destroyer','cruiser','battleship','carrier','heli','theli'];let BTN={},ICON={};
 function icons(){const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(180,140);r.toneMapping=T.ACESFilmicToneMapping;const sc=new T.Scene(),c=new T.OrthographicCamera(-1,1,1,-1,.1,100);sc.add(new T.HemisphereLight(0xffffff,0x665544,2.4));const l=new T.DirectionalLight(0xffffff,3);l.position.set(-3,8,5);sc.add(l);
  for(const k of BUILD){const D=TYPES[k];if(D.gs){const c=document.createElement('canvas');c.width=180;c.height=140;const im=ATLAS['g_'+D.gs+0].image,z=D.rot?im.width/8:im.width,q=D.rot?.62:.72;c.getContext('2d').drawImage(im,z*(1-q)/2,z*(D.rot?.22:.14),z*q,z*q*.78,0,0,180,140);ICON[k]=c.toDataURL();continue}if(D.spr){const c=document.createElement('canvas');c.width=180;c.height=140;const im=ATLAS[D.spr].image,z=im.width/(D.inf||D.air?16:8),q=D.inf?.62:D.sea||D.air?.9:.7,col=D.inf?1:D.sea||D.air?2:4;c.getContext('2d').drawImage(im,col*z+z*(1-q)/2,z*(D.inf?.18:D.sea?.12:.14),z*q,z*q*.78,0,0,180,140);ICON[k]=c.toDataURL();continue}const m=model(k,0),b=new T.Box3().setFromObject(m),s=b.getSize(new T.Vector3()),mid=b.getCenter(new T.Vector3()),h=Math.max(s.x,s.z,s.y)*.62;Object.assign(c,{left:-h*1.28,right:h*1.28,top:h,bottom:-h});c.updateProjectionMatrix();c.position.set(mid.x+20,mid.y+18,mid.z+20);c.lookAt(mid);sc.add(m);r.render(sc,c);ICON[k]=r.domElement.toDataURL();sc.remove(m)}r.dispose()}
-function buttons(){if(BTN.power)return;icons();for(const k of BUILD){const D=TYPES[k],b=document.createElement('button');b.innerHTML=`<img src="${ICON[k]}">${D.n}<br>$${D.cost}<span></span><i style="width:0"></i>`;b.onclick=()=>running&&(D.b?startPlace(k):train(k));$('#btns').append(b);BTN[k]=b}
- ['Bau','Soldat','Panzer','Flotte','Luft','Abwehr'].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>tab=i;$('#tabs').append(b)})}
+function buttons(){if(BTN.power)return;icons();for(const k of BUILD){const D=TYPES[k],b=document.createElement('button');b.innerHTML=`<img src="${ICON[k]}">${D.n}<br>$${D.cost}<span></span><i style="width:0"></i>`;b.onclick=()=>running&&(D.b?(ui('click'),startPlace(k)):train(k));$('#btns').append(b);BTN[k]=b}
+ ['Bau','Soldat','Panzer','Flotte','Luft','Abwehr'].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{tab=i;ui('click')};$('#tabs').append(b)})}
 let tab=0;const tabOf=D=>D.wall||D.range&&D.b?5:D.b||!D.from||D.n=='Sammler'?0:D.sea?3:D.air?4:D.inf?1:2;
 let miniT=0;const mini=$('#mini').getContext('2d');
 const mk=()=>.78*64/HALF;function m2(x,z){return[100+(x-z)*mk(),100+(x+z)*mk()]}
@@ -409,7 +409,7 @@ addEventListener('mousemove',e=>{mouse=[e.clientX,e.clientY];inside=true;const b
  if(ghost){const p=ground(e.clientX,e.clientY);if(placing=='wall'){p.x=snap(p.x);p.z=snap(p.z);if(e.buttons&1&&e.target.closest?.('#view'))place(p.x,p.z)}if(!ghost)return;if(placing=='gate'){p.x=snap(p.x);p.z=snap(p.z);ghost.rotation.y=gateDir(p.x,p.z)}ghost.position.set(p.x,0,p.z);ghost.visible=e.clientX<view.clientWidth;const ok=canPlace(placing,p.x,p.z);ghost.traverse(m=>{if(m.isSprite)m.material.color.setHex(ok?0x90ff90:0xff7060);else m.material?.emissive?.setHex(ok?0x104010:0x801010)})}});
 document.addEventListener('mouseleave',()=>inside=false);
 addEventListener('mouseup',e=>{if(!down||e.button)return;$('#box').style.display='none';const[x0,y0]=down,x1=e.clientX,y1=e.clientY;down=null;
- if(Math.hypot(x1-x0,y1-y0)<6){const o=pick(x1,y1);sel=o&&o.team==0?[o]:[]}else sel=ents.filter(u=>{if(u.team||u.D.b)return false;const[x,y]=screen(u);return x>=Math.min(x0,x1)&&x<=Math.max(x0,x1)&&y>=Math.min(y0,y1)&&y<=Math.max(y0,y1)});if(sel.length)beep(900,.05,.08,'square')});
+ if(Math.hypot(x1-x0,y1-y0)<6){const o=pick(x1,y1);sel=o&&o.team==0?[o]:[]}else sel=ents.filter(u=>{if(u.team||u.D.b)return false;const[x,y]=screen(u);return x>=Math.min(x0,x1)&&x<=Math.max(x0,x1)&&y>=Math.min(y0,y1)&&y<=Math.max(y0,y1)});if(sel.length){if(sel[0].D.b)ui('building');else voice(sel,0)}});
 view.addEventListener('wheel',e=>{zoom=Math.max(20,Math.min(70,zoom*(e.deltaY>0?1.1:.9)));cam()});
 addEventListener('keydown',e=>{keys[e.code]=1;if(!running)return;if(e.code=='KeyH'){const h=ents.find(x=>x.team==0&&x.type=='hq');if(h)cx=h.x,cz=h.z,cam()}if(e.code=='KeyE')sel=ents.filter(u=>u.team==0&&u.D.dmg&&!u.D.b)});
 addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{keys={};inside=false});addEventListener('resize',cam);
