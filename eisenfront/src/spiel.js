@@ -100,10 +100,27 @@ function buildModel(D,team){const k='g_'+D.gs+team,rot=D.rot;const t=ATLAS[k].cl
  const[w,h,d,ox=0,oz=0]=D.px,p=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({colorWrite:false}));p.position.set(ox,h/2,oz);p.renderOrder=-.5;p.userData.proxy=1;
  const g=new T.Group();g.add(sp,p);g.userData={sp,rot};return g}
 // Gebaeude wachsen unverzerrt von unten nach oben, darueber der blasse Umriss
-function rise(e){const g=e.m,{sp,rot}=g.userData,p=e.done<1?Math.max(.12,e.done):1;if(p==(g.userData.p??1))return;g.userData.p=p;
- const size=rot?12.4*.85:15.5,c=rot?4.6/12.4:1/3;sp.material.map.repeat.y=(rot?.25:1)*p;sp.scale.y=size*p;sp.center.y=c/p;g.children[1].scale.y=p;g.children[1].position.y=e.D.px[1]*p/2;
- let o=g.userData.outline;if(p<1&&!o){const m=sp.material.clone();m.map=sp.material.map.clone();m.map.needsUpdate=true;m.map.repeat.y=rot?.25:1;m.opacity=.28;o=g.userData.outline=new T.Sprite(m);o.center.set(.5,c);o.scale.setScalar(size);o.renderOrder=sp.renderOrder-.0005;g.add(o)}
- if(o){if(rot)o.material.map.offset.copy(sp.material.map.offset);if(p>=1){g.remove(o);g.userData.outline=null}}}
+// Baustelle: Fundament, Geruest und Kran; das Gebaeude waechst Stockwerk fuer Stockwerk
+function site(D){const g=new T.Group(),s=D.r*.75,H=D.px?D.px[1]:6,M=c=>new T.MeshStandardMaterial({color:c,roughness:.7,metalness:.3}),
+ box=(p,w,h,d,c,x,y,z)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);p.add(m);return m};
+ const slab=new T.Mesh(new T.BoxGeometry(s*2.1,.2,s*2.1),new T.MeshStandardMaterial({color:0x77756c,roughness:1,transparent:true,depthWrite:false}));slab.position.y=.1;slab.renderOrder=-1.5;g.add(slab);
+ const stripes=new T.Group();for(let i=-3;i<=3;i++)for(const[x,z]of[[i*s/3,s*1.1],[s*1.1,i*s/3]])box(stripes,.5,.25,.5,i&1?0x22221e:0xf2c02c,x,.15,z);g.add(stripes);
+ const frame=new T.Group(),up=[[-s,s],[0,s],[s,s],[s,0],[s,-s]];for(const[x,z]of up)box(frame,.13,H,.13,0xc9a24a,x,H/2,z);
+ for(let y=H/4;y<=H;y+=H/4){box(frame,s*2,.1,.35,0x8a6a3a,0,y,s);box(frame,.35,.1,s*2,0x8a6a3a,s,y,0)}g.add(frame);
+ const crane=new T.Group(),ch=H+3;crane.position.set(-s*1.05,0,-s*.2);box(crane,.3,ch,.3,0xf2b81c,0,ch/2,0);box(crane,.8,.3,.8,0x55585c,0,.2,0);
+ const jib=new T.Group();jib.position.y=ch;box(jib,s*1.9+1.5,.22,.22,0xf2b81c,s*.95-.75,0,0);box(jib,.9,.6,.6,0x55585c,-1.3,-.1,0);box(jib,.7,.6,.7,0x2f4f70,.3,-.4,0);
+ const rope=box(jib,.05,1,.05,0x222222,s*1.6,-.5,0),load=box(jib,1,.5,.5,0x9aa0a6,s*1.6,-1,0);crane.add(jib);g.add(crane);
+ g.userData={frame,jib,rope,load,crane,H,s};return g}
+const WELD={c:0xbfe6ff,life:.16,up:0,wind:0,from:1.1,to:.2,a:1,add:1};
+function rise(e){const g=e.m,{sp,rot}=g.userData,d=e.done<1?e.done:1;
+ let st=g.userData.site;if(d<1&&!st){st=g.userData.site=site(e.D);g.add(st)}
+ if(st&&d>=1){g.remove(st);g.userData.site=null;for(let i=0;i<10;i++)smoke(e.x+(Math.random()-.5)*e.D.r*2,.6,e.z+(Math.random()-.5)*e.D.r*2,DUST)}
+ const q=Math.max(0,Math.min(1,(d-.15)/.7))*5,f=Math.floor(q),p=d>=1?1:Math.max(.02,Math.min(1,(f+Math.min(1,(q-f)*1.6))/5));
+ if(st&&d<1){const u=st.userData,t=performance.now()/1000,h=Math.min(1,p+.18)*(d>.85?Math.max(.02,(1-d)/.15):Math.min(1,d/.15));u.frame.scale.y=Math.max(.02,h);
+  u.crane.scale.y=Math.min(1,d/.12,(1-d)/.08);u.jib.rotation.y=Math.sin(t*.9+e.x)*.9-.4;const l=1.5+(Math.sin(t*1.7+e.z)+1)*u.H*.25;u.rope.scale.y=l;u.rope.position.y=-l/2;u.load.position.y=-l-.25;
+  const y=p*u.H,a=Math.random()*u.s*2-u.s,side=Math.random()<.5;if(Math.random()<.22)smoke(e.x+(side?a:u.s),y,e.z+(side?u.s:a),WELD);if(Math.random()<.06)smoke(e.x+a,.4,e.z+u.s,DUST)}
+ if(p==(g.userData.p??1))return;g.userData.p=p;
+ const size=rot?12.4*.85:15.5,c=rot?4.6/12.4:1/3;sp.material.map.repeat.y=(rot?.25:1)*p;sp.scale.y=size*p;sp.center.y=c/p;g.children[1].scale.y=p;g.children[1].position.y=e.D.px[1]*p/2}
 function wallModel(team){const g=new T.Group(),M=c=>new T.MeshStandardMaterial({color:c,roughness:.8,metalness:.1}),b=(w,h,d,c,x,y,z)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m)};
  b(.9,.35,.9,0x8d8a80,0,.17,0);b(.32,1.7,.32,0x55585c,0,1.2,0);b(.4,.16,.4,team?0xc0352a:0x2f6fd0,0,2.1,0);return g}
 function gateModel(team){const g=new T.Group(),M=c=>new T.MeshStandardMaterial({color:c,roughness:.6,metalness:.3}),b=(p,w,h,d,c,x,y,z)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m)},tc=team?0xc0352a:0x2f6fd0,leaves=[];
@@ -319,10 +336,17 @@ function place(x,z){if(placing=='wall'||placing=='gate'){x=snap(x);z=snap(z)}if(
 function train(type){const D=TYPES[type];if(!have(0,D.from))return say('Erst '+TYPES[D.from].n+' bauen');if(G.money[0]<D.cost)return say('Nicht genug Geld');if(G.queue.filter(q=>q.type==type).length>=9)return;G.money[0]-=D.cost;G.queue.push({type,p:0});klick('order')}
 
 /* ---------- Ablauf ---------- */
+let mode='';
+function setMode(m){mode=mode==m?'':m;stopPlace();$('#rep').classList.toggle('on',mode=='repair');$('#sell').classList.toggle('on',mode=='sell');view.style.cursor=mode?mode=='sell'?'crosshair':'cell':''}
+function useMode(o){if(!o||o.team!=0||!o.D.b||o.done<1||o.selling)return;
+ if(mode=='sell'){o.selling=true;o.repair=false;if(o.dish){S.remove(o.dish);o.dish=null}}else o.repair=!o.repair&&o.hp<o.D.hp;klick('order')}
+function sold(e){e.dead=1;G.money[0]+=Math.round(e.D.cost*.5*e.hp/e.D.hp);S.remove(e.m,e.ring,e.bar,e.ao);if(e.link)S.remove(e.link);ents.splice(ents.indexOf(e),1);sel=sel.filter(s=>s!=e);if(e.D.wall)links();block();klick('place');check()}
 function step(dt){G.t+=dt;const slow=powerOf(0)<0?.4:1;
  for(const from of['barracks','factory','yard','pad']){const q=G.queue.find(q=>TYPES[q.type].from==from),b=have(0,from);if(q&&b){q.p+=dt/TYPES[q.type].time*slow;if(q.p>=1){G.queue.splice(G.queue.indexOf(q),1);const u=spawn(q.type,0,...(TYPES[q.type].air?[b.x,b.z]:out(b,q.type)));say(TYPES[q.type].n+' bereit')}}}
  ai(dt);
  for(const e of[...ents]){if(e.dead)continue;const D=e.D;
+  if(e.selling){e.done-=dt/2.2;if(e.done<=.03)sold(e);continue}
+  if(e.repair){const add=Math.min(D.hp-e.hp,D.hp*dt/10),cost=add/D.hp*D.cost*.4;if(G.money[0]>=cost){e.hp+=add;G.money[0]-=cost;if(Math.random()<dt*9)smoke(e.x+(Math.random()-.5)*D.r,Math.random()*3+.5,e.z+D.r*.7,WELD)}if(e.hp>=D.hp)e.repair=false}
   if(e.done<1){e.done+=dt/D.time*(e.team?1:slow);e.hp=Math.min(D.hp,e.hp+D.hp*.9*dt/D.time);if(e.done>=1){e.done=1;if(e.team==0){say(D.n+' fertig');if(e.type=='refinery')spawn('harvester',0,...exit(e))}}continue}
   e.cd-=dt;
   if(e.target&&(e.target.dead||(!e.forced&&Math.hypot(e.target.x-e.x,e.target.z-e.z)>D.sight+4)))e.target=null,e.forced=0;
@@ -353,7 +377,7 @@ function draw(dt){
  for(const e of ents){const i=idx(e.x,e.z),show=e.team==0||(e.D.b?seen[i]:vis[i]);e.m.visible=!!show;e.m.position.set(e.x,0,e.z);if(!e.D.b||e.D.rot){if(e.va==null)e.va=e.a;const d=Math.atan2(Math.sin(e.a-e.va),Math.cos(e.a-e.va)),m=(e.D.inf?9:e.type=='turret'?3.5:2.8)*dt;e.va+=Math.max(-m,Math.min(m,d));if(!D0(e).spr&&!D0(e).gs)e.m.rotation.y=e.va}
   if(e.D.gs)rise(e);else e.m.scale.y=e.done<1?Math.max(.08,e.done):1;const s=sel.includes(e);e.ring.visible=s;e.ring.position.x=e.x;e.ring.position.z=e.z;e.ao.visible=!!show&&!e.D.gs&&!e.D.wall;e.ao.position.set(e.x,.08,e.z);
   animate(e,dt,!!show);
-  e.bar.visible=!!show&&(s||e.hp<e.D.hp||e.done<1);const q=Math.max(0,e.hp/e.D.hp),w=Math.max(1.6,e.D.r*1.2);e.bar.scale.set(w*q,.16,1);e.bar.position.set(e.x,e.D.b?e.D.r*1.3+2:e.D.inf?3.9:4.6,e.z);e.bar.material.color.setHex(e.done<1?0x60b0ff:q>.5?0x55e060:q>.25?0xffc030:0xff4030)}
+  e.bar.visible=!!show&&(s||e.hp<e.D.hp||e.done<1);const q=Math.max(0,e.hp/e.D.hp),w=Math.max(1.6,e.D.r*1.2);e.bar.scale.set(w*q,.16,1);e.bar.position.set(e.x,e.D.b?e.D.r*1.3+2:e.D.inf?3.9:4.6,e.z);e.bar.material.color.setHex(e.repair?0xffffff:e.done<1?0x60b0ff:q>.5?0x55e060:q>.25?0xffc030:0xff4030)}
  life(dt);wreckStep(dt);oreMat.forEach((m,i)=>m.emissiveIntensity=.25+Math.sin(performance.now()/500+i*2)*.15);for(const f of fields)if(f.g.visible&&seen[idx(f.x,f.z)]&&often(9,dt))smoke(f.x+Math.random()*8-4,.8+Math.random()*1.5,f.z+Math.random()*8-4,GLINT);
  effects(dt);for(const f of[...fx]){if(f.t){fly(f,dt)}else{f.life-=dt;f.m.position.y+=f.vy*dt;f.m.scale.setScalar(f.s*(1+(1-f.life/f.max)*(f.grow-1)));f.m.material.opacity=Math.max(0,f.life/f.max);if(f.life<=0){S.remove(f.m);f.m.material.dispose();fx.splice(fx.indexOf(f),1)}}}}
 
@@ -397,7 +421,7 @@ function buttons(){if(BTN.power)return;try{icons()}catch(x){fail(x)}for(const k 
 let tab=0;const tabOf=D=>D.wall||D.range&&D.b?5:D.b||!D.from||D.n=='Sammler'?0:D.sea?3:D.air?4:D.inf?1:2;
 let miniT=0;const mini=$('#mini').getContext('2d');
 const mk=()=>.78*64/HALF;function m2(x,z){return[100+(x-z)*mk(),100+(x+z)*mk()]}
-function ui(){$('#money').textContent='$ '+Math.floor(G.money[0]);const p=powerOf(0);$('#power').textContent='Strom: '+p+(p<0?' – zu wenig!':'');$('#power').style.color=p<0?'#f66':'#9c9';
+function ui(){$('#money').textContent='$ '+Math.floor(Math.floor(G.money[0]));const p=powerOf(0);$('#power').textContent='Strom: '+p+(p<0?' – zu wenig!':'');$('#power').style.color=p<0?'#f66':'#9c9';
  [...$('#tabs').children].forEach((b,i)=>{b.classList.toggle('on',i==tab);b.hidden=i==3&&!SEA});if(tab==3&&!SEA)tab=0;
  for(const k of BUILD){const D=TYPES[k],q=G.queue.filter(q=>q.type==k);BTN[k].querySelector('span').textContent=q.length?' ×'+q.length:'';BTN[k].querySelector('i').style.width=(q[0]?q[0].p*100:0)+'%';BTN[k].hidden=tabOf(D)!=tab||(k=='yard'||D.sea)&&!SEA;BTN[k].disabled=(D.from&&!have(0,D.from))||G.money[0]<D.cost}
  mini.fillStyle='#000';mini.fillRect(0,0,200,200);mini.save();mini.translate(100,100);mini.rotate(Math.PI/4);const s=mk()*1.414;mini.scale(s,s);mini.fillStyle=SEA?'#1d5a78':'#4c5c2c';mini.fillRect(-HALF,-HALF,HALF*2,HALF*2);if(landMini){if(!landMini.green){const c=document.createElement('canvas');c.width=c.height=landMini.width;const y=c.getContext('2d');y.drawImage(landMini,0,0);y.globalCompositeOperation='source-in';y.fillStyle='#5c7034';y.fillRect(0,0,c.width,c.height);landMini.green=c}mini.drawImage(landMini.green,-HALF,-HALF,HALF*2,HALF*2)}mini.drawImage(fogC,-HALF,-HALF,HALF*2,HALF*2);
@@ -411,7 +435,7 @@ function ground(px,py){ray.setFromCamera(new T.Vector2(px/view.clientWidth*2-1,1
 function screen(e,h=1){const v=new T.Vector3(e.x,h,e.z).project(C);return[(v.x+1)/2*view.clientWidth,(1-v.y)/2*view.clientHeight]}
 function pick(px,py){const u=view.clientHeight/zoom;let best=null,bd=1e9;for(const e of ents){if(!e.m.visible)continue;const[x,y]=screen(e,e.D.b?2:1),d=Math.hypot(x-px,y-py);if(d<Math.max(14,e.D.r*u*(e.D.b?1:1.2))&&d<bd){bd=d;best=e}}return best}
 view.addEventListener('contextmenu',e=>e.preventDefault());
-view.addEventListener('mousedown',e=>{if(!running)return;const p=ground(e.offsetX,e.offsetY);
+view.addEventListener('mousedown',e=>{if(!running)return;if(mode&&view.contains(e.target)){if(e.button==0)useMode(pick(e.offsetX,e.offsetY));else setMode(mode);return}const p=ground(e.offsetX,e.offsetY);
  if(e.button==2){if(placing)return stopPlace();const o=pick(e.offsetX,e.offsetY),f=fields.find(f=>Math.hypot(f.x-p.x,f.z-p.z)<7);order(sel,p.x,p.z,o&&o.team==1?o:null,f);if(sel.some(s=>!s.D.b))puff(p.x,.3,p.z,.6,o?.team?0xff4030:0x7dff6a,.4)}
  else if(placing)place(p.x,p.z);else down=[e.offsetX,e.offsetY]});
 addEventListener('mousemove',e=>{mouse=[e.clientX,e.clientY];inside=true;const b=$('#box');if(down){b.style.display='block';b.style.left=Math.min(down[0],e.clientX)+'px';b.style.top=Math.min(down[1],e.clientY)+'px';b.style.width=Math.abs(e.clientX-down[0])+'px';b.style.height=Math.abs(e.clientY-down[1])+'px'}
@@ -438,6 +462,7 @@ for(const[k,[name,vals]]of Object.entries(MENU)){const row=document.createElemen
 $('#start').onclick=e=>{const a=e.target.dataset.a;if(!a)return;AC=AC||new AudioContext();if(a=='cont'){if(started)go(cx,cz);else load()}else if(a=='go')newGame();else page(a)};
 function pause(){if(!running)return;save();running=false;page('main')}
 $('#menu').onclick=pause;addEventListener('keydown',e=>{if(e.code=='KeyP'||(e.code=='Escape'&&!placing&&!sel.length))pause();else if(e.code=='Escape'){stopPlace();sel=[]}});
+$('#rep').onclick=()=>setMode('repair');$('#sell').onclick=()=>setMode('sell');addEventListener('keydown',e=>{if(e.code=='Escape'&&mode)setMode(mode)});
 $('#snd').onclick=()=>{soundOn=!soundOn;$('#snd').textContent='Ton: '+(soundOn?'an':'aus')};
 addEventListener('beforeunload',save);
 // Bilder nacheinander laden: decode() scheitert in manchen Browsern, wenn zu viele grosse Bilder gleichzeitig kommen
