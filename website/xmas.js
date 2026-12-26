@@ -29,7 +29,7 @@
     '.wf-tree-hero{position:absolute;right:-34px;bottom:calc(var(--wfg) * 1px);z-index:3;pointer-events:none;animation:fadeUp .9s ease .4s both}' +
     '.wf-tree-hero .wf-tree{height:270px;width:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}' +
     '.wf-hero-gift{position:absolute;z-index:3;height:auto;pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.55));animation:fadeUp .9s ease both}' +
-    '@media (max-width:600px){.wf-hero-logo{--wfg:12}.wf-tree-hero{right:14px}.wf-tree-hero .wf-tree{height:200px}}' +
+    '@media (max-width:600px){.wf-hero-logo{--wfg:12}.wf-tree-hero{right:14px}.wf-tree-hero .wf-tree{height:165px}}' +
     '.wf-lights{position:absolute;left:0;right:0;pointer-events:none;z-index:4;line-height:0}' +
     '.wf-lights svg{display:block;width:100%;overflow:visible}' +
     '.wf-l-a{animation:wfBlink 2.2s ease-in-out infinite}.wf-l-b{animation:wfBlink 2.2s ease-in-out -.75s infinite}.wf-l-c{animation:wfBlink 2.2s ease-in-out -1.5s infinite}' +
@@ -690,7 +690,7 @@
     function size() { var r = cv.getBoundingClientRect(); if (Math.round(r.width) === lw && W) return; lw = Math.round(r.width); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
     function nozzles() {                                  // Position in Canvas-Koordinaten (Canvas ragt seitlich und oben über den Logo-Rahmen)
       var s = wrap.clientHeight / 260, off = (W - wrap.clientWidth) / 2, base = H - (H - wrap.clientHeight) * 0 - 4 * s;
-      return { s: s, pts: [[off + (mob ? 30 : -48) * s, base], [off + wrap.clientWidth - (mob ? 30 : -48) * s, base]] };
+      return { s: s, pts: [[off + (mob ? -22 : -48) * s, base], [off + wrap.clientWidth - (mob ? -22 : -48) * s, base]] };
     }
     function cone(x, y, s) {                              // kleine Fontäne: gestreifte Hülse mit Goldkappe
       var w = 15 * s, h = 34 * s;
