@@ -25,6 +25,7 @@
     '.wf-tree-big .wf-lb{animation:wfTwinkle 2.6s ease-in-out -1.3s infinite}' +
     '@keyframes wfTwinkle{0%,100%{opacity:1}50%{opacity:.15}}' +
     '.wf-hero-logo{position:relative;display:inline-block;line-height:0;--wfg:-2}' +
+    '.wf-fount{position:absolute;left:-30%;width:160%;top:-75%;height:175%;pointer-events:none;z-index:8}' +
     '.wf-tree-hero{position:absolute;right:-34px;bottom:calc(var(--wfg) * 1px);z-index:3;pointer-events:none;animation:fadeUp .9s ease .4s both}' +
     '.wf-tree-hero .wf-tree{height:270px;width:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}' +
     '.wf-hero-gift{position:absolute;z-index:3;height:auto;pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.55));animation:fadeUp .9s ease both}' +
@@ -621,15 +622,30 @@
     if (!wrap || wrap.querySelector('.wf-wrap-lights')) return;
     var pic = wrap.querySelector('picture'); if (pic) { pic.style.position = 'relative'; pic.style.zIndex = 1; }
     var back = '<path d="' + WRAP.b + '"/>', front = '<path d="' + WRAP.f + '"/>', bulbs = ['', '', ''];
-    if (GARL) {   // goldenes Glitzerband auf demselben Weg, ohne Birnchen
-      var sb0 = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), css0 = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;';
+    if (GARL) {   // Wimpelgirlande ums Logo: goldene Kordel, Wimpel hängen nach unten (nur vorne sichtbar)
+      var NS = 'http://www.w3.org/2000/svg', css0 = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;';
+      var sb0 = document.createElementNS(NS, 'svg');
       sb0.setAttribute('viewBox', '0 0 728 401'); sb0.setAttribute('preserveAspectRatio', 'none'); sb0.setAttribute('class', 'wf-wrap-lights'); sb0.style.cssText = css0 + 'z-index:0';
-      sb0.innerHTML = '<g fill="none" stroke="#8a6a1c" stroke-width="7" stroke-linecap="round">' + back + '</g>';
+      sb0.innerHTML = '<g fill="none" stroke="#6e5418" stroke-width="3" stroke-linecap="round">' + back + '</g>';
       var sf0 = sb0.cloneNode(false); sf0.style.cssText = css0 + 'z-index:2';
-      sf0.innerHTML = '<defs><linearGradient id="wfgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset=".45" stop-color="#ffd54a"/><stop offset="1" stop-color="#c8901e"/></linearGradient></defs>' +
-        '<g fill="none" stroke-linecap="round" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))"><g stroke="url(#wfgold)" stroke-width="9">' + front + '</g>' +
-        '<g stroke="#fff" stroke-width="2.4" stroke-dasharray="1 7" opacity=".85">' + front + '</g><g stroke="#a855f7" stroke-width="1.4" stroke-dasharray="4 10" opacity=".9">' + front + '</g></g>';
-      wrap.insertBefore(sb0, wrap.firstChild); wrap.appendChild(sf0); return;
+      wrap.insertBefore(sb0, wrap.firstChild); wrap.appendChild(sf0);
+      var flags = '', k = 0, tmp = document.createElementNS(NS, 'path'); sf0.appendChild(tmp);
+      WRAP.f.split(/(?=M)/).forEach(function (sub) {
+        tmp.setAttribute('d', sub); var L = tmp.getTotalLength(), step = 21, n = Math.floor((L - 8) / step);
+        for (var j = 0; j < n; j++) {
+          var l = 8 + step / 2 + j * step + (L - 8 - n * step) / 2, p0 = tmp.getPointAtLength(l - 3), p1 = tmp.getPointAtLength(l + 3), pc = tmp.getPointAtLength(l);
+          var ang = Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180 / Math.PI;
+          if (ang > 90) ang -= 180; else if (ang < -90) ang += 180;            // Spitze immer nach unten
+          var c = GCOL[k++ % 5], sw = 8.5, sh = 17;
+          flags += '<g transform="translate(' + pc.x.toFixed(1) + ',' + pc.y.toFixed(1) + ') rotate(' + ang.toFixed(0) + ')">' +
+            '<path d="M' + (-sw) + ',0 L' + sw + ',0 L0,' + sh + 'Z" fill="' + c + '" stroke="#b8860b" stroke-width=".9" stroke-linejoin="round"/>' +
+            '<path d="M' + (-sw * .6) + ',1.4 L' + (-sw * .05) + ',1.4 L' + (-sw * .3) + ',' + (sh * .55) + 'Z" fill="#fff" opacity=".35"/></g>';
+        }
+      });
+      sf0.removeChild(tmp);
+      sf0.innerHTML = '<defs><linearGradient id="wfgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset=".5" stop-color="#e8b93a"/><stop offset="1" stop-color="#a8761a"/></linearGradient></defs>' +
+        '<g style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))"><g fill="none" stroke="url(#wfgold)" stroke-width="3.2" stroke-linecap="round">' + front + '</g>' + flags + '</g>';
+      return;
     }
     WRAP.l.forEach(function (q, i) {
       bulbs[i % 3] += '<g transform="translate(' + q[0] + ',' + q[1] + ') rotate(' + q[2] + ') scale(2.4)">' +
@@ -663,6 +679,57 @@
     hangLights(document.querySelector('footer'), 'top:-2px', mob ? 90 : 130, 10, 5);
   }
 
+  /* ── Silvester-Fontänen: zwei Tischfontänen links und rechts unten am Logo, sprühen goldene Funken ── */
+  function startFountains() {
+    var pic = document.querySelector('.hero > picture');
+    if (pic && !pic.parentNode.classList.contains('wf-hero-logo')) { var w0 = document.createElement('div'); w0.className = 'wf-hero-logo'; pic.parentNode.insertBefore(w0, pic); w0.appendChild(pic); }
+    var wrap = document.querySelector('.wf-hero-logo'); if (!wrap || wrap.querySelector('.wf-fount')) return;
+    var cv = document.createElement('canvas'); cv.className = 'wf-fount'; wrap.appendChild(cv);
+    var ctx = cv.getContext('2d'), mob = innerWidth < 600, dpr = mob ? 1 : Math.min(2, devicePixelRatio || 1), P = [], W = 0, H = 0, lw = 0, vis = true, last = 0;
+    var COL = ['255,230,150', '255,200,80', '255,255,255', '255,160,60', '255,215,120'];
+    function size() { var r = cv.getBoundingClientRect(); if (Math.round(r.width) === lw && W) return; lw = Math.round(r.width); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    function nozzles() {                                  // Position in Canvas-Koordinaten (Canvas ragt seitlich und oben über den Logo-Rahmen)
+      var s = wrap.clientHeight / 260, off = (W - wrap.clientWidth) / 2, base = H - (H - wrap.clientHeight) * 0 - 4 * s;
+      return { s: s, pts: [[off + (mob ? -6 : -48) * s, base], [off + wrap.clientWidth + (mob ? 6 : 48) * s, base]] };
+    }
+    function cone(x, y, s) {                              // kleine Fontäne: gestreifte Hülse mit Goldkappe
+      var w = 15 * s, h = 34 * s;
+      ctx.save(); ctx.translate(x, y);
+      var g = ctx.createLinearGradient(-w, 0, w, 0); g.addColorStop(0, '#5b0f8f'); g.addColorStop(.5, '#b04cff'); g.addColorStop(1, '#3a0a63');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-w, 0); ctx.lineTo(w, 0); ctx.lineTo(w * .62, -h); ctx.lineTo(-w * .62, -h); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 2.2 * s;
+      for (var i = 1; i < 4; i++) { var yy = -h * i / 4, ww = w - (w * .38) * i / 4; ctx.beginPath(); ctx.moveTo(-ww, yy); ctx.lineTo(ww, yy); ctx.stroke(); }
+      ctx.fillStyle = '#e8b93a'; ctx.beginPath(); ctx.ellipse(0, -h, w * .64, 3 * s, 0, 0, 7); ctx.fill();
+      var gl = ctx.createRadialGradient(0, -h, 0, 0, -h, 22 * s); gl.addColorStop(0, 'rgba(255,240,190,.95)'); gl.addColorStop(1, 'rgba(255,190,60,0)');
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, -h, (18 + Math.random() * 5) * s, 0, 7); ctx.fill();
+      ctx.restore(); ctx.globalCompositeOperation = 'source-over';
+    }
+    function frame(t) {
+      requestAnimationFrame(frame);
+      if (!vis || document.hidden || t - last < 33) return; last = t; size();
+      var nz = nozzles(), s = nz.s, per = mob ? 5 : 9;
+      ctx.clearRect(0, 0, W, H);
+      nz.pts.forEach(function (q, side) {
+        for (var i = 0; i < per; i++) {
+          var sp = (7.6 + Math.random() * 2.8) * s, a = -Math.PI / 2 + (Math.random() - .5) * .55 + (side ? -.06 : .06);
+          P.push({ x: q[0] + (Math.random() - .5) * 6 * s, y: q[1] - 34 * s, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, l: 0, m: 26 + Math.random() * 22, c: COL[(Math.random() * 5) | 0], s: s });
+        }
+      });
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      for (var i = P.length - 1; i >= 0; i--) {
+        var p = P[i], ox = p.x, oy = p.y; p.vy += .34 * p.s; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.l++;
+        if (p.l > p.m || p.y > H) { P.splice(i, 1); continue; }
+        var al = 1 - p.l / p.m; ctx.strokeStyle = 'rgba(' + p.c + ',' + al.toFixed(2) + ')'; ctx.lineWidth = (1.1 + al * 1.6) * p.s;
+        ctx.beginPath(); ctx.moveTo(ox - p.vx * .8, oy - p.vy * .8); ctx.lineTo(p.x, p.y); ctx.stroke();
+        if (Math.random() < .03) { ctx.fillStyle = 'rgba(255,255,255,' + al + ')'; ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }   // Knistern
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      nz.pts.forEach(function (q) { cone(q[0], q[1], s); });
+    }
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { vis = e[0].isIntersecting; }).observe(wrap);
+    requestAnimationFrame(frame);
+  }
+
   function init(p) {
     if (!p) return;
     addCSS();
@@ -674,6 +741,7 @@
     if (p.snow) startSnow();
     if (p.ny_fireworks) startFireworks(false);
     if (p.ny_countdown) startCountdown();
+    if (p.ny_fountains) startFountains();
     // Welche Grüße? Sind beide an, gelten ab dem 27.12. (und im Januar) die Neujahrsgrüße
     var d = new Date(), late = (d.getMonth() === 11 && d.getDate() >= 27) || d.getMonth() === 0;
     var mode = p.popup && p.ny_popup ? (late ? 'ny' : 'xmas') : (p.ny_popup ? 'ny' : (p.popup ? 'xmas' : null));

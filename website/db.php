@@ -1083,6 +1083,11 @@ function wf_ensure_xmas_settings_table($mysqli) {
     if ($col && $col->num_rows === 0) {
         $mysqli->query("ALTER TABLE xmas_settings ADD COLUMN lights TINYINT(1) NOT NULL DEFAULT 1");
     }
+    // Erweiterung: Silvester-Fontänen am Logo
+    $col = $mysqli->query("SHOW COLUMNS FROM xmas_settings LIKE 'ny_fountains'");
+    if ($col && $col->num_rows === 0) {
+        $mysqli->query("ALTER TABLE xmas_settings ADD COLUMN ny_fountains TINYINT(1) NOT NULL DEFAULT 0");
+    }
     // Erweiterung: Silvester-Girlanden statt Lichterketten
     $col = $mysqli->query("SHOW COLUMNS FROM xmas_settings LIKE 'ny_garlands'");
     if ($col && $col->num_rows === 0) {

@@ -31,6 +31,7 @@ if ($action === 'get') {
         'elves' => (bool)($row['elves'] ?? 0),
         'lights' => (bool)($row['lights'] ?? 0),
         'ny_garlands' => (bool)($row['ny_garlands'] ?? 0),
+        'ny_fountains' => (bool)($row['ny_fountains'] ?? 0),
         'ny_fireworks' => (bool)($row['ny_fireworks'] ?? 0),
         'ny_countdown' => (bool)($row['ny_countdown'] ?? 0),
         'ny_popup' => (bool)($row['ny_popup'] ?? 0),
@@ -82,8 +83,9 @@ if ($action === 'save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($st) { $st->bind_param('sss', $rw['de'], $rw['da'], $rw['en']); $st->execute(); $st->close(); }
         $li = !empty($_POST['lights']) ? 1 : 0;
         $ga = !empty($_POST['ny_garlands']) ? 1 : 0;
-        $st = $mysqli->prepare("UPDATE xmas_settings SET lights=?, ny_garlands=? WHERE id = 1");
-        if ($st) { $st->bind_param('ii', $li, $ga); $st->execute(); $st->close(); }
+        $fo = !empty($_POST['ny_fountains']) ? 1 : 0;
+        $st = $mysqli->prepare("UPDATE xmas_settings SET lights=?, ny_garlands=?, ny_fountains=? WHERE id = 1");
+        if ($st) { $st->bind_param('iii', $li, $ga, $fo); $st->execute(); $st->close(); }
         $nf = !empty($_POST['ny_fireworks']) ? 1 : 0;
         $nc = !empty($_POST['ny_countdown']) ? 1 : 0;
         $np = !empty($_POST['ny_popup']) ? 1 : 0;
