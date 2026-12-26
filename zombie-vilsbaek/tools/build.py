@@ -481,7 +481,7 @@ if '--innen' in sys.argv:
             if not os.path.exists(cache):render(cache+'.teil.png',w,h,16);os.replace(cache+'.teil.png',cache)
             res.append(put(Image.open(cache).convert('RGB')));bpy.data.objects.remove(co)
             for o in new:bpy.data.objects.remove(o)
-        g=(door.x+200*M,-door.y)
+        g=(door.x,-door.y)
         info.append({'r':[x0,y0,w,h],'i':res[0],'u':res[1],'d':[round(g[0],2),round(g[1],2)]})
         bpy.data.scenes.remove(S);S=BASE
         print('HAUS',n,flush=True)
