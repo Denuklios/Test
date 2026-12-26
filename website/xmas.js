@@ -690,7 +690,7 @@
     function size() { var r = cv.getBoundingClientRect(); if (Math.round(r.width) === lw && W) return; lw = Math.round(r.width); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
     function nozzles() {                                  // Position in Canvas-Koordinaten (Canvas ragt seitlich und oben über den Logo-Rahmen)
       var s = wrap.clientHeight / 260, off = (W - wrap.clientWidth) / 2, base = H - (H - wrap.clientHeight) * 0 - 4 * s;
-      return { s: s, pts: [[off + (mob ? -6 : -48) * s, base], [off + wrap.clientWidth + (mob ? 6 : 48) * s, base]] };
+      return { s: s, pts: [[off + (mob ? 30 : -48) * s, base], [off + wrap.clientWidth - (mob ? 30 : -48) * s, base]] };
     }
     function cone(x, y, s) {                              // kleine Fontäne: gestreifte Hülse mit Goldkappe
       var w = 15 * s, h = 34 * s;
