@@ -66,12 +66,12 @@
     '.wf-st-w{position:absolute;pointer-events:none;line-height:0;z-index:2}' +
     '.wf-st{display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}' +
     '.wf-cd-t{position:relative;z-index:3;font:600 clamp(.85rem,2.6vw,1.05rem)/1.3 "Cormorant Garamond",Georgia,serif;letter-spacing:.06em;color:#ffe9a8;margin:0 0 .6rem}' +
-    '.wf-cd-n{position:relative;z-index:3;display:flex;justify-content:center;align-items:flex-start;gap:clamp(.25rem,1.5vw,.6rem)}' +
-    '@media (max-width:600px){.wf-cd{margin-bottom:1.6rem;padding:.9rem .6rem 1rem}}' +
-    '.wf-cd-b{min-width:clamp(54px,16vw,92px);padding:.45rem .3rem .35rem;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}' +
-    '.wf-cd-b b{display:block;font:700 clamp(1.8rem,8vw,2.9rem)/1 system-ui,sans-serif;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(255,213,74,.55)}' +
-    '.wf-cd-b small{display:block;margin-top:.25rem;font-size:clamp(.62rem,2vw,.75rem);letter-spacing:.12em;text-transform:uppercase;color:#cdb8f5}' +
-    '.wf-cd-c{font:700 clamp(1.4rem,6vw,2.2rem)/1 system-ui;color:#ffd54a;padding-top:.45rem}' +
+    '.wf-cd-n{position:relative;z-index:3;display:flex;justify-content:center;align-items:flex-start;gap:clamp(.15rem,1.2vw,.6rem);max-width:100%}' +
+    '@media (max-width:600px){.wf-cd{margin-bottom:1.6rem;padding:.9rem .55rem 1rem;width:calc(100% - 44px)}}' +
+    '.wf-cd-b{flex:1 1 0;min-width:0;max-width:92px;padding:.45rem .3rem .35rem;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}' +
+    '.wf-cd-b b{display:block;font:700 clamp(1.5rem,7.5vw,2.9rem)/1 system-ui,sans-serif;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(255,213,74,.55)}' +
+    '.wf-cd-b small{display:block;margin-top:.25rem;font-size:clamp(.55rem,2.4vw,.75rem);letter-spacing:.06em;text-transform:uppercase;color:#cdb8f5}' +
+    '.wf-cd-c{flex:none;font:700 clamp(1.1rem,5vw,2.2rem)/1 system-ui;color:#ffd54a;padding-top:.45rem}' +
     '.wf-cd-ny{font:700 clamp(1.6rem,7vw,2.6rem)/1.1 "Cormorant Garamond",Georgia,serif;color:#ffe9a8;text-shadow:0 0 18px rgba(255,213,74,.6)}' +
     '#wfSnow{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9998;contain:strict}' +
     '.wf-xmas-ov{position:fixed;inset:0;background:rgba(5,8,20,.72);backdrop-filter:blur(3px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1.2rem;opacity:0;transition:opacity .35s}' +
