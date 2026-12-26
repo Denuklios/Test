@@ -477,7 +477,9 @@ if '--innen' in sys.argv:
                     box(*c,.55,1.8,.6,1.0,bedm,ang);box(*c,1.08,1.85,.65,.07,wood,ang);box(*(c-u*.4),1.13,.5,.45,.04,mat((.01,.01,.01)),ang)
             new=[o for o in S.collection.objects if o not in n0]
             co=camera(((x0+w/2)/PPM,-(y0+h/2)/PPM/K,0),max(w,h)/PPM)
-            render(TMP+'h.png',w,h,16);res.append(put(Image.open(TMP+'h.png').convert('RGB')));bpy.data.objects.remove(co)
+            cache=TMP+f'h_{n}_{int(ruin)}.png'
+            if not os.path.exists(cache):render(cache+'.teil.png',w,h,16);os.replace(cache+'.teil.png',cache)
+            res.append(put(Image.open(cache).convert('RGB')));bpy.data.objects.remove(co)
             for o in new:bpy.data.objects.remove(o)
         g=(door.x+200*M,-door.y)
         info.append({'r':[x0,y0,w,h],'i':res[0],'u':res[1],'d':[round(g[0],2),round(g[1],2)]})
